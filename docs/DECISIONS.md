@@ -3253,6 +3253,10 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   código antigo não desliga a outra): numa volta de versão, rode antes
   `UPDATE "User" SET "livelyMotion" = false`.
 
+## DEC-147 — Atividades: o paciente pede para a profissional ler (#196)
+
+- **Decisão:** reservada; o texto completo entra neste PR, junto com a API.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
