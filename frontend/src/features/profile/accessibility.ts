@@ -9,6 +9,8 @@ export type AccessibilitySettings = {
   comfortableReading: boolean;
   noTimePressure: boolean;
   reducedMotion: boolean;
+  // Animações vivas (DEC-146): nunca junto com reducedMotion.
+  livelyMotion: boolean;
 };
 
 export type AccessibilityKey = keyof AccessibilitySettings;
@@ -19,14 +21,16 @@ export const DEFAULT_ACCESSIBILITY: AccessibilitySettings = {
   comfortableReading: false,
   noTimePressure: false,
   reducedMotion: false,
+  livelyMotion: false,
 };
 
 // Mantenha iguais às chaves usadas em public/theme-init.js.
 export const COMFORTABLE_READING_STORAGE_KEY = 'faisca:comfortable-reading';
 export const REDUCED_MOTION_STORAGE_KEY = 'faisca:reduced-motion';
+export const LIVELY_MOTION_STORAGE_KEY = 'faisca:lively-motion';
 
 export const ACCESSIBILITY_OPTIONS: {
-  key: AccessibilityKey;
+  key: Exclude<AccessibilityKey, 'reducedMotion' | 'livelyMotion'>;
   label: string;
   hint: string;
 }[] = [
@@ -50,18 +54,40 @@ export const ACCESSIBILITY_OPTIONS: {
     label: 'Sem pressão de tempo',
     hint: 'Esconde contagens de dias para a consulta e prazos nos cartões.',
   },
+];
+
+// Os três níveis de animação (DEC-146). "Desligadas" é o antigo "Menos movimento".
+export type MotionLevel = 'calm' | 'lively' | 'off';
+
+export const MOTION_LEVELS: { value: MotionLevel; label: string; hint: string }[] = [
+  { value: 'calm', label: 'Calmas', hint: 'Movimentos curtos e discretos. É o padrão.' },
   {
-    key: 'reducedMotion',
-    label: 'Menos movimento',
-    hint: 'Desliga animações e transições na tela e nos gráficos.',
+    value: 'lively',
+    label: 'Vivas',
+    hint: 'Movimentos mais presentes: botões que reagem ao toque e caixas que se marcam com mola.',
+  },
+  {
+    value: 'off',
+    label: 'Desligadas',
+    hint: 'Menos movimento: desliga animações e transições na tela e nos gráficos.',
   },
 ];
 
-// Aplica no <html> os dois ajustes de CSS (leitura confortável e menos movimento). persist = false
+export function motionLevel(settings: Pick<AccessibilitySettings, 'reducedMotion' | 'livelyMotion'>): MotionLevel {
+  if (settings.reducedMotion) return 'off';
+  return settings.livelyMotion ? 'lively' : 'calm';
+}
+
+// Nunca as duas ligadas juntas: a API responde 400 nesse caso.
+export function motionSettings(level: MotionLevel): Pick<AccessibilitySettings, 'reducedMotion' | 'livelyMotion'> {
+  return { reducedMotion: level === 'off', livelyMotion: level === 'lively' };
+}
+
+// Aplica no <html> os ajustes de CSS (leitura confortável, menos movimento e animações vivas). persist = false
 // na prévia da escolha: se a pessoa sair de Conta sem salvar, o aparelho continua com o que estava
 // salvo.
 export function applyAccessibility(
-  settings: Pick<AccessibilitySettings, 'comfortableReading' | 'reducedMotion'>,
+  settings: Pick<AccessibilitySettings, 'comfortableReading' | 'reducedMotion'> & { livelyMotion?: boolean },
   { persist = true } = {},
 ) {
   const root = document.documentElement;
@@ -71,6 +97,11 @@ export function applyAccessibility(
   if (settings.reducedMotion) root.dataset.reducedMotion = 'true';
   else delete root.dataset.reducedMotion;
 
+  // Vivas (DEC-146): só sem "Menos movimento".
+  const lively = Boolean(settings.livelyMotion) && !settings.reducedMotion;
+  if (lively) root.dataset.motion = 'lively';
+  else delete root.dataset.motion;
+
   if (!persist) return;
   try {
     if (settings.comfortableReading) localStorage.setItem(COMFORTABLE_READING_STORAGE_KEY, 'true');
@@ -78,6 +109,9 @@ export function applyAccessibility(
 
     if (settings.reducedMotion) localStorage.setItem(REDUCED_MOTION_STORAGE_KEY, 'true');
     else localStorage.removeItem(REDUCED_MOTION_STORAGE_KEY);
+
+    if (lively) localStorage.setItem(LIVELY_MOTION_STORAGE_KEY, 'true');
+    else localStorage.removeItem(LIVELY_MOTION_STORAGE_KEY);
   } catch {
     // Sem localStorage: os ajustes chegam com a sessão, depois de abrir.
   }
