@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
@@ -367,6 +367,17 @@ function PrivacyVersionConsent() {
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const accept = useAcceptPrivacy();
+  // O aceite gravou, mas a conta continua abaixo da versão atual (#342): a API já está numa versão
+  // nova do aviso que este app ainda não mostra (ex.: Railway publicado antes da Vercel). Antes, a
+  // faixa ficava parada, sem mensagem nenhuma. O estado é local: se a faixa remontar (outra tela), ela
+  // volta ao "Aceitar"; aceitar de novo é inofensivo e mostra esta mensagem outra vez.
+  const [stillOutdated, setStillOutdated] = useState(false);
+  const outdatedRef = useRef<HTMLParagraphElement>(null);
+
+  // O botão "Aceitar" some junto com o formulário: o foco vai para a mensagem que o substitui.
+  useEffect(() => {
+    if (stillOutdated) outdatedRef.current?.focus();
+  }, [stillOutdated]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -375,7 +386,35 @@ function PrivacyVersionConsent() {
       return;
     }
     setError(null);
-    accept.mutate(undefined, { onError: (e) => setError(getApiError(e).message) });
+    accept.mutate(undefined, {
+      onSuccess: (user) => {
+        if (!user.privacyUpToDate) setStillOutdated(true);
+      },
+      onError: (e) => setError(getApiError(e).message),
+    });
+  }
+
+  if (stillOutdated) {
+    return (
+      <section
+        aria-labelledby="privacy-version-title"
+        className="flex flex-col gap-3 rounded-md border-l-4 border-primary bg-bg px-4 py-3 text-text"
+      >
+        <p id="privacy-version-title" className="font-semibold">
+          O aviso de privacidade mudou
+        </p>
+        {/* Recebe o foco, mas não é um controle: sem o contorno de foco (revisor-telas). */}
+        <p ref={outdatedRef} tabIndex={-1} className="focus:outline-none">
+          Seu aceite foi registrado. Há uma versão mais nova do aviso, que este app ainda não mostra.
+        </p>
+        <p>Recarregue a página para ler. Se a versão nova não aparecer, você pode continuar usando o Faísca normalmente.</p>
+        <div>
+          <Button variant="secondary" onClick={() => window.location.reload()}>
+            Recarregar a página
+          </Button>
+        </div>
+      </section>
+    );
   }
 
   return (
