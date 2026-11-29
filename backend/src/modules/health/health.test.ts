@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { healthResponseSchema, readinessResponseSchema } from './health.schema.js';
+import { PRIVACY_VERSION } from '../auth/privacy.js';
 import { createReadiness, shortVersion } from './health.service.js';
 
 const app = createApp();
@@ -19,6 +20,12 @@ describe('GET /health', () => {
 
     // Não depende de onde o teste roda: compara com o que o próprio ambiente define.
     expect(res.body.version).toBe(shortVersion(process.env.RAILWAY_GIT_COMMIT_SHA));
+  });
+
+  it('devolve a versão atual do aviso de privacidade, para comparar com a do site (#342)', async () => {
+    const res = await request(app).get('/health');
+
+    expect(res.body.privacyVersion).toBe(PRIVACY_VERSION);
   });
 
   it('a versão é o commit curto; valor estranho vira null', () => {
