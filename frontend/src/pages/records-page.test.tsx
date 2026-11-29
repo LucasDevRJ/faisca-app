@@ -211,7 +211,7 @@ describe('RecordsPage: ações por estado', () => {
 });
 
 describe('RecordsPage: seletor de registros ligados', () => {
-  it('mostra a anotação da atividade na ligação e abre o pensamento relacionado', async () => {
+  it('não repete a anotação da própria atividade na ligação e abre o pensamento relacionado', async () => {
     const observation = 'Foi bom perceber que consegui aproveitar a atividade.';
     const activity = fakeActivity({ name: 'Academia', observation });
     const thought = fakeThoughtRecord({
@@ -234,8 +234,10 @@ describe('RecordsPage: seletor de registros ligados', () => {
 
     const card = await findCard('Academia');
     const linksPanel = within(card).getByRole('region', { name: 'Registros ligados' });
-    expect(await within(linksPanel).findByText(observation)).toBeInTheDocument();
     const related = await within(card).findByRole('link', { name: /Pensamento relacionado fictício/ });
+    // A anotação da atividade fica no cartão dela, uma vez só, e não em cada ligação (29/11/2026).
+    expect(within(linksPanel).queryByText(observation)).toBeNull();
+    expect(within(card).getByText(observation)).toBeInTheDocument();
     expect(related).toHaveAttribute('href', `/pensamentos?semana=2026-09-21#registro-${thought.id}`);
 
     await user.click(related);

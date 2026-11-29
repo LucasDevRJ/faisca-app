@@ -74,3 +74,20 @@ export function recordTitlePreview(title: string, maxLength = 56): string {
   const end = lastSpace >= limit * 0.5 ? lastSpace : limit;
   return `${preview.slice(0, end).join('').trimEnd()}…`;
 }
+
+// Data curta no cartão da ligação: "29/11" no ano corrente e "29/11/2025" nos outros.
+export function formatShortRecordDate(date: string, today: Date = new Date()): string {
+  const match = DATE_ONLY.exec(date);
+  if (!match) return date;
+  return Number(match[1]) === today.getFullYear() ? `${match[3]}/${match[2]}` : `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+// A medida vem da API numa linha só ("Crença 7/10 · TRISTEZA 7/10"): cada parte vira uma etiqueta.
+// As emoções chegam em maiúsculas (o valor do domínio); na etiqueta, só a primeira letra fica grande.
+export function measureChips(measure: string): string[] {
+  return measure
+    .split(' · ')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => part.replace(/\p{Lu}{2,}/gu, (word) => word.charAt(0) + word.slice(1).toLocaleLowerCase('pt-BR')));
+}

@@ -234,7 +234,11 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   (DD/MM/AAAA) e até 2 linhas do texto; os já ligados ficam de fora. Filtros por tipo e busca no
   texto, que usa a busca da #152 nos últimos 12 meses (termo enviado no corpo, fora dos logs),
   mostra o título e o trecho de um campo e realça a palavra encontrada (#305). A prévia é local e determinística, sem serviço de IA. Na ligação com uma Atividade, o campo opcional “Quer anotar
-  algo?” também aparece quando preenchido. O título do registro ligado é um link interno que abre a
+  algo?” também aparece quando preenchido, no cartão da Atividade ligada. No cartão da própria
+  Atividade, a anotação dela não se repete em cada ligação. Cada registro ligado é um cartão com o
+  tipo numa etiqueta com ícone (uma cor só, a do tema), a data curta, até 2 linhas do título, as
+  notas em etiquetas e o "Desligar" no canto. Um contador acompanha o título da seção ("Registros
+  relacionados · 3"). O título do registro ligado é um link interno que abre a
   área e o período correspondentes e leva ao próprio registro. Na visão da profissional, essa
   navegação mantém as abas e períodos sujeitos às permissões e áreas já compartilhadas. Ligações
   funcionam com registros finais. Apagar qualquer registro também apaga suas ligações.
