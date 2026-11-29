@@ -60,6 +60,16 @@ curl -s -o /dev/null -w "%{http_code}" https://api.minhafaisca.com.br/<rota-nova
 - **Migration:** se o deploy terminou com `success`, a migration rodou (o pre-deploy roda antes e
   barra a troca se falhar).
 - **Front:** o site responde 200. A tela em si é o usuário quem confere, na conta de testes.
+- **Versão do aviso de privacidade (#342):** o `privacyVersion` do `/health` precisa ser igual à
+  versão que o site publicado mostra. No arquivo `index-*.js` citado pelo HTML do site, ela é a
+  versão `2026-…` logo antes do `baseURL:` da API (o nome da variável muda a cada build):
+  ```bash
+  js=$(curl -s https://minhafaisca.com.br/ | grep -oE 'assets/index-[^"]+\.js' | head -1)
+  curl -s "https://minhafaisca.com.br/$js" | grep -oE '2026-[0-9.]+`,[A-Za-z0-9_$]+=[A-Za-z0-9_$]+\.create\(\{baseURL:`/api`'
+  ```
+  Diferentes = variáveis de ambiente
+  desalinhadas entre Railway e Vercel (ex.: `ACTIVITY_VIDEOS_ENABLED` só de um lado). O aceite
+  grava a versão menor e a faixa avisa "há uma versão mais nova": alinhe as variáveis.
 
 ## 5. Avisar quem usa
 Diga ao usuário o que muda para ele e para a psicóloga:

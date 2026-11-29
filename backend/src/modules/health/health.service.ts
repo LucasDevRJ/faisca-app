@@ -1,6 +1,7 @@
 import { env } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
+import { PRIVACY_VERSION } from '../auth/privacy.js';
 import type { HealthResponse, ReadinessResponse } from './health.schema.js';
 
 // O commit curto, como o GitHub mostra (DEC-056). O repositório é público: o commit não é segredo.
@@ -12,8 +13,16 @@ export function shortVersion(sha: string | undefined): string | null {
 // Liveness: responde se o processo está de pé. Não consulta o banco,
 // para o healthcheck do deploy não derrubar a API por instabilidade do Postgres.
 // A versão serve para conferir, depois de um merge, se a API nova já está no ar.
+// privacyVersion (#342): a versão do aviso que a API espera. Se o site mostrar outra, o aceite grava
+// a versão mostrada e a conta continua desatualizada; comparar as duas no deploy pega o descompasso
+// entre Railway e Vercel antes de alguém cair nele.
 export function getHealth(): HealthResponse {
-  return { status: 'ok', timestamp: new Date().toISOString(), version: shortVersion(env.RAILWAY_GIT_COMMIT_SHA) };
+  return {
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    version: shortVersion(env.RAILWAY_GIT_COMMIT_SHA),
+    privacyVersion: PRIVACY_VERSION,
+  };
 }
 
 const READINESS_TIMEOUT_MS = 3000;
