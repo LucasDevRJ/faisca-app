@@ -4,8 +4,9 @@ import { Link } from 'react-router';
 import { Button } from '../../components/ui/button';
 import { LongText } from '../../components/ui/long-text';
 import { createRecordLink, deleteRecordLink, fetchRecordLinks, type LinkedRecordType, type RecordSummary } from './record-links-api';
-import { formatRecordDate, recordLinkHref, TYPE_LABEL } from './record-links-format';
+import { formatRecordDate, formatShortRecordDate, measureChips, recordLinkHref, TYPE_LABEL } from './record-links-format';
 import { RecordLinkPicker } from './record-link-picker';
+import { RecordTypeIcon } from './record-type-icon';
 
 // Relações são metadados do paciente: a profissional recebe somente a versão filtrada pelo servidor.
 export function RecordLinksPanel({ type, id, date, repetitionHref, patientId, readOnly = false }: { type: LinkedRecordType; id: string; date?: string; repetitionHref?: string; patientId?: string; readOnly?: boolean }) {
@@ -46,23 +47,63 @@ export function RecordLinksPanel({ type, id, date, repetitionHref, patientId, re
     finally { setBusy(false); }
   }
   return <section aria-label="Registros ligados" className="flex flex-col gap-2 border-t border-border pt-3">
-    <h5 className="font-medium">Registros relacionados</h5>
-    {links.map((link) => {
-      const other = link.source.id === id && link.source.type === type ? link.target : link.source;
-      const current = link.source.id === id && link.source.type === type ? link.source : link.target;
-      const observation = other.observation ?? (current.type === 'ACTIVITY' ? current.observation : undefined);
-      return <div key={link.id} className="flex items-start justify-between gap-2 text-sm">
-        <div className="min-w-0 break-words">
-          <Link to={recordLinkHref(other, patientId)} className="block min-h-11 cursor-pointer rounded-sm no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-text">
-            <span className="block text-muted">{link.kind === 'REPETITION' ? 'Repetição · ' : ''}{TYPE_LABEL[other.type]} · {formatRecordDate(other.date)}</span>
-            <span className="block font-medium text-primary-text">{other.title}</span>
-            {other.measure && <span className="block text-muted">{other.measure}</span>}
-          </Link>
-          {observation && <div className="mt-1 text-muted"><span className="font-medium">Anotação:</span> <LongText text={observation} /></div>}
-        </div>
-        {!readOnly && <Button variant="ghost" className="px-2" disabled={busy} onClick={() => void remove(link.id)}>Desligar</Button>}
-      </div>;
-    })}
+    {/* O contador dá a noção de quantas ligações há, sem cobrança: é só um número (29/11/2026). */}
+    <h5 className="font-medium">
+      Registros relacionados{links.length > 0 && <span className="font-normal text-muted"> · {links.length}</span>}
+    </h5>
+    {/* role="list": sem marcador, o Safari tira o papel de lista do <ul> (VoiceOver, revisor-telas). */}
+    {links.length > 0 && <ul role="list" className="flex flex-col gap-2">
+      {links.map((link) => {
+        const other = link.source.id === id && link.source.type === type ? link.target : link.source;
+        // Só a anotação do registro ligado. A do próprio registro já aparece no cartão dele, e repetir
+        // a mesma em cada ligação só fazia barulho (escolha do usuário, 29/11/2026).
+        const observation = other.observation;
+        const label = `${TYPE_LABEL[other.type]} de ${formatRecordDate(other.date)}`;
+        // Um cartão por ligação: o tipo numa etiqueta com ícone (uma cor só, a do tema), o título em
+        // até 2 linhas (o registro inteiro abre pelo link) e as notas em etiquetas.
+        // O "Desligar" fica no canto, na linha da etiqueta (fora do link, que não pode ter botão dentro):
+        // assim o título usa a largura toda do cartão no celular.
+        return <li key={link.id} className="relative rounded-md border border-border bg-surface px-3 py-2 text-sm">
+          <div>
+            <Link
+              to={recordLinkHref(other, patientId)}
+              className="group block min-h-11 min-w-0 cursor-pointer rounded-sm break-words no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-text"
+            >
+              <span className={`flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 ${readOnly ? '' : 'pr-20'}`}>
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary-text">
+                  <RecordTypeIcon type={other.type} />
+                  {link.kind === 'REPETITION' ? `Repetição · ${TYPE_LABEL[other.type]}` : TYPE_LABEL[other.type]}
+                </span>
+                {/* A data curta na tela; a inteira para o leitor de tela. */}
+                <span className="text-xs text-muted" aria-hidden="true">{formatShortRecordDate(other.date)}</span>
+                <span className="sr-only">{formatRecordDate(other.date)}</span>
+              </span>
+              <span className="mt-1 line-clamp-2 font-medium text-text">{other.title}</span>
+              {/* As notas e o "Abrir ›" na mesma linha, para o cartão não ganhar uma linha vazia. */}
+              <span className="mt-1 flex flex-wrap items-center gap-1">
+                {other.measure && measureChips(other.measure).map((chip) => (
+                  <span key={chip} className="rounded-full bg-bg px-2 py-0.5 text-xs text-text">{chip}</span>
+                ))}
+                <span aria-hidden="true" className="ml-auto text-xs font-medium text-primary-text group-hover:underline">Abrir ›</span>
+              </span>
+            </Link>
+            {!readOnly && <Button
+              variant="ghost"
+              // O ghost traz hover:bg-surface, que sumia sobre o cartão (também bg-surface).
+              className="absolute top-0.5 right-1 px-2! text-xs text-muted! hover:bg-bg!"
+              aria-label={`Desligar ${label}`}
+              disabled={busy}
+              onClick={() => void remove(link.id)}
+            >
+              Desligar
+            </Button>}
+          </div>
+          {observation && <div className="mt-1 border-l-2 border-border pl-2 text-muted">
+            <span className="sr-only">Anotação: </span><LongText text={observation} />
+          </div>}
+        </li>;
+      })}
+    </ul>}
     {repetitionHref && !readOnly && <a className="self-start font-medium text-primary-text underline underline-offset-4" href={repetitionHref}>Isso aconteceu de novo</a>}
     {!readOnly && (editing
       ? <RecordLinkPicker type={type} id={id} date={date} linkedKeys={linkedKeys} busy={busy} onLink={(target) => void add(target)} onCancel={closePicker} />
