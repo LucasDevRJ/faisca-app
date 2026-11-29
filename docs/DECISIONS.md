@@ -3261,6 +3261,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   código antigo não desliga a outra): numa volta de versão, rode antes
   `UPDATE "User" SET "livelyMotion" = false`.
 
+## DEC-148 — Ajuda com IA disponível em todo o Faísca
+
+- **Decisão:** oferecer o assistente da DEC-145 em um botão flutuante para pacientes e profissionais com sessão ativa. O botão abre um painel lateral no computador e inferior no celular. O guia **Como funciona** continua público e o formulário que estava embutido nele passa para o painel compartilhado.
+- **Motivo:** a pessoa pode tirar dúvidas no lugar em que surgem, como ao ligar registros ou ajustar permissões. No celular, o botão fica à esquerda para deixar espaço para as ações de novo registro à direita.
+- **Limite conhecido:** cada pergunta continua independente. O painel não envia a página aberta nem registros ao provedor e descarta a pergunta e a resposta ao fechar. Os links de fonte levam ao guia. Continuam valendo a confirmação a cada envio e a cota da DEC-145.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

@@ -3,23 +3,25 @@ import { Alert } from './alert';
 import { Button } from './button';
 
 type DialogProps = {
+  id?: string;
   title: string;
   description?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   // wide: no computador, janela larga e mais alta (ex.: a foto grande da Ação). No celular, igual.
-  size?: 'default' | 'wide';
+  size?: 'default' | 'wide' | 'side';
 };
 
 const DESKTOP_SIZE = {
-  default: { width: 'sm:w-[min(32rem,calc(100%-2rem))]', height: 'sm:max-h-[85dvh]', title: '' },
-  wide: { width: 'sm:w-[min(64rem,calc(100%-2rem))]', height: 'sm:max-h-[94dvh] sm:gap-3', title: 'sm:text-xl' },
+  default: { frame: 'sm:m-auto sm:w-[min(32rem,calc(100%-2rem))]', height: 'sm:max-h-[85dvh]', title: 'text-2xl' },
+  wide: { frame: 'sm:m-auto sm:w-[min(64rem,calc(100%-2rem))]', height: 'sm:max-h-[94dvh] sm:gap-3', title: 'text-2xl sm:text-xl' },
+  side: { frame: 'sm:my-auto sm:mr-4 sm:ml-auto sm:w-[min(30rem,calc(100%-2rem))]', height: 'sm:max-h-[calc(100dvh-2rem)]', title: 'text-xl' },
 } as const;
 
 // <dialog> nativo em modo modal (DEC-029): o navegador cuida do foco preso dentro dele,
 // do Esc para fechar e de deixar o resto da página inerte. Monte só enquanto estiver aberto.
 // Sem padding embaixo: o rodapé com os botões (DialogFooter) fica grudado na base do painel.
-export function Dialog({ title, description, onClose, children, size = 'default' }: DialogProps) {
+export function Dialog({ id, title, description, onClose, children, size = 'default' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -35,19 +37,23 @@ export function Dialog({ title, description, onClose, children, size = 'default'
   return (
     <dialog
       ref={ref}
+      id={id}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       // Esc dispara "cancel" e depois "close": quem abriu decide fechar.
       onClose={onClose}
-      // Celular: painel que sobe de baixo, na largura toda. A partir do sm: janela no centro.
+      // No celular, painel embaixo na largura toda. No computador, central ou lateral.
       // A rolagem fica no painel interno; o <dialog> nativo não ganha uma segunda barra.
-      className={`mx-0 mt-auto mb-0 w-full max-w-full overflow-clip rounded-t-xl border border-border bg-surface p-0 text-text shadow-soft backdrop:bg-text/40 sm:m-auto sm:rounded-xl ${DESKTOP_SIZE[size].width}`}
+      className={`mx-0 mt-auto mb-0 w-full max-w-full overflow-clip rounded-t-xl border border-border bg-surface p-0 text-text shadow-soft backdrop:bg-text/40 sm:rounded-xl ${DESKTOP_SIZE[size].frame}`}
     >
       <div className={`flex max-h-[90dvh] flex-col gap-5 overflow-y-auto px-5 pt-6 sm:px-6 ${DESKTOP_SIZE[size].height}`}>
         <header className="flex flex-col gap-1">
-          <h2 id={titleId} className={`text-2xl font-bold break-words ${DESKTOP_SIZE[size].title}`}>
-            {title}
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 id={titleId} className={`min-w-0 font-bold break-words ${DESKTOP_SIZE[size].title}`}>
+              {title}
+            </h2>
+            {size === 'side' && <Button variant="ghost" className="shrink-0 px-3!" onClick={() => ref.current?.close()}>Fechar</Button>}
+          </div>
           {description && (
             <div id={descriptionId} className="text-muted">
               {description}
