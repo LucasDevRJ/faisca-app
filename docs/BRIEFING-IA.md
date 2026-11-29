@@ -205,7 +205,7 @@ Na prática clínica tradicional:
     2. **Uma coisa por vez:** divide os formulários longos (**Pensamentos** em 5 passos, **Tensão** em 3 passos e **Ação** em 2 ou 3 passos) com indicador *"Passo X de N"*, botões *"‹ Anterior"* e *"Próximo ›"* e validação por passo.
     3. **Leitura confortável:** aumenta o tamanho da fonte (`112.5%`) e o espaçamento entre linhas (`1.75`), letras e palavras (com prévia imediata ao marcar).
     4. **Sem pressão de tempo:** esconde contagens regressivas de dias para a consulta (*"Sua consulta é daqui a N dias"*, *"em N dias"*) e textos de prazo nos cartões (*"até…"*).
-    5. **Menos movimento:** desliga todas as animações e transições de tela e gráficos no app, mesmo sem a preferência do sistema operacional ativada (com prévia imediata ao marcar).
+    5. **Animações em três níveis** (DEC-146): **Calmas** (o padrão, discretas), **Vivas** (botões que reagem ao toque e caixas que se marcam com mola; mais efeitos chegam aos poucos) e **Desligadas** (o antigo **Menos movimento**: desliga todas as animações e transições de tela e gráficos, mesmo sem a preferência do sistema operacional). Com prévia imediata ao escolher; se o sistema pede menos movimento, nada se move.
 
 - **Segurança em Conta e Novidades:**
   - **Trocar senha:** exige a senha atual, mantém o aparelho em uso conectado, desconecta todos os outros aparelhos imediatamente e envia um e-mail neutro de alerta (sem link, para não servir de isca de *phishing*).

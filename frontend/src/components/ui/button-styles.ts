@@ -8,5 +8,6 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 export function buttonClasses(variant: ButtonVariant = 'primary', className = '') {
-  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${className}`;
+  // faisca-btn: gancho das animações vivas (DEC-146, index.css).
+  return `faisca-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${className}`;
 }
