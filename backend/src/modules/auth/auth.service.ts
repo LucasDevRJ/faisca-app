@@ -73,6 +73,7 @@ export function toPublicUser(
     | 'comfortableReading'
     | 'noTimePressure'
     | 'reducedMotion'
+    | 'livelyMotion'
     | 'loginAlertEnabled'
     | 'announcementEmailsEnabled'
   >,

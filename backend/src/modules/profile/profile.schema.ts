@@ -18,6 +18,8 @@ export const accessibilitySchema = z
     comfortableReading: z.boolean().optional(),
     noTimePressure: z.boolean().optional(),
     reducedMotion: z.boolean().optional(),
+    // Animações vivas (DEC-146): exclusiva com "Menos movimento".
+    livelyMotion: z.boolean().optional(),
   })
   .refine((input) => Object.keys(input).length > 0, { error: 'Escolha ao menos um ajuste de acessibilidade.' });
 

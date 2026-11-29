@@ -29,6 +29,7 @@ export type AuthUser = {
   comfortableReading: boolean;
   noTimePressure: boolean;
   reducedMotion: boolean;
+  livelyMotion: boolean;
   // Aviso de login novo (DEC-091).
   loginAlertEnabled: boolean;
   announcementEmailsEnabled: boolean;
@@ -64,6 +65,7 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
           comfortableReading: true,
           noTimePressure: true,
           reducedMotion: true,
+          livelyMotion: true,
           loginAlertEnabled: true,
           announcementEmailsEnabled: true,
         },
@@ -95,6 +97,7 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
     comfortableReading: user.comfortableReading,
     noTimePressure: user.noTimePressure,
     reducedMotion: user.reducedMotion,
+    livelyMotion: user.livelyMotion,
     loginAlertEnabled: user.loginAlertEnabled,
     announcementEmailsEnabled: user.announcementEmailsEnabled,
   };
