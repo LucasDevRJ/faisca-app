@@ -148,6 +148,43 @@ describe('/conta/acessibilidade', () => {
     expect(localStorage.getItem('faisca:reduced-motion')).toBeNull();
   });
 
+  it('sessão com animações Vivas: o rádio aparece marcado e o <html> recebe data-motion', async () => {
+    withAccessibility({ livelyMotion: true });
+    renderRoute('/conta/acessibilidade');
+
+    const motion = await screen.findByRole('group', { name: 'Animações' });
+    expect(await within(motion).findByRole('radio', { name: /Vivas/ })).toBeChecked();
+    await waitFor(() => expect(document.documentElement.dataset.motion).toBe('lively'));
+  });
+
+  it('sessão de uma API anterior ao DEC-146 (sem livelyMotion): fica em Calmas', async () => {
+    const older: Partial<AccessibilitySettings> = { ...DEFAULT_ACCESSIBILITY };
+    delete older.livelyMotion;
+    server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...fakeUser, accessibility: older } })),
+      http.get('*/api/profile', () =>
+        HttpResponse.json({ profile: { fullName: null, palette: 'SALVIA', avatarVersion: null, accessibility: older } }),
+      ),
+    );
+    renderRoute('/conta/acessibilidade');
+
+    const motion = await screen.findByRole('group', { name: 'Animações' });
+    expect(await within(motion).findByRole('radio', { name: /Calmas/ })).toBeChecked();
+    expect(document.documentElement.dataset.motion).toBeUndefined();
+  });
+
+  it('sair de Conta sem salvar desfaz a prévia das animações Vivas', async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute('/conta/acessibilidade');
+
+    const motion = await screen.findByRole('group', { name: 'Animações' });
+    await user.click(await within(motion).findByRole('radio', { name: /Vivas/ }));
+    expect(document.documentElement.dataset.motion).toBe('lively');
+
+    await router.navigate('/novidades');
+    await waitFor(() => expect(document.documentElement.dataset.motion).toBeUndefined());
+  });
+
   it('sair de Conta sem salvar desfaz a prévia de leitura confortável e menos movimento', async () => {
     const user = userEvent.setup();
     const { router } = renderRoute('/conta/acessibilidade');

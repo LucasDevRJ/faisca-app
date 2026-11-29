@@ -64,7 +64,8 @@ export const MOTION_LEVELS: { value: MotionLevel; label: string; hint: string }[
   {
     value: 'lively',
     label: 'Vivas',
-    hint: 'Movimentos mais presentes: botões que reagem ao toque e caixas que se marcam com mola.',
+    // Literal, porque o texto é o mesmo com Linguagem direta (revisor-telas).
+    hint: 'Mais movimento: botões que sobem um pouco e afundam ao tocar, e caixas que se marcam com um pequeno salto.',
   },
   {
     value: 'off',
