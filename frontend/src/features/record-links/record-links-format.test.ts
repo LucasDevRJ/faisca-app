@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayRecordAnchorId, formatRecordDate, recordAnchorId, recordLinkHref, recordTitlePreview } from './record-links-format';
+import { dayRecordAnchorId, formatRecordDate, formatShortRecordDate, measureChips, recordAnchorId, recordLinkHref, recordTitlePreview } from './record-links-format';
 
 describe('formatação das ligações entre registros', () => {
   it('mostra a data no padrão brasileiro sem reinterpretar um valor inesperado', () => {
@@ -48,5 +48,30 @@ describe('formatação das ligações entre registros', () => {
   it('usa o dia como destino para registros de sono, humor e remédio', () => {
     expect(recordLinkHref({ type: 'MEDICATION', id: 'id', date: '2026-09-23', title: 'Remédio do dia' }))
       .toBe(`/sono-humor?semana=2026-09-21#${dayRecordAnchorId('2026-09-23')}`);
+  });
+});
+
+describe('formatShortRecordDate', () => {
+  const today = new Date(2026, 10, 29);
+  it('no ano corrente, só dia e mês', () => {
+    expect(formatShortRecordDate('2026-11-29', today)).toBe('29/11');
+  });
+  it('em outro ano, a data inteira', () => {
+    expect(formatShortRecordDate('2025-12-31', today)).toBe('31/12/2025');
+  });
+  it('formato inesperado volta como veio', () => {
+    expect(formatShortRecordDate('amanhã', today)).toBe('amanhã');
+  });
+});
+
+describe('measureChips', () => {
+  it('separa as partes e tira as maiúsculas das emoções', () => {
+    expect(measureChips('Crença 8/10 · TRISTEZA 8/10, OUTRA 8/10')).toEqual(['Crença 8/10', 'Tristeza 8/10, Outra 8/10']);
+  });
+  it('acentos nas emoções continuam certos', () => {
+    expect(measureChips('ANSIEDADE 5/10 · FRUSTRAÇÃO 3/10')).toEqual(['Ansiedade 5/10', 'Frustração 3/10']);
+  });
+  it('uma parte só', () => {
+    expect(measureChips('Tensão 7/10')).toEqual(['Tensão 7/10']);
   });
 });

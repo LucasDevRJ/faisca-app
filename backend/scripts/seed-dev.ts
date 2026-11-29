@@ -451,6 +451,7 @@ await prisma.user.update({
     comfortableReading: false,
     noTimePressure: false,
     reducedMotion: false,
+    livelyMotion: false,
   },
 });
 const devPhoto = await sharp({ create: { width: 512, height: 512, channels: 3, background: '#9cc2a5' } })

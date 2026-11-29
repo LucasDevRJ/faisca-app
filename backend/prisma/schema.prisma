@@ -67,6 +67,9 @@ model User {
   comfortableReading          Boolean           @default(false)
   noTimePressure              Boolean           @default(false)
   reducedMotion               Boolean           @default(false)
+  // Animações vivas (DEC-146): o nível "Vivas" das animações. Calmas = as duas desligadas; Desligadas =
+  // reducedMotion. Nunca as duas ligadas juntas (o serviço de perfil garante).
+  livelyMotion                Boolean           @default(false)
   // Sono, humor e remédio (DEC-107): a pergunta "Tomou o remédio como combinado?" só aparece para
   // quem liga esta opção em Conta. Desligada por padrão.
   tracksMedication            Boolean           @default(false)

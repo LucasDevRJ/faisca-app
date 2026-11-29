@@ -590,7 +590,10 @@ function RecordTabs({ tab, onSelect, counts, showPlans, allowed }: RecordTabsPro
     <div
       role="group"
       aria-label="Tipo de registro"
-      className={`grid min-w-0 ${labels.length > 4 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:flex`}
+      // sm:flex-wrap: com 5 a 7 abas, a linha não cabe e as abas passam para a de baixo, como nas
+      // abas do paciente (patient-tabs-layout). Sem isso, cada botão encolhia até quebrar a palavra
+      // no meio ("Pensame/ntos"); sm:whitespace-nowrap no nome garante a palavra inteira.
+      className={`grid min-w-0 ${labels.length > 4 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:flex sm:flex-wrap`}
     >
       {labels.map((item) => {
         const key = item.tab ? TAB_COUNT[item.tab] : undefined;
@@ -600,12 +603,15 @@ function RecordTabs({ tab, onSelect, counts, showPlans, allowed }: RecordTabsPro
             key={item.label}
             variant={tab === item.tab ? 'primary' : 'secondary'}
             aria-pressed={tab === item.tab}
-            className={`min-w-0 px-2 text-sm leading-tight sm:px-5 sm:text-base ${
+            // px-1! e sm:px-5!: o Button já traz px-5, e sem o "!" o espaço menor perdia no celular. Com 20 px
+            // de cada lado, sobravam 69 px para o texto e "Pensamentos" quebrava no meio. Em tela muito
+            // estreita (abaixo de 360 px), a letra diminui um pouco para a palavra caber inteira.
+            className={`min-w-0 px-1! text-sm leading-tight max-[359px]:text-xs sm:px-5! sm:text-base ${
               labels.length > 4 ? 'flex-col gap-y-0.5 sm:flex-row sm:gap-y-0' : ''
             }`}
             onClick={() => onSelect(item.tab)}
           >
-            <span className="min-w-0 max-w-full break-words text-center">{item.label}</span>
+            <span className="min-w-0 max-w-full break-words text-center sm:whitespace-nowrap">{item.label}</span>
             {count ? (
               <>
                 <span

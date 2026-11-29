@@ -3231,6 +3231,36 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** o usuário aprovou começar por ajuda baseada na documentação e escolheu OpenAI com dez perguntas por dia. O guia deve permanecer acessível quando a integração falhar. A funcionalidade pode ser usada por pacientes e profissionais porque responde dúvidas da própria conta a partir de documentação pública.
 - **Limite conhecido:** o modelo pode responder incorretamente e os links precisam ser conferidos. A revisão da documentação inclui a seleção e versão do guia usada pela IA. A cota por conta não limita o gasto agregado de novas contas, que depende também dos controles financeiros do provedor. A ativação com dados reais exige confirmar contrato, retenção e orçamento.
 
+## DEC-146 — Animações em três níveis: Calmas, Vivas e Desligadas
+
+- **Decisão:** em **Conta → Acessibilidade**, as animações passam a ter três níveis, escolhidos por
+  cada pessoa (paciente ou profissional):
+  - **Calmas** (padrão, como era): movimentos curtos e discretos;
+  - **Vivas**: movimentos mais presentes, como cartões entrando em cascata, notas de 0 a 10 que se
+    enchem com mola, gráficos que se desenham, reação ao toque nos botões e estados vazios com leve
+    flutuação;
+  - **Desligadas**: o mesmo **Menos movimento** de antes (DEC-076), sem animação nem transição.
+- **Na conta:** `reducedMotion` continua sendo "Desligadas", e a coluna nova `livelyMotion` (padrão
+  `false`) é "Vivas". As duas nunca ficam ligadas juntas: ligar uma desliga a outra; se um pedido
+  trouxer as duas ligadas (um app antigo no cache manda o objeto inteiro), vence o "Menos movimento",
+  que é o ajuste de acessibilidade; e um CHECK no banco é a segunda linha de defesa. A migration é só
+  aditiva.
+- **No aparelho:** como o "Menos movimento", o nível fica também no `localStorage`, para o
+  `theme-init.js` aplicar `data-motion="lively"` no `<html>` antes da primeira pintura.
+- **A regra "animações sutis"** do `frontend/CLAUDE.md` passa a valer para o nível Calmas. Em
+  qualquer nível continua proibido: placar, sequência de dias, pontos, confete ou "parabéns" por
+  produtividade (a #107 trata de mensagens positivas à parte); movimento que pisque ou se repita sem
+  parar perto de texto que a pessoa está lendo; e animação que não seja de `transform` ou `opacity`,
+  para não pesar num Android simples.
+- **Os efeitos entram aos poucos**, em lotes pequenos, cada um com prévia aprovada pelo usuário.
+- **Motivo:** o usuário quer o app mais vivo e gosta de personalização. Quem está num dia difícil
+  pode preferir tudo calmo ou parado. Três níveis atendem os dois sem impor movimento a ninguém.
+- **Limite conhecido:** o sistema do aparelho com "reduzir movimento" continua mandando: nesse caso
+  nada se move, mesmo com "Vivas". O nível não muda os e-mails nem as notificações. Se a API voltar
+  para uma versão anterior a esta, quem está em "Vivas" e ligar "Menos movimento" bate no CHECK (o
+  código antigo não desliga a outra): numa volta de versão, rode antes
+  `UPDATE "User" SET "livelyMotion" = false`.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

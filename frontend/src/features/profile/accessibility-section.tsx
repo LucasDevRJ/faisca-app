@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { choiceCardClasses } from '../../components/ui/field-styles';
@@ -8,15 +8,20 @@ import {
   ACCESSIBILITY_OPTIONS,
   applyAccessibility,
   DEFAULT_ACCESSIBILITY,
+  MOTION_LEVELS,
+  motionLevel,
+  motionSettings,
   type AccessibilityKey,
   type AccessibilitySettings,
+  type MotionLevel,
 } from './accessibility';
 import type { Profile } from './profile-api';
 import { useProfile, useUpdateProfile } from './use-profile';
 
-// "Acessibilidade", em Conta (DEC-076, DEC-087): 5 ajustes independentes (linguagem direta, uma
-// coisa por vez, leitura confortável, sem pressão de tempo e menos movimento), abertos a todos
-// (paciente e terapeuta) e desligados por padrão.
+// "Acessibilidade", em Conta (DEC-076, DEC-087): 4 ajustes independentes (linguagem direta, uma
+// coisa por vez, leitura confortável e sem pressão de tempo) e as Animações em três níveis
+// (DEC-146: Calmas, Vivas e Desligadas, o antigo "Menos movimento"), abertos a todos (paciente e
+// terapeuta). O padrão é tudo desligado e as animações Calmas.
 export function AccessibilitySection() {
   const profile = useProfile();
 
@@ -39,10 +44,17 @@ export function AccessibilitySection() {
 function AccessibilityForm({ profile }: { profile: Profile }) {
   const { data: user } = useSession();
   const update = useUpdateProfile();
-  const savedAccessibility = user?.accessibility ?? profile.accessibility ?? DEFAULT_ACCESSIBILITY;
+  // A sessão de uma API anterior ao DEC-146 vem sem livelyMotion: o padrão completa. useMemo: um
+  // objeto novo a cada render faria o efeito da prévia rodar de novo o tempo todo.
+  const sessionAccessibility = user?.accessibility ?? profile.accessibility;
+  const savedAccessibility = useMemo(
+    () => ({ ...DEFAULT_ACCESSIBILITY, ...sessionAccessibility }),
+    [sessionAccessibility],
+  );
   const [values, setValues] = useState<AccessibilitySettings>(savedAccessibility);
   const [saved, setSaved] = useState(false);
   const hintId = useId();
+  const motionHintId = useId();
 
   // Prévia: leitura confortável e menos movimento aparecem na hora no aparelho, mas só ficam
   // gravados ao salvar. Ao sair da tela sem salvar, voltam os salvos.
@@ -54,6 +66,11 @@ function AccessibilityForm({ profile }: { profile: Profile }) {
   function toggle(key: AccessibilityKey, checked: boolean) {
     setSaved(false);
     setValues((current) => ({ ...current, [key]: checked }));
+  }
+
+  function chooseMotion(level: MotionLevel) {
+    setSaved(false);
+    setValues((current) => ({ ...current, ...motionSettings(level) }));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -91,6 +108,32 @@ function AccessibilityForm({ profile }: { profile: Profile }) {
               <span className="flex flex-col">
                 <span className="font-medium">{option.label}</span>
                 <span className="text-sm text-muted">{option.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {/* Animações (DEC-146): três níveis, com prévia na hora, como os outros ajustes visuais. */}
+      <fieldset aria-describedby={motionHintId} className="flex flex-col gap-2">
+        <legend className="mb-1 font-medium">Animações</legend>
+        <p id={motionHintId} className="text-sm text-muted">
+          Escolha quanto movimento você quer ver. Se o seu aparelho pede para reduzir movimento, nada se move.
+        </p>
+        <div className="flex flex-col gap-2">
+          {MOTION_LEVELS.map((level) => (
+            <label key={level.value} className={`flex min-h-11 items-start gap-3 p-3 ${choiceCardClasses}`}>
+              <input
+                type="radio"
+                name="motion-level"
+                value={level.value}
+                checked={motionLevel(values) === level.value}
+                onChange={() => chooseMotion(level.value)}
+                className="mt-0.5"
+              />
+              <span className="flex flex-col">
+                <span className="font-medium">{level.label}</span>
+                <span className="text-sm text-muted">{level.hint}</span>
               </span>
             </label>
           ))}

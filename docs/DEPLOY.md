@@ -187,7 +187,10 @@ O `frontend/vercel.json` já cuida do resto:
 Cada merge segue a skill `deploy-checklist` (`.claude/skills/`): classificar o PR, merge,
 acompanhar, conferir e avisar quem usa. **Mudança de contrato da API vai em dois PRs, a API antes
 do front** (DEC-056), porque a Vercel publica minutos antes do Railway. O `/health` devolve o
-commit no ar (`version`), para conferir que a API nova já entrou.
+commit no ar (`version`), para conferir que a API nova já entrou, e a versão do aviso de
+privacidade que a API espera (`privacyVersion`). Ela precisa ser igual à que o site mostra (#342).
+Diferentes quer dizer variáveis desalinhadas entre Railway e Vercel, como `ACTIVITY_VIDEOS_ENABLED`
+ligada só na API. O comando para comparar está na skill `deploy-checklist`, passo 4.
 
 - **Proteção da `main` (DEC-070):** só entra por PR, com os quatro jobs do CI verdes (`backend`,
   `frontend`, `playwright`, `migrations`; os que não têm a ver com o PR aparecem como pulados). Com

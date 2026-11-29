@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { SHOWN_PRIVACY_VERSION } from '../features/auth/privacy-version';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderRoute } from '../test/render';
 import { fakeUser, server } from '../test/server';
 
@@ -85,5 +85,42 @@ describe('faixa do aviso de privacidade sem área nova', () => {
 
     expect(await screen.findByRole('link', { name: 'Pensamentos' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'O aviso de privacidade mudou' })).toBeNull();
+  });
+});
+
+// #342: a API já está numa versão do aviso mais nova que a deste app (Railway publicado antes da
+// Vercel). O aceite grava a versão mostrada, mas a conta continua desatualizada; antes, a faixa
+// ficava parada, sem mensagem nenhuma.
+describe('aceite que não deixa a conta em dia (#342)', () => {
+  it('avisa que há uma versão mais nova e oferece recarregar, sem ficar em silêncio', async () => {
+    server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: outdatedVersion })),
+      http.post('*/api/auth/accept-privacy', () => HttpResponse.json({ user: outdatedVersion })),
+    );
+    const user = userEvent.setup();
+    renderRoute('/registros');
+
+    const banner = await screen.findByRole('region', { name: 'O aviso de privacidade mudou' });
+    await user.click(within(banner).getByRole('checkbox', { name: 'Li e concordo com o aviso de privacidade.' }));
+    await user.click(within(banner).getByRole('button', { name: 'Aceitar' }));
+
+    const message = await within(banner).findByText(/Seu aceite foi registrado/);
+    expect(message).toHaveTextContent('Há uma versão mais nova do aviso');
+    // O botão "Aceitar" sumiu: o foco vai para a mensagem.
+    await waitFor(() => expect(message).toHaveFocus());
+    expect(within(banner).queryByRole('button', { name: 'Aceitar' })).toBeNull();
+    // Nada bloqueado: a tela de registros continua lá.
+    expect(screen.getByRole('link', { name: 'Pensamentos' })).toBeInTheDocument();
+
+    // "Recarregar a página" recarrega de verdade. O reload do jsdom não é configurável: troca o location.
+    const reload = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...original, reload } });
+    try {
+      await user.click(within(banner).getByRole('button', { name: 'Recarregar a página' }));
+      expect(reload).toHaveBeenCalledOnce();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: original });
+    }
   });
 });
