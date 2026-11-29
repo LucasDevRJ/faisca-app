@@ -148,7 +148,7 @@ server.get('/__test__/emails/latest', (req, res) => {
 });
 // Os testes leem o e-mail logo depois do pedido: o envio acontece antes da resposta (DEC-073).
 server.use(createApp({ mailer, pushSender, runAfterResponse: runInline,
-  ...(process.env.E2E_HELP_MOCK === 'true' && { helpProvider: async () => ({ sources: ['buscar-ligar'] }) }),
+  ...(process.env.E2E_HELP_MOCK === 'true' && { helpProvider: async () => ({ sources: ['ligar-registros'] }) }),
 }));
 
 server.listen(env.PORT, () => {

@@ -726,6 +726,9 @@ com sessão ativa, pacientes e profissionais. Cada envio exige confirmação exp
 O provedor recebe essa pergunta e a seleção versionada do guia público, em uma chamada independente.
 A IA seleciona identificadores de seções. O servidor monta a resposta somente com os textos
 aprovados dessas seções, em texto simples, com links locais. Texto livre gerado pelo modelo é descartado.
+Os textos têm tom amigável, calmo e direto. Cada trecho responde a uma dúvida específica e começa
+pelo passo que a pessoa pode seguir. Busca e filtros ficam em um trecho próprio, assim como ligação
+entre registros. Em assuntos como privacidade e exclusão de conta, a orientação é gentil e objetiva.
 Sem fonte, a interface orienta a consultar o guia ou suporte. Questões clínicas são encaminhadas
 à profissional. O assistente opera sem ferramentas e sem consultas a registros pessoais.
 

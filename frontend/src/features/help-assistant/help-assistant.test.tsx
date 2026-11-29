@@ -18,7 +18,7 @@ describe('ajuda sobre o aplicativo', () => {
     let received: unknown;
     server.use(http.post('*/api/help/ask', async ({ request }) => {
       received = await request.json();
-      return HttpResponse.json({ answer: 'Use Ligar a outro registro.', sources: [{ title: 'Buscar e ligar registros', href: '/como-funciona#buscar-ligar' }], guideVersion: 'ficticia' });
+      return HttpResponse.json({ answer: 'Use Ligar a outro registro.', sources: [{ title: 'Ligar registros', href: '/como-funciona#ligar-registros' }], guideVersion: 'ficticia' });
     }));
     renderRoute('/como-funciona');
     const send = await screen.findByRole('button', { name: 'Enviar pergunta' });
@@ -31,7 +31,7 @@ describe('ajuda sobre o aplicativo', () => {
     await user.click(screen.getByRole('checkbox'));
     await user.click(send);
     expect(await screen.findByText('Use Ligar a outro registro.')).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Fontes da resposta' })).toHaveTextContent('Buscar e ligar registros');
+    expect(screen.getByRole('navigation', { name: 'Fontes da resposta' })).toHaveTextContent('Ligar registros');
     expect(received).toEqual({ question: 'Como ligar registros? hoje', accepted: true, consentVersion: 'help-2026-11-27' });
     expect(screen.getByRole('checkbox')).not.toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Limpar pergunta e resposta' }));

@@ -13,11 +13,11 @@ for (const [name, account] of [['paciente', users.helpPatient], ['profissional',
       await page.getByRole('checkbox', { name: /autorizo enviar esta pergunta/ }).check();
       await send.click();
       await expect(page.getByRole('heading', { name: 'Orientações do guia encontradas com IA' })).toBeVisible();
-      await expect(page.getByRole('navigation', { name: 'Fontes da resposta' }).getByRole('link')).toHaveAttribute('href', '/como-funciona#buscar-ligar');
+      await expect(page.getByRole('navigation', { name: 'Fontes da resposta' }).getByRole('link')).toHaveAttribute('href', '/como-funciona#ligar-registros');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.getByRole('navigation', { name: 'Fontes da resposta' }).getByRole('link').click();
-      await expect(page).toHaveURL(/#buscar-ligar$/);
-      await expect(page.locator('#buscar-ligar')).toBeFocused();
+      await expect(page).toHaveURL(/#ligar-registros$/);
+      await expect(page.locator('#ligar-registros')).toBeFocused();
       await page.getByRole('button', { name: 'Limpar pergunta e resposta' }).click();
       await expect(page.getByRole('textbox')).toHaveValue('');
     }

@@ -9,7 +9,7 @@ import { createHelpAssistantService } from './help-assistant.service.js';
 import { dateOnlyToDate, todayInAppZone } from '../../lib/dates.js';
 
 const input = { question: 'Como ligo dois registros?', accepted: true, consentVersion: HELP_CONSENT_VERSION } as const;
-const provider = vi.fn(async () => ({ answer: 'Use Ligar a outro registro.', sources: ['buscar-ligar'] }));
+const provider = vi.fn(async () => ({ answer: 'Use Ligar a outro registro.', sources: ['ligar-registros'] }));
 let app: ReturnType<typeof createApp>;
 beforeEach(async () => {
   await resetDatabase();
@@ -36,7 +36,9 @@ describe('autorização e consentimento da ajuda', () => {
     const { user, agent } = await login(therapist);
     const response = await agent.post('/help/ask').send(input);
     expect(response.status).toBe(200);
-    expect(response.body.sources).toEqual([{ title: 'Buscar e ligar registros', href: '/como-funciona#buscar-ligar' }]);
+    expect(response.body.sources).toEqual([{ title: 'Ligar registros', href: '/como-funciona#ligar-registros' }]);
+    expect(response.body.answer).toContain('Toque em Ligar a outro registro');
+    expect(response.body.answer).not.toContain('intensidade mínima');
     expect(provider).toHaveBeenCalledExactlyOnceWith(input.question);
     const usage = await prisma.helpAssistantUsage.findFirstOrThrow({ where: { userId: user.id } });
     expect(usage.count).toBe(1);
@@ -117,7 +119,7 @@ describe('cota persistente e resposta conferida', () => {
     const { user } = await login();
     const service = createHelpAssistantService(async () => ({ answer: 'Altere a dose do remédio.', sources: ['vinculo'] }));
     const result = await service.ask(user.id, input);
-    expect(result.answer).toContain('O paciente escolhe quais áreas');
+    expect(result.answer).toContain('Abra Conta e procure Quem me acompanha.');
     expect(result.answer).not.toContain('dose');
   });
 });
