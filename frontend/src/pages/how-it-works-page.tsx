@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
+import { HelpAssistant } from '../features/help-assistant/help-assistant';
 import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/actions/action-video-api';
 
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
@@ -107,6 +108,8 @@ export function HowItWorksPage() {
           ))}
         </nav>
       </section>
+
+      <HelpAssistant />
 
       <Section id="conta" title="Criar sua conta">
         <p>
@@ -225,7 +228,10 @@ export function HowItWorksPage() {
           <p><strong>Quem vê:</strong> você vê os avisos da sua profissional enquanto o vínculo existir. Outros pacientes não veem seus registros.</p>
         </RecordGuide>
         <RecordGuide id="buscar-ligar" title="Buscar e ligar registros">
-          <p>Busque seus registros por palavra, período e alguns filtros. Você também pode ligar dois registros seus para encontrar o contexto relacionado depois.</p>
+          <h4 id="buscar-registros" tabIndex={-1} className="scroll-mt-6 font-semibold">Buscar e filtrar registros</h4>
+          <p>Busque seus registros por palavra, período e alguns filtros.</p>
+          <h4 id="ligar-registros" tabIndex={-1} className="scroll-mt-6 font-semibold">Ligar registros</h4>
+          <p>Se você é paciente, procure <strong>Registros relacionados</strong> no cartão e toque em <strong>Ligar a outro registro</strong>. Escolha o registro que quer ligar. Para desfazer a ligação, toque em <strong>Desligar</strong>.</p>
           <p><strong>Quem vê:</strong> a busca é privada. A profissional só vê uma ligação quando as duas áreas estão liberadas para ela.</p>
         </RecordGuide>
       </Section>
