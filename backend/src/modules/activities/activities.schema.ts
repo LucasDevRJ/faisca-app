@@ -74,6 +74,11 @@ export const completeActivitySchema = z.strictObject({
 
 export const notDoneActivitySchema = z.strictObject({ observation: observationSchema });
 
+// "Pedir para ler" (DEC-147): true pede (ou pede de novo), false desfaz.
+export const readRequestSchema = z.strictObject({
+  requested: z.boolean({ error: 'Diga se quer pedir para ler.' }),
+});
+
 // Intervalo de dias (inclusivo) com um teto, para ninguém baixar o histórico inteiro de uma vez.
 export function listQuerySchema(maxDays: number) {
   return z

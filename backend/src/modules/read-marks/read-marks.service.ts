@@ -5,8 +5,9 @@ import { dateToDateOnly, todayInAppZone } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
 import type { AboutMeService, PublicAboutMe } from '../about-me/about-me.service.js';
 import type { ActionsService } from '../actions/actions.service.js';
+import type { ActivitiesService } from '../activities/activities.service.js';
 import { coversArea, type PrivacyArea } from '../auth/privacy.js';
-import { actionForProfessional, thoughtForProfessional } from '../../lib/shared-areas.js';
+import { actionForProfessional, activityForProfessional, thoughtForProfessional } from '../../lib/shared-areas.js';
 import type { PlansService } from '../plans/plans.service.js';
 import type { TensionEpisodesService } from '../tension-episodes/tension-episodes.service.js';
 import type { ThoughtRecordsService } from '../thought-records/thought-records.service.js';
@@ -29,18 +30,40 @@ import {
 export type ReadStatus = 'NAO_LIDO' | 'LIDO' | 'ATUALIZADO';
 export type ReadInfo = { readStatus: ReadStatus; readAt: string | null };
 
-type Column = 'thoughtRecordId' | 'tensionEpisodeId' | 'actionId' | 'aboutId' | 'planEntryId' | 'taskId';
+type Column = 'thoughtRecordId' | 'tensionEpisodeId' | 'actionId' | 'aboutId' | 'planEntryId' | 'taskId' | 'activityId';
 
 // Para cada tipo: a área do aviso de privacidade (DEC-042), a coluna da marca e a área que o
-// paciente libera para a profissional (DEC-097).
-const AREA: Record<ReadType, { privacy: PrivacyArea; column: Column; shared: SharedArea }> = {
+// paciente libera para a profissional (DEC-097). As atividades vêm de antes do aviso e não pedem
+// aceite de área (privacy null), como na lista delas.
+const AREA: Record<ReadType, { privacy: PrivacyArea | null; column: Column; shared: SharedArea }> = {
   THOUGHT_RECORD: { privacy: 'thoughtRecords', column: 'thoughtRecordId', shared: 'THOUGHT_RECORDS' },
   TENSION_EPISODE: { privacy: 'tensionEpisodes', column: 'tensionEpisodeId', shared: 'TENSION_EPISODES' },
   ACTION: { privacy: 'actions', column: 'actionId', shared: 'ACTIONS' },
   ABOUT_ME: { privacy: 'aboutMe', column: 'aboutId', shared: 'ABOUT_ME' },
   PLAN_ENTRY: { privacy: 'plans', column: 'planEntryId', shared: 'PLANS' },
   TASK: { privacy: 'tasks', column: 'taskId', shared: 'TASKS' },
+  ACTIVITY: { privacy: null, column: 'activityId', shared: 'ACTIVITIES' },
 };
+
+// O aceite da profissional cobre o tipo? As atividades não pedem área do aviso.
+function coversType(privacyVersion: string | null, type: ReadType): boolean {
+  const area = AREA[type].privacy;
+  return area === null || coversArea(privacyVersion, area);
+}
+
+// Atividade (DEC-147): só entra no "Para ler" com o pedido do paciente, e conta como mudada também
+// quando ele pede de novo, para a profissional que já tinha lido ver de novo.
+export function activityChangedAt(updatedAt: Date, requestedAt: Date): Date {
+  return requestedAt > updatedAt ? requestedAt : updatedAt;
+}
+
+// Só as atividades com pedido, com a última mudança já contando o pedido.
+const requestedActivity = { readRequest: { isNot: null } } as const;
+const activitySelect = { id: true, userId: true, updatedAt: true, readRequest: { select: { requestedAt: true } } } as const;
+
+function activityRecord<T extends { updatedAt: Date; readRequest: { requestedAt: Date } | null }>(row: T) {
+  return { ...row, updatedAt: activityChangedAt(row.updatedAt, row.readRequest?.requestedAt ?? row.updatedAt) };
+}
 
 // Função pura, para testar as bordas sem banco.
 export function readStatusOf(readAt: Date | undefined, updatedAt: Date): ReadStatus {
@@ -70,6 +93,10 @@ async function recordsOf(type: ReadType, patientId: string, ids?: string[]) {
   if (type === 'ABOUT_ME') return prisma.patientAbout.findMany({ where, select });
   if (type === 'TASK') return prisma.homeworkTask.findMany({ where: { ...where, respondedAt: { not: null } }, select });
   if (type === 'PLAN_ENTRY') return prisma.planEntry.findMany({ where, select });
+  if (type === 'ACTIVITY') {
+    const rows = await prisma.activity.findMany({ where: { ...where, ...requestedActivity }, select: activitySelect });
+    return rows.map(activityRecord);
+  }
   return prisma.behavioralAction.findMany({ where, select });
 }
 
@@ -139,6 +166,19 @@ async function descriptorsOf(type: ReadType, patientId: string): Promise<Pending
       sortAt: r.createdAt.toISOString(),
     }));
   }
+  if (type === 'ACTIVITY') {
+    const rows = await prisma.activity.findMany({
+      where: { ...where, ...requestedActivity },
+      select: { ...activitySelect, createdAt: true, activityDate: true },
+    });
+    return rows.map((r) => ({
+      type,
+      id: r.id,
+      updatedAt: activityRecord(r).updatedAt,
+      date: dateToDateOnly(r.activityDate),
+      sortAt: r.createdAt.toISOString(),
+    }));
+  }
   if (type === 'ABOUT_ME') {
     const rows = await prisma.patientAbout.findMany({
       where,
@@ -177,6 +217,7 @@ async function readAtByRecord(therapistId: string, type: ReadType, ids: string[]
       aboutId: true,
       planEntryId: true,
       taskId: true,
+      activityId: true,
       readAt: true,
     },
   });
@@ -190,9 +231,7 @@ async function readAtByRecord(therapistId: string, type: ReadType, ids: string[]
 
 // As áreas que a profissional pode ler: aceitou o aviso que as cita e o paciente as liberou.
 function coveredTypes(privacyVersion: string | null, sharedAreas: SharedArea[]): ReadType[] {
-  return READ_TYPES.filter(
-    (type) => coversArea(privacyVersion, AREA[type].privacy) && sharedAreas.includes(AREA[type].shared),
-  );
+  return READ_TYPES.filter((type) => coversType(privacyVersion, type) && sharedAreas.includes(AREA[type].shared));
 }
 
 function groupByType(items: ReadMarkItem[]) {
@@ -212,7 +251,7 @@ export async function countUnread(
   const counts = new Map(patients.map(({ id }) => [id, 0]));
   if (patients.length === 0) return counts;
   for (const type of READ_TYPES) {
-    if (!coversArea(privacyVersion, AREA[type].privacy)) continue;
+    if (!coversType(privacyVersion, type)) continue;
     const patientIds = patients.filter(({ sharedAreas }) => sharedAreas.includes(AREA[type].shared)).map(({ id }) => id);
     if (patientIds.length === 0) continue;
     const where = { userId: { in: patientIds } };
@@ -228,7 +267,9 @@ export async function countUnread(
               ? await prisma.planEntry.findMany({ where, select })
               : type === 'TASK'
                 ? await prisma.homeworkTask.findMany({ where: { ...where, respondedAt: { not: null } }, select })
-                : await prisma.behavioralAction.findMany({ where, select });
+                : type === 'ACTIVITY'
+                  ? (await prisma.activity.findMany({ where: { ...where, ...requestedActivity }, select: activitySelect })).map(activityRecord)
+                  : await prisma.behavioralAction.findMany({ where, select });
     const readAt = await readAtByRecord(
       therapistId,
       type,
@@ -249,6 +290,7 @@ export function createReadMarksService(
   actions: ActionsService,
   aboutMe: AboutMeService,
   plans: PlansService,
+  activities: ActivitiesService,
 ) {
   // Acrescenta o status de leitura a registros já no formato público (updatedAt em ISO).
   async function withReadStatus<T extends { id: string; updatedAt: string }>(
@@ -272,6 +314,24 @@ export function createReadMarksService(
     });
   }
 
+  // As atividades na visão da profissional (DEC-147): só as pedidas têm status de leitura; as outras
+  // vêm com null, porque não entram no "Para ler". A última mudança conta o pedido.
+  async function withActivityReadStatus<T extends { id: string; updatedAt: string; readRequestedAt: string | null }>(
+    therapistId: string,
+    records: T[],
+  ): Promise<(T & { readStatus: ReadStatus | null; readAt: string | null })[]> {
+    const requested = records.filter((record) => record.readRequestedAt !== null);
+    const readAt = requested.length
+      ? await readAtByRecord(therapistId, 'ACTIVITY', requested.map((record) => record.id))
+      : new Map<string, Date>();
+    return records.map((record) => {
+      if (record.readRequestedAt === null) return { ...record, readStatus: null, readAt: null };
+      const at = readAt.get(record.id);
+      const changed = activityChangedAt(new Date(record.updatedAt), new Date(record.readRequestedAt));
+      return { ...record, readStatus: readStatusOf(at, changed), readAt: at?.toISOString() ?? null };
+    });
+  }
+
   // Marca como lido agora. Toda a lista é conferida antes de gravar: um registro de outro
   // paciente, de área sem o aceite do aviso ou de área que o paciente não liberou para esta
   // profissional (DEC-097) recusa o pedido inteiro.
@@ -285,7 +345,8 @@ export function createReadMarksService(
     const groups = groupByType(items);
     for (const [type, ids] of groups) {
       if (!sharedAreas.includes(AREA[type].shared)) throw forbidden();
-      if (!coversArea(privacyVersion, AREA[type].privacy)) throw privacyRequired();
+      if (!coversType(privacyVersion, type)) throw privacyRequired();
+      // Atividade sem o pedido do paciente não é encontrada aqui (DEC-147): 403, como a de outra pessoa.
       const owned = await recordsOf(type, patientId, ids);
       if (owned.length !== ids.length) throw forbidden();
     }
@@ -307,7 +368,9 @@ export function createReadMarksService(
                     ? { therapistId_planEntryId: { therapistId, planEntryId: id } }
                     : column === 'taskId'
                       ? { therapistId_taskId: { therapistId, taskId: id } }
-                      : { therapistId_actionId: { therapistId, actionId: id } },
+                      : column === 'activityId'
+                        ? { therapistId_activityId: { therapistId, activityId: id } }
+                        : { therapistId_actionId: { therapistId, actionId: id } },
           create: { therapistId, patientId, [column]: id, readAt },
           update: { readAt },
         });
@@ -335,7 +398,7 @@ export function createReadMarksService(
     let unmarked = 0;
     for (const [type, ids] of groupByType(items)) {
       if (!sharedAreas.includes(AREA[type].shared)) throw forbidden();
-      if (!coversArea(privacyVersion, AREA[type].privacy)) throw privacyRequired();
+      if (!coversType(privacyVersion, type)) throw privacyRequired();
       const { count } = await prisma.readMark.deleteMany({
         where: { therapistId, patientId, [AREA[type].column]: { in: ids } },
       });
@@ -426,6 +489,16 @@ export function createReadMarksService(
       about = current ? await withReadStatus(therapistId, 'ABOUT_ME', [current]) : [];
     }
 
+    // Atividades pedidas (DEC-147), no formato da lista dela: sem fotos ou prazo de área fechada.
+    const activityList = covered.has('ACTIVITY')
+      ? await withActivityReadStatus(
+          therapistId,
+          (await activities.listByIds(patientId, pageIds('ACTIVITY'))).map((activity) =>
+            activityForProfessional(activity, sharedAreas),
+          ),
+        )
+      : null;
+
     const taskIds = pageIds('TASK');
     const tasks = covered.has('TASK')
       ? taskIds.length > 0
@@ -445,6 +518,8 @@ export function createReadMarksService(
       aboutMe: covered.has('ABOUT_ME') ? (about ?? []) : null,
       // Meus Planos (DEC-094): null sem o aceite da versão que o cita.
       planEntries,
+      // Só as atividades que o paciente pediu para ler (DEC-147); null sem a área liberada.
+      activities: activityList,
       counts: {
         tasks: covered.has('TASK') ? (pendingByType.get('TASK')?.length ?? 0) : null,
         thoughtRecords: covered.has('THOUGHT_RECORD') ? (pendingByType.get('THOUGHT_RECORD')?.length ?? 0) : null,
@@ -452,12 +527,13 @@ export function createReadMarksService(
         actions: covered.has('ACTION') ? (pendingByType.get('ACTION')?.length ?? 0) : null,
         aboutMe: covered.has('ABOUT_ME') ? (pendingByType.get('ABOUT_ME')?.length ?? 0) : null,
         planEntries: covered.has('PLAN_ENTRY') ? (pendingByType.get('PLAN_ENTRY')?.length ?? 0) : null,
+        activities: covered.has('ACTIVITY') ? (pendingByType.get('ACTIVITY')?.length ?? 0) : null,
       },
       nextCursor,
     };
   }
 
-  return { withReadStatus, mark, unmark, unread };
+  return { withReadStatus, withActivityReadStatus, mark, unmark, unread };
 }
 
 export type ReadMarksService = ReturnType<typeof createReadMarksService>;

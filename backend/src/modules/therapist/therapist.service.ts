@@ -93,9 +93,11 @@ export function createTherapistService(
       };
     },
 
-    // As fotos só com a caixa delas liberada, e o prazo só com a agenda (DEC-103).
-    async listActivities(patientId: string, query: ListActivitiesQuery, sharedAreas: SharedArea[]) {
-      return (await activities.list(patientId, query)).map((a) => activityForProfessional(a, sharedAreas));
+    // As fotos só com a caixa delas liberada, e o prazo só com a agenda (DEC-103). As que o paciente
+    // pediu para ler trazem o status de leitura desta profissional; as outras, null (DEC-147).
+    async listActivities(therapistId: string, patientId: string, query: ListActivitiesQuery, sharedAreas: SharedArea[]) {
+      const list = (await activities.list(patientId, query)).map((a) => activityForProfessional(a, sharedAreas));
+      return readMarks.withActivityReadStatus(therapistId, list);
     },
 
     cycle(patientId: string, query: CycleQuery) {

@@ -231,11 +231,25 @@ model Activity {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  photos ActivityPhoto[]
-  video  ActionVideo?
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos      ActivityPhoto[]
+  video       ActionVideo?
+  // "Pedir para ler" (DEC-147): fica fora da atividade, para a concluída continuar imutável.
+  readRequest ActivityReadRequest?
+  readMarks   ReadMark[]
 
   @@index([userId, activityDate])
+}
+
+// O paciente pede para as profissionais que veem as Atividades lerem esta (DEC-147). Uma linha por
+// atividade, apagada quando ele desfaz. Fica fora da Activity: pedir numa concluída não muda o
+// registro final (regra 2), nem o updatedAt dela.
+model ActivityReadRequest {
+  activityId  String   @id @db.Uuid
+  // Quando pediu. Pedir de novo renova a data, e a atividade já lida volta ao "Para ler".
+  requestedAt DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
 }
 
 // Fotos de uma atividade (DEC-103), como as da Ação (DEC-064): até 10, guardadas já tratadas (sem
@@ -758,19 +772,19 @@ enum ActionVideoState {
 // Vídeo em armazenamento privado (#143). Quando a Ação é apagada, a fila ainda precisa
 // remover os objetos. Por isso a relação fica nula até o processamento da exclusão.
 model ActionVideo {
-  id        String           @id @default(uuid()) @db.Uuid
-  actionId  String?          @unique @db.Uuid
-  activityId String?         @unique @db.Uuid
-  state     ActionVideoState @default(UPLOADING)
-  keepAudio Boolean          @default(true)
-  isGif     Boolean          @default(false)
-  cleanupPending Boolean     @default(true)
-  outputVersion String?      @db.Uuid
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  id             String           @id @default(uuid()) @db.Uuid
+  actionId       String?          @unique @db.Uuid
+  activityId     String?          @unique @db.Uuid
+  state          ActionVideoState @default(UPLOADING)
+  keepAudio      Boolean          @default(true)
+  isGif          Boolean          @default(false)
+  cleanupPending Boolean          @default(true)
+  outputVersion  String?          @db.Uuid
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
-  action BehavioralAction? @relation(fields: [actionId], references: [id], onDelete: SetNull)
-  activity Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  action   BehavioralAction? @relation(fields: [actionId], references: [id], onDelete: SetNull)
+  activity Activity?         @relation(fields: [activityId], references: [id], onDelete: SetNull)
 
   @@index([state, cleanupPending, updatedAt])
   @@index([actionId, updatedAt])
@@ -794,6 +808,8 @@ model ReadMark {
   // Registro de um plano de "Meus Planos" (DEC-094). O plano em si não entra no "Para ler".
   planEntryId      String?  @db.Uuid
   taskId           String?  @db.Uuid
+  // Atividade que o paciente pediu para ler (DEC-147). Sem o pedido, atividade não tem marca.
+  activityId       String?  @db.Uuid
   // Quando foi lido. Se o registro mudar depois (updatedAt maior), volta a contar como não lido.
   readAt           DateTime @default(now())
 
@@ -805,9 +821,11 @@ model ReadMark {
   about          PatientAbout?     @relation(fields: [aboutId], references: [id], onDelete: Cascade)
   planEntry      PlanEntry?        @relation(fields: [planEntryId], references: [id], onDelete: Cascade)
 
-  task HomeworkTask? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task     HomeworkTask? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  activity Activity?     @relation(fields: [activityId], references: [id], onDelete: Cascade)
 
   @@unique([therapistId, taskId])
+  @@unique([therapistId, activityId])
   // Uma marca por terapeuta e registro. NULL não colide no Postgres: vale para a coluna preenchida.
   @@unique([therapistId, thoughtRecordId])
   @@unique([therapistId, tensionEpisodeId])

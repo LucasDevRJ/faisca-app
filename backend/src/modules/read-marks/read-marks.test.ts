@@ -183,7 +183,8 @@ describe('autorização das marcas (regra 1, exceção da DEC-057)', () => {
     const invalid = [
       {},
       { items: [] },
-      { items: [item('ACTIVITY', id)] },
+      // Tipo fora do "Lido" (as atividades entraram com o pedido do paciente, DEC-147).
+      { items: [item('SLEEP_MOOD', id)] },
       { items: [item('THOUGHT_RECORD', 'nao-e-uuid')] },
       { items: [item('THOUGHT_RECORD', id), item('THOUGHT_RECORD', id)] },
       { items: Array.from({ length: 501 }, () => item('THOUGHT_RECORD', id)) },
@@ -309,7 +310,7 @@ describe('visão "Não lidos" e contador (DEC-057)', () => {
     expect(res.body.thoughtRecords[0].readStatus).toBe('NAO_LIDO');
     expect(res.body.tensionEpisodes).toEqual([]);
     expect(res.body.actions).toHaveLength(1);
-    expect(res.body.counts).toEqual({ thoughtRecords: 1, tensionEpisodes: 0, actions: 1, aboutMe: 0, planEntries: 0, tasks: 0 });
+    expect(res.body.counts).toEqual({ thoughtRecords: 1, tensionEpisodes: 0, actions: 1, aboutMe: 0, planEntries: 0, tasks: 0, activities: 0 });
     expect(res.body.nextCursor).toBeNull();
   });
 
@@ -360,6 +361,7 @@ describe('visão "Não lidos" e contador (DEC-057)', () => {
       aboutMe: 0,
       planEntries: 0,
       tasks: 0,
+      activities: 0,
     });
     expect(firstPage.body.thoughtRecords).toHaveLength(30);
     expect(firstPage.body.tensionEpisodes).toHaveLength(20);
@@ -383,6 +385,7 @@ describe('visão "Não lidos" e contador (DEC-057)', () => {
       aboutMe: 0,
       planEntries: 0,
       tasks: 0,
+      activities: 0,
     });
     expect(secondPage.body.thoughtRecords).toEqual([]);
     expect(secondPage.body.tensionEpisodes.map((r: { id: string }) => r.id)).toEqual(

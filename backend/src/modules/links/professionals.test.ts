@@ -120,6 +120,7 @@ describe('áreas liberadas por vínculo (regra 1, DEC-097)', () => {
       aboutMe: null,
       planEntries: null,
       tasks: null,
+      activities: null,
     });
   });
 

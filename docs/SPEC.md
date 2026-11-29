@@ -95,6 +95,21 @@ Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatr
 - No mesmo dia, as atividades aparecem na ordem em que foram registradas.
 - Até **5000 atividades por conta**, com trava da conta ao conferir o teto, e limite de **30 escritas por minuto** nas rotas da área (DEC-123).
 
+### Destacar para a profissional (DEC-147, #196)
+- O paciente escolhe quais atividades quer destacar para as profissionais: **"Destacar para a
+  profissional"** no cartão, em qualquer estado (planejada, pendente, concluída ou não realizada), e
+  desfaz quando quiser. Para ela, a etiqueta **"Destacada pelo paciente"**. As outras atividades
+  continuam visíveis na aba Atividades, como sempre; o destaque só põe esta também no "Para ler".
+- O pedido fica **fora da atividade** (tabela própria): pedir numa concluída ou não realizada não muda
+  o registro final, nem o `updatedAt` dele (regra 2).
+- Vale para **todas as profissionais com Atividades liberadas** no vínculo (DEC-097). Quem não tem a
+  área não vê o pedido nem a atividade.
+- A atividade pedida entra no **"Para ler"** e no número de não lidos, com o "Lido" de sempre. Sem
+  pedido, a atividade não entra no "Para ler" e a profissional não consegue marcá-la (403).
+- **Pedir de novo** depois que ela leu renova a data do pedido e traz a atividade de volta ao "Para
+  ler" (como **atualizado**). Desfazer tira a atividade do "Para ler" e do contador.
+- Sem e-mail nem push do pedido: aparece só no app, até a #82/#32.
+
 ### Fotos (DEC-103, #197)
 - Até **10 fotos** por atividade, todas opcionais, com o mesmo tratamento das fotos da Ação: sem os
   metadados da câmera (como a localização), a grande cabendo em 2560 px e uma miniatura quadrada.
@@ -477,7 +492,7 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
     da tensão e da vontade de vocalizar no período, com os dias de consulta marcados;
   - gráficos;
 - **Período**: a psicóloga abre no **ciclo da consulta** (seção "Ciclo da consulta"), o mesmo que o paciente vê, em todas as abas; dá para alternar para a semana e navegar entre ciclos ou semanas. O ciclo substitui o antigo destaque e o filtro "desde a última consulta" (DEC-050). Sem a agenda liberada, a semana. A **psiquiatra** vê por **meses** (1, 2 ou 3 até hoje, começando em 3), com setas para voltar no tempo (DEC-099).
-- **Lido** (DEC-057): a terapeuta marca cada Pensamento, Episódio de tensão, Ação, o "Sobre mim" (DEC-081), registro do Meus Planos (DEC-094) ou resposta de Tarefa (DEC-106) como **lido**
+- **Lido** (DEC-057): a terapeuta marca cada Pensamento, Episódio de tensão, Ação, o "Sobre mim" (DEC-081), registro do Meus Planos (DEC-094), resposta de Tarefa (DEC-106) ou atividade que o paciente pediu para ler (DEC-147) como **lido**
   (e desfaz), ou **todos da lista aberta** de uma vez. Nunca marca sozinho ao abrir. Um registro
   que muda depois de lido (edição no dia, explicação alternativa adicionada, ação avaliada, resposta de tarefa editada) volta
   a contar, como **atualizado**. A visão **Para ler** junta as áreas liberadas fora do ciclo, do mais
@@ -492,6 +507,8 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   dele; ela recebe o pedido no app e escolhe **ativar** ou **"Agora não"**. Só com os dois ligados o
   paciente vê a data em que ela leu cada registro, e só:
   - das marcas em dia (LIDO): registro mudado depois da leitura não mostra nada até ela ler de novo;
+  - nas atividades, só enquanto o pedido para ler existe, e um pedido novo esconde a leitura antiga
+    (DEC-147);
   - das áreas que ele libera hoje para ela e que o aceite dela cobre;
   - com o tipo da profissional, nunca "não lido" nem contagem do que falta.
   O paciente nunca vê a recusa: "Agora não" continua "Pedido enviado" para ele. Qualquer um desliga

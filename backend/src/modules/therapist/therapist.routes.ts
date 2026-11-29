@@ -65,7 +65,7 @@ export function createTherapistRoutes(
       thoughtRecords,
       tensionEpisodes,
       actions,
-      createReadMarksService(thoughtRecords, tensionEpisodes, actions, aboutMe, plans),
+      createReadMarksService(thoughtRecords, tensionEpisodes, actions, aboutMe, plans, activities),
       aboutMe,
       plans,
     ),
@@ -174,7 +174,7 @@ export function createTherapistRoutes(
   router.get(`${PREFIX}/tasks`, requireSharedArea('TASKS'), requirePrivacy('tasks'), async (req, res) => {
     const link = getPatientLink(res);
     const tasks = await createTasksService().list(String(req.params.patientId));
-    const marks = createReadMarksService(thoughtRecords, tensionEpisodes, actions, aboutMe, plans);
+    const marks = createReadMarksService(thoughtRecords, tensionEpisodes, actions, aboutMe, plans, activities);
     res.json({ tasks: await marks.withReadStatus(getAuthUser(req).id, 'TASK', tasks.map((task) => taskForProfessional(task, link.sharedAreas))) });
   });
   // Sono, humor e remédio (DEC-107): pede uma das duas caixas. O controller confere o aceite dela por

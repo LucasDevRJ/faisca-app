@@ -421,6 +421,23 @@ await prisma.$transaction(async (tx) => {
     });
   }
 
+  // "Pedir para ler" (DEC-147): duas atividades concluídas com observação pedidas para ler; a mais
+  // antiga a terapeuta dev já leu, a outra aparece no "Para ler". Os pedidos antigos saíram em
+  // cascata com as atividades recriadas acima.
+  const withNotes = await tx.activity.findMany({
+    where: { userId: patient.id, status: 'CONCLUIDA', observation: { not: null } },
+    orderBy: [{ activityDate: 'asc' }, { createdAt: 'asc' }],
+    take: 2,
+  });
+  for (const activity of withNotes) {
+    await tx.activityReadRequest.create({ data: { activityId: activity.id, requestedAt: new Date(Date.now() - 60_000) } });
+  }
+  if (withNotes[0]) {
+    await tx.readMark.create({
+      data: { therapistId: therapist.id, patientId: patient.id, activityId: withNotes[0].id, readAt: new Date() },
+    });
+  }
+
   // Mural da terapeuta dev (DEC-079): um aviso antigo, já visto pela paciente dev, e um novo.
   await tx.therapistNotice.deleteMany({ where: { therapistId: therapist.id } });
   const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
