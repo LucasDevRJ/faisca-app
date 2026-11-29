@@ -3233,8 +3233,10 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
     flutuação;
   - **Desligadas**: o mesmo **Menos movimento** de antes (DEC-076), sem animação nem transição.
 - **Na conta:** `reducedMotion` continua sendo "Desligadas", e a coluna nova `livelyMotion` (padrão
-  `false`) é "Vivas". As duas nunca ficam ligadas juntas: ligar uma desliga a outra, o PATCH com as
-  duas ligadas responde 400 e um CHECK no banco é a segunda linha de defesa. A migration é só aditiva.
+  `false`) é "Vivas". As duas nunca ficam ligadas juntas: ligar uma desliga a outra; se um pedido
+  trouxer as duas ligadas (um app antigo no cache manda o objeto inteiro), vence o "Menos movimento",
+  que é o ajuste de acessibilidade; e um CHECK no banco é a segunda linha de defesa. A migration é só
+  aditiva.
 - **No aparelho:** como o "Menos movimento", o nível fica também no `localStorage`, para o
   `theme-init.js` aplicar `data-motion="lively"` no `<html>` antes da primeira pintura.
 - **A regra "animações sutis"** do `frontend/CLAUDE.md` passa a valer para o nível Calmas. Em
@@ -3246,7 +3248,10 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** o usuário quer o app mais vivo e gosta de personalização. Quem está num dia difícil
   pode preferir tudo calmo ou parado. Três níveis atendem os dois sem impor movimento a ninguém.
 - **Limite conhecido:** o sistema do aparelho com "reduzir movimento" continua mandando: nesse caso
-  nada se move, mesmo com "Vivas". O nível não muda os e-mails nem as notificações.
+  nada se move, mesmo com "Vivas". O nível não muda os e-mails nem as notificações. Se a API voltar
+  para uma versão anterior a esta, quem está em "Vivas" e ligar "Menos movimento" bate no CHECK (o
+  código antigo não desliga a outra): numa volta de versão, rode antes
+  `UPDATE "User" SET "livelyMotion" = false`.
 
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.

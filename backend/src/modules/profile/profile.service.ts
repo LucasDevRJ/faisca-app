@@ -16,11 +16,13 @@ export type AccessibilitySettings = {
 };
 
 // Animações (DEC-146): "Vivas" e "Menos movimento" nunca ficam ligadas juntas. Quem liga uma desliga
-// a outra, para um PATCH só com uma das duas não deixar a conta num estado impossível.
+// a outra. As duas ligadas no mesmo pedido (um app antigo no cache manda o objeto inteiro): vence o
+// "Menos movimento", que é o ajuste de acessibilidade (achado do revisor-regras).
 function motionUpdate(input: { reducedMotion?: boolean; livelyMotion?: boolean }) {
+  if (input.reducedMotion === true) return { reducedMotion: true, livelyMotion: false };
   return {
     reducedMotion: input.livelyMotion === true ? false : input.reducedMotion,
-    livelyMotion: input.reducedMotion === true ? false : input.livelyMotion,
+    livelyMotion: input.livelyMotion,
   };
 }
 

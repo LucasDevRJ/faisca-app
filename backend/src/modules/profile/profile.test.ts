@@ -97,16 +97,16 @@ describe('nome completo', () => {
     expect(back.body.profile.accessibility).toMatchObject({ livelyMotion: true, reducedMotion: false });
     expect((await agent.get('/auth/me')).body.user.accessibility).toMatchObject({ livelyMotion: true, reducedMotion: false });
 
-    // As duas ligadas juntas no mesmo pedido: 400, e nada muda.
+    // As duas ligadas no mesmo pedido (app antigo no cache): vence o "Menos movimento".
     const both = await agent.patch('/profile').send({ accessibility: { livelyMotion: true, reducedMotion: true } });
-    expect(both.status).toBe(400);
-    expect((await agent.get('/auth/me')).body.user.accessibility).toMatchObject({ livelyMotion: true, reducedMotion: false });
+    expect(both.status).toBe(200);
+    expect(both.body.profile.accessibility).toMatchObject({ livelyMotion: false, reducedMotion: true });
   });
 
   it('o banco também barra as duas ligadas juntas (CHECK escrito à mão)', async () => {
     await expect(
       prisma.user.update({ where: { id: patientId }, data: { reducedMotion: true, livelyMotion: true } }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/User_motion_exclusive_check/);
   });
 
   it('vale para a terapeuta também', async () => {
