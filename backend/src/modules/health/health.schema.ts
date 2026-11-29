@@ -6,6 +6,9 @@ export const healthResponseSchema = z.object({
   timestamp: z.iso.datetime(),
   // Os 7 primeiros caracteres do commit no ar (DEC-056); null fora do Railway.
   version: z.string().regex(/^[0-9a-f]{7}$/).nullable(),
+  // A versão atual do aviso de privacidade (#342). É pública (/privacidade): serve para conferir,
+  // depois de um deploy, se a API e o site esperam a mesma versão.
+  privacyVersion: z.string(),
 });
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
