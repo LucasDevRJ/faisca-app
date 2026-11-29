@@ -65,8 +65,11 @@ Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatr
   expressões figuradas), **Uma coisa por vez** (formulários de Pensamentos, Tensão e Ação divididos em
   passos curtos, com validação por passo), **Leitura confortável** (fonte maior e mais espaço entre
   linhas, letras e palavras, com prévia na hora), **Sem pressão de tempo** (esconde contagens
-  regressivas, distâncias em dias para consultas e prazos de alternativa e fotos) e **Menos movimento**
-  (desliga animações e transições, inclusive nos gráficos, com prévia na hora).
+  regressivas, distâncias em dias para consultas e prazos de alternativa e fotos) e **Animações**, em
+  três níveis (DEC-146): **Calmas** (o padrão: movimentos curtos e discretos), **Vivas** (mais
+  presentes: cartões entrando em cascata, notas e gráficos que se enchem e se desenham, reação ao
+  toque) e **Desligadas** (o antigo **Menos movimento**: desliga animações e transições, inclusive nos
+  gráficos), com prévia na hora. "Vivas" e "Desligadas" nunca ficam ligadas juntas.
 
 ## Atividades
 ### Estados

@@ -18,8 +18,14 @@ export const accessibilitySchema = z
     comfortableReading: z.boolean().optional(),
     noTimePressure: z.boolean().optional(),
     reducedMotion: z.boolean().optional(),
+    // Animações vivas (DEC-146): exclusiva com "Menos movimento".
+    livelyMotion: z.boolean().optional(),
   })
-  .refine((input) => Object.keys(input).length > 0, { error: 'Escolha ao menos um ajuste de acessibilidade.' });
+  .refine((input) => Object.keys(input).length > 0, { error: 'Escolha ao menos um ajuste de acessibilidade.' })
+  .refine((input) => !(input.reducedMotion && input.livelyMotion), {
+    error: 'Animações vivas e menos movimento não podem ficar ligadas juntas.',
+    path: ['livelyMotion'],
+  });
 
 // Cada campo é opcional: o PATCH muda só o que vier. Nome completo vazio (ou só espaços) apaga,
 // como null.
