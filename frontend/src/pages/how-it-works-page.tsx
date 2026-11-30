@@ -171,6 +171,11 @@ export function HowItWorksPage() {
         <RecordGuide id="atividades-area" title="Atividades" clinical>
           <p>Registre o que planejou fazer e, se quiser, como foi. Por exemplo, uma caminhada, uma tarefa de casa ou um encontro.</p>
           <p><strong>Quem vê:</strong> você e as profissionais a quem liberar Atividades. Atividades finalizadas não podem ser editadas nem apagadas.</p>
+          <p>
+            Quando uma atividade tiver algo importante, use <strong>Destacar para a profissional</strong> no cartão. Ela
+            passa a aparecer na lista do que a profissional tem para ler; as outras atividades continuam como estão. Você
+            tira o destaque quando quiser.
+          </p>
           {ACTIVITY_VIDEOS_ENABLED && <p>
             No cartão da atividade, você pode anexar um vídeo MP4 ou MOV ou um GIF de até 60 segundos e 100 MB.
             O envio e a remoção seguem o prazo das fotos. A profissional só vê o anexo se você liberar
