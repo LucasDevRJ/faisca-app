@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'backend/**'
+      # A ajuda com IA confere a impressão digital desta página (help-provider.test.ts, #365).
+      - 'frontend/src/pages/how-it-works-page.tsx'
       - '.github/workflows/backend-ci.yml'
 
 permissions:
@@ -30,10 +32,13 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: origin/${{ github.base_ref }}
+        # Além de backend/, a página Como funciona: o teste da ajuda com IA lê esse arquivo e
+        # confere a impressão digital (HELP_PAGE_FINGERPRINT). Sem ela aqui, mudar só a página
+        # deixava a main com o teste falhando sem o CI acusar (#365).
         run: |
           if [ "$EVENT" != "pull_request" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE"...HEAD | grep -qE '^(backend/|\.github/workflows/backend-ci\.yml$)'; then
+          elif git diff --name-only "$BASE"...HEAD | grep -qE '^(backend/|frontend/src/pages/how-it-works-page\.tsx$|\.github/workflows/backend-ci\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
