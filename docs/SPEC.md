@@ -758,7 +758,10 @@ da chamada. Falhas também contam. Há limite adicional de três tentativas por 
 O banco guarda somente a contagem, o dia, a versão e o horário do aceite, com exclusão em cascata
 com a conta. Contagens com mais de 30 dias são removidas na próxima utilização da conta.
 O painel mostra as perguntas e respostas em balões, com o campo de digitação e o botão **Autorizar e
-enviar** fixos abaixo da conversa. Os atalhos preenchem o campo para revisão. A confirmação acontece
+enviar** fixos abaixo da conversa. No computador, o painel ocupa a lateral direita de cima a baixo; no
+celular, sobe da base. O aviso de envio à OpenAI e o limite diário ficam visíveis junto do campo,
+antes do envio. Os atalhos aparecem na conversa, abaixo da boas-vindas, com a pergunta inteira, e
+preenchem o campo para revisão. A confirmação acontece
 ao acionar o botão de envio de cada pergunta. A conversa fica na memória do painel e é descartada ao
 limpá-lo, fechá-lo ou trocar de conta. Mensagens anteriores ficam visíveis no painel e cada envio leva
 somente a pergunta atual. Links de fonte fecham o painel e levam à seção do guia. No provedor, a requisição

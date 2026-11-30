@@ -1,6 +1,6 @@
 import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderRoute } from '../../test/render';
 import { fakeUser, loggedIn, server } from '../../test/server';
@@ -23,7 +23,10 @@ describe('ajuda sobre o aplicativo', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(open);
     expect(open).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('dialog', { name: 'Faísquinha, assistente de IA' })).toHaveAccessibleDescription(/guia do Faísca/);
+    expect(screen.getByRole('dialog', { name: 'Faísquinha' })).toHaveAccessibleDescription(/guia do Faísca/);
+    expect(screen.getByRole('button', { name: 'Fechar' })).toHaveFocus();
+    expect(screen.getByRole('log')).toHaveTextContent('Para questões de tratamento, converse com sua profissional.');
+    expect(screen.getByRole('link', { name: /Aviso de privacidade.*abre em outra aba/ })).toHaveAttribute('target', '_blank');
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(open).toHaveAttribute('aria-expanded', 'false');
   });
@@ -40,7 +43,8 @@ describe('ajuda sobre o aplicativo', () => {
     const send = screen.getByRole('button', { name: 'Autorizar e enviar' });
     const input = screen.getByRole('textbox');
     expect(send).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Ligar registros' }));
+    expect(screen.queryByRole('button', { name: 'Limpar conversa' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Como ligo dois registros?' }));
     expect(input).toHaveValue('Como ligo dois registros?');
     expect(received).toHaveLength(0);
     await user.click(send);
@@ -83,6 +87,15 @@ describe('ajuda sobre o aplicativo', () => {
     expect(screen.getByRole('log')).not.toHaveTextContent('Como usar?');
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(screen.getByRole('heading', { name: 'Vínculo e privacidade' })).toBeInTheDocument();
+  });
+  it('avisa e bloqueia o envio de pergunta com mais de 500 caracteres', async () => {
+    renderRoute('/registros');
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Abrir ajuda com IA' }));
+    const input = screen.getByRole('textbox', { name: 'Sua dúvida sobre o aplicativo' });
+    act(() => { fireEvent.change(input, { target: { value: 'a'.repeat(501) } }); });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription(/até 500 caracteres/);
+    expect(screen.getByRole('button', { name: 'Autorizar e enviar' })).toBeDisabled();
   });
   it('esconde o envio para visitantes', async () => {
     const sessionLoaded = vi.fn();
