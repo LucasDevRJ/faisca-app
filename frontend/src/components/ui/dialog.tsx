@@ -9,19 +9,23 @@ type DialogProps = {
   onClose: () => void;
   children: ReactNode;
   // wide: no computador, janela larga e mais alta (ex.: a foto grande da Ação). No celular, igual.
+  // side: painel encostado na borda direita, de cima a baixo, com cabeçalho enxuto e "×" (Faísquinha).
   size?: 'default' | 'wide' | 'side';
+  // Só no side: ícone decorativo ao lado do título.
+  icon?: ReactNode;
 };
 
 const DESKTOP_SIZE = {
-  default: { frame: 'sm:m-auto sm:w-[min(32rem,calc(100%-2rem))]', body: 'gap-5 max-h-[90dvh] overflow-y-auto pt-6 sm:max-h-[85dvh]', title: 'text-2xl' },
-  wide: { frame: 'sm:m-auto sm:w-[min(64rem,calc(100%-2rem))]', body: 'gap-5 max-h-[90dvh] overflow-y-auto pt-6 sm:max-h-[94dvh] sm:gap-3', title: 'text-2xl sm:text-xl' },
-  side: { frame: 'sm:my-auto sm:mr-4 sm:ml-auto sm:w-[min(30rem,calc(100%-2rem))]', body: 'gap-2 h-[min(44rem,94dvh)] overflow-y-auto pt-2 sm:h-[min(44rem,calc(100dvh-2rem))]', title: 'text-xl' },
+  default: { frame: 'sm:m-auto sm:w-[min(32rem,calc(100%-2rem))] sm:rounded-xl', body: 'gap-5 max-h-[90dvh] overflow-y-auto px-5 pt-6 sm:max-h-[85dvh] sm:px-6', title: 'text-2xl' },
+  wide: { frame: 'sm:m-auto sm:w-[min(64rem,calc(100%-2rem))] sm:rounded-xl', body: 'gap-5 max-h-[90dvh] overflow-y-auto px-5 pt-6 sm:max-h-[94dvh] sm:gap-3 sm:px-6', title: 'text-2xl sm:text-xl' },
+  // A borda direita do painel é a da tela: sem canto arredondado nem borda desse lado.
+  side: { frame: 'sm:my-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:w-[min(28rem,calc(100%-2rem))] sm:rounded-tr-none sm:rounded-l-xl sm:border-y-0 sm:border-r-0', body: 'h-[min(44rem,94dvh)] overflow-y-auto sm:h-full', title: 'text-lg' },
 } as const;
 
 // <dialog> nativo em modo modal (DEC-029): o navegador cuida do foco preso dentro dele,
 // do Esc para fechar e de deixar o resto da página inerte. Monte só enquanto estiver aberto.
 // Sem padding embaixo: o rodapé com os botões (DialogFooter) fica grudado na base do painel.
-export function Dialog({ id, title, description, onClose, children, size = 'default' }: DialogProps) {
+export function Dialog({ id, title, description, onClose, children, size = 'default', icon }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -48,22 +52,38 @@ export function Dialog({ id, title, description, onClose, children, size = 'defa
       onClose={onClose}
       // No celular, painel embaixo na largura toda. No computador, central ou lateral.
       // A rolagem fica no painel interno; o <dialog> nativo não ganha uma segunda barra.
-      className={`mx-0 mt-auto mb-0 w-full max-w-full overflow-clip rounded-t-xl border border-border bg-surface p-0 text-text shadow-soft backdrop:bg-text/40 sm:rounded-xl ${DESKTOP_SIZE[size].frame}`}
+      className={`mx-0 mt-auto mb-0 w-full max-w-full overflow-clip rounded-t-xl border border-border bg-surface p-0 text-text shadow-soft backdrop:bg-text/40 ${DESKTOP_SIZE[size].frame}`}
     >
-      <div className={`flex flex-col px-5 sm:px-6 ${DESKTOP_SIZE[size].body}`}>
-        <header className={size === 'side' ? 'flex shrink-0 flex-col gap-1' : 'flex flex-col gap-1'}>
-          <div className="flex items-center justify-between gap-2">
+      <div className={`flex flex-col ${DESKTOP_SIZE[size].body}`}>
+        {size === 'side' ? (
+          <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3 sm:px-5">
+            {icon && (
+              <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
+                {icon}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <h2 id={titleId} className={`font-bold break-words ${DESKTOP_SIZE.side.title}`}>{title}</h2>
+              {description && <div id={descriptionId} className="text-sm text-muted">{description}</div>}
+            </div>
+            <Button ref={closeRef} variant="ghost" aria-label="Fechar" className="size-11 shrink-0 rounded-full! px-0! hover:bg-bg" onClick={() => ref.current?.close()}>
+              <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </Button>
+          </header>
+        ) : (
+          <header className="flex flex-col gap-1">
             <h2 id={titleId} className={`min-w-0 font-bold break-words ${DESKTOP_SIZE[size].title}`}>
               {title}
             </h2>
-            {size === 'side' && <Button ref={closeRef} variant="ghost" className="shrink-0 px-3!" onClick={() => ref.current?.close()}>Fechar</Button>}
-          </div>
-          {description && (
-            <div id={descriptionId} className="text-muted">
-              {description}
-            </div>
-          )}
-        </header>
+            {description && (
+              <div id={descriptionId} className="text-muted">
+                {description}
+              </div>
+            )}
+          </header>
+        )}
         {children}
       </div>
     </dialog>

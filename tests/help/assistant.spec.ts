@@ -11,13 +11,13 @@ for (const [name, account, path] of [
       await page.setViewportSize({ width, height: width === 375 ? 640 : 900 });
       await page.goto(path);
       const open = page.getByRole('button', { name: 'Abrir ajuda com IA' });
-      const panel = page.getByRole('dialog', { name: 'Faísquinha, assistente de IA' });
+      const panel = page.getByRole('dialog', { name: 'Faísquinha' });
       const question = panel.getByRole('textbox', { name: 'Sua dúvida sobre o aplicativo' });
       await expect(panel).not.toBeVisible();
       await open.click();
       const send = panel.getByRole('button', { name: 'Autorizar e enviar' });
       await expect(send).toBeDisabled();
-      await panel.getByRole('button', { name: 'Ligar registros' }).click();
+      await panel.getByRole('button', { name: 'Como ligo dois registros?' }).click();
       await expect(question).toHaveValue('Como ligo dois registros?');
       await send.click();
       await expect(panel.getByRole('log')).toContainText('Como ligo dois registros?');
