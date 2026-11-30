@@ -23,6 +23,7 @@ const DESKTOP_SIZE = {
 // Sem padding embaixo: o rodapé com os botões (DialogFooter) fica grudado na base do painel.
 export function Dialog({ id, title, description, onClose, children, size = 'default' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -31,7 +32,10 @@ export function Dialog({ id, title, description, onClose, children, size = 'defa
   // dialog logo depois de abrir.
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      closeRef.current?.focus();
+    }
   }, []);
 
   return (
@@ -52,7 +56,7 @@ export function Dialog({ id, title, description, onClose, children, size = 'defa
             <h2 id={titleId} className={`min-w-0 font-bold break-words ${DESKTOP_SIZE[size].title}`}>
               {title}
             </h2>
-            {size === 'side' && <Button variant="ghost" className="shrink-0 px-3!" onClick={() => ref.current?.close()}>Fechar</Button>}
+            {size === 'side' && <Button ref={closeRef} variant="ghost" className="shrink-0 px-3!" onClick={() => ref.current?.close()}>Fechar</Button>}
           </div>
           {description && (
             <div id={descriptionId} className="text-muted">
