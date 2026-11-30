@@ -1,5 +1,6 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Outlet } from 'react-router';
 import { GuestOnly, HomeRedirect, RequireAuth, RequireProfile } from '../features/auth/route-guards';
+import { HelpAssistant } from '../features/help-assistant/help-assistant';
 import { EditActionPage, NewActionPage } from '../pages/action-form-page';
 import { ActionsPage } from '../pages/actions-page';
 import { CheckEmailPage } from '../pages/check-email-page';
@@ -45,6 +46,7 @@ import { PatientTabsLayout } from './patient-tabs-layout';
 export const routes = [
   {
     path: '/',
+    element: <><Outlet /><HelpAssistant /></>,
     errorElement: <ErrorPage />,
     children: [
       {

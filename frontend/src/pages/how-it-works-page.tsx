@@ -1,8 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
-import { HelpAssistant } from '../features/help-assistant/help-assistant';
 import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/actions/action-video-api';
+import { useSession } from '../features/auth/use-session';
+import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
 
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
 
@@ -66,14 +67,18 @@ function HelpFigure({ src, alt, caption }: { src: string; alt: string; caption: 
 // Página pública e didática (#140). Explica para que servem as áreas, sem ensinar técnica clínica.
 // Confira esta página em toda mudança que altere o funcionamento descrito; ver finalizar-mudanca.
 export function HowItWorksPage() {
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
+  const { data: user } = useSession();
 
   // Links diretos da página pública também deixam o foco na seção para teclado e leitor de tela.
   useEffect(() => {
     if (!hash) return;
     const target = document.getElementById(decodeURIComponent(hash.slice(1)));
-    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
-  }, [hash]);
+    if (target instanceof HTMLElement) {
+      target.scrollIntoView?.({ block: 'start' });
+      target.focus({ preventScroll: true });
+    }
+  }, [hash, key]);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-12">
@@ -108,8 +113,6 @@ export function HowItWorksPage() {
           ))}
         </nav>
       </section>
-
-      <HelpAssistant />
 
       <Section id="conta" title="Criar sua conta">
         <p>
@@ -360,7 +363,7 @@ export function HowItWorksPage() {
         </p>
       </Section>
 
-      <footer className="flex flex-wrap gap-4 border-t border-border pt-5 text-sm">
+      <footer className={`flex flex-wrap gap-4 border-t border-border pt-5 text-sm ${HELP_ASSISTANT_ENABLED && user ? 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}>
         <Link to="/entrar" className={`${linkClass} inline-flex min-h-11 items-center`}>Entrar</Link>
         <Link to="/cadastro" className={`${linkClass} inline-flex min-h-11 items-center`}>Criar conta</Link>
         <Link to="/privacidade" className={`${linkClass} inline-flex min-h-11 items-center`}>Aviso de privacidade</Link>
