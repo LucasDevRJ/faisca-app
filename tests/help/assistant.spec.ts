@@ -11,7 +11,7 @@ for (const [name, account, path] of [
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       const open = page.getByRole('button', { name: 'Abrir ajuda com IA' });
-      const panel = page.getByRole('dialog', { name: 'Tire uma dúvida sobre o Faísca' });
+      const panel = page.getByRole('dialog', { name: 'Faísquinha, assistente de IA' });
       const question = panel.getByRole('textbox', { name: 'Sua dúvida sobre o aplicativo' });
       await expect(panel).not.toBeVisible();
       await open.click();

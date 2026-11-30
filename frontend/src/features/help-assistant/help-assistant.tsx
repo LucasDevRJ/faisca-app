@@ -42,8 +42,8 @@ function HelpAssistantPanel() {
         <Dialog
           id={dialogId}
           size="side"
-          title="Tire uma dúvida sobre o Faísca"
-          description="Posso ajudar você a usar o app, como ligar registros ou liberar uma área para sua psicóloga. As respostas usam o guia do Faísca e trazem links para você conferir. Para questões sobre seu tratamento, converse com sua profissional."
+          title="Faísquinha, assistente de IA"
+          description="Oi, eu sou a Faísquinha! Posso ajudar você a usar o app, como ligar registros ou liberar uma área para sua psicóloga. Minhas respostas usam o guia do Faísca e trazem links para você conferir. Para questões sobre seu tratamento, converse com sua profissional."
           onClose={close}
         >
           <HelpAssistantForm onFollowSource={close} />

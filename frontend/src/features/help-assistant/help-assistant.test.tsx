@@ -23,7 +23,7 @@ describe('ajuda sobre o aplicativo', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(open);
     expect(open).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('dialog', { name: 'Tire uma dúvida sobre o Faísca' })).toHaveAccessibleDescription(/guia do Faísca/);
+    expect(screen.getByRole('dialog', { name: 'Faísquinha, assistente de IA' })).toHaveAccessibleDescription(/guia do Faísca/);
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(open).toHaveAttribute('aria-expanded', 'false');
   });

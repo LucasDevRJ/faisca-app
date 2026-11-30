@@ -721,8 +721,9 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 ### Ajuda com IA (#346, DEC-145 e DEC-148)
 
 Quando habilitado, o botão flutuante **Ajuda com IA** abre um painel nas telas de quem tem sessão
-ativa, tanto pacientes quanto profissionais. O painel explica para que serve a ajuda e pode ser aberto
-também no guia **Como funciona**, que continua público. Cada envio exige confirmação explícita do aviso
+ativa, tanto pacientes quanto profissionais. O painel apresenta a Faísquinha, assistente de IA, explica
+para que serve a ajuda e também pode ser aberto no guia **Como funciona**, que continua público.
+Cada envio exige confirmação explícita do aviso
 `help-2026-11-27`. A API recebe somente a pergunta (3 a 500 caracteres), o aceite e sua versão.
 O provedor recebe essa pergunta e a seleção versionada do guia público, em uma chamada independente.
 A IA seleciona identificadores de seções. O servidor monta a resposta somente com os textos
