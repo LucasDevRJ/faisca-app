@@ -17,6 +17,8 @@
 // - 2026-11-novidades-email: avisos de novidades importantes por e-mail (DEC-119), para todos.
 // - 2026-11-lido-paciente: ver quando a profissional leu (DEC-118), só para paciente: é ele quem pede,
 //   e a profissional fica sabendo pelo aviso do pedido.
+// - 2026-11-destacar-atividade: destacar uma atividade para a profissional (DEC-147), só para paciente:
+//   é ele quem destaca, e a profissional vê a etiqueta na própria atividade.
 export const ANNOUNCEMENTS = [
   '2026-10-explicacao-alternativa',
   '2026-10-lido',
@@ -33,6 +35,7 @@ export const ANNOUNCEMENTS = [
   '2026-11-remedios',
   '2026-11-novidades-email',
   '2026-11-lido-paciente',
+  '2026-11-destacar-atividade',
 ] as const;
 
 export type Announcement = (typeof ANNOUNCEMENTS)[number];
@@ -56,6 +59,7 @@ const AUDIENCE: Record<Announcement, Audience> = {
   '2026-11-remedios': 'TODOS',
   '2026-11-novidades-email': 'TODOS',
   '2026-11-lido-paciente': 'PACIENTE',
+  '2026-11-destacar-atividade': 'PACIENTE',
 };
 
 // Só novidades importantes recebem e-mail. Correções pequenas e mudanças internas continuam

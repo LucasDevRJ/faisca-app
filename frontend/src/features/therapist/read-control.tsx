@@ -17,6 +17,8 @@ type ReadControlProps = {
   type: ReadType;
   record: { id: string } & ReadInfo;
   label: string;
+  // O selo de "atualizado" com outro texto (ex.: a atividade destacada de novo, DEC-147).
+  updatedLabel?: string;
 };
 
 // O estilo de desabilitado do Button só reage a `disabled`; aqui, o envio aparece também com aria-disabled.
@@ -27,7 +29,7 @@ function shortLabel(label: string): string {
   return label.length > 60 ? `${label.slice(0, 60).trimEnd()}…` : label;
 }
 
-export function ReadControl({ patientId, type, record, label }: ReadControlProps) {
+export function ReadControl({ patientId, type, record, label, updatedLabel }: ReadControlProps) {
   const { mark, unmark } = useReadMarks(patientId);
   const name = shortLabel(label);
   const items: ReadItem[] = [{ type, id: record.id }];
@@ -39,7 +41,7 @@ export function ReadControl({ patientId, type, record, label }: ReadControlProps
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {record.readStatus === 'ATUALIZADO' && (
           <span className="rounded-full border border-accent bg-accent/10 px-2 py-0.5 text-sm font-medium text-accent-text">
-            Atualizado depois que você leu
+            {updatedLabel ?? 'Atualizado depois que você leu'}
           </span>
         )}
         {record.readStatus === 'LIDO' && record.readAt && (

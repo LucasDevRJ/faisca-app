@@ -109,6 +109,14 @@ Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatr
 - **Pedir de novo** depois que ela leu renova a data do pedido e traz a atividade de volta ao "Para
   ler" (como **atualizado**). Desfazer tira a atividade do "Para ler" e do contador.
 - Sem e-mail nem push do pedido: aparece só no app, até a #82/#32.
+- **Na tela:** o botão aparece no cartão só se alguma profissional vê as Atividades; destacada, o
+  cartão mostra a etiqueta **"Destacada"** e o **"Tirar destaque"**, e o aviso para leitor de tela
+  ("Destacada. Ela vai ver esta atividade em Para ler."). Com o "Lido para o paciente" ligado e a
+  leitura dela, aparecem a data e **"Destacar de novo"**. Para a profissional, a etiqueta
+  **"{Nome} destacou para você"**, com o primeiro nome (sem "pelo" ou "pela"), o "Lido" de sempre, o
+  selo **"Destacada de novo depois que você leu"**, o número na aba Atividades, "N atividades
+  destacadas" no cartão do topo e o "Marcar todos" das destacadas. Novidade só para o paciente
+  (`2026-11-destacar-atividade`).
 
 ### Fotos (DEC-103, #197)
 - Até **10 fotos** por atividade, todas opcionais, com o mesmo tratamento das fotos da Ação: sem os
