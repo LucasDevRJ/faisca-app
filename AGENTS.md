@@ -106,6 +106,17 @@ está **agora**; não confie só na memória, num resumo de conversa anterior ou
 Se algo contradiz o que você lembrava (uma funcionalidade que já entrou, uma regra que mudou), avise
 a pessoa antes de seguir.
 
+### Planejamento visual antes da implementação
+
+- **Mudança de layout:** apresente uma prévia visual da tela ou do componente. Quando houver
+  alternativas, mostre-as com o mesmo conteúdo para facilitar a comparação. Se a mudança afetar
+  celular e computador, mostre como fica nos dois.
+- **Mudança na lógica do sistema:** apresente um fluxograma com o ponto de partida, as decisões e
+  o resultado de cada caminho. Inclua permissões, erros e outros casos relevantes para o fluxo.
+- **Mudança de layout e lógica:** apresente a prévia visual e o fluxograma juntos.
+
+Apresente o planejamento ao Lucas e aguarde a aprovação antes de implementar.
+
 ## Mais de um agente
 Mais de um agente de IA trabalha no projeto ao mesmo tempo, cada um na sua pasta (worktree).
 - **Divisão pelas issues:** cada issue tem a etiqueta do agente que cuida dela (`agente:claude`,
