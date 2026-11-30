@@ -173,6 +173,15 @@ Na prática clínica tradicional:
 
 ### 4.3. Para Todos (Personalização, Acessibilidade e Segurança da Conta)
 
+- **Como funciona (#140):** guia público sobre as áreas do Faísca, o vínculo, as permissões, as
+  ferramentas para profissionais, a instalação no celular e a privacidade. Inclui capturas de tela
+  datadas e pode ser acessado com a conta aberta ou pelo link público.
+- **Faísquinha (#346):** quem está logado pode tirar dúvidas sobre o uso do Faísca pelo botão **Ajuda com IA**
+  nas telas do app, inclusive no guia **Como funciona**. O assistente usa trechos do guia e mostra links
+  para as fontes. O envio à OpenAI depende de confirmação
+  a cada pergunta e tem limite de 10 tentativas por conta por dia. O assistente não acessa registros
+  nem oferece orientação clínica.
+
 - **Compartilhar o Faísca:** em Conta, envie uma mensagem sobre o app e o link público do guia
   Como funciona pelo menu do aparelho ou copie o convite. A mensagem não traz dados de quem a compartilha.
 
@@ -240,11 +249,6 @@ veem quem revisa e recebem um aviso no feed quando essa pessoa muda.
 receber uma mensagem individual quando uma funcionalidade importante entrar no ar. A preferência
 será separada dos e-mails de conta e poderá ser desligada em Conta; correções pequenas continuarão
 aparecendo apenas dentro do app. Ainda não publicado.
-
-**Em desenvolvimento — Página pública “Como funciona” (#140):** um guia com as áreas do Faísca,
-o vínculo e as permissões, as ferramentas para profissionais, a instalação no celular e respostas
-sobre privacidade e segurança. Inclui capturas de tela identificadas com a data em que foram feitas.
-Ainda não publicado.
 
 Estes itens estão planejados no backlog e **ainda não estão no ar**:
 1. **Perfil de saúde opcional (Parte 2 da #87):** pergunta opcional sobre neurodivergência, condições de saúde (TEA, TDAH, Dislexia, Ansiedade, Depressão, TOC, Bipolaridade, Altas habilidades/Superdotação, Outra) com sugestão automática dos ajustes de acessibilidade, lista de remédios em uso e contatos de emergência (visíveis em modo leitura para a psicóloga vinculada, com consentimento próprio).
@@ -361,8 +365,3 @@ O Faísca trata registros psicológicos como **dados pessoais sensíveis de saú
 - **Hashtags possíveis:** #TerapiaCognitivoComportamental #SaudeMental #Psicologia #AtivacaoComportamental #Acessibilidade #LGPD
 - **Chamada para ação:** *"Conheça e crie sua conta em https://minhafaisca.com.br."*
 - **Nunca:** expor dados de pacientes (nem fictícios que pareçam reais) e diferenciar sempre o que já existe do que está "em breve".
-
-**Em desenvolvimento — Ajuda com IA (#346):** pessoas com sessão ativa poderão perguntar sobre o
-uso do Faísca na página Como funciona. A IA seleciona trechos aprovados do guia, com fontes para
-conferir. O envio é opcional, com confirmação antes de cada pergunta e limite diário por conta.
-A ativação depende da configuração do provedor e da revisão das condições de retenção.
