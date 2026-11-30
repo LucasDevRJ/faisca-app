@@ -606,5 +606,8 @@ Sem variável de ambiente ou serviço novo. O backup existente inclui a tabela n
 - Para suspender novas chamadas, desligar `HELP_ASSISTANT_ENABLED`. O guia público continua acessível.
   Falhas de rede ou conversão da resposta também consomem uma tentativa, pois podem ter sido cobradas.
 - Ao alterar Como funciona, revisar `backend/src/modules/help-assistant/help-guide.ts`, atualizar
-  sua versão e as fontes. Validar que os resumos correspondem aos fluxos disponíveis. Usar testes
+  sua versão, as fontes e a impressão digital da página (`HELP_PAGE_FINGERPRINT`). O Backend CI
+  roda também quando `frontend/src/pages/how-it-works-page.tsx` muda (#365), para o teste
+  `help-provider.test.ts` acusar a impressão digital desatualizada no PR. Validar que os resumos
+  correspondem aos fluxos disponíveis. Usar testes
   fictícios para dúvidas fora do escopo, instruções maliciosas e variações de português.
