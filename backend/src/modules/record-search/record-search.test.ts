@@ -157,4 +157,25 @@ describe('busca de registros', () => {
     expect((await patient.post('/records/search').send({ term: 'ansiosa', from: '2025-01-01', to: '2026-11-19' })).status).toBe(400);
     expect((await patient.post('/records/search').send({ term: 'ansiosa', unexpected: true })).status).toBe(400);
   });
+  it('só não lidos traz a atividade só com o pedido do paciente e com Atividades liberada (DEC-147)', async () => {
+    const day = dateOnlyToDate(todayInAppZone());
+    const asked = await prisma.activity.create({ data: { userId: patientId, name: 'Caminhada fictícia ansiosa', activityDate: day, status: 'PLANEJADA' } });
+    await prisma.activity.create({ data: { userId: patientId, name: 'Leitura fictícia ansiosa', activityDate: day, status: 'PLANEJADA' } });
+    await prisma.activityReadRequest.create({ data: { activityId: asked.id } });
+    const professional = await login('terapeuta-busca@faisca.test');
+    const path = `/therapist/patients/${patientId}/records/search`;
+    const unread = () => professional.post(path).send({ term: 'ansiosa', types: ['ACTIVITY'], onlyUnread: true });
+
+    expect((await professional.post(path).send({ term: 'ansiosa', types: ['ACTIVITY'] })).body.results).toHaveLength(2);
+    const first = await unread();
+    expect(first.body.results.map((result: { id: string }) => result.id)).toEqual([asked.id]);
+    expect(first.body.results[0].unread).toBe(true);
+
+    await prisma.readMark.create({ data: { therapistId, patientId, activityId: asked.id } });
+    expect((await unread()).body.results).toHaveLength(0);
+
+    await prisma.readMark.deleteMany();
+    await prisma.therapistLink.update({ where: { id: linkId }, data: { sharedAreas: ['THOUGHT_RECORDS'] } });
+    expect((await unread()).body.results).toHaveLength(0);
+  });
 });
