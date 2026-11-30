@@ -103,6 +103,10 @@ documentos mudaram e quais foram conferidos sem precisar de mudança.
 
 Quando mudar o guia Como funciona, revise também a seleção versionada usada pela ajuda com IA em
 `backend/src/modules/help-assistant/help-guide.ts`, seus links e a fidelidade dos resumos.
+O teste `help-provider.test.ts` do backend confere a impressão digital da página
+(`HELP_PAGE_FINGERPRINT`): atualize-a no mesmo PR e rode `npm test` no `backend/`, mesmo que o PR
+seja só do front. O Backend CI também roda quando `frontend/src/pages/how-it-works-page.tsx` muda
+(#365), então a falha aparece no PR em vez de chegar à `main`.
 
 ## 7.1 Juntar a main antes do PR (mais de um agente)
 Outro agente pode ter mergeado algo enquanto você trabalhava. Antes de abrir o PR:
