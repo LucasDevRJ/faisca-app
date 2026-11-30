@@ -9,6 +9,8 @@ Siga os passos em ordem. As regras vêm do AGENTS.md e do frontend/CLAUDE.md; em
 eles prevalecem sobre esta skill.
 
 ## 1. Antes de codar
+- Em mudanças de layout, apresente a prévia visual e aguarde a aprovação conforme
+  [Planejamento visual antes da implementação](../../../AGENTS.md#planejamento-visual-antes-da-implementação).
 - Leia a seção da `docs/SPEC.md` e as DECs do assunto. Comportamento não definido → pergunte.
 - Se a tarefa vem de uma técnica do `docs/IDEIAS-TCC.md`, leia a parte dela: o que já foi pensado
   (onde entra, campos, cuidados) é o ponto de partida.

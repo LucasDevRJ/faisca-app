@@ -7,6 +7,8 @@ description: Corrige defeitos de layout responsivo no Faísca depois de identifi
 
 ## Antes da edição
 - Leia `AGENTS.md`, `frontend/CLAUDE.md`, a parte relevante de `docs/SPEC.md`/`docs/DECISIONS.md` e, se disponível, o diagnóstico da skill `diagnosticar-defeito-front`.
+- Se a correção mudar o layout, apresente a prévia visual e aguarde a aprovação conforme
+  [Planejamento visual antes da implementação](../../../AGENTS.md#planejamento-visual-antes-da-implementação).
 - Preserve regras e comportamento da tela. Se a correção pedir mudança de regra, atualize SPEC/DECISIONS conforme o fluxo do projeto.
 - Use componentes e tokens existentes; não introduza cor, largura ou breakpoint solto sem justificativa.
 

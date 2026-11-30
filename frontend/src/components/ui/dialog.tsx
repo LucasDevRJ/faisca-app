@@ -13,9 +13,9 @@ type DialogProps = {
 };
 
 const DESKTOP_SIZE = {
-  default: { frame: 'sm:m-auto sm:w-[min(32rem,calc(100%-2rem))]', height: 'sm:max-h-[85dvh]', title: 'text-2xl' },
-  wide: { frame: 'sm:m-auto sm:w-[min(64rem,calc(100%-2rem))]', height: 'sm:max-h-[94dvh] sm:gap-3', title: 'text-2xl sm:text-xl' },
-  side: { frame: 'sm:my-auto sm:mr-4 sm:ml-auto sm:w-[min(30rem,calc(100%-2rem))]', height: 'sm:max-h-[calc(100dvh-2rem)]', title: 'text-xl' },
+  default: { frame: 'sm:m-auto sm:w-[min(32rem,calc(100%-2rem))]', body: 'gap-5 max-h-[90dvh] overflow-y-auto pt-6 sm:max-h-[85dvh]', title: 'text-2xl' },
+  wide: { frame: 'sm:m-auto sm:w-[min(64rem,calc(100%-2rem))]', body: 'gap-5 max-h-[90dvh] overflow-y-auto pt-6 sm:max-h-[94dvh] sm:gap-3', title: 'text-2xl sm:text-xl' },
+  side: { frame: 'sm:my-auto sm:mr-4 sm:ml-auto sm:w-[min(30rem,calc(100%-2rem))]', body: 'gap-2 h-[min(44rem,94dvh)] overflow-y-auto pt-2 sm:h-[min(44rem,calc(100dvh-2rem))]', title: 'text-xl' },
 } as const;
 
 // <dialog> nativo em modo modal (DEC-029): o navegador cuida do foco preso dentro dele,
@@ -50,8 +50,8 @@ export function Dialog({ id, title, description, onClose, children, size = 'defa
       // A rolagem fica no painel interno; o <dialog> nativo não ganha uma segunda barra.
       className={`mx-0 mt-auto mb-0 w-full max-w-full overflow-clip rounded-t-xl border border-border bg-surface p-0 text-text shadow-soft backdrop:bg-text/40 sm:rounded-xl ${DESKTOP_SIZE[size].frame}`}
     >
-      <div className={`flex max-h-[90dvh] flex-col gap-5 overflow-y-auto px-5 pt-6 sm:px-6 ${DESKTOP_SIZE[size].height}`}>
-        <header className="flex flex-col gap-1">
+      <div className={`flex flex-col px-5 sm:px-6 ${DESKTOP_SIZE[size].body}`}>
+        <header className={size === 'side' ? 'flex shrink-0 flex-col gap-1' : 'flex flex-col gap-1'}>
           <div className="flex items-center justify-between gap-2">
             <h2 id={titleId} className={`min-w-0 font-bold break-words ${DESKTOP_SIZE[size].title}`}>
               {title}

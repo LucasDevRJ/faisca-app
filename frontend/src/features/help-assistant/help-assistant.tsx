@@ -1,12 +1,12 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/button';
 import { Dialog } from '../../components/ui/dialog';
-import { TextAreaField } from '../../components/ui/text-field';
+import { fieldClasses } from '../../components/ui/field-styles';
 import { getApiError } from '../auth/auth-api';
 import { useSession } from '../auth/use-session';
-import { askHelp, HELP_ASSISTANT_ENABLED } from './help-assistant-api';
+import { askHelp, HELP_ASSISTANT_ENABLED, type HelpAnswer } from './help-assistant-api';
 
 export function HelpAssistant() {
   return HELP_ASSISTANT_ENABLED ? <SignedInHelpAssistant /> : null;
@@ -43,55 +43,130 @@ function HelpAssistantPanel() {
           id={dialogId}
           size="side"
           title="Faísquinha, assistente de IA"
-          description="Oi, eu sou a Faísquinha! Posso ajudar você a usar o app, como ligar registros ou liberar uma área para sua psicóloga. Minhas respostas usam o guia do Faísca e trazem links para você conferir. Para questões sobre seu tratamento, converse com sua profissional."
+          description="Ajuda sobre o app com fontes do guia do Faísca. Para questões de tratamento, converse com sua profissional."
           onClose={close}
         >
-          <HelpAssistantForm onFollowSource={close} />
+          <HelpAssistantChat onFollowSource={close} />
         </Dialog>
       )}
     </>
   );
 }
 
-function HelpAssistantForm({ onFollowSource }: { onFollowSource: () => void }) {
+const suggestions = [
+  { label: 'Ligar registros', question: 'Como ligo dois registros?' },
+  { label: 'Ciclo da consulta', question: 'Como funciona o ciclo da consulta?' },
+];
+
+type Turn = { question: string; reply?: { answer: HelpAnswer } | { error: string } };
+
+function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
   const [question, setQuestion] = useState('');
-  const [accepted, setAccepted] = useState(false);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const log = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const sending = useRef(false);
+  const privacyId = useId();
+  const limitId = useId();
   const mutation = useMutation({ mutationFn: askHelp, retry: false, gcTime: 0 });
+  const length = question.trim().length;
+
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [turns]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!accepted || mutation.isPending || question.trim().length < 3 || question.trim().length > 500) return;
-    mutation.reset();
+    if (sending.current || length < 3 || length > 500) return;
+    sending.current = true;
+    const sent = question.trim();
+    setQuestion('');
+    input.current?.focus({ preventScroll: true });
+    setTurns((current) => [...current, { question: sent }]);
+    let reply: Turn['reply'];
     try {
-      await mutation.mutateAsync(question.trim());
-    } catch {
-      // A mensagem aparece na própria seção. O texto fica fora dos logs.
+      reply = { answer: await mutation.mutateAsync(sent) };
+    } catch (error) {
+      reply = { error: getApiError(error).message };
     } finally {
-      setAccepted(false);
+      mutation.reset();
+      sending.current = false;
     }
+    setTurns((current) => [...current.slice(0, -1), { question: sent, reply }]);
   }
 
   return (
-    <div className="min-w-0 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-      <form onSubmit={submit} className="flex flex-col gap-4" aria-busy={mutation.isPending}>
-        <TextAreaField label="Sua dúvida sobre o aplicativo" hint="Por exemplo, como ligar dois registros? Evite nomes, contatos e relatos pessoais." limit={500} value={question} onChange={(event) => { setQuestion(event.target.value); setAccepted(false); mutation.reset(); }} disabled={mutation.isPending} rows={3} />
-        <p className="text-sm text-muted">Ao enviar, somente sua pergunta e trechos do guia são processados pela OpenAI. O Faísca guarda a contagem de uso e o aceite. O tratamento pelo provedor é explicado no <a href="/privacidade#ajuda-ia" target="_blank" rel="noreferrer" className="text-primary-text underline">aviso de privacidade (abre em outra aba)</a>.</p>
-        <label className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} disabled={mutation.isPending || question.trim().length < 3 || question.trim().length > 500} className="size-5 shrink-0 accent-primary" />
-          <span>Li o aviso e autorizo enviar esta pergunta à OpenAI.</span>
-        </label>
-        <Button type="submit" disabled={!accepted || mutation.isPending || question.trim().length < 3 || question.trim().length > 500}>Enviar pergunta</Button>
-        {mutation.isError && <p role="alert" className="break-words text-muted">{getApiError(mutation.error).message}</p>}
+    <div className="-mx-5 flex min-h-0 flex-1 flex-col sm:-mx-6">
+      <div ref={log} role="log" aria-label="Conversa com a Faísquinha" className="min-h-24 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-bg px-4 py-3 sm:px-5">
+        <p className="max-w-[92%] rounded-xl rounded-bl-sm border border-border bg-surface px-3 py-2 text-sm">
+          Oi, eu sou a Faísquinha! Posso ajudar você a usar o Faísca com orientações do guia. O que você quer saber?
+        </p>
+        {turns.map(({ question: sent, reply }, index) => (
+          <div key={index} className="space-y-2">
+            <div className="ml-auto w-fit max-w-[92%] rounded-xl rounded-br-sm bg-primary/15 px-3 py-2">
+              <p className="text-sm font-semibold">Você</p>
+              <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{sent}</p>
+            </div>
+            <div className="w-fit max-w-[92%] rounded-xl rounded-bl-sm border border-border bg-surface px-3 py-2">
+              <p className="text-sm font-semibold">Faísquinha</p>
+              {!reply ? (
+                <p className="text-sm text-muted">Consultando o guia…</p>
+              ) : 'error' in reply ? (
+                <p role="alert" className="[overflow-wrap:anywhere] text-muted">{reply.error}</p>
+              ) : (
+                <>
+                  <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{reply.answer.answer}</p>
+                  {reply.answer.sources.length > 0 && (
+                    <nav aria-label="Fontes da resposta" className="mt-2 flex flex-col items-start">
+                      {reply.answer.sources.map((source) => (
+                        <Link key={source.href} to={source.href} onClick={onFollowSource} className="inline-flex min-h-11 items-center text-sm text-primary-text underline">
+                          {source.title}
+                        </Link>
+                      ))}
+                    </nav>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      <form onSubmit={submit} className="shrink-0 space-y-2 border-t border-border bg-surface px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
+        <div className="flex flex-wrap items-center gap-2">
+          {suggestions.map(({ label, question: suggested }) => (
+            <Button key={label} variant="secondary" className="rounded-full! px-3! text-sm" disabled={mutation.isPending} onClick={() => {
+              setQuestion(suggested);
+              input.current?.focus();
+            }}>{label}</Button>
+          ))}
+          {turns.length > 0 && (
+            <Button variant="ghost" className="ml-auto px-2! text-sm" disabled={mutation.isPending} onClick={() => {
+              setTurns([]);
+              setQuestion('');
+              input.current?.focus();
+            }}>Limpar conversa</Button>
+          )}
+        </div>
+        <p id={privacyId} className="text-sm text-muted">
+          Ao autorizar, você envia esta pergunta e trechos do guia à OpenAI. Evite dados pessoais.{' '}
+          <a href="/privacidade#ajuda-ia" target="_blank" rel="noreferrer" className="text-primary-text underline">Aviso de privacidade (abre em outra aba)</a>.
+        </p>
+        <div className="flex items-end gap-2">
+          <textarea
+            ref={input}
+            aria-label="Sua dúvida sobre o aplicativo"
+            aria-describedby={`${privacyId} ${limitId}`}
+            aria-invalid={length > 500 || undefined}
+            className={`min-h-11 min-w-0 resize-none py-2 ${fieldClasses}`}
+            rows={2}
+            placeholder="Escreva sua pergunta"
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+          />
+          <Button type="submit" className="shrink-0 px-3! text-sm" disabled={mutation.isPending || length < 3 || length > 500}>Autorizar e enviar</Button>
+        </div>
+        <p id={limitId} role="status" className="text-sm text-muted">{length > 500 ? 'A pergunta pode ter até 500 caracteres.' : 'Até 10 perguntas por dia. Tentativas com falha também contam.'}</p>
       </form>
-      <p role="status" className="mt-3 text-sm text-muted">{mutation.isPending ? 'Consultando o guia…' : mutation.isSuccess ? 'Resposta disponível abaixo. Confira as fontes.' : 'Até 10 perguntas por dia. Tentativas com falha também contam.'}</p>
-      {mutation.data && <div className="mt-5 min-w-0 border-t border-border pt-4">
-        <h3 className="font-semibold">Orientações do guia encontradas com IA</h3>
-        <p className="mt-2 whitespace-pre-wrap break-words">{mutation.data.answer}</p>
-        {mutation.data.sources.length > 0 && <nav aria-label="Fontes da resposta" className="mt-3 flex flex-col items-start gap-1">
-          {mutation.data.sources.map((source) => <Link key={source.href} to={source.href} onClick={onFollowSource} className="inline-flex min-h-11 items-center text-primary-text underline">{source.title}</Link>)}
-        </nav>}
-        <Button type="button" variant="ghost" onClick={() => { mutation.reset(); setQuestion(''); setAccepted(false); }}>Limpar pergunta e resposta</Button>
-      </div>}
     </div>
   );
 }

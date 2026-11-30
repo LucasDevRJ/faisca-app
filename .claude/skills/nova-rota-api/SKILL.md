@@ -9,6 +9,8 @@ Siga os passos em ordem. As regras vêm do AGENTS.md (regras invioláveis) e do 
 em caso de dúvida, eles prevalecem sobre esta skill.
 
 ## 1. Antes de codar
+- Em mudanças na lógica do sistema, apresente o fluxograma e aguarde a aprovação conforme
+  [Planejamento visual antes da implementação](../../../AGENTS.md#planejamento-visual-antes-da-implementação).
 - Leia a seção da `docs/SPEC.md` e as DECs ligadas ao assunto. Comportamento não definido → pergunte.
 - Se a tarefa vem de uma técnica do `docs/IDEIAS-TCC.md`, leia a parte dela: o que já foi pensado
   (onde entra, campos, cuidados) é o ponto de partida.

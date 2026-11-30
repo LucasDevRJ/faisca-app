@@ -743,7 +743,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - Mais de uma profissional do mesmo tipo por paciente (hoje, uma psicóloga e uma psiquiatra)
 - Verificação de CRP ou CRM (o número do conselho é só informado pela profissional)
 
-### Ajuda com IA (#346, DEC-145 e DEC-148)
+### Ajuda com IA (#346, DEC-145, DEC-148 e DEC-149)
 
 Quando habilitado, o botão flutuante **Ajuda com IA** abre um painel nas telas de quem tem sessão
 ativa, tanto pacientes quanto profissionais. O painel apresenta a Faísquinha, assistente de IA, explica
@@ -765,7 +765,10 @@ O limite é 10 tentativas por conta e dia de São Paulo, reservado atomicamente 
 da chamada. Falhas também contam. Há limite adicional de três tentativas por minuto por conta.
 O banco guarda somente a contagem, o dia, a versão e o horário do aceite, com exclusão em cascata
 com a conta. Contagens com mais de 30 dias são removidas na próxima utilização da conta.
-Perguntas e respostas ficam apenas na memória do painel e são descartadas ao fechá-lo ou ao trocar
-de conta. Links de fonte fecham o painel e levam à seção do guia. No provedor, a requisição
+O painel mostra as perguntas e respostas em balões, com o campo de digitação e o botão **Autorizar e
+enviar** fixos abaixo da conversa. Os atalhos preenchem o campo para revisão. A confirmação acontece
+ao acionar o botão de envio de cada pergunta. A conversa fica na memória do painel e é descartada ao
+limpá-lo, fechá-lo ou trocar de conta. Mensagens anteriores ficam visíveis no painel e cada envio leva
+somente a pergunta atual. Links de fonte fecham o painel e levam à seção do guia. No provedor, a requisição
 usa `store: false`, com retenção de monitoramento sujeita ao contrato e à configuração confirmados
 antes da ativação. O aviso `2026-11.16` explica esse processamento e preserva os avisos anteriores.
