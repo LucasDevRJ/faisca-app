@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/button';
 import { Dialog } from '../../components/ui/dialog';
+import { fieldClasses } from '../../components/ui/field-styles';
 import { getApiError } from '../auth/auth-api';
 import { useSession } from '../auth/use-session';
 import { askHelp, HELP_ASSISTANT_ENABLED, type HelpAnswer } from './help-assistant-api';
@@ -168,32 +169,29 @@ function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
             </svg>
           </span>
         </p>
-        {/* Campo e botão na mesma caixa; o anel de foco é da caixa quando o foco está no campo.
-            No celular estreito, o botão desce para baixo do campo, dentro da caixa. */}
-        <div className="flex flex-wrap items-end justify-end gap-x-2 gap-y-1 rounded-md border-[1.5px] border-field-border bg-bg py-1 pr-1 pl-3 transition-colors hover:border-primary/70 has-[textarea:focus-visible]:border-primary has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-primary has-aria-invalid:border-accent-text motion-reduce:transition-none">
-          <textarea
-            ref={input}
-            aria-label="Sua dúvida sobre o aplicativo"
-            aria-describedby={`${privacyId} ${limitId}`}
-            aria-invalid={length > 500 || undefined}
-            className="min-h-11 min-w-0 basis-full resize-none bg-transparent sm:basis-0 sm:flex-1 py-2 text-text outline-hidden placeholder:text-muted"
-            rows={2}
-            placeholder="Escreva sua pergunta"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-          />
-          <Button type="submit" className="shrink-0 px-3! text-sm" disabled={mutation.isPending || length < 3 || length > 500}>Autorizar e enviar</Button>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-3">
-          <p id={limitId} role="status" className="text-sm text-muted">{length > 500 ? 'A pergunta pode ter até 500 caracteres.' : 'Até 10 perguntas por dia. Tentativas com falha também contam.'}</p>
+        <textarea
+          ref={input}
+          aria-label="Sua dúvida sobre o aplicativo"
+          aria-describedby={`${privacyId} ${limitId}`}
+          aria-invalid={length > 500 || undefined}
+          className={`block min-h-11 resize-none py-2 ${fieldClasses}`}
+          rows={2}
+          placeholder="Escreva sua pergunta"
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+        />
+        {/* Embaixo do campo: "Limpar conversa" à esquerda e o envio à direita, como nos formulários. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {turns.length > 0 && (
-            <Button variant="ghost" className="-mr-2 px-2! text-sm hover:bg-bg" disabled={mutation.isPending} onClick={() => {
+            <Button variant="ghost" className="px-2! text-sm hover:bg-bg" disabled={mutation.isPending} onClick={() => {
               setTurns([]);
               setQuestion('');
               input.current?.focus();
             }}>Limpar conversa</Button>
           )}
+          <Button type="submit" className="ml-auto shrink-0 px-4! text-sm" disabled={mutation.isPending || length < 3 || length > 500}>Autorizar e enviar</Button>
         </div>
+        <p id={limitId} role="status" className="text-sm text-muted">{length > 500 ? 'A pergunta pode ter até 500 caracteres.' : 'Até 10 perguntas por dia. Tentativas com falha também contam.'}</p>
       </form>
     </div>
   );
