@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MY_PERIOD_SUMMARY_KEY } from '../summary/use-summary';
+import { READ_RECEIPTS_KEY } from '../links/use-links';
 import { getApiError } from '../auth/auth-api';
 import {
   completeActivity,
@@ -8,6 +9,7 @@ import {
   deleteActivityPhoto,
   fetchActivities,
   markNotDone,
+  setActivityHighlight,
   startActivity,
   updateActivity,
   uploadActivityPhoto,
@@ -125,6 +127,20 @@ export function useMarkNotDone() {
   return useActivityMutation(({ id, observation }: { id: string; observation?: string }) =>
     markNotDone(id, observation),
   );
+}
+
+// Destacar ou tirar o destaque (DEC-147). Recarrega também o "Lido" (DEC-117): destacar de novo
+// esconde a leitura antiga até ela ler outra vez.
+export function useSetActivityHighlight() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, highlighted }: { id: string; highlighted: boolean }) => setActivityHighlight(id, highlighted),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ACTIVITIES_KEY }),
+        queryClient.invalidateQueries({ queryKey: READ_RECEIPTS_KEY }),
+      ]),
+  });
 }
 
 export function useDeleteActivity() {

@@ -37,7 +37,7 @@ export function isForbidden(error: unknown): boolean {
   return getApiError(error).status === 403;
 }
 
-type UnreadListKey = 'thoughtRecords' | 'tensionEpisodes' | 'actions' | 'aboutMe' | 'planEntries' | 'tasks';
+type UnreadListKey = 'thoughtRecords' | 'tensionEpisodes' | 'actions' | 'aboutMe' | 'planEntries' | 'tasks' | 'activities';
 
 function mergeUnreadList<K extends UnreadListKey>(pages: UnreadResponse[], key: K): UnreadResponse[K] {
   const first = pages[0]?.[key];
@@ -74,6 +74,7 @@ export function usePatientUnread(patientId: string, enabled: boolean) {
         aboutMe: mergeUnreadList(data.pages, 'aboutMe'),
         planEntries: mergeUnreadList(data.pages, 'planEntries'),
         tasks: mergeUnreadList(data.pages, 'tasks'),
+        activities: mergeUnreadList(data.pages, 'activities'),
         counts: last.counts,
         nextCursor: last.nextCursor ?? null,
       };

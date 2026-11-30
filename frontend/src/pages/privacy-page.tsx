@@ -253,7 +253,8 @@ export function PrivacyPage() {
               nada. Ela só lê, sem alterar nada, enquanto o vínculo existir. Você muda o que cada uma vê, ou
               desfaz o vínculo, a qualquer momento em <strong>Conta</strong>, e vale na hora. Cada profissional
               pode marcar os seus registros como lidos, para se organizar. Essa marca é dela: a outra profissional
-              nunca a vê. Se você pedir em <strong>Conta</strong> e ela ativar, você vê a data em que ela leu cada
+              nunca a vê. Você pode destacar uma atividade para as profissionais que veem suas atividades; a
+              atividade passa a aparecer na lista do que elas têm para ler. Se você pedir em <strong>Conta</strong> e ela ativar, você vê a data em que ela leu cada
               registro, só das áreas que você libera para ela, e nunca o que falta ler. Ela pode não ativar, e
               qualquer um dos dois desliga quando quiser. Se você é profissional, só os pacientes para quem você
               ativar veem quando você marcou os registros deles como lidos.

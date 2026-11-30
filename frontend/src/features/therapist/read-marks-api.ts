@@ -1,6 +1,7 @@
 import type { Task } from '../tasks/tasks-api';
 import { api } from '../../lib/api';
 import type { AboutMe } from '../about-me/about-me-api';
+import type { Activity } from '../activities/activities-api';
 import type { Action } from '../actions/actions-api';
 import type { PlanEntry } from '../plans/plans-api';
 import type { TensionEpisode } from '../tension-episodes/tension-episodes-api';
@@ -14,7 +15,8 @@ export type ReadStatus = 'NAO_LIDO' | 'LIDO' | 'ATUALIZADO';
 export type ReadInfo = { readStatus: ReadStatus; readAt: string | null };
 export type WithRead<T> = T & ReadInfo;
 
-export type ReadType = 'THOUGHT_RECORD' | 'TENSION_EPISODE' | 'ACTION' | 'ABOUT_ME' | 'PLAN_ENTRY' | 'TASK';
+// As atividades entram só quando o paciente destaca (DEC-147).
+export type ReadType = 'THOUGHT_RECORD' | 'TENSION_EPISODE' | 'ACTION' | 'ABOUT_ME' | 'PLAN_ENTRY' | 'TASK' | 'ACTIVITY';
 export type ReadItem = { type: ReadType; id: string };
 
 // Área sem o aceite do aviso vem como null (a tela simplesmente não a mostra).
@@ -27,6 +29,9 @@ export type UnreadResponse = {
   // Os registros do Meus Planos (DEC-094); o plano em si não entra.
   planEntries: WithRead<PlanEntry>[] | null;
   tasks: WithRead<Task>[] | null;
+  // As atividades que o paciente destacou (DEC-147); null sem a área Atividades. Opcional: a API de
+  // antes do destaque não manda.
+  activities?: WithRead<Activity>[] | null;
   counts: {
     thoughtRecords: number | null;
     tensionEpisodes: number | null;
@@ -34,6 +39,7 @@ export type UnreadResponse = {
     aboutMe: number | null;
     planEntries: number | null;
     tasks: number | null;
+    activities?: number | null;
   };
   nextCursor?: string | null;
 };

@@ -275,12 +275,19 @@ describe('registros para ler', () => {
     expect(screen.getByRole('button', { name: 'Pensamentos' })).toBeInTheDocument();
   });
 
-  it('sem aceite em nenhuma das três áreas, um link para "Para ler" abre o ciclo', async () => {
+  it('sem aceite em nenhuma área e sem Atividades liberada, um link para "Para ler" abre o ciclo', async () => {
     therapistApi({ unread });
+    // As atividades destacadas (DEC-147) não pedem aceite de área: com Atividades liberada, o "Para ler" abriria.
+    server.use(
+      http.get(BASE, () =>
+        HttpResponse.json({ ...summary, access: { ...summary.access, sharedAreas: SHARED_AREAS.filter((area) => area !== 'ACTIVITIES') } }),
+      ),
+    );
     server.use(http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...therapist, ...outdatedPrivacy } })));
     renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
 
-    expect(await screen.findByText(/^Nada registrado/)).toBeInTheDocument();
+    // Sem Atividades, a primeira aba liberada é Pensamentos.
+    expect(await screen.findByRole('button', { name: 'Pensamentos', pressed: true })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Para ler' })).not.toBeInTheDocument();
     expect(screen.queryByText('Carregando os registros…')).not.toBeInTheDocument();
   });
