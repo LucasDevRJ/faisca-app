@@ -30,35 +30,42 @@ describe('ajuda sobre o aplicativo', () => {
 
   it('pede confirmação por envio e mostra as fontes com links internos', async () => {
     const user = userEvent.setup();
-    let received: unknown;
+    const received: unknown[] = [];
     server.use(http.post('*/api/help/ask', async ({ request }) => {
-      received = await request.json();
+      received.push(await request.json());
       return HttpResponse.json({ answer: 'Use Ligar a outro registro.', sources: [{ title: 'Ligar registros', href: '/como-funciona#ligar-registros' }], guideVersion: 'ficticia' });
     }));
     const { router } = renderRoute('/registros');
     await user.click(await screen.findByRole('button', { name: 'Abrir ajuda com IA' }));
-    const send = await screen.findByRole('button', { name: 'Enviar pergunta' });
-    await user.type(screen.getByRole('textbox', { name: 'Sua dúvida sobre o aplicativo' }), 'Como ligar registros?');
+    const send = screen.getByRole('button', { name: 'Autorizar e enviar' });
+    const input = screen.getByRole('textbox');
     expect(send).toBeDisabled();
-    await user.click(screen.getByRole('checkbox', { name: /autorizo enviar esta pergunta/ }));
-    await user.type(screen.getByRole('textbox'), ' hoje');
-    expect(send).toBeDisabled();
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
-    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Ligar registros' }));
+    expect(input).toHaveValue('Como ligo dois registros?');
+    expect(received).toHaveLength(0);
     await user.click(send);
     expect(await screen.findByText('Use Ligar a outro registro.')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Fontes da resposta' })).toHaveTextContent('Ligar registros');
-    expect(received).toEqual({ question: 'Como ligar registros? hoje', accepted: true, consentVersion: 'help-2026-11-27' });
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
-    await user.click(within(screen.getByRole('navigation', { name: 'Fontes da resposta' })).getByRole('link', { name: 'Ligar registros' }));
+    expect(send).toBeDisabled();
+    await user.type(input, 'Como ligar novamente?');
+    expect(screen.getByRole('log')).toHaveTextContent('Como ligo dois registros?');
+    expect(received).toHaveLength(1);
+    await user.click(send);
+    await waitFor(() => expect(screen.getAllByRole('navigation', { name: 'Fontes da resposta' })).toHaveLength(2));
+    expect(received).toEqual([
+      { question: 'Como ligo dois registros?', accepted: true, consentVersion: 'help-2026-11-27' },
+      { question: 'Como ligar novamente?', accepted: true, consentVersion: 'help-2026-11-27' },
+    ]);
+    const [source] = screen.getAllByRole('navigation', { name: 'Fontes da resposta' });
+    await user.click(within(source).getByRole('link', { name: 'Ligar registros' }));
     expect(router.state.location).toMatchObject({ pathname: '/como-funciona', hash: '#ligar-registros' });
     expect(screen.getByRole('heading', { name: 'Ligar registros' })).toHaveFocus();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Abrir ajuda com IA' }));
     expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(screen.getByRole('log')).not.toHaveTextContent('Como ligar novamente?');
     await user.type(screen.getByRole('textbox'), 'Como ligar novamente?');
-    await user.click(screen.getByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: 'Enviar pergunta' }));
+    await user.click(screen.getByRole('button', { name: 'Autorizar e enviar' }));
     const sources = await screen.findByRole('navigation', { name: 'Fontes da resposta' });
     await user.click(within(sources).getByRole('link', { name: 'Ligar registros' }));
     expect(screen.getByRole('heading', { name: 'Ligar registros' })).toHaveFocus();
@@ -69,9 +76,10 @@ describe('ajuda sobre o aplicativo', () => {
     renderRoute('/como-funciona');
     await user.click(await screen.findByRole('button', { name: 'Abrir ajuda com IA' }));
     await user.type(screen.getByRole('textbox', { name: 'Sua dúvida sobre o aplicativo' }), 'Como usar?');
-    await user.click(screen.getByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: 'Enviar pergunta' }));
+    await user.click(screen.getByRole('button', { name: 'Autorizar e enviar' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('O guia continua disponível.'));
+    await user.click(screen.getByRole('button', { name: 'Limpar conversa' }));
+    expect(screen.getByRole('log')).not.toHaveTextContent('Como usar?');
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(screen.getByRole('heading', { name: 'Vínculo e privacidade' })).toBeInTheDocument();
   });
@@ -93,6 +101,6 @@ describe('ajuda sobre o aplicativo', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Abrir ajuda com IA' }));
     expect(screen.getByRole('textbox')).toHaveValue('');
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Autorizar e enviar' })).toBeDisabled();
   });
 });

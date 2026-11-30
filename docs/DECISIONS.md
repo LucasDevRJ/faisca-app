@@ -3267,6 +3267,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** a pessoa pode tirar dúvidas no lugar em que surgem, como ao ligar registros ou ajustar permissões. No celular, o botão fica à esquerda para deixar espaço para as ações de novo registro à direita.
 - **Limite conhecido:** cada pergunta continua independente. O painel não envia a página aberta nem registros ao provedor e descarta a pergunta e a resposta ao fechar. Os links de fonte levam ao guia. Continuam valendo a confirmação a cada envio e a cota da DEC-145.
 
+## DEC-149 — Chat com atalhos da Faísquinha
+
+- **Decisão:** mostrar cada pergunta e resposta em balões. O campo e o botão **Autorizar e enviar** ficam abaixo da conversa. Os atalhos preenchem uma pergunta editável, e só o envio explícito autoriza a chamada à OpenAI. As fontes ficam junto da resposta correspondente.
+- **Motivo:** o usuário escolheu o Chat com atalhos para fazer perguntas sem rolar até o formulário e para encontrar exemplos de dúvidas que pode enviar.
+- **Limite conhecido:** a conversa existe na memória do painel. Limpar a conversa, fechar o painel ou trocar de conta descarta as mensagens. Cada envio processa só a pergunta atual e mantém a confirmação, as cotas e as restrições da DEC-145.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

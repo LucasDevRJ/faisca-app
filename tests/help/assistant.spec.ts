@@ -15,12 +15,12 @@ for (const [name, account, path] of [
       const question = panel.getByRole('textbox', { name: 'Sua dúvida sobre o aplicativo' });
       await expect(panel).not.toBeVisible();
       await open.click();
-      await question.fill('Como ligar dois registros?');
-      const send = panel.getByRole('button', { name: 'Enviar pergunta' });
+      const send = panel.getByRole('button', { name: 'Autorizar e enviar' });
       await expect(send).toBeDisabled();
-      await panel.getByRole('checkbox', { name: /autorizo enviar esta pergunta/ }).check();
+      await panel.getByRole('button', { name: 'Ligar registros' }).click();
+      await expect(question).toHaveValue('Como ligo dois registros?');
       await send.click();
-      await expect(panel.getByRole('heading', { name: 'Orientações do guia encontradas com IA' })).toBeVisible();
+      await expect(panel.getByRole('log')).toContainText('Como ligo dois registros?');
       const source = panel.getByRole('navigation', { name: 'Fontes da resposta' }).getByRole('link');
       await expect(source).toHaveAttribute('href', '/como-funciona#ligar-registros');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
