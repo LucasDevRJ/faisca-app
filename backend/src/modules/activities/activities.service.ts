@@ -1,5 +1,5 @@
 import { AppError } from '../../errors/app-error.js';
-import type { Activity, ActivityStatus, Prisma } from '../../generated/prisma/client.js';
+import { Prisma, type Activity, type ActivityStatus } from '../../generated/prisma/client.js';
 import { dateOnlyToDate, dateToDateOnly, todayInAppZone } from '../../lib/dates.js';
 import {
   accountPhotoLimit,
@@ -96,15 +96,21 @@ export type PublicActivity = {
   photosDeadline: AlternativeDeadline | null;
   // Dá para adicionar ou remover fotos agora: aberta, ou concluída antes do prazo.
   photosOpen: boolean;
+  // "Pedir para ler" (DEC-147): quando o paciente pediu que as profissionais leiam; null sem pedido.
+  readRequestedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
 type PhotoRef = { id: string; createdAt: Date };
-export type ActivityWithPhotos = Activity & { photos: PhotoRef[] };
+export type ActivityWithPhotos = Activity & { photos: PhotoRef[]; readRequest?: { requestedAt: Date } | null };
 
-// Para as consultas trazerem as fotos (só id e data, sem as imagens) na ordem certa.
-const withPhotos = { photos: { select: { id: true, createdAt: true }, orderBy: { createdAt: 'asc' as const } } };
+// Para as consultas trazerem as fotos (só id e data, sem as imagens) na ordem certa, e o pedido de
+// leitura (DEC-147).
+const withPhotos = {
+  photos: { select: { id: true, createdAt: true }, orderBy: { createdAt: 'asc' as const } },
+  readRequest: { select: { requestedAt: true } },
+};
 
 // A partir de quando conta o prazo das fotos: a conclusão (DEC-103). As concluídas antes do
 // completedAt existir usam o updatedAt, preenchido igual na migration. Aberta não tem prazo.
@@ -146,6 +152,7 @@ export function toPublicActivity(
     photos: activity.photos.map((photo) => ({ id: photo.id, createdAt: photo.createdAt.toISOString() })),
     photosDeadline: photosDeadlineFor(activity, sessions),
     photosOpen: arePhotosOpen(activity, sessions, now),
+    readRequestedAt: activity.readRequest?.requestedAt.toISOString() ?? null,
     createdAt: activity.createdAt.toISOString(),
     updatedAt: activity.updatedAt.toISOString(),
   };
@@ -292,6 +299,49 @@ export function createActivitiesService() {
     return toPublicActivities(userId, activities, freeze);
   }
 
+  // Só as atividades pedidas pelo id, para o "Para ler" da profissional (DEC-147). Id de outra pessoa
+  // não vem: o filtro pelo dono fica na consulta.
+  async function listByIds(userId: string, ids: string[]) {
+    if (ids.length === 0) return [];
+    const activities = await prisma.activity.findMany({
+      where: { userId, id: { in: ids } },
+      orderBy: [{ activityDate: 'asc' }, { createdAt: 'asc' }],
+      include: withPhotos,
+    });
+    return toPublicActivities(userId, activities);
+  }
+
+  // "Pedir para ler" (DEC-147): liga ou desliga o pedido numa atividade do próprio paciente, em
+  // qualquer estado. Grava só na tabela do pedido, nunca na atividade: a concluída e a não realizada
+  // continuam imutáveis (regra 2), com o mesmo updatedAt. Pedir de novo renova a data, e a
+  // profissional que já tinha lido volta a ver a atividade no "Para ler".
+  async function setReadRequest(userId: string, id: string, requested: boolean) {
+    await findOwnedActivity(userId, id);
+    if (requested) {
+      const requestedAt = new Date();
+      try {
+        await prisma.activityReadRequest.upsert({
+          where: { activityId: id },
+          create: { activityId: id, requestedAt },
+          update: { requestedAt },
+        });
+      } catch (err) {
+        // A atividade foi apagada entre a conferência e a gravação.
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') throw notFound();
+        // Dois pedidos ao mesmo tempo: o segundo perde a corrida no id e só renova a data.
+        if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
+        await prisma.activityReadRequest.update({ where: { activityId: id }, data: { requestedAt } });
+      }
+    } else {
+      await prisma.activityReadRequest.deleteMany({ where: { activityId: id } });
+    }
+    // Sem congelar o prazo das fotos (o padrão do getPublic): o pedido não grava nada na atividade.
+    const [activity] = await toPublicActivities(userId, [
+      await prisma.activity.findUniqueOrThrow({ where: { id }, include: withPhotos }),
+    ]);
+    return activity!;
+  }
+
   async function create(userId: string, input: CreateActivityInput) {
     if (input.status === 'CONCLUIDA' && isFutureDate(input.activityDate, todayInAppZone())) {
       throw futureDateOnCreate();
@@ -436,6 +486,8 @@ export function createActivitiesService() {
 
   return {
     list,
+    listByIds,
+    setReadRequest,
     create,
     update,
     start,

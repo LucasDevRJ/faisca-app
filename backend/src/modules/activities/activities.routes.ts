@@ -27,6 +27,10 @@ export function createActivitiesRoutes(activityVideos?: ReturnType<typeof create
   router.post('/activities/:id/complete', ...patient, writeLimit, controller.complete);
   router.post('/activities/:id/not-done', ...patient, writeLimit, controller.notDone);
 
+  // "Pedir para ler" (DEC-147): não é transição nem edição. Grava fora da atividade, então vale
+  // também na concluída e na não realizada (regra 2).
+  router.put('/activities/:id/read-request', ...patient, writeLimit, controller.readRequest);
+
   // Fotos (DEC-103): pedem o aceite da versão do aviso que as cita; sem ele, as atividades seguem
   // funcionando. O limite por conta e o corpo cru são os mesmos das fotos da Ação.
   const photos = [...patient, requirePrivacy('activityPhotos')];

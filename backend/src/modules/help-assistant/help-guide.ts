@@ -20,4 +20,4 @@ export const HELP_GUIDE = [
 ] as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = '17f0e405de80fe94d770fe79641149050e04e69a496819dfa2112dd5feaa2fad';
+export const HELP_PAGE_FINGERPRINT = 'f6cc22720ed2813e8e0056309749f90e38da453ce3f87229ad46e233f7351893';

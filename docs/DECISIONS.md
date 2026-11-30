@@ -3261,6 +3261,46 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   código antigo não desliga a outra): numa volta de versão, rode antes
   `UPDATE "User" SET "livelyMotion" = false`.
 
+## DEC-147 — Atividades: o paciente pede para a profissional ler (#196)
+
+- **Decisão:** o paciente escolhe quais atividades quer que as profissionais leiam. A DEC-057 tinha
+  deixado as atividades fora do "Lido"; agora elas entram, mas **só as que o paciente pede**:
+  - **o destaque:** "Destacar para a profissional" no cartão da atividade, em **qualquer estado**
+    (planejada, pendente, concluída ou não realizada), e desfazer a qualquer momento. Para ela, a
+    etiqueta "Destacada pelo paciente". O nome é de destaque, e não de pedido, porque as outras
+    atividades continuam visíveis na aba Atividades: o destaque só põe esta também no "Para ler"
+    (escolha do usuário). Na API, o pedido de leitura:
+    `PUT /activities/:id/read-request` com `{ requested }`, só na própria atividade (de outra pessoa,
+    403; inexistente, 404). As listas do paciente trazem `readRequestedAt`;
+  - **fora do registro:** o pedido fica na tabela `ActivityReadRequest` (uma linha por atividade,
+    apagada ao desfazer e em cascata com a atividade). Pedir numa concluída ou não realizada não muda
+    a atividade, nem o `updatedAt` dela: a regra 2 continua valendo;
+  - **para quem:** todas as profissionais com **Atividades** liberadas no vínculo (DEC-097). Sem a
+    área, o "Para ler" traz `activities: null` e marcar é 403;
+  - **o "Lido":** `ReadMark` ganha a coluna `activityId` (o CHECK de "exatamente um registro" passa
+    a contá-la). A atividade pedida entra no "Para ler" (`activities` e `counts.activities`), no
+    número de não lidos de `/links/patients`, no filtro "só não lidos" da busca e na lista de
+    atividades da profissional, com `readStatus`, `readAt` e `readRequestedAt`; sem pedido, esses
+    campos vêm `null`. Marcar uma atividade sem pedido é 403, como a de outra pessoa;
+  - **pedir de novo:** renova a data do pedido. A última mudança da atividade, para o "Lido", é a
+    mais recente entre o `updatedAt` e o pedido: a profissional que já tinha lido vê a atividade de
+    novo no "Para ler", como **atualizada**. Desfazer o pedido tira a atividade do "Para ler";
+  - **regra 1:** nenhuma escrita nova da profissional. Ela continua gravando só as próprias marcas
+    (DEC-057), e `/therapist/patients/...` continua só leitura;
+  - **"Lido" para o paciente (DEC-117):** vale também nas atividades pedidas, só enquanto o pedido
+    existe e só se a leitura é depois do último pedido;
+  - **aviso de privacidade:** uma frase nova, **sem versão nova** (como na DEC-058): o pedido é a
+    escolha do paciente sobre um dado que a profissional já vê, e não um tipo novo de dado de saúde.
+    As atividades não pedem área do aviso, como antes;
+  - sem e-mail nem push do pedido: aparece só no app, até a #82/#32;
+  - `db:seed-dev` grava duas atividades pedidas, uma já lida pela terapeuta dev.
+- **Motivo:** colocar todas as atividades no "Para ler" viraria ruído, porque a maioria não tem
+  anotação. Deixar o paciente escolher mantém o controle com ele: algumas observações são só para
+  ele, e as que importam chegam a quem acompanha. A alternativa de entrar sozinha toda atividade com
+  observação foi descartada por tirar esse controle.
+- **Limite conhecido:** a profissional não é avisada fora do app. O pedido vale para todas as
+  profissionais com a área liberada; não dá para pedir só para uma delas.
+
 ## DEC-148 — Ajuda com IA disponível em todo o Faísca
 
 - **Decisão:** oferecer a Faísquinha, assistente de IA da DEC-145, em um botão flutuante **Ajuda com IA** para pacientes e profissionais com sessão ativa. O botão abre um painel lateral no computador e inferior no celular. O guia **Como funciona** continua público e o formulário que estava embutido nele passa para o painel compartilhado.
