@@ -756,8 +756,11 @@ aprovados dessas seções, em texto simples, com links locais. Texto livre gerad
 Os textos têm tom amigável, calmo e direto. Cada trecho responde a uma dúvida específica e começa
 pelo passo que a pessoa pode seguir. Busca e filtros ficam em um trecho próprio, assim como ligação
 entre registros. Em assuntos como privacidade e exclusão de conta, a orientação é gentil e objetiva.
-Sem fonte, a interface orienta a consultar o guia ou suporte. Questões clínicas são encaminhadas
-à profissional. O assistente opera sem ferramentas e sem consultas a registros pessoais.
+A Faísquinha fala em primeira pessoa, num tom acolhedor e breve (DEC-150): cada resposta com fonte
+começa pela frase fixa "Achei isto no guia:". A IA também escolhe um motivo numa lista fixa, e sem
+fonte o servidor mostra a frase aprovada desse motivo: dúvida do app sem resposta no guia orienta o
+suporte e a profissional, pergunta clínica encaminha à profissional e assunto fora do app explica
+que a ajuda é só sobre o Faísca. O assistente opera sem ferramentas e sem consultas a registros pessoais.
 
 Antes de cada envio, a interface obtém um token CSRF em GET /help/csrf. O POST /help/ask exige o token no cabeçalho e um cookie assinado e vinculado à sessão. Tokens ausentes, alterados ou de outra sessão retornam 403 antes de consumir cota.
 
