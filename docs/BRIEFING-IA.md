@@ -175,8 +175,9 @@ Na prática clínica tradicional:
 - **Como funciona (#140):** guia público sobre as áreas do Faísca, o vínculo, as permissões, as
   ferramentas para profissionais, a instalação no celular e a privacidade. Inclui capturas de tela
   datadas e pode ser acessado com a conta aberta ou pelo link público.
-- **Ajuda com IA (#346):** quem está logado pode tirar dúvidas sobre o uso do Faísca em **Como funciona**.
-  O assistente usa trechos do guia e mostra links para as fontes. O envio à OpenAI depende de confirmação
+- **Faísquinha (#346):** quem está logado pode tirar dúvidas sobre o uso do Faísca pelo botão **Ajuda com IA**
+  nas telas do app, inclusive no guia **Como funciona**. O assistente usa trechos do guia e mostra links
+  para as fontes. O envio à OpenAI depende de confirmação
   a cada pergunta e tem limite de 10 tentativas por conta por dia. O assistente não acessa registros
   nem oferece orientação clínica.
 
