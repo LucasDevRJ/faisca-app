@@ -57,6 +57,7 @@ describe('ajuda sobre o aplicativo', () => {
       { question: 'Como ligar novamente?', accepted: true, consentVersion: 'help-2026-11-27' },
     ]);
     const [source] = screen.getAllByRole('navigation', { name: 'Fontes da resposta' });
+    if (!source) throw new Error('A primeira resposta ficou sem fontes.');
     await user.click(within(source).getByRole('link', { name: 'Ligar registros' }));
     expect(router.state.location).toMatchObject({ pathname: '/como-funciona', hash: '#ligar-registros' });
     expect(screen.getByRole('heading', { name: 'Ligar registros' })).toHaveFocus();
