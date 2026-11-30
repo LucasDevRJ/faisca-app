@@ -6,8 +6,13 @@ export const helpQuestionSchema = z.strictObject({
   consentVersion: z.literal(HELP_CONSENT_VERSION),
   accepted: z.literal(true),
 });
+// Motivo escolhido pela IA numa lista fixa (DEC-150). Sem fonte, o servidor mostra a frase
+// aprovada do motivo; o modelo nunca escreve o texto exibido.
+export const HELP_REASONS = ['guia', 'sem-guia', 'clinico', 'fora-do-app'] as const;
 export const helpAnswerSchema = z.object({
   sources: z.array(z.string().min(1).max(80)).max(4),
+  reason: z.enum(HELP_REASONS).default('sem-guia'),
 });
 export type HelpQuestion = z.infer<typeof helpQuestionSchema>;
-export type HelpAnswer = z.infer<typeof helpAnswerSchema>;
+// Entrada do provedor: sem motivo, vale "sem-guia" (respostas antigas e testes).
+export type HelpAnswer = z.input<typeof helpAnswerSchema>;

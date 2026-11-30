@@ -1,5 +1,5 @@
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-11-29.2';
+export const HELP_GUIDE_VERSION = '2026-11-30.1';
 export const HELP_GUIDE = [
   { id: 'conta', title: 'Criar sua conta', text: 'Para começar, escolha o perfil de paciente, profissional ou ambos e confirme seu e-mail. Depois de entrar, você pode ajustar Personalização, Acessibilidade e Notificações em Conta.' },
   { id: 'vinculo', title: 'Vínculo e privacidade', text: 'Abra Conta e procure Quem me acompanha. Escolha o que cada profissional pode ver e salve as permissões. O acesso continua enquanto o vínculo estiver ativo e os aceites correspondentes estiverem em dia. Você pode desfazer o vínculo por ali e ter uma psicóloga e uma psiquiatra vinculadas.' },
@@ -11,13 +11,22 @@ export const HELP_GUIDE = [
   { id: 'planos', title: 'Meus Planos', text: 'Em Meus Planos, você pode criar perguntas e respondê-las quando uma situação acontecer. Sua psicóloga também pode criar um plano se vocês tiverem vínculo ativo, você liberar a área e os dois aceitarem o aviso correspondente. Você gerencia os planos que ficam na sua conta.' },
   { id: 'tarefas', title: 'Tarefas', text: 'Use Tarefas para anotar o que ficou combinado na consulta e escrever sua resposta. Sua profissional pode acompanhar o que você compartilhar. Se quiser editar a resposta, confira o prazo mostrado na tela.' },
   { id: 'buscar-registros', title: 'Buscar e filtrar registros', text: 'Abra Buscar nos registros. Você pode combinar texto, tipo, período, emoção e intensidade mínima. Se deixar todos os tipos desmarcados, a busca considera os tipos disponíveis.' },
-  { id: 'ligar-registros', title: 'Ligar registros', text: 'Claro! Se você é paciente, abra o registro e procure Registros relacionados. Toque em Ligar a outro registro e escolha qual você quer ligar. Para abrir o registro ligado, toque no link. Se mudar de ideia, é só tocar em Desligar. A profissional pode abrir o registro ligado se tiver acesso às duas áreas.' },
+  { id: 'ligar-registros', title: 'Ligar registros', text: 'Se você é paciente, abra o registro e procure Registros relacionados. Toque em Ligar a outro registro e escolha qual você quer ligar. Para abrir o registro ligado, toque no link. Se mudar de ideia, é só tocar em Desligar. A profissional pode abrir o registro ligado se tiver acesso às duas áreas.' },
   { id: 'mensagens', title: 'Mensagens privadas', text: 'Abra Mensagens para conversar por texto com sua profissional enquanto o vínculo estiver ativo e vocês tiverem aceitado o aviso da área. Combine com ela os horários de contato. Em uma urgência, procure atendimento de urgência.' },
   { id: 'comunidade', title: 'Comunidade', text: 'Se quiser participar e tiver 18 anos ou mais, escolha um apelido ou pseudônimo ao pedir para entrar na comunidade da sua psicóloga. Depois da aprovação, você pode ler postagens anteriores. Postagens e comentários passam por revisão humana. Você pode sair e pedir para voltar.' },
   { id: 'instalar', title: 'Instalar no celular', text: 'Dá para instalar o Faísca pelo navegador. No iPhone, abra o app no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. No iPhone, você precisa dessa instalação para receber notificações push. Para consultar os registros, tenha uma conexão com a internet.' },
   { id: 'seguranca', title: 'Segurança e privacidade', text: 'Em Conta, você pode gerenciar a senha e a verificação em duas etapas. Para sair de todos os aparelhos ou excluir a conta, confirme sua senha. A exclusão apaga os dados no aplicativo. O aviso de privacidade explica como funcionam as cópias de segurança e quem trata seus dados.' },
   { id: 'perguntas', title: 'Perguntas frequentes', text: 'Esqueci minha senha fica na tela Entrar e envia instruções por e-mail. Para dúvidas sobre a conta, contate suporte@minhafaisca.com.br. Para orientação clínica, converse com sua profissional.' },
 ] as const;
+
+// Frases fixas da Faísquinha em volta dos trechos (DEC-150): tom acolhedor e breve, sem
+// texto livre do modelo. Mudou aqui, mude também os testes e a SPEC "Ajuda com IA".
+export const HELP_ANSWER_INTRO = 'Achei isto no guia:';
+export const HELP_NO_SOURCE = {
+  'sem-guia': 'Hmm, essa eu não encontrei no guia. Se for sobre o app, a equipe responde em suporte@minhafaisca.com.br. Se for sobre o tratamento, vale conversar com a sua profissional.',
+  clinico: 'Isso é para conversar com a sua profissional, que conhece o seu caso. Aqui eu ajudo com o uso do app.',
+  'fora-do-app': 'Essa eu não sei responder: eu ajudo só com o uso do Faísca. Se tiver uma dúvida sobre o app, pode me contar.',
+} as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
 export const HELP_PAGE_FINGERPRINT = 'c27ec582b07ca9bad9ef158e48423d4bc11ce33432937d92dabe15de11aed97a';

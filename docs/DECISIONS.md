@@ -3313,6 +3313,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** o usuário escolheu o Chat com atalhos para fazer perguntas sem rolar até o formulário e para encontrar exemplos de dúvidas que pode enviar.
 - **Limite conhecido:** a conversa existe na memória do painel. Limpar a conversa, fechar o painel ou trocar de conta descarta as mensagens. Cada envio processa só a pergunta atual e mantém a confirmação, as cotas e as restrições da DEC-145.
 
+## DEC-150 — Tom acolhedor da Faísquinha e motivo da resposta sem fonte (#362)
+
+- **Decisão:** a Faísquinha fala num tom acolhedor e breve, em primeira pessoa. O servidor abre cada resposta com a frase fixa "Achei isto no guia:" antes dos trechos aprovados. Além das seções, a IA devolve um **motivo** escolhido numa lista fixa (`guia`, `sem-guia`, `clinico`, `fora-do-app`). Sem fonte, o motivo só escolhe uma frase aprovada: dúvida do app sem resposta no guia leva ao suporte e à profissional, pergunta clínica leva à profissional, e assunto fora do app explica que a ajuda é só sobre o Faísca. Com fonte, o motivo é ignorado. Boas-vindas, "Procurando no guia…" e os erros de limite e de indisponibilidade também ganham o tom novo.
+- **Motivo:** o usuário achou a resposta sem fonte fria e burocrática e escolheu, entre três prévias com os mesmos exemplos, o tom acolhedor e breve com o motivo. Escrever a resposta com a IA foi descartado por mudar a garantia da DEC-145.
+- **Limite conhecido:** o texto exibido continua vindo só do servidor, e nenhuma palavra do modelo aparece na tela. A IA pode errar o motivo (por exemplo, tratar uma dúvida clínica como fora do app), mas cada frase possível já foi aprovada e nenhuma dá orientação clínica. Os textos não mudam com a Linguagem direta, porque a pergunta não leva essa preferência; por isso as frases evitam expressões figuradas.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

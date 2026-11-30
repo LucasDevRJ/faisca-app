@@ -178,7 +178,7 @@ Na prática clínica tradicional:
   datadas e pode ser acessado com a conta aberta ou pelo link público.
 - **Faísquinha (#346):** quem está logado pode tirar dúvidas sobre o uso do Faísca pelo botão **Ajuda com IA**
   nas telas do app, inclusive no guia **Como funciona**. O assistente usa trechos do guia e mostra links
-  para as fontes. O envio à OpenAI depende de confirmação
+  para as fontes, num tom acolhedor e breve; perguntas sobre o tratamento são encaminhadas à profissional. O envio à OpenAI depende de confirmação
   a cada pergunta e tem limite de 10 tentativas por conta por dia. O assistente não acessa registros
   nem oferece orientação clínica.
 

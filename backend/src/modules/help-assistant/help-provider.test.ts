@@ -9,7 +9,7 @@ describe('integração limitada ao guia', () => {
   it('envia somente a pergunta e o guia, com armazenamento desligado e limite de saída', async () => {
     const fetcher = vi.fn(async () => completed(JSON.stringify({ answer: 'Consulte a seção de vínculo.', sources: ['vinculo'] })));
     const provider = createOpenAiHelpProvider('chave-ficticia', 'modelo-ficticio', fetcher);
-    expect((await provider('Como liberar uma área?')).sources).toEqual(['vinculo']);
+    expect(await provider('Como liberar uma área?')).toEqual({ sources: ['vinculo'], reason: 'sem-guia' });
     const [url, options] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://api.openai.com/v1/responses');
     const body = JSON.parse(options.body as string);
@@ -18,10 +18,21 @@ describe('integração limitada ao guia', () => {
     expect(body.input).toEqual([{ role: 'user', content: 'Como liberar uma área?' }]);
     expect(body.tools).toBeUndefined();
     expect(body.previous_response_id).toBeUndefined();
+    const schema = body.text.format.schema;
+    expect(schema.required).toEqual(['sources', 'reason']);
+    expect(schema.properties.reason.enum).toEqual(['guia', 'sem-guia', 'clinico', 'fora-do-app']);
   });
-  it.each([new Response('detalhes privados', { status: 429 }), completed('resposta inválida'), Response.json({ status: 'incomplete' })])('normaliza erro do provedor sem devolver conteúdo privado', async (response) => {
+  it.each([
+    new Response('detalhes privados', { status: 429 }),
+    completed('resposta inválida'),
+    Response.json({ status: 'incomplete' }),
+    completed(JSON.stringify({ sources: [], reason: 'texto livre' })),
+  ])('normaliza erro do provedor sem devolver conteúdo privado', async (response) => {
     const provider = createOpenAiHelpProvider('chave-ficticia', 'modelo-ficticio', async () => response);
-    await expect(provider('Pergunta fictícia')).rejects.toMatchObject({ code: 'HELP_UNAVAILABLE', statusCode: 503 });
+    await expect(provider('Pergunta fictícia')).rejects.toMatchObject({
+      code: 'HELP_UNAVAILABLE', statusCode: 503,
+      message: 'Não consegui consultar o guia agora. Tente de novo daqui a pouco ou abra o guia Como funciona.',
+    });
   });
   it('todas as fontes levam a seções existentes do guia público', () => {
     const page = readFileSync('../frontend/src/pages/how-it-works-page.tsx', 'utf8');

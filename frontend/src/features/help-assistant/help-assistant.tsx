@@ -109,7 +109,7 @@ function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
       <div ref={log} role="log" aria-label="Conversa com a Faísquinha" className="min-h-24 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-bg px-4 py-4 sm:px-5">
         <div className="space-y-2">
           <p className={`${assistantBubble} text-sm`}>
-            Oi, eu sou a Faísquinha! Posso ajudar você a usar o Faísca com orientações do guia. Para questões de tratamento, converse com sua profissional.
+            Oi! Eu sou a Faísquinha. Tiro dúvidas sobre como usar o Faísca, sempre com o que está no guia. Sobre o tratamento, quem orienta é a sua profissional. O que você quer saber?
           </p>
           <p className="text-sm text-muted">Experimente perguntar:</p>
           <div className="flex flex-wrap gap-2">
@@ -130,7 +130,7 @@ function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
             <div className={assistantBubble}>
               <p className="text-sm font-semibold">Faísquinha</p>
               {!reply ? (
-                <p className="text-sm text-muted">Consultando o guia…</p>
+                <p className="text-sm text-muted">Procurando no guia…</p>
               ) : 'error' in reply ? (
                 <p role="alert" className="[overflow-wrap:anywhere] text-muted">{reply.error}</p>
               ) : (

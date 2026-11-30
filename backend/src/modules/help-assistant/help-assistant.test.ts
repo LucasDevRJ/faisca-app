@@ -37,6 +37,7 @@ describe('autorização e consentimento da ajuda', () => {
     const response = await agent.post('/help/ask').send(input);
     expect(response.status).toBe(200);
     expect(response.body.sources).toEqual([{ title: 'Ligar registros', href: '/como-funciona#ligar-registros' }]);
+    expect(response.body.answer).toMatch(/^Achei isto no guia:\n\nSe você é paciente/);
     expect(response.body.answer).toContain('Toque em Ligar a outro registro');
     expect(response.body.answer).not.toContain('intensidade mínima');
     expect(provider).toHaveBeenCalledExactlyOnceWith(input.question);
@@ -55,7 +56,9 @@ describe('autorização e consentimento da ajuda', () => {
   it('mantém a ajuda indisponível quando a integração está desligada', async () => {
     app = createApp({ mailer: new FakeMailer() });
     const { agent } = await login();
-    expect((await agent.post('/help/ask').send(input)).status).toBe(503);
+    const response = await agent.post('/help/ask').send(input);
+    expect(response.status).toBe(503);
+    expect(response.body.error.message).toBe('Não estou disponível agora. O guia Como funciona continua aberto para você.');
     expect(provider).not.toHaveBeenCalled();
   });
   it('rejeita token ausente, alterado e token copiado de outra sessão antes de consumir cota', async () => {
@@ -94,6 +97,11 @@ describe('cota persistente e resposta conferida', () => {
     const service = createHelpAssistantService(provider);
     const results = await Promise.allSettled(Array.from({ length: 12 }, () => service.ask(user.id, input)));
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(10);
+    const refused = results.filter((result) => result.status === 'rejected').map((result) => result.reason);
+    expect(refused).toHaveLength(2);
+    for (const error of refused) {
+      expect(error).toMatchObject({ code: 'HELP_DAILY_LIMIT', message: 'Por hoje, foram as 10 perguntas. Amanhã a gente continua! Enquanto isso, o guia Como funciona fica aberto para você.' });
+    }
     expect(provider).toHaveBeenCalledTimes(10);
     expect(await service.ask(other.id, input)).toHaveProperty('answer');
   });
@@ -109,11 +117,40 @@ describe('cota persistente e resposta conferida', () => {
   it('rejeita fontes fora do guia e substitui respostas sem fonte pela orientação de suporte', async () => {
     const { user } = await login();
     const invalid = createHelpAssistantService(async () => ({ answer: 'Resposta fictícia', sources: ['https://exemplo.test'] }));
-    await expect(invalid.ask(user.id, input)).rejects.toHaveProperty('code', 'HELP_INVALID_SOURCE');
+    await expect(invalid.ask(user.id, input)).rejects.toMatchObject({
+      code: 'HELP_INVALID_SOURCE',
+      message: 'Não consegui conferir essa resposta no guia. Tente perguntar de outro jeito ou abra o guia Como funciona.',
+    });
     const unsupported = createHelpAssistantService(async () => ({ answer: 'Diagnóstico inventado', sources: [] }));
     const result = await unsupported.ask(user.id, input);
     expect(result.answer).toContain('suporte@minhafaisca.com.br');
     expect(result.answer).not.toContain('Diagnóstico');
+  });
+  it.each([
+    ['clinico', 'Isso é para conversar com a sua profissional'],
+    ['fora-do-app', 'eu ajudo só com o uso do Faísca'],
+    ['sem-guia', 'suporte@minhafaisca.com.br'],
+    ['guia', 'suporte@minhafaisca.com.br'],
+  ] as const)('sem fonte e com motivo %s, mostra só a frase aprovada do motivo (DEC-150)', async (reason, expected) => {
+    const { user } = await login();
+    const service = createHelpAssistantService(async () => ({ answer: 'Texto livre inventado', sources: [], reason }));
+    const result = await service.ask(user.id, input);
+    expect(result.answer).toContain(expected);
+    expect(result.answer).not.toContain('inventado');
+    expect(result.answer).not.toContain('Achei isto no guia');
+    expect(result.sources).toEqual([]);
+  });
+  it('com fonte, ignora o motivo e mostra o trecho do guia', async () => {
+    const { user } = await login();
+    const service = createHelpAssistantService(async () => ({ sources: ['vinculo'], reason: 'clinico' as const }));
+    const result = await service.ask(user.id, input);
+    expect(result.answer).toMatch(/^Achei isto no guia:\n\nAbra Conta/);
+    expect(result.answer).not.toContain('conhece o seu caso');
+  });
+  it('recusa motivo fora da lista fixa', async () => {
+    const { user } = await login();
+    const service = createHelpAssistantService(async () => ({ sources: [], reason: 'texto livre' } as never));
+    await expect(service.ask(user.id, input)).rejects.toThrow();
   });
   it('descarta texto inventado do provedor mesmo com fonte válida', async () => {
     const { user } = await login();

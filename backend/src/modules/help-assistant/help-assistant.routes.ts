@@ -12,7 +12,7 @@ export function createHelpAssistantRoutes(provider?: HelpProvider) {
   const router = Router();
   router.get('/help/csrf', requireAuth, helpCsrfToken);
   router.post('/help/ask', requireAuth, requireHelpCsrf, createRateLimit({ windowMinutes: 1, limit: 3, key: 'user' }), async (req, res, next) => {
-    if (!provider) throw new AppError(503, 'HELP_DISABLED', 'A ajuda com IA está indisponível. Você pode consultar o guia Como funciona.');
+    if (!provider) throw new AppError(503, 'HELP_DISABLED', 'Não estou disponível agora. O guia Como funciona continua aberto para você.');
     return createHelpAssistantController(createHelpAssistantService(provider)).ask(req, res, next);
   });
   return router;
