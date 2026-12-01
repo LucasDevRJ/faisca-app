@@ -152,7 +152,7 @@ function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
           </div>
         ))}
       </div>
-      {/* Aviso de envio e limite diário sempre visíveis antes do envio (DEC-145). */}
+      {/* Aviso de envio sempre visível antes do envio (DEC-145). */}
       <form onSubmit={submit} className="shrink-0 space-y-2 border-t border-border bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
         <p id={privacyId} className="flex gap-2 text-sm text-muted">
           <svg aria-hidden="true" className="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -191,7 +191,9 @@ function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
           )}
           <Button type="submit" className="ml-auto shrink-0 px-4! text-sm" disabled={mutation.isPending || length < 3 || length > 500}>Autorizar e enviar</Button>
         </div>
-        <p id={limitId} role="status" className="text-sm text-muted">{length > 500 ? 'A pergunta pode ter até 500 caracteres.' : 'Até 10 perguntas por dia. Tentativas com falha também contam.'}</p>
+        {/* O limite diário continua no servidor, mas não aparece mais aqui (DEC-151). A região fica
+            sempre no DOM, escondida quando vazia, para o leitor de tela anunciar o aviso dos 500 caracteres. */}
+        <p id={limitId} role="status" className={length > 500 ? 'text-sm text-muted' : 'sr-only'}>{length > 500 ? 'A pergunta pode ter até 500 caracteres.' : ''}</p>
       </form>
     </div>
   );

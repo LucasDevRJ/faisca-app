@@ -760,7 +760,9 @@ A Faísquinha fala em primeira pessoa, num tom acolhedor e breve (DEC-150): cada
 começa pela frase fixa "Achei isto no guia:". A IA também escolhe um motivo numa lista fixa, e sem
 fonte o servidor mostra a frase aprovada desse motivo: dúvida do app sem resposta no guia orienta o
 suporte e a profissional, pergunta clínica encaminha à profissional e assunto fora do app explica
-que a ajuda é só sobre o Faísca. O assistente opera sem ferramentas e sem consultas a registros pessoais.
+que a ajuda é só sobre o Faísca. Cumprimentos e perguntas sobre a própria Faísquinha recebem uma
+apresentação que diz que ela é uma assistente de IA, e agradecimentos recebem uma resposta curta
+(DEC-151). O assistente opera sem ferramentas e sem consultas a registros pessoais.
 
 Antes de cada envio, a interface obtém um token CSRF em GET /help/csrf. O POST /help/ask exige o token no cabeçalho e um cookie assinado e vinculado à sessão. Tokens ausentes, alterados ou de outra sessão retornam 403 antes de consumir cota.
 
@@ -770,8 +772,8 @@ O banco guarda somente a contagem, o dia, a versão e o horário do aceite, com 
 com a conta. Contagens com mais de 30 dias são removidas na próxima utilização da conta.
 O painel mostra as perguntas e respostas em balões, com o campo de digitação e o botão **Autorizar e
 enviar** fixos abaixo da conversa. No computador, o painel ocupa a lateral direita de cima a baixo; no
-celular, sobe da base. O aviso de envio à OpenAI e o limite diário ficam visíveis junto do campo,
-antes do envio. Os atalhos aparecem na conversa, abaixo da boas-vindas, com a pergunta inteira, e
+celular, sobe da base. O aviso de envio à OpenAI fica visível junto do campo,
+antes do envio. O limite diário não aparece no painel (DEC-151): só a mensagem de quando ele é atingido. Os atalhos aparecem na conversa, abaixo da boas-vindas, com a pergunta inteira, e
 preenchem o campo para revisão. A confirmação acontece
 ao acionar o botão de envio de cada pergunta. A conversa fica na memória do painel e é descartada ao
 limpá-lo, fechá-lo ou trocar de conta. Mensagens anteriores ficam visíveis no painel e cada envio leva

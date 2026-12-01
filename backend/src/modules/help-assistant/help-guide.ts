@@ -26,6 +26,9 @@ export const HELP_NO_SOURCE = {
   'sem-guia': 'Hmm, essa eu não encontrei no guia. Se for sobre o app, a equipe responde em suporte@minhafaisca.com.br. Se for sobre o tratamento, vale conversar com a sua profissional.',
   clinico: 'Isso é para conversar com a sua profissional, que conhece o seu caso. Aqui eu ajudo com o uso do app.',
   'fora-do-app': 'Essa eu não sei responder: eu ajudo só com o uso do Faísca. Se tiver uma dúvida sobre o app, pode me contar.',
+  // Conversa com a própria Faísquinha (DEC-151): diz que é IA, para ninguém achar que é uma pessoa.
+  saudacao: 'Oi! Eu sou a Faísquinha, a assistente de IA do Faísca. Eu explico como usar o app com base no guia. O que você quer saber?',
+  agradecimento: 'Que bom que ajudou! Se aparecer outra dúvida sobre o app, é só perguntar.',
 } as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.

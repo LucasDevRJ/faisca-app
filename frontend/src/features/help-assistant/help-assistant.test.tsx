@@ -27,6 +27,10 @@ describe('ajuda sobre o aplicativo', () => {
     expect(screen.getByRole('button', { name: 'Fechar' })).toHaveFocus();
     expect(screen.getByRole('log')).toHaveTextContent('Oi! Eu sou a Faísquinha. Tiro dúvidas sobre como usar o Faísca, sempre com o que está no guia. Sobre o tratamento, quem orienta é a sua profissional. O que você quer saber?');
     expect(screen.getByRole('link', { name: /Aviso de privacidade.*abre em outra aba/ })).toHaveAttribute('target', '_blank');
+    // O limite diário continua no servidor, mas sai do aviso do painel (DEC-151).
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/perguntas por dia/);
+    // A região viva fica no DOM mesmo vazia, para o aviso dos 500 caracteres ser anunciado.
+    expect(within(screen.getByRole('dialog')).getByRole('status')).toBeEmptyDOMElement();
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(open).toHaveAttribute('aria-expanded', 'false');
   });
@@ -109,6 +113,7 @@ describe('ajuda sobre o aplicativo', () => {
     const input = screen.getByRole('textbox', { name: 'Sua dúvida sobre o aplicativo' });
     act(() => { fireEvent.change(input, { target: { value: 'a'.repeat(501) } }); });
     expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(within(screen.getByRole('dialog')).getByRole('status')).toHaveTextContent('A pergunta pode ter até 500 caracteres.');
     expect(input).toHaveAccessibleDescription(/até 500 caracteres/);
     expect(screen.getByRole('button', { name: 'Autorizar e enviar' })).toBeDisabled();
   });

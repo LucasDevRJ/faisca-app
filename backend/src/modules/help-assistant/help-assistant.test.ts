@@ -131,7 +131,9 @@ describe('cota persistente e resposta conferida', () => {
     ['fora-do-app', 'eu ajudo só com o uso do Faísca'],
     ['sem-guia', 'suporte@minhafaisca.com.br'],
     ['guia', 'suporte@minhafaisca.com.br'],
-  ] as const)('sem fonte e com motivo %s, mostra só a frase aprovada do motivo (DEC-150)', async (reason, expected) => {
+    ['saudacao', 'Eu sou a Faísquinha, a assistente de IA do Faísca.'],
+    ['agradecimento', 'Que bom que ajudou!'],
+  ] as const)('sem fonte e com motivo %s, mostra só a frase aprovada do motivo (DEC-150 e DEC-151)', async (reason, expected) => {
     const { user } = await login();
     const service = createHelpAssistantService(async () => ({ answer: 'Texto livre inventado', sources: [], reason }));
     const result = await service.ask(user.id, input);

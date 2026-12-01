@@ -3319,6 +3319,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** o usuário achou a resposta sem fonte fria e burocrática e escolheu, entre três prévias com os mesmos exemplos, o tom acolhedor e breve com o motivo. Escrever a resposta com a IA foi descartado por mudar a garantia da DEC-145.
 - **Limite conhecido:** o texto exibido continua vindo só do servidor, e nenhuma palavra do modelo aparece na tela. A IA pode errar o motivo (por exemplo, tratar uma dúvida clínica como fora do app), mas cada frase possível já foi aprovada e nenhuma dá orientação clínica. Os textos não mudam com a Linguagem direta, porque a pergunta não leva essa preferência; por isso as frases evitam expressões figuradas.
 
+## DEC-151 — Faísquinha responde a cumprimentos e agradecimentos; limite diário fora do aviso (#362)
+
+- **Decisão:** a lista fixa de motivos da DEC-150 ganha `saudacao` (cumprimentos e perguntas sobre a própria Faísquinha, como o nome dela ou se é uma pessoa) e `agradecimento`. Cada motivo tem uma frase aprovada; a de saudação diz que ela é a assistente de IA do Faísca. Se a mensagem tiver um cumprimento e uma dúvida de uso, a IA responde à dúvida. O texto "Até 10 perguntas por dia. Tentativas com falha também contam." sai do rodapé do painel; o limite de 10 tentativas da DEC-145 continua no servidor, e a mensagem de quando ele é atingido continua.
+- **Motivo:** o usuário perguntou o nome da Faísquinha e recebeu "Essa eu não sei responder", logo depois de ela se apresentar. Ele aprovou os dois motivos com as frases e pediu para tirar o limite do aviso, mantendo a regra no código por enquanto.
+- **Limite conhecido:** um cumprimento continua contando como uma das 10 tentativas, porque reconhecer um "oi" sem a IA erraria fácil. Sem o limite visível, a pessoa só descobre a cota ao atingi-la. O aviso de privacidade continua citando o limite, porque a contagem diária ainda é guardada.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
