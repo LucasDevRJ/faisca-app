@@ -20,7 +20,7 @@ describe('integração limitada ao guia', () => {
     expect(body.previous_response_id).toBeUndefined();
     const schema = body.text.format.schema;
     expect(schema.required).toEqual(['sources', 'reason']);
-    expect(schema.properties.reason.enum).toEqual(['guia', 'sem-guia', 'clinico', 'fora-do-app']);
+    expect(schema.properties.reason.enum).toEqual(['guia', 'sem-guia', 'clinico', 'fora-do-app', 'saudacao', 'agradecimento']);
   });
   it.each([
     new Response('detalhes privados', { status: 429 }),
