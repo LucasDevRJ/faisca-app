@@ -71,6 +71,7 @@ Na prática clínica tradicional:
   - Se não conseguiu fazer, marca **"Não aconteceu"** (`NAO_REALIZADA`) com o diálogo acolhedor *"Tudo bem, quer contar o que aconteceu?"* e observação opcional.
   - Também permite criar registro retroativo de algo já feito.
   - **Fotos das atividades:** o paciente pode adicionar **até 10 fotos** a uma atividade, como lembrança do que fez: enquanto ela está planejada ou pendente e, depois de concluída, até a próxima consulta. Numa atividade que não aconteceu, dá para tirar as fotos que já estavam lá. Elas aparecem só para a profissional a quem o paciente liberar.
+  - **Destacar para a profissional:** quando uma atividade tem algo importante, o paciente a destaca no cartão, em qualquer estado. A profissional já vê todas as atividades liberadas; a destacada também entra na lista do que ela tem para ler, com a etiqueta *"Ana destacou para você"* e o "Lido". O destaque não muda a atividade e pode ser tirado a qualquer momento.
   - **Retorno calmo ao concluir:** ao contar como foi uma atividade (ou avaliar uma Ação), o cartão assenta e um ✓ se desenha uma vez num círculo verde-sálvia; o leitor de tela ouve *"Registro guardado."*. É reconhecimento do esforço, sem confete, "parabéns" ou pontos. Com **Menos movimento** ligado, o ✓ aparece pronto, sem animação.
   - **Som e vibração ao salvar (opcional):** um som curto e suave (Gota, Sino suave ou Madeira, com volume e "Ouvir" antes de ligar) e uma vibração leve no Android. Começam desligados e valem só no aparelho, para não chamar atenção em público; na primeira vez, o app pergunta com delicadeza se a pessoa quer ouvir.
   - Exibe um **gráfico comparativo** (*Vontade antes × Prazer × Realização*) em barras horizontais no celular e colunas lado a lado no tablet/computador, usando uma única cor em três intensidades (nunca vermelho/verde).
@@ -175,6 +176,15 @@ Na prática clínica tradicional:
 
 ### 4.3. Para Todos (Personalização, Acessibilidade e Segurança da Conta)
 
+- **Como funciona (#140):** guia público sobre as áreas do Faísca, o vínculo, as permissões, as
+  ferramentas para profissionais, a instalação no celular e a privacidade. Inclui capturas de tela
+  datadas e pode ser acessado com a conta aberta ou pelo link público.
+- **Faísquinha (#346):** quem está logado pode tirar dúvidas sobre o uso do Faísca pelo botão **Ajuda com IA**
+  nas telas do app, inclusive no guia **Como funciona**. O assistente usa trechos do guia e mostra links
+  para as fontes, num tom acolhedor e breve; perguntas sobre o tratamento são encaminhadas à profissional. O envio à OpenAI depende de confirmação
+  a cada pergunta e tem limite de 10 tentativas por conta por dia. O assistente não acessa registros
+  nem oferece orientação clínica.
+
 - **Compartilhar o Faísca:** em Conta, envie uma mensagem sobre o app e o link público do guia
   Como funciona pelo menu do aparelho ou copie o convite. A mensagem não traz dados de quem a compartilha.
 
@@ -208,7 +218,7 @@ Na prática clínica tradicional:
     2. **Uma coisa por vez:** divide os formulários longos (**Pensamentos** em 5 passos, **Tensão** em 3 passos e **Ação** em 2 ou 3 passos) com indicador *"Passo X de N"*, botões *"‹ Anterior"* e *"Próximo ›"* e validação por passo.
     3. **Leitura confortável:** aumenta o tamanho da fonte (`112.5%`) e o espaçamento entre linhas (`1.75`), letras e palavras (com prévia imediata ao marcar).
     4. **Sem pressão de tempo:** esconde contagens regressivas de dias para a consulta (*"Sua consulta é daqui a N dias"*, *"em N dias"*) e textos de prazo nos cartões (*"até…"*).
-    5. **Menos movimento:** desliga todas as animações e transições de tela e gráficos no app, mesmo sem a preferência do sistema operacional ativada (com prévia imediata ao marcar).
+    5. **Animações em três níveis** (DEC-146): **Calmas** (o padrão, discretas), **Vivas** (botões que reagem ao toque e caixas que se marcam com mola; mais efeitos chegam aos poucos) e **Desligadas** (o antigo **Menos movimento**: desliga todas as animações e transições de tela e gráficos, mesmo sem a preferência do sistema operacional). Com prévia imediata ao escolher; se o sistema pede menos movimento, nada se move.
 
 - **Segurança em Conta e Novidades:**
   - **Trocar senha:** exige a senha atual, mantém o aparelho em uso conectado, desconecta todos os outros aparelhos imediatamente e envia um e-mail neutro de alerta (sem link, para não servir de isca de *phishing*).
@@ -220,6 +230,9 @@ Na prática clínica tradicional:
 ---
 
 ## 5. Em breve — Roadmap (NUNCA divulgar como já existente)
+
+**Em desenvolvimento — Vídeos e GIFs nas Atividades (#331):** um anexo opcional por atividade,
+com acesso controlado pelas permissões de Atividades e de vídeo e GIF. O GIF toca sob demanda.
 
 **Em desenvolvimento — Busca nos registros (#152):** paciente e psicóloga poderão localizar registros
 por texto, período e filtros. Para a psicóloga, os resultados respeitam vínculo, áreas compartilhadas
@@ -239,11 +252,6 @@ veem quem revisa e recebem um aviso no feed quando essa pessoa muda.
 receber uma mensagem individual quando uma funcionalidade importante entrar no ar. A preferência
 será separada dos e-mails de conta e poderá ser desligada em Conta; correções pequenas continuarão
 aparecendo apenas dentro do app. Ainda não publicado.
-
-**Em desenvolvimento — Página pública “Como funciona” (#140):** um guia com as áreas do Faísca,
-o vínculo e as permissões, as ferramentas para profissionais, a instalação no celular e respostas
-sobre privacidade e segurança. Inclui capturas de tela identificadas com a data em que foram feitas.
-Ainda não publicado.
 
 Estes itens estão planejados no backlog e **ainda não estão no ar**:
 1. **Perfil de saúde opcional (Parte 2 da #87):** pergunta opcional sobre neurodivergência, condições de saúde (TEA, TDAH, Dislexia, Ansiedade, Depressão, TOC, Bipolaridade, Altas habilidades/Superdotação, Outra) com sugestão automática dos ajustes de acessibilidade, lista de remédios em uso e contatos de emergência (visíveis em modo leitura para a psicóloga vinculada, com consentimento próprio).

@@ -65,8 +65,11 @@ Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatr
   expressões figuradas), **Uma coisa por vez** (formulários de Pensamentos, Tensão e Ação divididos em
   passos curtos, com validação por passo), **Leitura confortável** (fonte maior e mais espaço entre
   linhas, letras e palavras, com prévia na hora), **Sem pressão de tempo** (esconde contagens
-  regressivas, distâncias em dias para consultas e prazos de alternativa e fotos) e **Menos movimento**
-  (desliga animações e transições, inclusive nos gráficos, com prévia na hora).
+  regressivas, distâncias em dias para consultas e prazos de alternativa e fotos) e **Animações**, em
+  três níveis (DEC-146): **Calmas** (o padrão: movimentos curtos e discretos), **Vivas** (mais
+  presentes: cartões entrando em cascata, notas e gráficos que se enchem e se desenham, reação ao
+  toque) e **Desligadas** (o antigo **Menos movimento**: desliga animações e transições, inclusive nos
+  gráficos), com prévia na hora. "Vivas" e "Desligadas" nunca ficam ligadas juntas.
 
 ## Atividades
 ### Estados
@@ -92,6 +95,29 @@ Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatr
 - No mesmo dia, as atividades aparecem na ordem em que foram registradas.
 - Até **5000 atividades por conta**, com trava da conta ao conferir o teto, e limite de **30 escritas por minuto** nas rotas da área (DEC-123).
 
+### Destacar para a profissional (DEC-147, #196)
+- O paciente escolhe quais atividades quer destacar para as profissionais: **"Destacar para a
+  profissional"** no cartão, em qualquer estado (planejada, pendente, concluída ou não realizada), e
+  desfaz quando quiser. Para ela, a etiqueta **"Destacada pelo paciente"**. As outras atividades
+  continuam visíveis na aba Atividades, como sempre; o destaque só põe esta também no "Para ler".
+- O pedido fica **fora da atividade** (tabela própria): pedir numa concluída ou não realizada não muda
+  o registro final, nem o `updatedAt` dele (regra 2).
+- Vale para **todas as profissionais com Atividades liberadas** no vínculo (DEC-097). Quem não tem a
+  área não vê o pedido nem a atividade.
+- A atividade pedida entra no **"Para ler"** e no número de não lidos, com o "Lido" de sempre. Sem
+  pedido, a atividade não entra no "Para ler" e a profissional não consegue marcá-la (403).
+- **Pedir de novo** depois que ela leu renova a data do pedido e traz a atividade de volta ao "Para
+  ler" (como **atualizado**). Desfazer tira a atividade do "Para ler" e do contador.
+- Sem e-mail nem push do pedido: aparece só no app, até a #82/#32.
+- **Na tela:** o botão aparece no cartão só se alguma profissional vê as Atividades; destacada, o
+  cartão mostra a etiqueta **"Destacada"** e o **"Tirar destaque"**, e o aviso para leitor de tela
+  ("Destacada. Ela vai ver esta atividade em Para ler."). Com o "Lido para o paciente" ligado e a
+  leitura dela, aparecem a data e **"Destacar de novo"**. Para a profissional, a etiqueta
+  **"{Nome} destacou para você"**, com o primeiro nome (sem "pelo" ou "pela"), o "Lido" de sempre, o
+  selo **"Destacada de novo depois que você leu"**, o número na aba Atividades, "N atividades
+  destacadas" no cartão do topo e o "Marcar todos" das destacadas. Novidade só para o paciente
+  (`2026-11-destacar-atividade`).
+
 ### Fotos (DEC-103, #197)
 - Até **10 fotos** por atividade, todas opcionais, com o mesmo tratamento das fotos da Ação: sem os
   metadados da câmera (como a localização), a grande cabendo em 2560 px e uma miniatura quadrada.
@@ -108,6 +134,16 @@ Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatr
   aparecem só para quem o paciente liberar. Na não realizada com fotos, um aviso de que ela não recebe
   fotos novas e que dá para tirar as que estão lá. A profissional vê sem botões de mudança. Sem o
   aceite, "Adicionar fotos" (ou "Ver as fotos") abre o pedido de aceite numa janela.
+
+### Vídeo ou GIF (DEC-143, #331)
+- Um anexo opcional por atividade. Aceita MP4, MOV ou GIF de até 60 segundos e 100 MB. O vídeo
+  mantém o áudio por padrão e permite desligá-lo. O GIF vira um MP4 sem som, com reprodução
+  manual. A versão final deixa de incluir metadados do arquivo de origem.
+- O envio e a remoção seguem as regras das fotos da atividade. A não realizada permite remover o
+  anexo já salvo. O anexo fica em armazenamento privado e tem fila, cópia e remoção em comum com
+  os vídeos da Ação.
+- Para a profissional, a reprodução e a consulta de status exigem vínculo ativo, **Atividades** e
+  **Vídeos e GIFs das atividades** liberados e aceite a partir de `2026-11.15` nas duas contas.
 
 ## Consultas
 A terapia costuma ser semanal ou quinzenal: o paciente monta uma **agenda** que se repete, e as
@@ -224,7 +260,11 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   (DD/MM/AAAA) e até 2 linhas do texto; os já ligados ficam de fora. Filtros por tipo e busca no
   texto, que usa a busca da #152 nos últimos 12 meses (termo enviado no corpo, fora dos logs),
   mostra o título e o trecho de um campo e realça a palavra encontrada (#305). A prévia é local e determinística, sem serviço de IA. Na ligação com uma Atividade, o campo opcional “Quer anotar
-  algo?” também aparece quando preenchido. O título do registro ligado é um link interno que abre a
+  algo?” também aparece quando preenchido, no cartão da Atividade ligada. No cartão da própria
+  Atividade, a anotação dela não se repete em cada ligação. Cada registro ligado é um cartão com o
+  tipo numa etiqueta com ícone (uma cor só, a do tema), a data curta, até 2 linhas do título, as
+  notas em etiquetas e o "Desligar" no canto. Um contador acompanha o título da seção ("Registros
+  relacionados · 3"). O título do registro ligado é um link interno que abre a
   área e o período correspondentes e leva ao próprio registro. Na visão da profissional, essa
   navegação mantém as abas e períodos sujeitos às permissões e áreas já compartilhadas. Ligações
   funcionam com registros finais. Apagar qualquer registro também apaga suas ligações.
@@ -460,7 +500,7 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
     da tensão e da vontade de vocalizar no período, com os dias de consulta marcados;
   - gráficos;
 - **Período**: a psicóloga abre no **ciclo da consulta** (seção "Ciclo da consulta"), o mesmo que o paciente vê, em todas as abas; dá para alternar para a semana e navegar entre ciclos ou semanas. O ciclo substitui o antigo destaque e o filtro "desde a última consulta" (DEC-050). Sem a agenda liberada, a semana. A **psiquiatra** vê por **meses** (1, 2 ou 3 até hoje, começando em 3), com setas para voltar no tempo (DEC-099).
-- **Lido** (DEC-057): a terapeuta marca cada Pensamento, Episódio de tensão, Ação, o "Sobre mim" (DEC-081), registro do Meus Planos (DEC-094) ou resposta de Tarefa (DEC-106) como **lido**
+- **Lido** (DEC-057): a terapeuta marca cada Pensamento, Episódio de tensão, Ação, o "Sobre mim" (DEC-081), registro do Meus Planos (DEC-094), resposta de Tarefa (DEC-106) ou atividade que o paciente pediu para ler (DEC-147) como **lido**
   (e desfaz), ou **todos da lista aberta** de uma vez. Nunca marca sozinho ao abrir. Um registro
   que muda depois de lido (edição no dia, explicação alternativa adicionada, ação avaliada, resposta de tarefa editada) volta
   a contar, como **atualizado**. A visão **Para ler** junta as áreas liberadas fora do ciclo, do mais
@@ -475,6 +515,8 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   dele; ela recebe o pedido no app e escolhe **ativar** ou **"Agora não"**. Só com os dois ligados o
   paciente vê a data em que ela leu cada registro, e só:
   - das marcas em dia (LIDO): registro mudado depois da leitura não mostra nada até ela ler de novo;
+  - nas atividades, só enquanto o pedido para ler existe, e um pedido novo esconde a leitura antiga
+    (DEC-147);
   - das áreas que ele libera hoje para ela e que o aceite dela cobre;
   - com o tipo da profissional, nunca "não lido" nem contagem do que falta.
   O paciente nunca vê a recusa: "Agora não" continua "Pedido enviado" para ele. Qualquer um desliga
@@ -708,3 +750,41 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - Uso offline com sincronização
 - Mais de uma profissional do mesmo tipo por paciente (hoje, uma psicóloga e uma psiquiatra)
 - Verificação de CRP ou CRM (o número do conselho é só informado pela profissional)
+
+### Ajuda com IA (#346, DEC-145, DEC-148 e DEC-149)
+
+Quando habilitado, o botão flutuante **Ajuda com IA** abre um painel nas telas de quem tem sessão
+ativa, tanto pacientes quanto profissionais. O painel apresenta a Faísquinha, assistente de IA, explica
+para que serve a ajuda e também pode ser aberto no guia **Como funciona**, que continua público.
+Cada envio exige confirmação explícita do aviso
+`help-2026-11-27`. A API recebe somente a pergunta (3 a 500 caracteres), o aceite e sua versão.
+O provedor recebe essa pergunta e a seleção versionada do guia público, em uma chamada independente.
+A IA seleciona identificadores de seções. O servidor monta a resposta somente com os textos
+aprovados dessas seções, em texto simples, com links locais. Texto livre gerado pelo modelo é descartado.
+Os textos têm tom amigável, calmo e direto. Cada trecho responde a uma dúvida específica e começa
+pelo passo que a pessoa pode seguir. Busca e filtros ficam em um trecho próprio, assim como ligação
+entre registros. Em assuntos como privacidade e exclusão de conta, a orientação é gentil e objetiva.
+A Faísquinha fala em primeira pessoa, num tom acolhedor e breve (DEC-150): cada resposta com fonte
+começa pela frase fixa "Achei isto no guia:". A IA também escolhe um motivo numa lista fixa, e sem
+fonte o servidor mostra a frase aprovada desse motivo: dúvida do app sem resposta no guia orienta o
+suporte e a profissional, pergunta clínica encaminha à profissional e assunto fora do app explica
+que a ajuda é só sobre o Faísca. Cumprimentos e perguntas sobre a própria Faísquinha recebem uma
+apresentação que diz que ela é uma assistente de IA, e agradecimentos recebem uma resposta curta
+(DEC-151). O assistente opera sem ferramentas e sem consultas a registros pessoais.
+
+Antes de cada envio, a interface obtém um token CSRF em GET /help/csrf. O POST /help/ask exige o token no cabeçalho e um cookie assinado e vinculado à sessão. Tokens ausentes, alterados ou de outra sessão retornam 403 antes de consumir cota.
+
+O limite é 10 tentativas por conta e dia de São Paulo, reservado atomicamente no banco antes
+da chamada. Falhas também contam. Há limite adicional de três tentativas por minuto por conta.
+O banco guarda somente a contagem, o dia, a versão e o horário do aceite, com exclusão em cascata
+com a conta. Contagens com mais de 30 dias são removidas na próxima utilização da conta.
+O painel mostra as perguntas e respostas em balões, com o campo de digitação e o botão **Autorizar e
+enviar** fixos abaixo da conversa. No computador, o painel ocupa a lateral direita de cima a baixo; no
+celular, sobe da base. O aviso de envio à OpenAI fica visível junto do campo,
+antes do envio. O limite diário não aparece no painel (DEC-151): só a mensagem de quando ele é atingido. Os atalhos aparecem na conversa, abaixo da boas-vindas, com a pergunta inteira, e
+preenchem o campo para revisão. A confirmação acontece
+ao acionar o botão de envio de cada pergunta. A conversa fica na memória do painel e é descartada ao
+limpá-lo, fechá-lo ou trocar de conta. Mensagens anteriores ficam visíveis no painel e cada envio leva
+somente a pergunta atual. Links de fonte fecham o painel e levam à seção do guia. No provedor, a requisição
+usa `store: false`, com retenção de monitoramento sujeita ao contrato e à configuração confirmados
+antes da ativação. O aviso `2026-11.16` explica esse processamento e preserva os avisos anteriores.

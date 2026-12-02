@@ -12,7 +12,11 @@
   âmbar/pêssego só como destaque pontual.
 - Notas 0–10 em uma única cor com intensidade variável. Nunca vermelho/verde.
 - Títulos em Nunito, texto em Inter. Muito espaço, cantos arredondados, sombras leves.
-- Sliders grandes com legendas nos extremos. Animações sutis e respeito a `prefers-reduced-motion`.
+- Sliders grandes com legendas nos extremos. Animações em três níveis, escolhidos em Conta (DEC-146):
+  **Calmas** (padrão, sutis), **Vivas** (só com `data-motion="lively"` no `<html>`, dentro de
+  `@media (prefers-reduced-motion: no-preference)`) e **Desligadas** (o "Menos movimento"). Só
+  `transform` e `opacity`; nada de placar, sequência, confete ou movimento que se repita sem parar perto
+  de texto. `prefers-reduced-motion` do sistema sempre vence.
 - Contraste mínimo WCAG AA nos dois temas.
 - Campos e opções usam `fieldClasses` e `choiceCardClasses` (`components/ui/field-styles.ts`) e o
   erro usa `FieldError`; a borda de campo é `border-field-border` (3:1), nunca a dos cartões (DEC-059).

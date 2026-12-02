@@ -27,7 +27,7 @@ export function createTherapistController(service: TherapistService) {
     const { patientId } = patientParamsSchema.parse(req.params);
     const query = therapistActivitiesQuerySchema.parse(req.query);
     const { sharedAreas } = getPatientLink(res);
-    res.status(200).json({ activities: await service.listActivities(patientId, query, sharedAreas) });
+    res.status(200).json({ activities: await service.listActivities(getAuthUser(req).id, patientId, query, sharedAreas) });
   };
 
   const appointments: RequestHandler = async (req, res) => {

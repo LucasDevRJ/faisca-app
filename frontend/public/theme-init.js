@@ -18,6 +18,9 @@ try {
   }
   if (localStorage.getItem('faisca:reduced-motion') === 'true') {
     document.documentElement.dataset.reducedMotion = 'true';
+  } else if (localStorage.getItem('faisca:lively-motion') === 'true') {
+    // Animações vivas (DEC-146): nunca junto com "Menos movimento".
+    document.documentElement.dataset.motion = 'lively';
   }
 } catch {
   // localStorage indisponível (modo privado etc.): fica o tema do sistema e a Sálvia.

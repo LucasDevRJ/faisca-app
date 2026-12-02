@@ -1,4 +1,5 @@
 import { api } from '../../lib/api';
+import type { ReadStatus } from '../therapist/read-marks-api';
 
 // Chamadas às rotas /activities (DEC-028). O backend decide o dono pela sessão:
 // o front nunca manda id de usuário.
@@ -19,6 +20,11 @@ export type Activity = {
   photos: { id: string; createdAt: string }[];
   photosDeadline: { date: string; time: string | null } | null;
   photosOpen: boolean;
+  // Destaque para a profissional (DEC-147): quando o paciente destacou; null sem destaque.
+  readRequestedAt: string | null;
+  // Só na visão da profissional: o "Lido" dela nas destacadas; null nas outras.
+  readStatus?: ReadStatus | null;
+  readAt?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -70,6 +76,13 @@ export async function startActivity(id: string, wantBefore: number): Promise<Act
 
 export async function completeActivity(id: string, input: CompleteActivityInput): Promise<Activity> {
   const { data } = await api.post<{ activity: Activity }>(`/activities/${id}/complete`, input);
+  return data.activity;
+}
+
+// Destacar para a profissional (DEC-147): true destaca (ou destaca de novo), false tira o destaque.
+// Não muda a atividade: vale também na concluída e na não realizada.
+export async function setActivityHighlight(id: string, requested: boolean): Promise<Activity> {
+  const { data } = await api.put<{ activity: Activity }>(`/activities/${id}/read-request`, { requested });
   return data.activity;
 }
 

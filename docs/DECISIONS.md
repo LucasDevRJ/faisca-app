@@ -3195,6 +3195,165 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   mural da equipe para as profissionais (etapa B) e a conversa dentro do app (etapa C) ficam para as
   próximas entregas da #183.
 
+## DEC-143 — Vídeo e GIF nas Atividades (#331)
+
+- **Decisão:** Atividades é a primeira área da expansão. Aceita um MP4, MOV ou GIF opcional por
+  registro, até 60 segundos e 100 MB, no mesmo prazo dos anexos de fotos. A profissional tem
+  permissão própria e precisa, assim como o paciente, aceitar a versão `2026-11.15`. O GIF é
+  convertido para MP4 sem áudio, com reprodução manual. O vídeo mantém a escolha de áudio da Ação.
+  A fila, o armazenamento e a cópia criptografada são compartilhados com a Ação.
+- **Motivo:** guardar como foi uma atividade com o mesmo fluxo de anexos que a pessoa já conhece.
+- **Limite conhecido:** a etapa cobre Atividades. A ativação exige atualizar a API, o worker e o
+  serviço de cópia antes de publicar a tela, com as opções novas inicialmente desligadas.
+
+## DEC-144 — Modelo e nível da IA em cada commit e PR
+
+- **Decisão:** todo commit, de qualquer agente, termina com duas linhas no bloco final (os trailers
+  do Git), antes do `Co-Authored-By`:
+  ```
+  Modelo: Opus 5.5
+  Nivel: alto
+  ```
+  - **Modelo:** o nome e a versão da IA que escreveu a mudança (ex.: `Opus 5.5`, `Sonnet 5.5`, o
+    modelo do Codex ou do Antigravity).
+  - **Nivel:** o nível de raciocínio escolhido no seletor (`baixo`, `médio`, `alto`, `muito alto`,
+    `máximo`). Quando o agente não sabe o próprio nível com certeza, escreve `não informado`, e não
+    chuta. Se o usuário disser o nível no começo da sessão, o agente usa esse.
+  - Commit feito só pelo usuário, sem IA: `Modelo: nenhum` e `Nivel: não se aplica`.
+  - A chave é `Nivel`, **sem acento**: o Git não reconhece trailer com letra acentuada na chave
+    (o valor pode ter acento).
+- **Recomendado × usado:** a recomendação vale para a tarefa, e não para cada commit, então fica
+  na issue e no PR, e não no commit.
+  - **Issue:** os formulários têm o campo opcional "Modelo e nível recomendados", preenchido
+    quando a issue entra na fila.
+  - **PR:** a descrição leva uma linha com os dois lados, junto com o modelo dos revisores:
+    `**IA:** usado Opus 5.5, nível não informado · recomendado Opus 5.5, nível alto`.
+  - **Tabela de recomendação** (no `AGENTS.md`; a coluna do modelo vale para o Claude, a do nível
+    para todos):
+
+    | Tipo de mudança | Modelo | Nível |
+    |---|---|---|
+    | Texto, documentação, ajuste pequeno | Sonnet | médio |
+    | Código comum (tela, rota, teste) | Opus | alto |
+    | Regra inviolável, migration, autorização | Opus | muito alto |
+    | Segurança crítica (2FA, criptografia) | Fable | máximo |
+
+  - No começo de cada etapa, o Claude recomenda o modelo **e o nível**, para o usuário escolher
+    os dois no seletor antes de começar.
+- **Aviso no CI:** o workflow "Modelo e nível nos commits" (`scripts/check-commit-trailers.mjs`)
+  avisa quando um commit do PR vem sem as duas linhas e quando a descrição do PR vem sem a linha
+  `**IA:**` com "usado" e "recomendado". Só avisa: não falha nem barra o merge. Commits de robô
+  (Dependabot) e de merge ficam de fora, e PR de robô não é conferido.
+- **Motivo:** saber, quando aparecer um defeito ou ao comparar o trabalho dos agentes, qual IA fez
+  cada parte e com que nível, e se foi abaixo do recomendado (sinal para revisar com mais cuidado e
+  para calibrar a tabela). O `Co-Authored-By` mostrava o modelo só nos commits do Claude, e sem o
+  nível.
+- **Limite conhecido:** o nível é declarado pelo próprio agente e nem sempre é conhecido; vale como
+  registro honesto, não como prova. Commits antigos não são reescritos.
+
+
+## DEC-145 — Ajuda de uso do aplicativo com IA (#346)
+
+- **Decisão:** o assistente opcional fica em Como funciona para contas autenticadas, com a API da OpenAI e dez tentativas por conta/dia de São Paulo. O aceite é explícito por pergunta, com versão própria. A chamada inclui somente a pergunta e o guia público selecionado, com seleção estruturada de seções conhecidas. O servidor exibe somente os trechos aprovados do guia, descartando texto livre do modelo. A integração começa desligada, exige modelo configurado e confirmação das condições de retenção antes da ativação.
+- **CSRF:** por escolha do usuário, o envio também exige token assinado vinculado à sessão, obtido em GET /help/csrf e enviado em X-CSRF-Token. O cookie de conferência é httpOnly, SameSite=Strict e Secure em produção.
+- **Dados:** perguntas e respostas ficam na memória da tela. O banco armazena apenas a contagem e o comprovante do aceite, apagados com a conta. Contagens com mais de 30 dias são removidas na próxima utilização. A reserva atômica antecede a chamada, inclusive quando ela falhar. A opção de armazenamento de respostas do provedor fica desligada. As condições de monitoramento e processamento são explicadas no aviso 2026-11.16.
+- **Motivo:** o usuário aprovou começar por ajuda baseada na documentação e escolheu OpenAI com dez perguntas por dia. O guia deve permanecer acessível quando a integração falhar. A funcionalidade pode ser usada por pacientes e profissionais porque responde dúvidas da própria conta a partir de documentação pública.
+- **Limite conhecido:** o modelo pode responder incorretamente e os links precisam ser conferidos. A revisão da documentação inclui a seleção e versão do guia usada pela IA. A cota por conta não limita o gasto agregado de novas contas, que depende também dos controles financeiros do provedor. A ativação com dados reais exige confirmar contrato, retenção e orçamento.
+
+## DEC-146 — Animações em três níveis: Calmas, Vivas e Desligadas
+
+- **Decisão:** em **Conta → Acessibilidade**, as animações passam a ter três níveis, escolhidos por
+  cada pessoa (paciente ou profissional):
+  - **Calmas** (padrão, como era): movimentos curtos e discretos;
+  - **Vivas**: movimentos mais presentes, como cartões entrando em cascata, notas de 0 a 10 que se
+    enchem com mola, gráficos que se desenham, reação ao toque nos botões e estados vazios com leve
+    flutuação;
+  - **Desligadas**: o mesmo **Menos movimento** de antes (DEC-076), sem animação nem transição.
+- **Na conta:** `reducedMotion` continua sendo "Desligadas", e a coluna nova `livelyMotion` (padrão
+  `false`) é "Vivas". As duas nunca ficam ligadas juntas: ligar uma desliga a outra; se um pedido
+  trouxer as duas ligadas (um app antigo no cache manda o objeto inteiro), vence o "Menos movimento",
+  que é o ajuste de acessibilidade; e um CHECK no banco é a segunda linha de defesa. A migration é só
+  aditiva.
+- **No aparelho:** como o "Menos movimento", o nível fica também no `localStorage`, para o
+  `theme-init.js` aplicar `data-motion="lively"` no `<html>` antes da primeira pintura.
+- **A regra "animações sutis"** do `frontend/CLAUDE.md` passa a valer para o nível Calmas. Em
+  qualquer nível continua proibido: placar, sequência de dias, pontos, confete ou "parabéns" por
+  produtividade (a #107 trata de mensagens positivas à parte); movimento que pisque ou se repita sem
+  parar perto de texto que a pessoa está lendo; e animação que não seja de `transform` ou `opacity`,
+  para não pesar num Android simples.
+- **Os efeitos entram aos poucos**, em lotes pequenos, cada um com prévia aprovada pelo usuário.
+- **Motivo:** o usuário quer o app mais vivo e gosta de personalização. Quem está num dia difícil
+  pode preferir tudo calmo ou parado. Três níveis atendem os dois sem impor movimento a ninguém.
+- **Limite conhecido:** o sistema do aparelho com "reduzir movimento" continua mandando: nesse caso
+  nada se move, mesmo com "Vivas". O nível não muda os e-mails nem as notificações. Se a API voltar
+  para uma versão anterior a esta, quem está em "Vivas" e ligar "Menos movimento" bate no CHECK (o
+  código antigo não desliga a outra): numa volta de versão, rode antes
+  `UPDATE "User" SET "livelyMotion" = false`.
+
+## DEC-147 — Atividades: o paciente pede para a profissional ler (#196)
+
+- **Decisão:** o paciente escolhe quais atividades quer que as profissionais leiam. A DEC-057 tinha
+  deixado as atividades fora do "Lido"; agora elas entram, mas **só as que o paciente pede**:
+  - **o destaque:** "Destacar para a profissional" no cartão da atividade, em **qualquer estado**
+    (planejada, pendente, concluída ou não realizada), e desfazer a qualquer momento. Para ela, a
+    etiqueta "Destacada pelo paciente". O nome é de destaque, e não de pedido, porque as outras
+    atividades continuam visíveis na aba Atividades: o destaque só põe esta também no "Para ler"
+    (escolha do usuário). Na API, o pedido de leitura:
+    `PUT /activities/:id/read-request` com `{ requested }`, só na própria atividade (de outra pessoa,
+    403; inexistente, 404). As listas do paciente trazem `readRequestedAt`;
+  - **fora do registro:** o pedido fica na tabela `ActivityReadRequest` (uma linha por atividade,
+    apagada ao desfazer e em cascata com a atividade). Pedir numa concluída ou não realizada não muda
+    a atividade, nem o `updatedAt` dela: a regra 2 continua valendo;
+  - **para quem:** todas as profissionais com **Atividades** liberadas no vínculo (DEC-097). Sem a
+    área, o "Para ler" traz `activities: null` e marcar é 403;
+  - **o "Lido":** `ReadMark` ganha a coluna `activityId` (o CHECK de "exatamente um registro" passa
+    a contá-la). A atividade pedida entra no "Para ler" (`activities` e `counts.activities`), no
+    número de não lidos de `/links/patients`, no filtro "só não lidos" da busca e na lista de
+    atividades da profissional, com `readStatus`, `readAt` e `readRequestedAt`; sem pedido, esses
+    campos vêm `null`. Marcar uma atividade sem pedido é 403, como a de outra pessoa;
+  - **pedir de novo:** renova a data do pedido. A última mudança da atividade, para o "Lido", é a
+    mais recente entre o `updatedAt` e o pedido: a profissional que já tinha lido vê a atividade de
+    novo no "Para ler", como **atualizada**. Desfazer o pedido tira a atividade do "Para ler";
+  - **regra 1:** nenhuma escrita nova da profissional. Ela continua gravando só as próprias marcas
+    (DEC-057), e `/therapist/patients/...` continua só leitura;
+  - **"Lido" para o paciente (DEC-117):** vale também nas atividades pedidas, só enquanto o pedido
+    existe e só se a leitura é depois do último pedido;
+  - **aviso de privacidade:** uma frase nova, **sem versão nova** (como na DEC-058): o pedido é a
+    escolha do paciente sobre um dado que a profissional já vê, e não um tipo novo de dado de saúde.
+    As atividades não pedem área do aviso, como antes;
+  - sem e-mail nem push do pedido: aparece só no app, até a #82/#32;
+  - `db:seed-dev` grava duas atividades pedidas, uma já lida pela terapeuta dev.
+- **Motivo:** colocar todas as atividades no "Para ler" viraria ruído, porque a maioria não tem
+  anotação. Deixar o paciente escolher mantém o controle com ele: algumas observações são só para
+  ele, e as que importam chegam a quem acompanha. A alternativa de entrar sozinha toda atividade com
+  observação foi descartada por tirar esse controle.
+- **Limite conhecido:** a profissional não é avisada fora do app. O pedido vale para todas as
+  profissionais com a área liberada; não dá para pedir só para uma delas.
+
+## DEC-148 — Ajuda com IA disponível em todo o Faísca
+
+- **Decisão:** oferecer a Faísquinha, assistente de IA da DEC-145, em um botão flutuante **Ajuda com IA** para pacientes e profissionais com sessão ativa. O botão abre um painel lateral no computador e inferior no celular. O guia **Como funciona** continua público e o formulário que estava embutido nele passa para o painel compartilhado.
+- **Motivo:** a pessoa pode tirar dúvidas no lugar em que surgem, como ao ligar registros ou ajustar permissões. No celular, o botão fica à esquerda para deixar espaço para as ações de novo registro à direita.
+- **Limite conhecido:** cada pergunta continua independente. O painel não envia a página aberta nem registros ao provedor e descarta a pergunta e a resposta ao fechar. Os links de fonte levam ao guia. Continuam valendo a confirmação a cada envio e a cota da DEC-145.
+
+## DEC-149 — Chat com atalhos da Faísquinha
+
+- **Decisão:** mostrar cada pergunta e resposta em balões. O campo e o botão **Autorizar e enviar** ficam abaixo da conversa. Os atalhos preenchem uma pergunta editável, e só o envio explícito autoriza a chamada à OpenAI. As fontes ficam junto da resposta correspondente.
+- **Motivo:** o usuário escolheu o Chat com atalhos para fazer perguntas sem rolar até o formulário e para encontrar exemplos de dúvidas que pode enviar.
+- **Limite conhecido:** a conversa existe na memória do painel. Limpar a conversa, fechar o painel ou trocar de conta descarta as mensagens. Cada envio processa só a pergunta atual e mantém a confirmação, as cotas e as restrições da DEC-145.
+
+## DEC-150 — Tom acolhedor da Faísquinha e motivo da resposta sem fonte (#362)
+
+- **Decisão:** a Faísquinha fala num tom acolhedor e breve, em primeira pessoa. O servidor abre cada resposta com a frase fixa "Achei isto no guia:" antes dos trechos aprovados. Além das seções, a IA devolve um **motivo** escolhido numa lista fixa (`guia`, `sem-guia`, `clinico`, `fora-do-app`). Sem fonte, o motivo só escolhe uma frase aprovada: dúvida do app sem resposta no guia leva ao suporte e à profissional, pergunta clínica leva à profissional, e assunto fora do app explica que a ajuda é só sobre o Faísca. Com fonte, o motivo é ignorado. Boas-vindas, "Procurando no guia…" e os erros de limite e de indisponibilidade também ganham o tom novo.
+- **Motivo:** o usuário achou a resposta sem fonte fria e burocrática e escolheu, entre três prévias com os mesmos exemplos, o tom acolhedor e breve com o motivo. Escrever a resposta com a IA foi descartado por mudar a garantia da DEC-145.
+- **Limite conhecido:** o texto exibido continua vindo só do servidor, e nenhuma palavra do modelo aparece na tela. A IA pode errar o motivo (por exemplo, tratar uma dúvida clínica como fora do app), mas cada frase possível já foi aprovada e nenhuma dá orientação clínica. Os textos não mudam com a Linguagem direta, porque a pergunta não leva essa preferência; por isso as frases evitam expressões figuradas.
+
+## DEC-151 — Faísquinha responde a cumprimentos e agradecimentos; limite diário fora do aviso (#362)
+
+- **Decisão:** a lista fixa de motivos da DEC-150 ganha `saudacao` (cumprimentos e perguntas sobre a própria Faísquinha, como o nome dela ou se é uma pessoa) e `agradecimento`. Cada motivo tem uma frase aprovada; a de saudação diz que ela é a assistente de IA do Faísca. Se a mensagem tiver um cumprimento e uma dúvida de uso, a IA responde à dúvida. O texto "Até 10 perguntas por dia. Tentativas com falha também contam." sai do rodapé do painel; o limite de 10 tentativas da DEC-145 continua no servidor, e a mensagem de quando ele é atingido continua.
+- **Motivo:** o usuário perguntou o nome da Faísquinha e recebeu "Essa eu não sei responder", logo depois de ela se apresentar. Ele aprovou os dois motivos com as frases e pediu para tirar o limite do aviso, mantendo a regra no código por enquanto.
+- **Limite conhecido:** um cumprimento continua contando como uma das 10 tentativas, porque reconhecer um "oi" sem a IA erraria fácil. Sem o limite visível, a pessoa só descobre a cota ao atingi-la. O aviso de privacidade continua citando o limite, porque a contagem diária ainda é guardada.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

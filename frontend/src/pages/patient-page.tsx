@@ -8,7 +8,7 @@ import { Dialog } from '../components/ui/dialog';
 import { buttonClasses } from '../components/ui/button-styles';
 import type { Activity } from '../features/activities/activities-api';
 import { ActionCard } from '../features/actions/action-card';
-import { ACTION_VIDEOS_ENABLED } from '../features/actions/action-video-api';
+import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/actions/action-video-api';
 import { ActionChart } from '../features/actions/action-chart';
 import { CycleGoal } from '../features/actions/cycle-goal';
 import { ActivityCard } from '../features/activities/activity-card';
@@ -157,7 +157,10 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
   const aboutConsented = Boolean(user?.privacyAreas.aboutMe);
   const plansConsented = Boolean(user?.privacyAreas.plans);
   const tasksConsented = Boolean(user?.privacyAreas.tasks);
-  const anyReadConsented = consented || tensionConsented || actionsConsented || aboutConsented || plansConsented || tasksConsented;
+  // As atividades destacadas (DEC-147) não pedem aceite de área: bastam as Atividades liberadas.
+  const anyReadConsented =
+    consented || tensionConsented || actionsConsented || aboutConsented || plansConsented || tasksConsented ||
+    shared.has('ACTIVITIES');
   const requestedTab = parseTab(searchParams.get('aba'));
   // As abas que o paciente liberou. Uma aba fechada pedida na URL abre a primeira liberada.
   // A aba Sono e humor aparece com qualquer uma das três caixas (DEC-107, DEC-115): a API tira o resto.
@@ -432,6 +435,10 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
                 />
               ) : (
                 <>
+                  {ACTIVITY_VIDEOS_ENABLED && shared.has('ACTIVITIES') && shared.has('ACTIVITY_VIDEOS') &&
+                    !user?.privacyAreas.activityVideos && (
+                      <PrivacyConsentGate area="activityVideos" audience="therapist" />
+                    )}
                   {activities.isPending && (
                     <p className="text-muted" aria-busy="true">
                       Carregando os registros…
@@ -461,8 +468,21 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
 
                       <WeekChart activities={activities.data} period={onPeriod(scope)} />
 
+                      {/* As destacadas pelo paciente (DEC-147) têm o "Lido"; o "Marcar todos" marca só elas. */}
+                      <MarkAllRead
+                        patientId={patientId}
+                        items={pendingItems(
+                          'ACTIVITY',
+                          activities.data.flatMap((a) =>
+                            a.readRequestedAt && a.readStatus ? [{ id: a.id, readStatus: a.readStatus, readAt: a.readAt ?? null }] : [],
+                          ),
+                        )}
+                      />
+
                       <DayList
                         patientId={patientId}
+                        firstName={firstName ?? patient.name}
+                        showVideo={shared.has('ACTIVITY_VIDEOS') && user?.privacyAreas.activityVideos === true}
                         days={
                           byMonths
                             ? daysInRange(range).filter((day) => activities.data.some((a) => a.activityDate === day))
@@ -486,13 +506,15 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
 
 type DayListProps = {
   patientId: string;
+  firstName: string;
+  showVideo: boolean;
   days: string[];
   activities: Activity[];
   today: string;
   appointmentDays: Set<string>;
 };
 
-function DayList({ patientId, days, activities, today, appointmentDays }: DayListProps) {
+function DayList({ patientId, firstName, showVideo, days, activities, today, appointmentDays }: DayListProps) {
   return (
     <ol className="flex flex-col gap-2 sm:gap-6">
       {days.map((day) => {
@@ -513,7 +535,14 @@ function DayList({ patientId, days, activities, today, appointmentDays }: DayLis
             {ofDay.length > 0 && (
               <div className="flex flex-col gap-3">
                 {ofDay.map((activity) => (
-                  <ActivityCard key={activity.id} activity={activity} readOnly patientId={patientId} />
+                  <ActivityCard
+                    key={activity.id}
+                    activity={activity}
+                    readOnly
+                    patientId={patientId}
+                    showVideo={showVideo}
+                    patientFirstName={firstName}
+                  />
                 ))}
               </div>
             )}
@@ -584,22 +613,29 @@ function RecordTabs({ tab, onSelect, counts, showPlans, allowed }: RecordTabsPro
     <div
       role="group"
       aria-label="Tipo de registro"
-      className={`grid min-w-0 ${labels.length > 4 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:flex`}
+      // sm:flex-wrap: com 5 a 7 abas, a linha não cabe e as abas passam para a de baixo, como nas
+      // abas do paciente (patient-tabs-layout). Sem isso, cada botão encolhia até quebrar a palavra
+      // no meio ("Pensame/ntos"); sm:whitespace-nowrap no nome garante a palavra inteira.
+      className={`grid min-w-0 ${labels.length > 4 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:flex sm:flex-wrap`}
     >
       {labels.map((item) => {
-        const key = item.tab ? TAB_COUNT[item.tab] : undefined;
+        // A aba Atividades (tab null) conta só as destacadas (DEC-147).
+        const key = item.tab ? TAB_COUNT[item.tab] : 'activities';
         const count = key && counts ? counts[key] : null;
         return (
           <Button
             key={item.label}
             variant={tab === item.tab ? 'primary' : 'secondary'}
             aria-pressed={tab === item.tab}
-            className={`min-w-0 px-2 text-sm leading-tight sm:px-5 sm:text-base ${
+            // px-1! e sm:px-5!: o Button já traz px-5, e sem o "!" o espaço menor perdia no celular. Com 20 px
+            // de cada lado, sobravam 69 px para o texto e "Pensamentos" quebrava no meio. Em tela muito
+            // estreita (abaixo de 360 px), a letra diminui um pouco para a palavra caber inteira.
+            className={`min-w-0 px-1! text-sm leading-tight max-[359px]:text-xs sm:px-5! sm:text-base ${
               labels.length > 4 ? 'flex-col gap-y-0.5 sm:flex-row sm:gap-y-0' : ''
             }`}
             onClick={() => onSelect(item.tab)}
           >
-            <span className="min-w-0 max-w-full break-words text-center">{item.label}</span>
+            <span className="min-w-0 max-w-full break-words text-center sm:whitespace-nowrap">{item.label}</span>
             {count ? (
               <>
                 <span
@@ -669,7 +705,8 @@ function ToReadView({
       (data.tensionEpisodes ?? []).length +
       (data.actions ?? []).length +
       (data.aboutMe ?? []).length +
-      (data.planEntries ?? []).length + (data.tasks ?? []).length
+      (data.planEntries ?? []).length + (data.tasks ?? []).length +
+      (data.activities ?? []).length
     : 0;
   const previousCount = useRef(pendingCount);
   // Marcar tira o registro da lista e, com ele, o botão que tinha o foco. Sem isso o foco cairia no
@@ -724,8 +761,17 @@ function ToReadView({
     );
   }
 
-  const { thoughtRecords, tensionEpisodes, actions, aboutMe, planEntries, tasks } = query.data;
+  const { thoughtRecords, tensionEpisodes, actions, aboutMe, planEntries, tasks, activities } = query.data;
   const entries: ToReadEntry[] = [
+    // Atividades destacadas pelo paciente (DEC-147), pelo dia da atividade.
+    ...(activities ?? []).map((activity) => ({
+      key: `act-${activity.id}`,
+      area: 'Atividade',
+      date: activity.activityDate,
+      createdAt: activity.createdAt,
+      item: { type: 'ACTIVITY' as const, id: activity.id },
+      card: <ActivityCard activity={activity} readOnly patientId={patientId} patientFirstName={firstName} />,
+    })),
     ...(tasks ?? []).map((task) => ({
       key: `task-${task.id}`, area: 'Tarefa', date: todayInAppZone(new Date(task.respondedAt ?? task.updatedAt)), createdAt: task.updatedAt,
       item: { type: 'TASK' as const, id: task.id },

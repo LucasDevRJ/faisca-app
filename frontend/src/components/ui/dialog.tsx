@@ -3,24 +3,31 @@ import { Alert } from './alert';
 import { Button } from './button';
 
 type DialogProps = {
+  id?: string;
   title: string;
   description?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   // wide: no computador, janela larga e mais alta (ex.: a foto grande da Ação). No celular, igual.
-  size?: 'default' | 'wide';
+  // side: painel encostado na borda direita, de cima a baixo, com cabeçalho enxuto e "×" (Faísquinha).
+  size?: 'default' | 'wide' | 'side';
+  // Só no side: ícone decorativo ao lado do título.
+  icon?: ReactNode;
 };
 
 const DESKTOP_SIZE = {
-  default: { width: 'sm:w-[min(32rem,calc(100%-2rem))]', height: 'sm:max-h-[85dvh]', title: '' },
-  wide: { width: 'sm:w-[min(64rem,calc(100%-2rem))]', height: 'sm:max-h-[94dvh] sm:gap-3', title: 'sm:text-xl' },
+  default: { frame: 'sm:m-auto sm:w-[min(32rem,calc(100%-2rem))] sm:rounded-xl', body: 'gap-5 max-h-[90dvh] overflow-y-auto px-5 pt-6 sm:max-h-[85dvh] sm:px-6', title: 'text-2xl' },
+  wide: { frame: 'sm:m-auto sm:w-[min(64rem,calc(100%-2rem))] sm:rounded-xl', body: 'gap-5 max-h-[90dvh] overflow-y-auto px-5 pt-6 sm:max-h-[94dvh] sm:gap-3 sm:px-6', title: 'text-2xl sm:text-xl' },
+  // A borda direita do painel é a da tela: sem canto arredondado nem borda desse lado.
+  side: { frame: 'sm:my-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:w-[min(28rem,calc(100%-2rem))] sm:rounded-tr-none sm:rounded-l-xl sm:border-y-0 sm:border-r-0', body: 'h-[min(44rem,94dvh)] overflow-y-auto sm:h-full', title: 'text-lg' },
 } as const;
 
 // <dialog> nativo em modo modal (DEC-029): o navegador cuida do foco preso dentro dele,
 // do Esc para fechar e de deixar o resto da página inerte. Monte só enquanto estiver aberto.
 // Sem padding embaixo: o rodapé com os botões (DialogFooter) fica grudado na base do painel.
-export function Dialog({ title, description, onClose, children, size = 'default' }: DialogProps) {
+export function Dialog({ id, title, description, onClose, children, size = 'default', icon }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -29,31 +36,54 @@ export function Dialog({ title, description, onClose, children, size = 'default'
   // dialog logo depois de abrir.
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      closeRef.current?.focus();
+    }
   }, []);
 
   return (
     <dialog
       ref={ref}
+      id={id}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       // Esc dispara "cancel" e depois "close": quem abriu decide fechar.
       onClose={onClose}
-      // Celular: painel que sobe de baixo, na largura toda. A partir do sm: janela no centro.
+      // No celular, painel embaixo na largura toda. No computador, central ou lateral.
       // A rolagem fica no painel interno; o <dialog> nativo não ganha uma segunda barra.
-      className={`mx-0 mt-auto mb-0 w-full max-w-full overflow-clip rounded-t-xl border border-border bg-surface p-0 text-text shadow-soft backdrop:bg-text/40 sm:m-auto sm:rounded-xl ${DESKTOP_SIZE[size].width}`}
+      className={`mx-0 mt-auto mb-0 w-full max-w-full overflow-clip rounded-t-xl border border-border bg-surface p-0 text-text shadow-soft backdrop:bg-text/40 ${DESKTOP_SIZE[size].frame}`}
     >
-      <div className={`flex max-h-[90dvh] flex-col gap-5 overflow-y-auto px-5 pt-6 sm:px-6 ${DESKTOP_SIZE[size].height}`}>
-        <header className="flex flex-col gap-1">
-          <h2 id={titleId} className={`text-2xl font-bold break-words ${DESKTOP_SIZE[size].title}`}>
-            {title}
-          </h2>
-          {description && (
-            <div id={descriptionId} className="text-muted">
-              {description}
+      <div className={`flex flex-col ${DESKTOP_SIZE[size].body}`}>
+        {size === 'side' ? (
+          <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3 sm:px-5">
+            {icon && (
+              <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
+                {icon}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <h2 id={titleId} className={`font-bold break-words ${DESKTOP_SIZE.side.title}`}>{title}</h2>
+              {description && <div id={descriptionId} className="text-sm text-muted">{description}</div>}
             </div>
-          )}
-        </header>
+            <Button ref={closeRef} variant="ghost" aria-label="Fechar" className="size-11 shrink-0 rounded-full! px-0! hover:bg-bg" onClick={() => ref.current?.close()}>
+              <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </Button>
+          </header>
+        ) : (
+          <header className="flex flex-col gap-1">
+            <h2 id={titleId} className={`min-w-0 font-bold break-words ${DESKTOP_SIZE[size].title}`}>
+              {title}
+            </h2>
+            {description && (
+              <div id={descriptionId} className="text-muted">
+                {description}
+              </div>
+            )}
+          </header>
+        )}
         {children}
       </div>
     </dialog>

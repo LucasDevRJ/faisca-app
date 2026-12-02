@@ -5,6 +5,7 @@ import { ThemeSwitcher } from '../components/theme-switcher';
 import { Button } from '../components/ui/button';
 import { AnnouncementCard } from '../features/announcements/announcement-card';
 import { useLogout, useSession } from '../features/auth/use-session';
+import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
 import { fetchUnread } from '../features/messages/messages-api';
 import { prefersReducedMotion } from '../features/profile/accessibility';
 
@@ -120,9 +121,8 @@ export function AppLayout() {
         <Outlet />
       </main>
 
-      {/* O tema fica no rodapé: no celular, o topo tem espaço só para o essencial.
-          O espaço embaixo é para o botão flutuante de "Nova atividade" não cobrir nada. */}
-      <footer className="mt-auto flex flex-wrap items-center gap-3 border-t border-border pt-6 pb-20 sm:pb-0">
+      {/* Reserva espaço para os botões flutuantes em telas estreitas. */}
+      <footer className={`mt-auto flex flex-wrap items-center gap-3 border-t border-border pt-6 ${HELP_ASSISTANT_ENABLED ? 'pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-20 sm:pb-0'}`}>
         <span className="text-sm text-muted">Tema</span>
         <ThemeSwitcher />
         <Link to="/como-funciona" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-text underline underline-offset-4">

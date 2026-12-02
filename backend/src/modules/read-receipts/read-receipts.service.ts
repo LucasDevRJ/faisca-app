@@ -3,7 +3,7 @@ import type { ProfessionalKind, SharedArea } from '../../generated/prisma/client
 import { prisma } from '../../lib/prisma.js';
 import { coversArea, type PrivacyArea } from '../auth/privacy.js';
 import { READ_TYPES, type ReadType } from '../read-marks/read-marks.schema.js';
-import { readStatusOf } from '../read-marks/read-marks.service.js';
+import { activityChangedAt, readStatusOf } from '../read-marks/read-marks.service.js';
 
 // "Lido" para o paciente (SPEC, "Lido para o paciente"; DEC-117). A marca de leitura continua sendo
 // da profissional (DEC-057): aqui o paciente só a vê quando os dois ligaram, cada um no próprio lado.
@@ -33,15 +33,22 @@ export function professionalReadReceipts(link: ReadReceiptsColumns): Professiona
 }
 
 // Para cada tipo do "Lido": a área do aviso de privacidade e a área que o paciente libera para a
-// profissional (DEC-097). Mesmo mapa do read-marks.service; repetido aqui para não mexer nele.
-const AREA: Record<ReadType, { privacy: PrivacyArea; shared: SharedArea }> = {
+// profissional (DEC-097). Mesmo mapa do read-marks.service; repetido aqui para não mexer nele. As
+// atividades não pedem área do aviso (privacy null), como no read-marks.
+const AREA: Record<ReadType, { privacy: PrivacyArea | null; shared: SharedArea }> = {
   THOUGHT_RECORD: { privacy: 'thoughtRecords', shared: 'THOUGHT_RECORDS' },
   TENSION_EPISODE: { privacy: 'tensionEpisodes', shared: 'TENSION_EPISODES' },
   ACTION: { privacy: 'actions', shared: 'ACTIONS' },
   ABOUT_ME: { privacy: 'aboutMe', shared: 'ABOUT_ME' },
   PLAN_ENTRY: { privacy: 'plans', shared: 'PLANS' },
   TASK: { privacy: 'tasks', shared: 'TASKS' },
+  ACTIVITY: { privacy: null, shared: 'ACTIVITIES' },
 };
+
+function coversType(version: string | null, type: ReadType): boolean {
+  const area = AREA[type].privacy;
+  return area === null || coversArea(version, area);
+}
 
 export type ReadReceipt = { type: ReadType; id: string; readAt: string; kind: ProfessionalKind };
 
@@ -99,9 +106,7 @@ export function createReadReceiptsService() {
         const version = link.therapist.privacyVersion;
         if (!coversArea(version, 'readReceipts')) continue;
         const types = new Set(
-          READ_TYPES.filter(
-            (type) => coversArea(version, AREA[type].privacy) && link.sharedAreas.includes(AREA[type].shared),
-          ),
+          READ_TYPES.filter((type) => coversType(version, type) && link.sharedAreas.includes(AREA[type].shared)),
         );
         if (types.size === 0) continue;
 
@@ -116,6 +121,7 @@ export function createReadReceiptsService() {
             about: record,
             planEntry: record,
             task: { select: { id: true, userId: true, updatedAt: true, respondedAt: true } },
+            activity: { select: { id: true, userId: true, updatedAt: true, readRequest: { select: { requestedAt: true } } } },
           },
         });
         for (const mark of marks) {
@@ -127,6 +133,14 @@ export function createReadReceiptsService() {
             ['PLAN_ENTRY', mark.planEntry],
             // Como no "Para ler": a Tarefa só conta depois de respondida.
             ['TASK', mark.task?.respondedAt ? mark.task : null],
+            // Como no "Para ler" (DEC-147): a atividade só conta enquanto o pedido existe, e pedir de
+            // novo depois da leitura tira a data da tela até ela ler outra vez.
+            [
+              'ACTIVITY',
+              mark.activity?.readRequest
+                ? { ...mark.activity, updatedAt: activityChangedAt(mark.activity.updatedAt, mark.activity.readRequest.requestedAt) }
+                : null,
+            ],
           ];
           const hit = found.find(([, value]) => value !== null);
           if (!hit) continue;

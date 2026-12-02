@@ -101,6 +101,13 @@ que ficaram desatualizados, no mesmo PR. Procure também o texto antigo que a mu
 Ferramenta de desenvolvimento (skill, hook, script) não precisa de DEC. No relatório, diga quais
 documentos mudaram e quais foram conferidos sem precisar de mudança.
 
+Quando mudar o guia Como funciona, revise também a seleção versionada usada pela ajuda com IA em
+`backend/src/modules/help-assistant/help-guide.ts`, seus links e a fidelidade dos resumos.
+O teste `help-provider.test.ts` do backend confere a impressão digital da página
+(`HELP_PAGE_FINGERPRINT`): atualize-a no mesmo PR e rode `npm test` no `backend/`, mesmo que o PR
+seja só do front. O Backend CI também roda quando `frontend/src/pages/how-it-works-page.tsx` muda
+(#365), então a falha aparece no PR em vez de chegar à `main`.
+
 ## 7.1 Juntar a main antes do PR (mais de um agente)
 Outro agente pode ter mergeado algo enquanto você trabalhava. Antes de abrir o PR:
 ```bash
@@ -130,6 +137,20 @@ A descrição do PR leva a mesma linha: "**Documentos:** mudaram X; conferidos s
 Depois, proponha a mensagem de commit (Conventional Commits, em pt-BR, `Closes #N` ou `Refs #N`)
 e **peça confirmação antes de commit, push, PR ou merge**. Mande a mensagem por heredoc, porque o
 hook confunde algumas palavras dentro de `-m`.
+
+Todo commit termina com as linhas de modelo e nível (DEC-144), antes do `Co-Authored-By`:
+```
+Modelo: Opus 5.5
+Nivel: não informado
+```
+Use o nível que o usuário disse na sessão; sem saber com certeza, `não informado`. A chave é
+`Nivel` sem acento (com acento, o Git não a reconhece). Na descrição do PR, junto com o modelo dos
+revisores, vai a linha com o usado e o recomendado (o da issue ou, sem ele, o da tabela do
+AGENTS.md):
+```
+**IA:** usado Opus 5.5, nível não informado · recomendado Opus 5.5, nível alto
+```
+O CI "Modelo e nível nos commits" só avisa quando falta.
 
 Quando o Codex criar um commit, preserve o autor configurado para a pessoa e acrescente ao fim da
 mensagem o trailer `Co-authored-by: Codex <codex@openai.com>`. Use essa atribuição somente nos commits

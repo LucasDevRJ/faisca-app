@@ -1,4 +1,7 @@
 import cookieParser from 'cookie-parser';
+import { configuredHelpProvider } from './modules/help-assistant/help-config.js';
+import { createHelpAssistantRoutes } from './modules/help-assistant/help-assistant.routes.js';
+import type { HelpProvider } from './modules/help-assistant/help-provider.js';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -39,6 +42,7 @@ import { createCommunityRoutes } from './modules/community/community.routes.js';
 import { createMessagesRoutes } from './modules/messages/messages.routes.js';
 
 export type AppDependencies = {
+  helpProvider?: HelpProvider;
   // Os testes passam um mailer em memória; em dev e produção é o Resend.
   mailer?: Mailer;
   // Os testes passam um pushSender em memória; em dev e produção é o Web Push (VAPID).
@@ -46,22 +50,28 @@ export type AppDependencies = {
   // Os testes que leem o e-mail logo depois da requisição rodam o trabalho antes de responder (DEC-073).
   runAfterResponse?: RunAfterResponse;
   actionVideoStorage?: ActionVideoProcessingStore;
+  activityVideoStorage?: ActionVideoProcessingStore;
   // Os testes passam contadores com relógio próprio; em dev e produção, um por app (DEC-141).
   securityAlerts?: SecurityAlerts;
 };
 
 // O app fica separado do server.ts para os testes usarem o Supertest sem abrir porta.
 export function createApp({
+  helpProvider = configuredHelpProvider(),
   mailer = createResendMailer(),
   pushSender = createWebPushSender(),
   runAfterResponse = runDetached,
   actionVideoStorage = env.ACTION_VIDEOS_ENABLED === 'true'
     ? createPrivateFileStore(readPrivateFileStorageConfig(process.env))
     : undefined,
+  activityVideoStorage = env.ACTIVITY_VIDEOS_ENABLED === 'true'
+    ? actionVideoStorage ?? createPrivateFileStore(readPrivateFileStorageConfig(process.env))
+    : undefined,
   securityAlerts,
 }: AppDependencies = {}) {
   const app = express();
   const actionVideos = actionVideoStorage ? createActionVideosService(actionVideoStorage) : undefined;
+  const activityVideos = activityVideoStorage ? createActionVideosService(activityVideoStorage, 'activity') : undefined;
 
   // Número de proxies na frente da API (DEC-023). Mantém req.ip, usado no rate limit,
   // com o IP real de quem fez a requisição.
@@ -93,8 +103,9 @@ export function createApp({
   app.use(cookieParser());
 
   app.use(healthRoutes);
+  app.use(createHelpAssistantRoutes(helpProvider));
   app.use(createAuthRoutes(mailer, runAfterResponse, pushSender));
-  app.use(createActivitiesRoutes());
+  app.use(createActivitiesRoutes(activityVideos));
   app.use(createAppointmentsRoutes());
   app.use(createThoughtRecordsRoutes());
   app.use(createTensionEpisodesRoutes());
@@ -112,7 +123,7 @@ export function createApp({
   app.use(createLinksRoutes(mailer));
   app.use(createProfileRoutes(mailer));
   app.use(createRemindersRoutes(mailer, pushSender));
-  app.use(createTherapistRoutes(actionVideos));
+  app.use(createTherapistRoutes(actionVideos, activityVideos));
   // Marcas de leitura da terapeuta (DEC-057), num prefixo próprio, fora do só leitura.
   app.use(createReadMarksRoutes());
   app.use(createReadReceiptsRoutes());

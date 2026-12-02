@@ -18,6 +18,7 @@ beforeEach(() => {
 afterEach(() => {
   delete document.documentElement.dataset.comfortableReading;
   delete document.documentElement.dataset.reducedMotion;
+  delete document.documentElement.dataset.motion;
   localStorage.clear();
 });
 
@@ -35,7 +36,7 @@ function withAccessibility(overrides: Partial<AccessibilitySettings>) {
 }
 
 describe('/conta/acessibilidade', () => {
-  it('mostra os cinco ajustes desligados por padrão, com descrição acessível no grupo', async () => {
+  it('mostra os quatro ajustes desligados e as animações Calmas por padrão, com descrição acessível', async () => {
     renderRoute('/conta/acessibilidade');
 
     const section = await screen.findByRole('region', { name: 'Preferências de acessibilidade' });
@@ -43,7 +44,7 @@ describe('/conta/acessibilidade', () => {
     expect(group).toHaveAccessibleDescription(/Valem neste aparelho e nos outros/);
 
     const checkboxes = within(group).getAllByRole('checkbox');
-    expect(checkboxes).toHaveLength(5);
+    expect(checkboxes).toHaveLength(4);
     for (const checkbox of checkboxes) {
       expect(checkbox).not.toBeChecked();
     }
@@ -51,7 +52,13 @@ describe('/conta/acessibilidade', () => {
     expect(within(group).getByRole('checkbox', { name: /Uma coisa por vez/ })).toBeInTheDocument();
     expect(within(group).getByRole('checkbox', { name: /Leitura confortável/ })).toBeInTheDocument();
     expect(within(group).getByRole('checkbox', { name: /Sem pressão de tempo/ })).toBeInTheDocument();
-    expect(within(group).getByRole('checkbox', { name: /Menos movimento/ })).toBeInTheDocument();
+
+    // Animações em três níveis (DEC-146): "Desligadas" é o antigo "Menos movimento".
+    const motion = within(section).getByRole('group', { name: 'Animações' });
+    expect(motion).toHaveAccessibleDescription(/Escolha quanto movimento você quer ver/);
+    expect(within(motion).getAllByRole('radio')).toHaveLength(3);
+    expect(within(motion).getByRole('radio', { name: /Calmas/ })).toBeChecked();
+    expect(within(motion).getByRole('radio', { name: /Desligadas.*Menos movimento/ })).not.toBeChecked();
   });
 
   it('aplica prévia de leitura confortável e menos movimento na hora e grava na conta ao salvar', async () => {
@@ -76,7 +83,7 @@ describe('/conta/acessibilidade', () => {
 
     const section = await screen.findByRole('region', { name: 'Preferências de acessibilidade' });
     await user.click(await within(section).findByRole('checkbox', { name: /Leitura confortável/ }));
-    await user.click(within(section).getByRole('checkbox', { name: /Menos movimento/ }));
+    await user.click(within(section).getByRole('radio', { name: /Desligadas/ }));
 
     expect(document.documentElement.dataset.comfortableReading).toBe('true');
     expect(document.documentElement.dataset.reducedMotion).toBe('true');
@@ -92,6 +99,7 @@ describe('/conta/acessibilidade', () => {
             ...DEFAULT_ACCESSIBILITY,
             comfortableReading: true,
             reducedMotion: true,
+            livelyMotion: false,
           },
         },
       ]),
@@ -101,6 +109,80 @@ describe('/conta/acessibilidade', () => {
     );
     expect(localStorage.getItem('faisca:comfortable-reading')).toBe('true');
     expect(localStorage.getItem('faisca:reduced-motion')).toBe('true');
+  });
+
+  it('animações Vivas: prévia no <html>, grava exclusiva com menos movimento e fica no aparelho (DEC-146)', async () => {
+    const patches: unknown[] = [];
+    withAccessibility({ reducedMotion: true });
+    server.use(
+      http.patch('*/api/profile', async ({ request }) => {
+        const body = (await request.json()) as { accessibility?: Partial<AccessibilitySettings> };
+        patches.push(body);
+        return HttpResponse.json({
+          profile: {
+            fullName: null,
+            palette: 'SALVIA',
+            avatarVersion: null,
+            accessibility: { ...DEFAULT_ACCESSIBILITY, ...body.accessibility },
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderRoute('/conta/acessibilidade');
+
+    const motion = await screen.findByRole('group', { name: 'Animações' });
+    expect(await within(motion).findByRole('radio', { name: /Desligadas/ })).toBeChecked();
+
+    await user.click(within(motion).getByRole('radio', { name: /Vivas/ }));
+    expect(document.documentElement.dataset.motion).toBe('lively');
+    expect(document.documentElement.dataset.reducedMotion).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: 'Salvar acessibilidade' }));
+    await waitFor(() =>
+      expect(patches).toEqual([
+        { accessibility: { ...DEFAULT_ACCESSIBILITY, reducedMotion: false, livelyMotion: true } },
+      ]),
+    );
+    await waitFor(() => expect(localStorage.getItem('faisca:lively-motion')).toBe('true'));
+    expect(localStorage.getItem('faisca:reduced-motion')).toBeNull();
+  });
+
+  it('sessão com animações Vivas: o rádio aparece marcado e o <html> recebe data-motion', async () => {
+    withAccessibility({ livelyMotion: true });
+    renderRoute('/conta/acessibilidade');
+
+    const motion = await screen.findByRole('group', { name: 'Animações' });
+    expect(await within(motion).findByRole('radio', { name: /Vivas/ })).toBeChecked();
+    await waitFor(() => expect(document.documentElement.dataset.motion).toBe('lively'));
+  });
+
+  it('sessão de uma API anterior ao DEC-146 (sem livelyMotion): fica em Calmas', async () => {
+    const older: Partial<AccessibilitySettings> = { ...DEFAULT_ACCESSIBILITY };
+    delete older.livelyMotion;
+    server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...fakeUser, accessibility: older } })),
+      http.get('*/api/profile', () =>
+        HttpResponse.json({ profile: { fullName: null, palette: 'SALVIA', avatarVersion: null, accessibility: older } }),
+      ),
+    );
+    renderRoute('/conta/acessibilidade');
+
+    const motion = await screen.findByRole('group', { name: 'Animações' });
+    expect(await within(motion).findByRole('radio', { name: /Calmas/ })).toBeChecked();
+    expect(document.documentElement.dataset.motion).toBeUndefined();
+  });
+
+  it('sair de Conta sem salvar desfaz a prévia das animações Vivas', async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute('/conta/acessibilidade');
+
+    const motion = await screen.findByRole('group', { name: 'Animações' });
+    await user.click(await within(motion).findByRole('radio', { name: /Vivas/ }));
+    expect(document.documentElement.dataset.motion).toBe('lively');
+
+    await router.navigate('/novidades');
+    await waitFor(() => expect(document.documentElement.dataset.motion).toBeUndefined());
   });
 
   it('sair de Conta sem salvar desfaz a prévia de leitura confortável e menos movimento', async () => {

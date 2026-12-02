@@ -20,6 +20,21 @@ export type AnnouncementText = {
 export type Profiles = { patient: boolean; therapist: boolean };
 
 export const ANNOUNCEMENT_TEXTS: Record<string, AnnouncementText> = {
+  // Destacar uma atividade (DEC-147). Diz que as outras continuam visíveis, para ninguém achar que só
+  // as destacadas chegam à profissional.
+  '2026-11-destacar-atividade': {
+    title: 'Destaque uma atividade',
+    icon: '⭐',
+    date: '2026-11-29',
+    patient: (
+      <p>
+        Se você libera as Atividades para uma profissional, agora dá para destacar uma atividade que tenha algo
+        importante: use "Destacar para a profissional" no cartão dela. A atividade passa a aparecer na lista do que
+        ela tem para ler. As outras atividades continuam como estão, e você tira o destaque quando quiser.
+      </p>
+    ),
+    link: { to: '/registros', label: 'Ver minhas atividades' },
+  },
   '2026-11-novidades-email': {
     title: 'Avisos por e-mail sobre novidades',
     icon: '✉️',

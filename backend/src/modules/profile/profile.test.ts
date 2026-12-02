@@ -68,6 +68,7 @@ describe('nome completo', () => {
           comfortableReading: false,
           noTimePressure: false,
           reducedMotion: false,
+          livelyMotion: false,
         },
         avatarVersion: null,
         // Só quem tem o perfil de terapeuta tem os dados de profissional (DEC-097).
@@ -80,6 +81,34 @@ describe('nome completo', () => {
     expect(saved.body.profile.fullName).toBe('Paula Fictícia da Silva');
 
     expect((await agent.patch('/profile').send({ fullName: '   ' })).body.profile.fullName).toBeNull();
+  });
+
+  it('animações vivas e menos movimento são exclusivas (DEC-146)', async () => {
+    const agent = await loginAgent(PATIENT);
+
+    const lively = await agent.patch('/profile').send({ accessibility: { livelyMotion: true } });
+    expect(lively.status).toBe(200);
+    expect(lively.body.profile.accessibility).toMatchObject({ livelyMotion: true, reducedMotion: false });
+
+    // Ligar "Menos movimento" desliga as vivas, sem o app precisar mandar as duas.
+    const reduced = await agent.patch('/profile').send({ accessibility: { reducedMotion: true } });
+    expect(reduced.body.profile.accessibility).toMatchObject({ livelyMotion: false, reducedMotion: true });
+
+    // E o caminho de volta: ligar as vivas desliga o "Menos movimento".
+    const back = await agent.patch('/profile').send({ accessibility: { livelyMotion: true } });
+    expect(back.body.profile.accessibility).toMatchObject({ livelyMotion: true, reducedMotion: false });
+    expect((await agent.get('/auth/me')).body.user.accessibility).toMatchObject({ livelyMotion: true, reducedMotion: false });
+
+    // As duas ligadas no mesmo pedido (app antigo no cache): vence o "Menos movimento".
+    const both = await agent.patch('/profile').send({ accessibility: { livelyMotion: true, reducedMotion: true } });
+    expect(both.status).toBe(200);
+    expect(both.body.profile.accessibility).toMatchObject({ livelyMotion: false, reducedMotion: true });
+  });
+
+  it('o banco também barra as duas ligadas juntas (CHECK escrito à mão)', async () => {
+    await expect(
+      prisma.user.update({ where: { id: patientId }, data: { reducedMotion: true, livelyMotion: true } }),
+    ).rejects.toThrow(/User_motion_exclusive_check/);
   });
 
   it('vale para a terapeuta também', async () => {
@@ -140,6 +169,7 @@ describe('ajustes de acessibilidade (DEC-076)', () => {
       comfortableReading: false,
       noTimePressure: false,
       reducedMotion: false,
+      livelyMotion: false,
     });
 
     const first = await agent.patch('/profile').send({
@@ -155,6 +185,7 @@ describe('ajustes de acessibilidade (DEC-076)', () => {
         comfortableReading: true,
         noTimePressure: true,
         reducedMotion: false,
+        livelyMotion: false,
       },
     });
     expect((await agent.get('/auth/me')).body.user.accessibility).toEqual(first.body.profile.accessibility);
@@ -169,6 +200,7 @@ describe('ajustes de acessibilidade (DEC-076)', () => {
       comfortableReading: true,
       noTimePressure: false,
       reducedMotion: true,
+      livelyMotion: false,
     });
   });
 

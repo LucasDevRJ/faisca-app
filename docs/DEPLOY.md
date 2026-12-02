@@ -188,7 +188,10 @@ O `frontend/vercel.json` já cuida do resto:
 Cada merge segue a skill `deploy-checklist` (`.claude/skills/`): classificar o PR, merge,
 acompanhar, conferir e avisar quem usa. **Mudança de contrato da API vai em dois PRs, a API antes
 do front** (DEC-056), porque a Vercel publica minutos antes do Railway. O `/health` devolve o
-commit no ar (`version`), para conferir que a API nova já entrou.
+commit no ar (`version`), para conferir que a API nova já entrou, e a versão do aviso de
+privacidade que a API espera (`privacyVersion`). Ela precisa ser igual à que o site mostra (#342).
+Diferentes quer dizer variáveis desalinhadas entre Railway e Vercel, como `ACTIVITY_VIDEOS_ENABLED`
+ligada só na API. O comando para comparar está na skill `deploy-checklist`, passo 4.
 
 - **Proteção da `main` (DEC-070):** só entra por PR, com os quatro jobs do CI verdes (`backend`,
   `frontend`, `playwright`, `migrations`; os que não têm a ver com o PR aparecem como pulados). Com
@@ -413,10 +416,20 @@ Depois, num Postgres novo do Railway:
 - Antes da publicação, teste um envio próximo do limite pelo proxy da produção, inclusive em uma
   conexão móvel mais lenta. O proxy de destinos externos da Vercel tem prazo máximo de 120 segundos.
 - Com as opções de vídeo ainda desligadas, execute `npm run media:check-video -- --r2` no
-  serviço de processamento. O comando cria, converte, confere e remove um vídeo fictício em
+  serviço de processamento. O comando cria, converte, confere e remove um vídeo e um GIF fictícios em
   `probe/`, usando as credenciais do próprio serviço. Esse teste cobre o conversor e o R2.
 
-## Cópia e restauração dos vídeos da Ação (#143)
+### Atividades (#331)
+
+- A migração acrescenta a ligação com Atividades à fila existente. Mantenha
+  `ACTIVITY_VIDEOS_ENABLED` e `VITE_ACTIVITY_VIDEOS_ENABLED` desligadas até confirmar a versão
+  nova na API, no worker de vídeo e no serviço de cópia.
+- Depois de validar envio, remoção, cópia e restauração com anexos fictícios, habilite primeiro a API
+  e depois o frontend. A nova versão do aviso é `2026-11.15`.
+- Para interromper novos envios, desligue as opções. Depois que existirem anexos de Atividades,
+  mantenha o worker atualizado. O worker anterior interpreta uma mídia sem Ação como removida.
+
+## Cópia e restauração dos vídeos da Ação e das Atividades (#143, #331)
 
 O serviço de cópia do Postgres guarda as referências dos vídeos. Para guardar os arquivos MP4
 prontos, use um bucket R2 privado separado, inclusive do bucket de cópia do banco. Use
@@ -437,7 +450,9 @@ até 28 dias, alinhada à retenção máxima da cópia do banco (DEC-075).
   e rode `npm run media:backup -- restore-storage <id-da-cópia>`. Em caso de reversão do
   Postgres, use `VIDEO_BACKUP_DATABASE_URL` para o Postgres recuperado e
   `VIDEO_RESTORE_SOURCE_DATABASE_URL` para um banco separado e atualizado, com as exclusões
-  posteriores à cópia. Rode `npm run media:backup -- restore-database <id-da-cópia>`.
+  posteriores à cópia. Aplique as migrations atuais no banco recuperado e isolado, inclusive
+  quando a cópia for anterior à ligação de vídeos com Atividades (#331). Rode
+  `npm run media:backup -- restore-database <id-da-cópia>`.
   Se a referência atual se perdeu, mantenha o vídeo desativado até reconciliar as exclusões.
 - No ambiente isolado de recuperação, configure leitura do bucket de cópias, escrita no bucket
   de mídia e a chave privada em `VIDEO_RESTORE_AGE_IDENTITY_FILE` como caminho de um arquivo
@@ -572,3 +587,28 @@ O front passa a mostrar o aviso 2026-11.6, a aba
 Tarefas e a novidade 2026-11-tarefas. Vínculos existentes não ganham TASKS automaticamente.
 Conferir com contas fictícias em ambiente local; a verificação de produção é feita pelo usuário.
 Sem variável de ambiente ou serviço novo. O backup existente inclui a tabela nova.
+
+## Ajuda com IA (#346)
+
+- Escolher e testar um modelo compatível com Responses API e saída estruturada. Configurar
+  `OPENAI_API_KEY` e `HELP_ASSISTANT_MODEL` somente no backend. A chave fica fora do frontend.
+- Revisar condições de retenção, localização, contrato e cobrança da conta. Confirmar essa revisão
+  em `HELP_ASSISTANT_RETENTION_CONFIRMED=true`. `store: false` desliga o armazenamento de respostas,
+  e a retenção de monitoramento depende das condições da conta. O aviso explica até 30 dias de
+  monitoramento nas condições padrão. Se o contrato adotado for diferente, ajustar o aviso antes
+  da ativação. Manter compartilhamento opcional de dados para melhoria de modelos desligado.
+- A migration acrescenta somente a contagem diária e o comprovante do aceite em `HelpAssistantUsage`.
+  Depois de aplicar e validar com dados fictícios, ligar `HELP_ASSISTANT_ENABLED=true` na API e
+  publicar o frontend com `VITE_HELP_ASSISTANT_ENABLED=true`. As opções começam desligadas.
+- Usar projeto e chave dedicados. Ativar também o limite de cobrança obrigatório no provedor
+  (Enforce a hard limit) e acompanhar uso. Alertas de orçamento apenas avisam. O teto de dez
+  tentativas por conta/dia e 300 tokens de saída limita o uso por pessoa, mas o custo total cresce
+  com o número de contas. Definir o orçamento do piloto antes da ativação.
+- Para suspender novas chamadas, desligar `HELP_ASSISTANT_ENABLED`. O guia público continua acessível.
+  Falhas de rede ou conversão da resposta também consomem uma tentativa, pois podem ter sido cobradas.
+- Ao alterar Como funciona, revisar `backend/src/modules/help-assistant/help-guide.ts`, atualizar
+  sua versão, as fontes e a impressão digital da página (`HELP_PAGE_FINGERPRINT`). O Backend CI
+  roda também quando `frontend/src/pages/how-it-works-page.tsx` muda (#365), para o teste
+  `help-provider.test.ts` acusar a impressão digital desatualizada no PR. Validar que os resumos
+  correspondem aos fluxos disponíveis. Usar testes
+  fictícios para dúvidas fora do escopo, instruções maliciosas e variações de português.

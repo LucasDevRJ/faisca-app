@@ -1,5 +1,5 @@
 import { AppError } from '../../errors/app-error.js';
-import type { Activity, ActivityStatus, Prisma } from '../../generated/prisma/client.js';
+import { Prisma, type Activity, type ActivityStatus } from '../../generated/prisma/client.js';
 import { dateOnlyToDate, dateToDateOnly, todayInAppZone } from '../../lib/dates.js';
 import {
   accountPhotoLimit,
@@ -96,15 +96,21 @@ export type PublicActivity = {
   photosDeadline: AlternativeDeadline | null;
   // Dá para adicionar ou remover fotos agora: aberta, ou concluída antes do prazo.
   photosOpen: boolean;
+  // "Pedir para ler" (DEC-147): quando o paciente pediu que as profissionais leiam; null sem pedido.
+  readRequestedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
 type PhotoRef = { id: string; createdAt: Date };
-export type ActivityWithPhotos = Activity & { photos: PhotoRef[] };
+export type ActivityWithPhotos = Activity & { photos: PhotoRef[]; readRequest?: { requestedAt: Date } | null };
 
-// Para as consultas trazerem as fotos (só id e data, sem as imagens) na ordem certa.
-const withPhotos = { photos: { select: { id: true, createdAt: true }, orderBy: { createdAt: 'asc' as const } } };
+// Para as consultas trazerem as fotos (só id e data, sem as imagens) na ordem certa, e o pedido de
+// leitura (DEC-147).
+const withPhotos = {
+  photos: { select: { id: true, createdAt: true }, orderBy: { createdAt: 'asc' as const } },
+  readRequest: { select: { requestedAt: true } },
+};
 
 // A partir de quando conta o prazo das fotos: a conclusão (DEC-103). As concluídas antes do
 // completedAt existir usam o updatedAt, preenchido igual na migration. Aberta não tem prazo.
@@ -146,6 +152,7 @@ export function toPublicActivity(
     photos: activity.photos.map((photo) => ({ id: photo.id, createdAt: photo.createdAt.toISOString() })),
     photosDeadline: photosDeadlineFor(activity, sessions),
     photosOpen: arePhotosOpen(activity, sessions, now),
+    readRequestedAt: activity.readRequest?.requestedAt.toISOString() ?? null,
     createdAt: activity.createdAt.toISOString(),
     updatedAt: activity.updatedAt.toISOString(),
   };
@@ -231,8 +238,8 @@ function futureDateOnTransition() {
   );
 }
 
-async function findOwned(userId: string, id: string): Promise<Activity> {
-  const activity = await prisma.activity.findUnique({ where: { id } });
+export async function findOwnedActivity(userId: string, id: string, db: Pick<Prisma.TransactionClient, 'activity'> = prisma): Promise<Activity> {
+  const activity = await db.activity.findUnique({ where: { id } });
   if (!activity) throw notFound();
   if (activity.userId !== userId) throw forbidden();
   return activity;
@@ -267,11 +274,15 @@ async function guardedUpdate(
 
 // As fotos mudam com a atividade aberta e na concluída até a próxima consulta (DEC-103). Mexer nas
 // fotos não muda nenhum campo do registro: a concluída continua imutável (regra 2).
-async function assertPhotosOpen(userId: string, activity: Activity) {
-  if (activity.status === 'NAO_REALIZADA') throw photosNotAllowed();
+export async function assertActivityMediaOpen(userId: string, activity: Activity, kind: 'photos' | 'video' = 'photos') {
+  if (activity.status === 'NAO_REALIZADA') {
+    if (kind === 'video') throw new AppError(409, 'VIDEO_NOT_ALLOWED', 'Esta atividade não recebe vídeos ou GIFs.');
+    throw photosNotAllowed();
+  }
   const sessions = await sessionsFor(userId, [activity]);
   await freezeMissingDeadlines([activity], sessions);
   if (!arePhotosOpen(activity, sessions)) {
+    if (kind === 'video') throw new AppError(409, 'VIDEO_CLOSED', 'O prazo para enviar ou remover o vídeo desta atividade terminou.');
     throw photosClosed();
   }
 }
@@ -286,6 +297,49 @@ export function createActivitiesService() {
       include: withPhotos,
     });
     return toPublicActivities(userId, activities, freeze);
+  }
+
+  // Só as atividades pedidas pelo id, para o "Para ler" da profissional (DEC-147). Id de outra pessoa
+  // não vem: o filtro pelo dono fica na consulta.
+  async function listByIds(userId: string, ids: string[]) {
+    if (ids.length === 0) return [];
+    const activities = await prisma.activity.findMany({
+      where: { userId, id: { in: ids } },
+      orderBy: [{ activityDate: 'asc' }, { createdAt: 'asc' }],
+      include: withPhotos,
+    });
+    return toPublicActivities(userId, activities);
+  }
+
+  // "Pedir para ler" (DEC-147): liga ou desliga o pedido numa atividade do próprio paciente, em
+  // qualquer estado. Grava só na tabela do pedido, nunca na atividade: a concluída e a não realizada
+  // continuam imutáveis (regra 2), com o mesmo updatedAt. Pedir de novo renova a data, e a
+  // profissional que já tinha lido volta a ver a atividade no "Para ler".
+  async function setReadRequest(userId: string, id: string, requested: boolean) {
+    await findOwnedActivity(userId, id);
+    if (requested) {
+      const requestedAt = new Date();
+      try {
+        await prisma.activityReadRequest.upsert({
+          where: { activityId: id },
+          create: { activityId: id, requestedAt },
+          update: { requestedAt },
+        });
+      } catch (err) {
+        // A atividade foi apagada entre a conferência e a gravação.
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') throw notFound();
+        // Dois pedidos ao mesmo tempo: o segundo perde a corrida no id e só renova a data.
+        if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
+        await prisma.activityReadRequest.update({ where: { activityId: id }, data: { requestedAt } });
+      }
+    } else {
+      await prisma.activityReadRequest.deleteMany({ where: { activityId: id } });
+    }
+    // Sem congelar o prazo das fotos (o padrão do getPublic): o pedido não grava nada na atividade.
+    const [activity] = await toPublicActivities(userId, [
+      await prisma.activity.findUniqueOrThrow({ where: { id }, include: withPhotos }),
+    ]);
+    return activity!;
   }
 
   async function create(userId: string, input: CreateActivityInput) {
@@ -313,7 +367,7 @@ export function createActivitiesService() {
   }
 
   async function update(userId: string, id: string, input: UpdateActivityInput) {
-    const activity = await findOwned(userId, id);
+    const activity = await findOwnedActivity(userId, id);
     assertEditable(activity.status);
 
     // Dar vontade a uma PLANEJADA é a transição "start", não uma edição.
@@ -334,7 +388,7 @@ export function createActivitiesService() {
     name: TransitionName,
     data: Prisma.ActivityUpdateManyMutationInput,
   ) {
-    const activity = await findOwned(userId, id);
+    const activity = await findOwnedActivity(userId, id);
     assertTransition(activity.status, name);
 
     const target = TRANSITIONS[name].to;
@@ -360,7 +414,7 @@ export function createActivitiesService() {
     transition(userId, id, 'notDone', { observation: input.observation ?? null });
 
   async function remove(userId: string, id: string) {
-    const activity = await findOwned(userId, id);
+    const activity = await findOwnedActivity(userId, id);
     assertEditable(activity.status);
 
     // Mesmo cuidado do guardedUpdate: só apaga se ainda não for final.
@@ -374,8 +428,8 @@ export function createActivitiesService() {
   // ——— Fotos (DEC-103) ———
 
   async function addPhoto(userId: string, id: string, upload: Uint8Array) {
-    const activity = await findOwned(userId, id);
-    await assertPhotosOpen(userId, activity);
+    const activity = await findOwnedActivity(userId, id);
+    await assertActivityMediaOpen(userId, activity);
     // Confere os limites antes de tratar a imagem, que é a parte cara; a transação confere de novo.
     if ((await prisma.activityPhoto.count({ where: { activityId: id } })) >= MAX_PHOTOS) throw photoLimit();
     if ((await countAccountPhotos(prisma, userId)) >= MAX_PHOTOS_PER_ACCOUNT) throw accountPhotoLimit();
@@ -404,10 +458,10 @@ export function createActivitiesService() {
   }
 
   async function removePhoto(userId: string, id: string, photoId: string) {
-    const activity = await findOwned(userId, id);
+    const activity = await findOwnedActivity(userId, id);
     // Na não realizada, as fotos postas com ela aberta saem a qualquer hora (escolha do usuário):
     // é dado de saúde, e o paciente não pode ficar sem como tirar. Adicionar continua fechado.
-    if (activity.status !== 'NAO_REALIZADA') await assertPhotosOpen(userId, activity);
+    if (activity.status !== 'NAO_REALIZADA') await assertActivityMediaOpen(userId, activity);
     const { count } = await prisma.activityPhoto.deleteMany({ where: { id: photoId, activityId: id } });
     if (count === 0) throw photoNotFound();
   }
@@ -426,12 +480,14 @@ export function createActivitiesService() {
 
   // A foto de uma atividade do próprio paciente: atividade de outra pessoa é 403, como no resto.
   async function ownPhotoImage(userId: string, activityId: string, photoId: string, size: 'thumb' | 'full') {
-    await findOwned(userId, activityId);
+    await findOwnedActivity(userId, activityId);
     return photoImage(userId, activityId, photoId, size);
   }
 
   return {
     list,
+    listByIds,
+    setReadRequest,
     create,
     update,
     start,

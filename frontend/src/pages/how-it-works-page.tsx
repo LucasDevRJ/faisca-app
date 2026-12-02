@@ -1,7 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
-import { ACTION_VIDEOS_ENABLED } from '../features/actions/action-video-api';
+import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/actions/action-video-api';
+import { useSession } from '../features/auth/use-session';
+import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
 
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
 
@@ -65,14 +67,18 @@ function HelpFigure({ src, alt, caption }: { src: string; alt: string; caption: 
 // Página pública e didática (#140). Explica para que servem as áreas, sem ensinar técnica clínica.
 // Confira esta página em toda mudança que altere o funcionamento descrito; ver finalizar-mudanca.
 export function HowItWorksPage() {
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
+  const { data: user } = useSession();
 
   // Links diretos da página pública também deixam o foco na seção para teclado e leitor de tela.
   useEffect(() => {
     if (!hash) return;
     const target = document.getElementById(decodeURIComponent(hash.slice(1)));
-    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
-  }, [hash]);
+    if (target instanceof HTMLElement) {
+      target.scrollIntoView?.({ block: 'start' });
+      target.focus({ preventScroll: true });
+    }
+  }, [hash, key]);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-12">
@@ -165,6 +171,16 @@ export function HowItWorksPage() {
         <RecordGuide id="atividades-area" title="Atividades" clinical>
           <p>Registre o que planejou fazer e, se quiser, como foi. Por exemplo, uma caminhada, uma tarefa de casa ou um encontro.</p>
           <p><strong>Quem vê:</strong> você e as profissionais a quem liberar Atividades. Atividades finalizadas não podem ser editadas nem apagadas.</p>
+          <p>
+            Quando uma atividade tiver algo importante, use <strong>Destacar para a profissional</strong> no cartão. Ela
+            passa a aparecer na lista do que a profissional tem para ler; as outras atividades continuam como estão. Você
+            tira o destaque quando quiser.
+          </p>
+          {ACTIVITY_VIDEOS_ENABLED && <p>
+            No cartão da atividade, você pode anexar um vídeo MP4 ou MOV ou um GIF de até 60 segundos e 100 MB.
+            O envio e a remoção seguem o prazo das fotos. A profissional só vê o anexo se você liberar
+            Atividades e Vídeos e GIFs das atividades e as duas contas aceitarem o aviso de privacidade.
+          </p>}
         </RecordGuide>
         <RecordGuide id="pensamentos" title="Pensamentos — Registro de Pensamentos (RPD)" clinical>
           <p>Organize uma situação, o pensamento que veio, as emoções, o que fez e o que aconteceu depois. Se quiser, acrescente uma explicação alternativa.</p>
@@ -220,7 +236,10 @@ export function HowItWorksPage() {
           <p><strong>Quem vê:</strong> você vê os avisos da sua profissional enquanto o vínculo existir. Outros pacientes não veem seus registros.</p>
         </RecordGuide>
         <RecordGuide id="buscar-ligar" title="Buscar e ligar registros">
-          <p>Busque seus registros por palavra, período e alguns filtros. Você também pode ligar dois registros seus para encontrar o contexto relacionado depois.</p>
+          <h4 id="buscar-registros" tabIndex={-1} className="scroll-mt-6 font-semibold">Buscar e filtrar registros</h4>
+          <p>Busque seus registros por palavra, período e alguns filtros.</p>
+          <h4 id="ligar-registros" tabIndex={-1} className="scroll-mt-6 font-semibold">Ligar registros</h4>
+          <p>Se você é paciente, procure <strong>Registros relacionados</strong> no cartão e toque em <strong>Ligar a outro registro</strong>. Escolha o registro que quer ligar. Para desfazer a ligação, toque em <strong>Desligar</strong>.</p>
           <p><strong>Quem vê:</strong> a busca é privada. A profissional só vê uma ligação quando as duas áreas estão liberadas para ela.</p>
         </RecordGuide>
       </Section>
@@ -350,7 +369,7 @@ export function HowItWorksPage() {
         </p>
       </Section>
 
-      <footer className="flex flex-wrap gap-4 border-t border-border pt-5 text-sm">
+      <footer className={`flex flex-wrap gap-4 border-t border-border pt-5 text-sm ${HELP_ASSISTANT_ENABLED && user ? 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}>
         <Link to="/entrar" className={`${linkClass} inline-flex min-h-11 items-center`}>Entrar</Link>
         <Link to="/cadastro" className={`${linkClass} inline-flex min-h-11 items-center`}>Criar conta</Link>
         <Link to="/privacidade" className={`${linkClass} inline-flex min-h-11 items-center`}>Aviso de privacidade</Link>

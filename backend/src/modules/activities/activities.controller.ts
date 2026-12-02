@@ -10,6 +10,7 @@ import {
   createActivitySchema,
   listActivitiesQuerySchema,
   notDoneActivitySchema,
+  readRequestSchema,
   startActivitySchema,
   updateActivitySchema,
 } from './activities.schema.js';
@@ -53,6 +54,13 @@ export function createActivitiesController(service: ActivitiesService) {
     res.status(200).json({ activity });
   };
 
+  // "Pedir para ler" (DEC-147): só na própria atividade, em qualquer estado.
+  const readRequest: RequestHandler = async (req, res) => {
+    const { userId, id } = owner(req);
+    const { requested } = readRequestSchema.parse(req.body);
+    res.status(200).json({ activity: await service.setReadRequest(userId, id, requested) });
+  };
+
   const notDone: RequestHandler = async (req, res) => {
     const { userId, id } = owner(req);
     // Body opcional: "não aconteceu" sem observação pode vir sem corpo.
@@ -93,5 +101,5 @@ export function createActivitiesController(service: ActivitiesService) {
     sendPhoto(res, await service.photoImage(patientId, activityId, photoId, size));
   };
 
-  return { list, create, update, start, complete, notDone, remove, addPhoto, removePhoto, photo, therapistPhoto };
+  return { list, create, update, start, complete, notDone, readRequest, remove, addPhoto, removePhoto, photo, therapistPhoto };
 }

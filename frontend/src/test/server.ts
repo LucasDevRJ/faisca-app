@@ -76,6 +76,8 @@ export function fakeActivity(overrides: Partial<Activity> = {}): Activity {
     photos: [],
     photosDeadline: null,
     photosOpen: true,
+    // Sem destaque para a profissional (DEC-147).
+    readRequestedAt: null,
     createdAt: '2026-09-20T12:00:00.000Z',
     updatedAt: '2026-09-20T12:00:00.000Z',
     ...overrides,

@@ -14,10 +14,25 @@ export type AccessibilitySettings = {
   comfortableReading: boolean;
   noTimePressure: boolean;
   reducedMotion: boolean;
+  livelyMotion: boolean;
 };
 
+// Animações (DEC-146): "Vivas" e "Menos movimento" nunca ficam ligadas juntas. Quem liga uma desliga
+// a outra. As duas ligadas no mesmo pedido (um app antigo no cache manda o objeto inteiro): vence o
+// "Menos movimento", que é o ajuste de acessibilidade (achado do revisor-regras).
+function motionUpdate(input: { reducedMotion?: boolean; livelyMotion?: boolean }) {
+  if (input.reducedMotion === true) return { reducedMotion: true, livelyMotion: false };
+  return {
+    reducedMotion: input.livelyMotion === true ? false : input.reducedMotion,
+    livelyMotion: input.livelyMotion,
+  };
+}
+
 export function toAccessibilitySettings(
-  user: Pick<User, 'directLanguage' | 'oneThingAtATime' | 'comfortableReading' | 'noTimePressure' | 'reducedMotion'>,
+  user: Pick<
+    User,
+    'directLanguage' | 'oneThingAtATime' | 'comfortableReading' | 'noTimePressure' | 'reducedMotion' | 'livelyMotion'
+  >,
 ): AccessibilitySettings {
   return {
     directLanguage: user.directLanguage,
@@ -25,6 +40,7 @@ export function toAccessibilitySettings(
     comfortableReading: user.comfortableReading,
     noTimePressure: user.noTimePressure,
     reducedMotion: user.reducedMotion,
+    livelyMotion: user.livelyMotion,
   };
 }
 
@@ -85,6 +101,7 @@ export function createProfileService(mailer?: Mailer) {
           comfortableReading: true,
           noTimePressure: true,
           reducedMotion: true,
+          livelyMotion: true,
           hasTherapistProfile: true,
           professionalKind: true,
           councilNumber: true,
@@ -133,7 +150,7 @@ export function createProfileService(mailer?: Mailer) {
               oneThingAtATime: input.accessibility.oneThingAtATime,
               comfortableReading: input.accessibility.comfortableReading,
               noTimePressure: input.accessibility.noTimePressure,
-              reducedMotion: input.accessibility.reducedMotion,
+              ...motionUpdate(input.accessibility),
             }),
           },
         });

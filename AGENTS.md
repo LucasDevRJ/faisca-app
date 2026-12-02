@@ -13,7 +13,8 @@ em `docs/DECISIONS.md`. Leia os dois antes de mudanças que envolvam regra de ne
 ## Estrutura
 - `backend/`, `frontend/` e `tests/` têm `package.json` próprios (sem workspaces).
 - `backup/`: serviço de cópia de segurança do banco (cron no Railway, DEC-075; roteiro no DEPLOY).
-- `scripts/`: `check-unique-ids.mjs` (DEC, versão do aviso e novidade sem repetição; roda no CI).
+- `scripts/`: `check-unique-ids.mjs` (DEC, versão do aviso e novidade sem repetição; roda no CI) e
+  `check-commit-trailers.mjs` (aviso de commit sem modelo e nível, DEC-144).
 - `docs/`: SPEC, DECISIONS, DEPLOY (passo a passo do deploy e da troca de segredos),
   BRIEFING-IA (documento único de divulgação, também para outras IAs; atualizar quando uma
   funcionalidade entra no ar) e IDEIAS-TCC (técnicas da TCC planejadas). A APRESENTACAO só aponta
@@ -107,6 +108,17 @@ está **agora**; não confie só na memória, num resumo de conversa anterior ou
 Se algo contradiz o que você lembrava (uma funcionalidade que já entrou, uma regra que mudou), avise
 a pessoa antes de seguir.
 
+### Planejamento visual antes da implementação
+
+- **Mudança de layout:** apresente uma prévia visual da tela ou do componente. Quando houver
+  alternativas, mostre-as com o mesmo conteúdo para facilitar a comparação. Se a mudança afetar
+  celular e computador, mostre como fica nos dois.
+- **Mudança na lógica do sistema:** apresente um fluxograma com o ponto de partida, as decisões e
+  o resultado de cada caminho. Inclua permissões, erros e outros casos relevantes para o fluxo.
+- **Mudança de layout e lógica:** apresente a prévia visual e o fluxograma juntos.
+
+Apresente o planejamento ao Lucas e aguarde a aprovação antes de implementar.
+
 ## Mais de um agente
 Mais de um agente de IA trabalha no projeto ao mesmo tempo, cada um na sua pasta (worktree).
 - **Divisão pelas issues:** cada issue tem a etiqueta do agente que cuida dela (`agente:claude`,
@@ -195,6 +207,19 @@ profissional (regra 5), nem e-mail pessoal, segredo ou falha de segurança ainda
   como na SPEC (`PLANEJADA`, `CONCLUIDA`...); textos de interface em pt-BR.
 - Documentação, comentários e commits em pt-BR.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), commits pequenos.
+- **Modelo e nível em todo commit (DEC-144):** a mensagem termina com `Modelo: <IA e versão>` e
+  `Nivel: <baixo, médio, alto, muito alto ou máximo>` (chave sem acento), antes do
+  `Co-Authored-By`. Sem saber o nível com certeza: `Nivel: não informado`. A recomendação fica na
+  issue (campo "Modelo e nível recomendados") e no PR, que mostra os dois lados numa linha:
+  `**IA:** usado Opus 5.5, nível não informado · recomendado Opus 5.5, nível alto`. O CI só avisa
+  quando falta. Recomendação (o modelo vale para o Claude; o nível, para todos):
+
+  | Tipo de mudança | Modelo | Nível |
+  |---|---|---|
+  | Texto, documentação, ajuste pequeno | Sonnet | médio |
+  | Código comum (tela, rota, teste) | Opus | alto |
+  | Regra inviolável, migration, autorização | Opus | muito alto |
+  | Segurança crítica (2FA, criptografia) | Fable | máximo |
 - Uma branch por etapa (`feat/...`, `fix/...`, `docs/...`) e PR para a `main`.
 - Fuso America/Sao_Paulo; timestamps em UTC; `activityDate` como DATE.
 - Requisito mudou → atualize `docs/SPEC.md`. Decisão mudou → nova entrada em `docs/DECISIONS.md`.

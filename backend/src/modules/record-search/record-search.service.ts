@@ -1,6 +1,7 @@
 import { addDays, dateOnlyToDate, dateToDateOnly, startOfDayInAppZone, todayInAppZone } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
 import { coversArea, type PrivacyArea } from '../auth/privacy.js';
+import { activityChangedAt } from '../read-marks/read-marks.service.js';
 import type { RecordSearchInput, SearchType } from './record-search.schema.js';
 import type { SharedArea } from '../../generated/prisma/client.js';
 
@@ -12,7 +13,8 @@ type SearchResult = {
 };
 
 const rules: Record<SearchType, { shared?: SharedArea; privacy?: PrivacyArea; mark?: string }> = {
-  ACTIVITY: { shared: 'ACTIVITIES' }, THOUGHT_RECORD: { shared: 'THOUGHT_RECORDS', privacy: 'thoughtRecords', mark: 'thoughtRecordId' },
+  // Atividade só conta como "para ler" com o pedido do paciente (DEC-147).
+  ACTIVITY: { shared: 'ACTIVITIES', mark: 'activityId' }, THOUGHT_RECORD: { shared: 'THOUGHT_RECORDS', privacy: 'thoughtRecords', mark: 'thoughtRecordId' },
   TENSION_EPISODE: { shared: 'TENSION_EPISODES', privacy: 'tensionEpisodes', mark: 'tensionEpisodeId' },
   ACTION: { shared: 'ACTIONS', privacy: 'actions', mark: 'actionId' }, ABOUT_ME: { shared: 'ABOUT_ME', privacy: 'aboutMe', mark: 'aboutId' },
   PLAN_ENTRY: { shared: 'PLANS', privacy: 'plans', mark: 'planEntryId' }, TASK: { shared: 'TASKS', privacy: 'tasks', mark: 'taskId' },
@@ -146,10 +148,11 @@ export function createRecordSearchService() {
     const add = (row: SearchResult | null) => { if (row) candidates.push(row); };
 
     if (enabled('ACTIVITY')) {
-      const rows = await prisma.activity.findMany({ where: { userId: patientId, activityDate: dateFilter }, select: { id: true, name: true, activityDate: true, createdAt: true, updatedAt: true, status: true, observation: true, wantBefore: true, pleasure: true, achievement: true }, orderBy: [{ activityDate: 'desc' }, { createdAt: 'desc' }] });
+      const rows = await prisma.activity.findMany({ where: { userId: patientId, activityDate: dateFilter }, select: { id: true, name: true, activityDate: true, createdAt: true, updatedAt: true, status: true, observation: true, wantBefore: true, pleasure: true, achievement: true, readRequest: { select: { requestedAt: true } } }, orderBy: [{ activityDate: 'desc' }, { createdAt: 'desc' }] });
       for (const row of rows) add(makeResult({ id: row.id, type: 'ACTIVITY', date: dateToDateOnly(row.activityDate), title: row.name, titleKey: 'name',
         fields: [{ key: 'name', text: row.name }, { key: 'observation', text: row.observation ?? '' }], content: { name: row.name, status: row.status, observation: row.observation, wantBefore: row.wantBefore, pleasure: row.pleasure, achievement: row.achievement },
-        intensity: [row.wantBefore, row.pleasure, row.achievement].filter((value): value is number => value !== null), updatedAt: row.updatedAt }, terms));
+        intensity: [row.wantBefore, row.pleasure, row.achievement].filter((value): value is number => value !== null),
+        updatedAt: row.readRequest ? activityChangedAt(row.updatedAt, row.readRequest.requestedAt) : row.updatedAt, unreadEligible: row.readRequest !== null }, terms));
     }
     if (enabled('THOUGHT_RECORD')) {
       const rows = await prisma.thoughtRecord.findMany({ where: { userId: patientId, situationDate: dateFilter }, select: { id: true, situationDate: true, situation: true, automaticThought: true, beliefLevel: true, behavior: true, consequence: true, alternativeExplanation: true, updatedAt: true, createdAt: true, emotions: { select: { emotion: true, otherLabel: true, intensity: true, intensityAfter: true } } }, orderBy: [{ situationDate: 'desc' }, { createdAt: 'desc' }] });
@@ -208,12 +211,12 @@ export function createRecordSearchService() {
       const marks = idsByMark.size
         ? await prisma.readMark.findMany({ where: { therapistId: actorId, patientId,
           OR: [...idsByMark].map(([field, ids]) => ({ [field]: { in: ids } })) as never },
-          select: { readAt: true, thoughtRecordId: true, tensionEpisodeId: true, actionId: true, aboutId: true, planEntryId: true, taskId: true },
+          select: { readAt: true, thoughtRecordId: true, tensionEpisodeId: true, actionId: true, aboutId: true, planEntryId: true, taskId: true, activityId: true },
         })
         : [];
       const readAt = new Map<string, Date>();
       for (const mark of marks) {
-        for (const [field, value] of Object.entries({ thoughtRecordId: mark.thoughtRecordId, tensionEpisodeId: mark.tensionEpisodeId, actionId: mark.actionId, aboutId: mark.aboutId, planEntryId: mark.planEntryId, taskId: mark.taskId })) {
+        for (const [field, value] of Object.entries({ thoughtRecordId: mark.thoughtRecordId, tensionEpisodeId: mark.tensionEpisodeId, actionId: mark.actionId, aboutId: mark.aboutId, planEntryId: mark.planEntryId, taskId: mark.taskId, activityId: mark.activityId })) {
           if (value) readAt.set(`${field}:${value}`, mark.readAt);
         }
       }

@@ -5,9 +5,13 @@ import { formatDateTime } from '../links/link-format';
 import { useAccessibility } from '../profile/use-profile';
 import { isFinal, type Activity } from './activities-api';
 import { ActivityPhotos } from './activity-photos';
+import { ActionVideo } from '../actions/action-video';
+import { ACTIVITY_VIDEOS_ENABLED } from '../actions/action-video-api';
 import { SCORE_TEXT, STATUS_LABEL } from './activity-labels';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
 import { recordAnchorId } from '../record-links/record-links-format';
+import { ReadControl } from '../therapist/read-control';
+import { ActivityHighlight, StarIcon } from './activity-highlight';
 
 // Botão de meia largura na grade do celular: texto menor e sem quebra, para caber em 360px.
 const HALF_WIDTH = 'px-2 text-sm whitespace-nowrap sm:px-5 sm:text-base';
@@ -24,7 +28,15 @@ type ActivityCardProps =
       onAction: (action: ActivityAction, activity: Activity) => void;
       readOnly?: false;
     }
-  | { activity: Activity; readOnly: true; patientId: string };
+  | {
+      activity: Activity;
+      readOnly: true;
+      patientId: string;
+      showVideo?: boolean;
+      // Primeiro nome do paciente, para a etiqueta "Ana destacou para você" (DEC-147): o nome evita
+      // escolher entre "pelo" e "pela paciente".
+      patientFirstName?: string;
+    };
 
 // Os botões seguem o estado (tabela da SPEC). Registro final não tem ações: ele é imutável
 // e o backend responderia 409. Esconder os botões é conforto, não segurança.
@@ -35,6 +47,12 @@ export function ActivityCard(props: ActivityCardProps) {
   const final = isFinal(activity.status);
   // Concluir ou marcar "não aconteceu" só a partir do dia da atividade (DEC-028).
   const dayArrived = !props.readOnly && activity.activityDate <= props.today;
+
+  // Destacada pelo paciente, vista pela profissional (DEC-147): etiqueta no alto e o "Lido" no rodapé.
+  const highlightedForMe = props.readOnly && activity.readRequestedAt !== null && Boolean(activity.readStatus);
+  // Destacada de novo depois da leitura: o selo diz isso, e não "atualizado".
+  const highlightedAgain =
+    highlightedForMe && activity.readAt !== null && activity.readAt !== undefined && activity.readRequestedAt! > activity.readAt;
 
   const scores = (['wantBefore', 'pleasure', 'achievement'] as const)
     .filter((key) => activity[key] !== null)
@@ -53,6 +71,16 @@ export function ActivityCard(props: ActivityCardProps) {
         </h4>
         <span className="rounded-sm bg-bg px-2 py-0.5 text-sm text-muted">{STATUS_LABEL[activity.status]}</span>
       </div>
+
+      {highlightedForMe && (
+        <span className="inline-flex max-w-full items-center gap-1 self-start rounded-full bg-primary/15 px-2.5 py-0.5 text-sm font-medium text-primary-text">
+          <StarIcon />
+          {/* min-w-0 e break-words: um nome longo e sem espaço quebra dentro da pílula, sem estourar. */}
+          <span className="min-w-0 break-words">
+            {props.patientFirstName ? `${props.patientFirstName} destacou para você` : 'Destacada para você'}
+          </span>
+        </span>
+      )}
 
       {scores.length > 0 && (
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -115,13 +143,30 @@ export function ActivityCard(props: ActivityCardProps) {
         </div>
       )}
 
+      {/* Destacar para a profissional (DEC-147): em qualquer estado, também na concluída. */}
+      {!props.readOnly && <ActivityHighlight activity={activity} />}
+
       {/* Fotos (DEC-104): o paciente põe e tira conforme o estado; a profissional só vê.
           Depois dos botões, para a ação do dia ficar no alto do cartão no celular (revisor-telas). */}
       <ActivityPhotos
         activity={activity}
         viewer={props.readOnly ? { kind: 'therapist', patientId: props.patientId } : { kind: 'patient' }}
       />
+      {ACTIVITY_VIDEOS_ENABLED && (!props.readOnly || props.showVideo) && (
+        <ActionVideo actionId={activity.id} activity patientId={props.readOnly ? props.patientId : undefined}
+          canChange={!props.readOnly && activity.photosOpen && activity.status !== 'NAO_REALIZADA'}
+          canRemove={!props.readOnly && (activity.photosOpen || activity.status === 'NAO_REALIZADA')} />
+      )}
       {(!props.readOnly || props.patientId) && <RecordLinksPanel type="ACTIVITY" id={activity.id} date={activity.activityDate} readOnly={props.readOnly} patientId={props.readOnly ? props.patientId : undefined} />}
+      {props.readOnly && highlightedForMe && (
+        <ReadControl
+          patientId={props.patientId}
+          type="ACTIVITY"
+          record={{ id: activity.id, readStatus: activity.readStatus!, readAt: activity.readAt ?? null }}
+          label={activity.name}
+          updatedLabel={highlightedAgain ? 'Destacada de novo depois que você leu' : undefined}
+        />
+      )}
     </article>
   );
 }
