@@ -228,13 +228,31 @@ const EXISTING: Record<SynthesisArea, ExistingFinder> = {
 
 export const sourceKey = (ref: { area: SynthesisArea; id: string }) => `${ref.area}:${ref.id}`;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 export async function existingSourceKeys(userId: string, refs: { area: SynthesisArea; id: string }[]): Promise<Set<string>> {
   const idsByArea = new Map<SynthesisArea, Set<string>>();
-  for (const ref of refs) idsByArea.set(ref.area, (idsByArea.get(ref.area) ?? new Set()).add(ref.id));
+  for (const ref of refs) {
+    // Uma fonte fora do formato conta como inexistente (o item sai), em vez de quebrar a leitura.
+    if (!Object.hasOwn(EXISTING, ref.area) || typeof ref.id !== 'string' || !UUID.test(ref.id)) continue;
+    idsByArea.set(ref.area, (idsByArea.get(ref.area) ?? new Set()).add(ref.id));
+  }
   const found = await Promise.all(
     [...idsByArea].map(async ([area, ids]) => (await EXISTING[area](userId, [...ids])).map((row) => sourceKey({ area, id: row.id }))),
   );
   return new Set(found.flat());
+}
+
+// Os dias de Sono e humor que ainda existem, para a série dia a dia dos números (um registro por dia).
+export async function existingCheckInDates(userId: string, dates: string[]): Promise<Set<string>> {
+  const valid = [...new Set(dates.filter((date) => typeof date === 'string' && DATE_ONLY.test(date)))];
+  if (valid.length === 0) return new Set();
+  const rows = await prisma.dailyCheckIn.findMany({
+    where: { userId, checkInDate: { in: valid.map(dateOnlyToDate) } },
+    select: { checkInDate: true },
+  });
+  return new Set(rows.map((row) => dateToDateOnly(row.checkInDate)));
 }
 
 // Semana do período, contada a partir do fim: 0 é a última semana (os 7 dias até "to").

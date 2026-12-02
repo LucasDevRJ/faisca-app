@@ -261,6 +261,72 @@ describe('autorização (regra 1): leitura da psicóloga', () => {
     expect(JSON.stringify(stored.content)).toContain(deleted.id);
   });
 
+  it('tira da série de Sono e humor o dia que o paciente apagou; as médias ficam', async () => {
+    const day = (date: string, mood: number) =>
+      prisma.dailyCheckIn.create({ data: { userId: patientId, checkInDate: dateOnlyToDate(date), mood } });
+    const deleted = await day('2026-11-10', 2);
+    await day('2026-11-11', 5);
+    const synthesis = await seedSynthesis(psychologistLinkId, '2026-11-23');
+    const metrics = {
+      thoughtRecords: null,
+      sleepMood: {
+        current: { avgMood: 3.5, series: [{ date: '2026-11-10', mood: 2 }, { date: '2026-11-11', mood: 5 }] },
+        previous: { avgMood: null, series: [] },
+      },
+    };
+    await prisma.aiSynthesis.update({ where: { id: synthesis.id }, data: { metrics } });
+    await prisma.dailyCheckIn.delete({ where: { id: deleted.id } });
+
+    const agent = await loginAgent(PSYCHOLOGIST);
+    const res = await agent.get(readPath());
+    expect(res.status).toBe(200);
+    expect(res.body.syntheses[0].metrics).toEqual({
+      thoughtRecords: null,
+      sleepMood: {
+        current: { avgMood: 3.5, series: [{ date: '2026-11-11', mood: 5 }] },
+        previous: { avgMood: null, series: [] },
+      },
+    });
+  });
+
+  it('sem achados depois de tirar os apagados: volta como base insuficiente, sem conteúdo', async () => {
+    const thought = await prisma.thoughtRecord.create({
+      data: {
+        userId: patientId,
+        situationDate: dateOnlyToDate('2026-11-10'),
+        situation: 'Situação fictícia apagada',
+        automaticThought: 'Pensamento fictício',
+        beliefLevel: 6,
+        behavior: 'Comportamento fictício',
+        consequence: 'Consequência fictícia',
+      },
+    });
+    const content = {
+      sections: [
+        {
+          key: 'MAIS_APARECE',
+          items: [
+            { kind: 'TEMA', text: 'Item do registro apagado.', sources: [{ area: 'THOUGHT_RECORDS', id: thought.id, date: '2026-11-10' }] },
+            // Fontes fora do formato contam como inexistentes, sem quebrar a leitura.
+            { kind: 'TEMA', text: 'Item com fonte inválida.', sources: [{ area: 'THOUGHT_RECORDS', id: 'nao-e-uuid', date: '2026-11-10' }] },
+            { kind: 'TEMA', text: 'Item com área inválida.', sources: [{ area: 'OUTRA_AREA', id: thought.id, date: '2026-11-10' }] },
+          ],
+        },
+        { key: 'NAO_DA_PARA_CONCLUIR', items: [{ kind: 'LIMITE', text: 'Limite fictício.', sources: [] }] },
+      ],
+      sensitive: [],
+    };
+    const synthesis = await seedSynthesis(psychologistLinkId, '2026-11-23');
+    await prisma.aiSynthesis.update({ where: { id: synthesis.id }, data: { content } });
+    await prisma.thoughtRecord.delete({ where: { id: thought.id } });
+
+    const agent = await loginAgent(PSYCHOLOGIST);
+    const res = await agent.get(readPath());
+    expect(res.status).toBe(200);
+    expect(res.body.syntheses[0]).toMatchObject({ status: 'BASE_INSUFICIENTE', content: null });
+    expect(JSON.stringify(res.body)).not.toContain(thought.id);
+  });
+
   it('sem vínculo, vínculo revogado ou paciente de outra pessoa: 403', async () => {
     const outsider = await loginAgent(OUTSIDER);
     expect((await outsider.get(readPath())).status).toBe(403);

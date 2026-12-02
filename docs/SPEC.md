@@ -525,9 +525,10 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
     só com a funcionalidade ligada.
   - psicóloga: `GET /therapist/patients/:patientId/ai-synthesis`, no prefixo só de leitura. Traz as
     sínteses que não estão gerando, da mais recente para a mais antiga, e esconde a que usou uma área
-    que não está mais liberada. Também tira o item que cita um registro que o paciente apagou, e a
-    marca de registro delicado dele; os itens sem fonte ficam. Editar um registro não muda a síntese
-    já guardada. Sem a funcionalidade, sem
+    que não está mais liberada. Também tira o item que cita um registro que o paciente apagou, a
+    marca de registro delicado dele e o dia dele na série de Sono e humor dos números; os itens sem
+    fonte ficam, e a síntese que fica sem nenhum achado aparece como base insuficiente. As médias e
+    contagens dos números e a síntese de um registro editado não mudam. Sem a funcionalidade, sem
     consentimento, com a psiquiatra ou sem o aceite do paciente, o 403 de sempre; sem o aceite dela,
     `PRIVACY_CONSENT_REQUIRED`.
 - **Ligar e desligar:**

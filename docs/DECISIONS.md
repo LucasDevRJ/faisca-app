@@ -3393,8 +3393,9 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   - **regra 1:** nenhuma escrita nova da profissional. Quem gera é o servidor; a psicóloga só lê, em
     `/therapist/patients/:patientId/...`, com o vínculo e as áreas conferidos. A leitura também
     esconde a síntese que usou uma área que não está mais liberada e o item que cita um registro que
-    o paciente apagou (com a marca de registro delicado dele), para o apagamento valer também no que
-    foi tirado do registro;
+    o paciente apagou (com a marca de registro delicado dele e o dia dele na série de Sono e humor
+    dos números), para o apagamento valer também no que foi tirado do registro. Se não sobrar nenhum
+    achado, ela aparece como base insuficiente;
   - **aviso de privacidade:** versão nova **2026-12.1**, com área própria aceita pelas duas pessoas: o
     provedor e o país (Estados Unidos; transferência internacional, LGPD art. 33), o que vai e o que
     não vai no envio, a retenção no provedor, o que fica guardado e como revogar. O consentimento por
@@ -3425,6 +3426,8 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   aproximadas pelo horário do pedido, mesmo sem as datas do calendário. Meus Planos e Tarefas podem ter
   texto escrito pela profissional, que vai junto como dado. Editar um registro não esconde o item que
   o cita: a síntese descreve o período como estava quando foi gerada, e a seguinte já usa o texto novo.
+  As médias e contagens dos números continuam como foram calculadas, com os registros apagados, até a
+  síntese sair das 4 guardadas.
 
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.

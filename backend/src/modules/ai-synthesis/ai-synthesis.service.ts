@@ -5,7 +5,7 @@ import { prisma } from '../../lib/prisma.js';
 import type { PatientLinkAccess } from '../../middlewares/require-patient-access.js';
 import { coversArea } from '../auth/privacy.js';
 import { KEEP_PER_LINK, SYNTHESIS_AREAS, SYNTHESIS_PRIVACY, type SynthesisArea } from './ai-synthesis.config.js';
-import { existingSourceKeys, sourceKey } from './ai-synthesis.records.js';
+import { existingCheckInDates, existingSourceKeys, sourceKey } from './ai-synthesis.records.js';
 import type { SourceRef, SynthesisBase, SynthesisContent } from './ai-synthesis.schema.js';
 
 // Síntese do período com IA (DEC-152). O paciente consente por vínculo; a psicóloga só lê, e quem
@@ -60,6 +60,30 @@ function withoutDeletedSources(content: SynthesisContent, existing: Set<string>)
     })),
     sensitive: content.sensitive.filter(exists),
   };
+}
+
+// A mesma regra do job: há algo além de "o que não dá para concluir"?
+function hasFindings(content: SynthesisContent): boolean {
+  return content.sections.some((section) => section.key !== 'NAO_DA_PARA_CONCLUIR' && section.items.length > 0);
+}
+
+// Os números guardados (resumo do período): só o Sono e humor tem valores de cada dia.
+type DayValue = { date: string };
+type SleepPart = { series?: DayValue[] } | null | undefined;
+type StoredMetrics = { sleepMood?: { current?: SleepPart; previous?: SleepPart } | null };
+
+function seriesOf(metrics: unknown): DayValue[] {
+  const sleep = (metrics as StoredMetrics | null)?.sleepMood;
+  return [...(sleep?.current?.series ?? []), ...(sleep?.previous?.series ?? [])];
+}
+
+// Tira da série os dias que o paciente apagou. As médias e contagens ficam como foram calculadas.
+function withoutDeletedDays(metrics: unknown, existingDays: Set<string>): unknown {
+  const sleep = (metrics as StoredMetrics | null)?.sleepMood;
+  if (!sleep) return metrics ?? null;
+  const keep = (part: SleepPart) =>
+    part && { ...part, series: (part.series ?? []).filter((day) => existingDays.has(day.date)) };
+  return { ...(metrics as object), sleepMood: { ...sleep, current: keep(sleep.current), previous: keep(sleep.previous) } };
 }
 
 export type PublicSynthesis = {
@@ -144,20 +168,29 @@ export function createAiSynthesisService(enabled: boolean) {
       // cobertas pelo aceite das duas pessoas.
       const allowed = synthesisAreasFor(access.sharedAreas, access.patientPrivacyVersion, therapistVersion);
       const visible = rows.filter((s) => ((s.base as SynthesisBase | null)?.areas ?? []).every((area) => allowed.includes(area)));
-      // O registro que o paciente apagou some também da síntese: sai todo item que o cita.
+      // O registro que o paciente apagou some também da síntese: sai todo item que o cita e o dia dele
+      // na série de Sono e humor dos números.
       const contents = visible.map((s) => (s.content as SynthesisContent | null) ?? null);
-      const existing = await existingSourceKeys(link.patientId, contents.flatMap(sourcesOf));
+      const [existing, existingDays] = await Promise.all([
+        existingSourceKeys(link.patientId, contents.flatMap(sourcesOf)),
+        existingCheckInDates(link.patientId, visible.flatMap((s) => seriesOf(s.metrics).map((day) => day.date))),
+      ]);
       return {
-        syntheses: visible.map((s, i) => ({
-          id: s.id,
-          periodFrom: dateToDateOnly(s.periodFrom),
-          periodTo: dateToDateOnly(s.periodTo),
-          status: s.status as PublicSynthesis['status'],
-          generatedAt: s.generatedAt?.toISOString() ?? null,
-          base: (s.base as SynthesisBase | null) ?? null,
-          metrics: s.metrics ?? null,
-          content: contents[i] ? withoutDeletedSources(contents[i], existing) : null,
-        })),
+        syntheses: visible.map((s, i) => {
+          const content = contents[i] ? withoutDeletedSources(contents[i], existing) : null;
+          // Sem nenhum achado depois disso, ela volta como base insuficiente, como o job a guardaria.
+          const emptied = s.status === 'PRONTA' && (!content || !hasFindings(content));
+          return {
+            id: s.id,
+            periodFrom: dateToDateOnly(s.periodFrom),
+            periodTo: dateToDateOnly(s.periodTo),
+            status: emptied ? 'BASE_INSUFICIENTE' : (s.status as PublicSynthesis['status']),
+            generatedAt: s.generatedAt?.toISOString() ?? null,
+            base: (s.base as SynthesisBase | null) ?? null,
+            metrics: withoutDeletedDays(s.metrics, existingDays),
+            content: emptied ? null : content,
+          };
+        }),
       };
     },
   };
