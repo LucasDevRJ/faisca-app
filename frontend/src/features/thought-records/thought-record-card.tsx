@@ -15,6 +15,7 @@ import {
 } from './thought-record-labels';
 import type { EmotionEntry, ThoughtRecord } from './thought-records-api';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
+import { SessionPriorityToggle } from '../session-priorities/session-priorities';
 import { recordAnchorId } from '../record-links/record-links-format';
 
 // readOnly: visão da terapeuta. Sem botões e sempre com a hora do registro (a SPEC mostra à
@@ -117,6 +118,7 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
       {!props.readOnly && <Link to={`/pensamentos/novo?repetir=${record.id}`} className={buttonClasses('secondary', 'self-start')}>
         Tive esse pensamento de novo
       </Link>}
+      {!props.readOnly && <SessionPriorityToggle type="THOUGHT_RECORD" id={record.id} />}
       {(!props.readOnly || linkPatientId) && <RecordLinksPanel type="THOUGHT_RECORD" id={record.id} date={record.situationDate} readOnly={props.readOnly} patientId={linkPatientId} />}
     </article>
   );

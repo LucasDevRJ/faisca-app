@@ -9,6 +9,7 @@ import { ActionVideo } from '../actions/action-video';
 import { ACTIVITY_VIDEOS_ENABLED } from '../actions/action-video-api';
 import { SCORE_TEXT, STATUS_LABEL } from './activity-labels';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
+import { SessionPriorityToggle } from '../session-priorities/session-priorities';
 import { recordAnchorId } from '../record-links/record-links-format';
 import { ReadControl } from '../therapist/read-control';
 import { ActivityHighlight, StarIcon } from './activity-highlight';
@@ -157,6 +158,7 @@ export function ActivityCard(props: ActivityCardProps) {
           canChange={!props.readOnly && activity.photosOpen && activity.status !== 'NAO_REALIZADA'}
           canRemove={!props.readOnly && (activity.photosOpen || activity.status === 'NAO_REALIZADA')} />
       )}
+      {!props.readOnly && <SessionPriorityToggle type="ACTIVITY" id={activity.id} />}
       {(!props.readOnly || props.patientId) && <RecordLinksPanel type="ACTIVITY" id={activity.id} date={activity.activityDate} readOnly={props.readOnly} patientId={props.readOnly ? props.patientId : undefined} />}
       {props.readOnly && highlightedForMe && (
         <ReadControl
