@@ -499,6 +499,17 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   - **Tensão**: os Episódios de tensão, só leitura, com todos os campos, as duas datas e um gráfico
     da tensão e da vontade de vocalizar no período, com os dias de consulta marcados;
   - gráficos;
+- **Prioridades para a próxima sessão** (#218, DEC-153): o paciente pode marcar e desmarcar vários
+  registros próprios com **Quero conversar na próxima sessão**. A psicóloga encontra a pauta no topo
+  de **Para ler**, em ordem cronológica dos registros. Marcar como lido conserva o registro na pauta
+  até o início da sessão. Na virada do ciclo, a pauta anterior fica acessível no histórico e o paciente
+  pode marcar o mesmo registro para a sessão seguinte. Sem consulta, a pauta segue aberta. Cancelar
+  ou remarcar uma consulta afeta o ciclo conforme a agenda (DEC-109).
+  A pauta contempla Pensamentos, Tensão, Ação, Sobre mim, registros de plano, tarefas respondidas e
+  Atividades. A marca é separada do conteúdo e do estado de leitura, e desaparece com o registro.
+  A psicóloga só recebe registros de áreas compartilhadas, com vínculo ativo e os aceites aplicáveis.
+  Mesmo no histórico, a data da sessão depende da permissão de agenda. O paciente pode consultar a
+  própria pauta e seu histórico. Não há IA nem notificações.
 - **Período**: a psicóloga abre no **ciclo da consulta** (seção "Ciclo da consulta"), o mesmo que o paciente vê, em todas as abas; dá para alternar para a semana e navegar entre ciclos ou semanas. O ciclo substitui o antigo destaque e o filtro "desde a última consulta" (DEC-050). Sem a agenda liberada, a semana. A **psiquiatra** vê por **meses** (1, 2 ou 3 até hoje, começando em 3), com setas para voltar no tempo (DEC-099).
 - **Lido** (DEC-057): a terapeuta marca cada Pensamento, Episódio de tensão, Ação, o "Sobre mim" (DEC-081), registro do Meus Planos (DEC-094), resposta de Tarefa (DEC-106) ou atividade que o paciente pediu para ler (DEC-147) como **lido**
   (e desfaz), ou **todos da lista aberta** de uma vez. Nunca marca sozinho ao abrir. Um registro

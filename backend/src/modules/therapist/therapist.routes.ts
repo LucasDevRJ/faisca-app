@@ -36,6 +36,7 @@ import { createThoughtRecordsService } from '../thought-records/thought-records.
 import { createTherapistController } from './therapist.controller.js';
 import { createTherapistService } from './therapist.service.js';
 import { createRecordSearchController } from '../record-search/record-search.controller.js';
+import { sessionPrioritiesController } from '../session-priorities/session-priorities.controller.js';
 
 // Visão da terapeuta (SPEC, "Visão da terapeuta"; DEC-033). Tudo sob o mesmo prefixo, que
 // passa pela mesma cadeia: leitura (com a exceção POST de criação de plano) → sessão → perfil → vínculo.
@@ -192,6 +193,7 @@ export function createTherapistRoutes(
     createMedicationsController().patient,
   );
   router.get(`${PREFIX}/unread`, controller.unread);
+  router.get(`${PREFIX}/session-priorities`, sessionPrioritiesController.therapist);
   router.get(`${PREFIX}/record-links`, requireAnySharedArea(
     'ACTIVITIES', 'THOUGHT_RECORDS', 'TENSION_EPISODES', 'ACTIONS', 'PLANS', 'TASKS', 'SLEEP_MOOD', 'MEDICATION',
   ), recordLinks.therapistList);

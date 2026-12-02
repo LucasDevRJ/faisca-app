@@ -34,6 +34,9 @@ const { MESSAGES_PRIVACY_VERSION } = await import('../src/modules/auth/privacy.j
 const SEED_PASSWORD = 'senha-ficticia-123';
 // privacyVersion: versão do aviso já aceita. Sem ela, a conta é de antes do aviso (null).
 const SEED_USERS: { name: string; email: string; patient: boolean; therapist: boolean; privacyVersion?: string }[] = [
+  // Só para a pauta da sessão (e2e/session-priorities.spec.ts).
+  { name: 'Paciente da Pauta Fictício', email: 'pauta-tela-paciente@faisca.test', patient: true, therapist: false },
+  { name: 'Psicóloga da Pauta Fictícia', email: 'pauta-tela-psicologa@faisca.test', patient: false, therapist: true },
   { name: 'Ajuda Paciente Fictícia', email: 'ajuda-tela@faisca.test', patient: true, therapist: false },
   { name: 'Ajuda Profissional Fictícia', email: 'ajuda-profissional-tela@faisca.test', patient: false, therapist: true },
   { name: 'Paciente Mensagens Fictícia', email: 'mensagens-paciente@faisca.test', patient: true, therapist: false, privacyVersion: MESSAGES_PRIVACY_VERSION },
