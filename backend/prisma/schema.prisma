@@ -21,23 +21,23 @@ enum AnnouncementEmailStatus {
 }
 
 model User {
-  helpAssistantUsage           HelpAssistantUsage[]
-  messageEmailEnabled         Boolean           @default(true)
-  messagePushEnabled          Boolean           @default(true)
+  helpAssistantUsage          HelpAssistantUsage[]
+  messageEmailEnabled         Boolean              @default(true)
+  messagePushEnabled          Boolean              @default(true)
   // Profissional (DEC-128): aceita mensagens "Sobre um registro". Começa ligado.
-  messageRecordTopicsEnabled  Boolean           @default(true)
+  messageRecordTopicsEnabled  Boolean              @default(true)
   tasks                       HomeworkTask[]
   dailyCheckIns               DailyCheckIn[]
   medications                 Medication[]
   symptoms                    Symptom[]
-  id                          String            @id @default(uuid()) @db.Uuid
+  id                          String               @id @default(uuid()) @db.Uuid
   name                        String
   // Sempre em minúsculas e sem espaços nas pontas (normalizado no schema Zod).
-  email                       String            @unique
+  email                       String               @unique
   passwordHash                String
   // Pelo menos um dos dois é true: garantido por CHECK na migration (DEC-013).
-  hasPatientProfile           Boolean           @default(false)
-  hasTherapistProfile         Boolean           @default(false)
+  hasPatientProfile           Boolean              @default(false)
+  hasTherapistProfile         Boolean              @default(false)
   // Tipo de profissional (DEC-097): obrigatório com o perfil de terapeuta (CHECK na migration).
   // Quem já era terapeuta virou psicóloga. Muda só sem vínculo ativo.
   professionalKind            ProfessionalKind?
@@ -46,7 +46,7 @@ model User {
   // null = e-mail ainda não confirmado; o login é recusado até confirmar.
   emailConfirmedAt            DateTime?
   // Vai dentro do JWT. Ao redefinir a senha, sobe e derruba as sessões abertas (DEC-025).
-  sessionVersion              Int               @default(0)
+  sessionVersion              Int                  @default(0)
   // Consentimento com o aviso de privacidade (LGPD, dado de saúde; DEC-036): quando e qual versão.
   // null só em contas criadas antes do aviso existir.
   privacyAcceptedAt           DateTime?
@@ -62,29 +62,29 @@ model User {
   palette                     Palette?
   // Ajustes de acessibilidade (DEC-076, issue #87): abertos a todos, desligados por padrão. Ficam
   // na conta para valer em qualquer aparelho.
-  directLanguage              Boolean           @default(false)
-  oneThingAtATime             Boolean           @default(false)
-  comfortableReading          Boolean           @default(false)
-  noTimePressure              Boolean           @default(false)
-  reducedMotion               Boolean           @default(false)
+  directLanguage              Boolean              @default(false)
+  oneThingAtATime             Boolean              @default(false)
+  comfortableReading          Boolean              @default(false)
+  noTimePressure              Boolean              @default(false)
+  reducedMotion               Boolean              @default(false)
   // Animações vivas (DEC-146): o nível "Vivas" das animações. Calmas = as duas desligadas; Desligadas =
   // reducedMotion. Nunca as duas ligadas juntas (o serviço de perfil garante).
-  livelyMotion                Boolean           @default(false)
+  livelyMotion                Boolean              @default(false)
   // Sono, humor e remédio (DEC-107): a pergunta "Tomou o remédio como combinado?" só aparece para
   // quem liga esta opção em Conta. Desligada por padrão.
-  tracksMedication            Boolean           @default(false)
+  tracksMedication            Boolean              @default(false)
   // Remédios e o que sinto (DEC-114, #171): a seção só aparece para quem liga "Anotar meus remédios e
   // o que sinto" em Conta. Desligada por padrão; desligar só esconde, o que já foi anotado fica.
-  listsMedications            Boolean           @default(false)
+  listsMedications            Boolean              @default(false)
   // Aviso de login novo por e-mail e push (DEC-091, issue #135): ligado por padrão.
-  loginAlertEnabled           Boolean           @default(true)
+  loginAlertEnabled           Boolean              @default(true)
   // Avisos de novidades importantes por e-mail (DEC-119), separados dos avisos de conta.
-  announcementEmailsEnabled   Boolean           @default(true)
-  announcementEmailsEnabledAt DateTime?         @default(now())
+  announcementEmailsEnabled   Boolean              @default(true)
+  announcementEmailsEnabledAt DateTime?            @default(now())
   // Já entrou alguma vez? O primeiro login de todos não gera aviso de acesso novo (DEC-091).
-  hasLoggedIn                 Boolean           @default(false)
+  hasLoggedIn                 Boolean              @default(false)
   // Verificação em duas etapas (DEC-092). Código por e-mail ligado?
-  twoFactorEmail              Boolean           @default(false)
+  twoFactorEmail              Boolean              @default(false)
   // App autenticador: segredo cifrado (AES-256-GCM, chave fora do banco), quando ligou e o último
   // passo de 30 s aceito, para o mesmo código não valer duas vezes. O "pendente" é o da configuração,
   // até a pessoa provar que o app funciona.
@@ -94,8 +94,8 @@ model User {
   totpPendingSecret           String?
   // Último método usado no login ("EMAIL" ou "TOTP"): a tela "Confirme que é você" abre nele.
   twoFactorLastMethod         String?
-  createdAt                   DateTime          @default(now())
-  updatedAt                   DateTime          @updatedAt
+  createdAt                   DateTime             @default(now())
+  updatedAt                   DateTime             @updatedAt
 
   authTokens      AuthToken[]
   activities      Activity[]
@@ -151,12 +151,12 @@ model User {
 
 // Só contagem diária e comprovante do aceite. Perguntas e respostas ficam fora do banco.
 model HelpAssistantUsage {
-  userId String @db.Uuid
-  day DateTime @db.Date
-  count Int @default(0)
+  userId         String   @db.Uuid
+  day            DateTime @db.Date
+  count          Int      @default(0)
   consentVersion String
-  consentedAt DateTime @default(now())
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consentedAt    DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day])
 }
@@ -635,12 +635,63 @@ model TherapistLink {
   // leitura, DEC-125).
   patientMessagesSeenAt   DateTime?
   therapistMessagesSeenAt DateTime?
+  // Síntese com IA (DEC-152): quando o paciente consentiu, só neste vínculo e só com psicóloga.
+  // null = sem consentimento. Revogar zera e apaga as sínteses do vínculo na hora.
+  aiSynthesisConsentAt    DateTime?
 
-  patient   User @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
-  therapist User @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
+  patient     User          @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  therapist   User          @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
+  aiSyntheses AiSynthesis[]
 
   @@index([patientId])
   @@index([therapistId])
+}
+
+// Síntese do período com IA (DEC-152): estado da geração pelo job.
+enum AiSynthesisStatus {
+  GERANDO
+  PRONTA
+  BASE_INSUFICIENTE
+  FALHOU
+}
+
+// Uma síntese por vínculo e período (DEC-152), gerada pelo servidor; a psicóloga só lê. O vínculo
+// guarda as 4 mais recentes, e revogar o consentimento, tirar uma área ou desfazer o vínculo apaga
+// todas. O conteúdo já passou pela conferência do servidor; os números vêm do banco (metrics).
+model AiSynthesis {
+  id            String            @id @default(uuid()) @db.Uuid
+  linkId        String            @db.Uuid
+  periodFrom    DateTime          @db.Date
+  periodTo      DateTime          @db.Date
+  status        AiSynthesisStatus @default(GERANDO)
+  // 1 na primeira tentativa; 2 depois da única nova tentativa, no dia seguinte a uma falha.
+  attempts      Int               @default(1)
+  // Quantos registros, de quantas semanas e de quais áreas.
+  base          Json?
+  // Os números do período, calculados pelo servidor como no Resumo do período (DEC-100).
+  metrics       Json?
+  // Só na PRONTA: as seções com os itens aprovados e as fontes, e os registros delicados.
+  content       Json?
+  model         String?
+  promptVersion String?
+  inputTokens   Int?
+  outputTokens  Int?
+  generatedAt   DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  link TherapistLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  // A reserva atômica do job: rodar de novo no mesmo dia não duplica.
+  @@unique([linkId, periodTo])
+}
+
+// Teto mensal de chamadas ao provedor da síntese (DEC-152), reservado antes de cada chamada.
+model AiSynthesisUsage {
+  // Mês no fuso de São Paulo, como "2026-12".
+  month     String   @id
+  calls     Int      @default(0)
+  updatedAt DateTime @updatedAt
 }
 
 // Conversa privada por vínculo. Excluir qualquer uma das contas apaga o vínculo e as mensagens.

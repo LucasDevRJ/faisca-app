@@ -7,6 +7,15 @@ const envSchema = z.object({
   HELP_ASSISTANT_RETENTION_CONFIRMED: z.enum(['true', 'false']).default('false'),
   OPENAI_API_KEY: z.string().optional(),
   HELP_ASSISTANT_MODEL: z.preprocess((value) => value === '' ? undefined : value, z.string().trim().min(1).max(100).optional()),
+  // Síntese do período com IA (DEC-152): começa desligada. O job só chama o provedor com as quatro
+  // primeiras configuradas; a retenção confirmada é a do contrato com a OpenAI para dado de saúde.
+  // Chave e projeto próprios, separados da ajuda (DEC-145).
+  AI_SYNTHESIS_ENABLED: z.enum(['true', 'false']).default('false'),
+  AI_SYNTHESIS_RETENTION_CONFIRMED: z.enum(['true', 'false']).default('false'),
+  AI_SYNTHESIS_OPENAI_API_KEY: z.preprocess((value) => value === '' ? undefined : value, z.string().optional()),
+  AI_SYNTHESIS_MODEL: z.preprocess((value) => value === '' ? undefined : value, z.string().trim().min(1).max(100).optional()),
+  // Teto de chamadas ao provedor por mês, somando todos os vínculos.
+  AI_SYNTHESIS_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(200),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
   LOG_LEVEL: z

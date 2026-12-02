@@ -1,6 +1,7 @@
 import cookieParser from 'cookie-parser';
 import { configuredHelpProvider } from './modules/help-assistant/help-config.js';
 import { createHelpAssistantRoutes } from './modules/help-assistant/help-assistant.routes.js';
+import { createAiSynthesisRoutes } from './modules/ai-synthesis/ai-synthesis.routes.js';
 import type { HelpProvider } from './modules/help-assistant/help-provider.js';
 import cors from 'cors';
 import express from 'express';
@@ -53,6 +54,8 @@ export type AppDependencies = {
   activityVideoStorage?: ActionVideoProcessingStore;
   // Os testes passam contadores com relógio próprio; em dev e produção, um por app (DEC-141).
   securityAlerts?: SecurityAlerts;
+  // Síntese com IA (DEC-152): o consentimento e a leitura só valem com a funcionalidade ligada.
+  aiSynthesisEnabled?: boolean;
 };
 
 // O app fica separado do server.ts para os testes usarem o Supertest sem abrir porta.
@@ -68,6 +71,7 @@ export function createApp({
     ? actionVideoStorage ?? createPrivateFileStore(readPrivateFileStorageConfig(process.env))
     : undefined,
   securityAlerts,
+  aiSynthesisEnabled = env.AI_SYNTHESIS_ENABLED === 'true',
 }: AppDependencies = {}) {
   const app = express();
   const actionVideos = actionVideoStorage ? createActionVideosService(actionVideoStorage) : undefined;
@@ -120,10 +124,12 @@ export function createApp({
   app.use(createCommunityRoutes());
   app.use(createMessagesRoutes(mailer, pushSender, runAfterResponse));
   app.use(createSummaryRoutes());
-  app.use(createLinksRoutes(mailer));
+  app.use(createLinksRoutes(mailer, aiSynthesisEnabled));
+  // Síntese com IA (DEC-152): o consentimento do paciente, por vínculo.
+  app.use(createAiSynthesisRoutes(aiSynthesisEnabled));
   app.use(createProfileRoutes());
   app.use(createRemindersRoutes(mailer, pushSender));
-  app.use(createTherapistRoutes(actionVideos, activityVideos));
+  app.use(createTherapistRoutes(actionVideos, activityVideos, aiSynthesisEnabled));
   // Marcas de leitura da terapeuta (DEC-057), num prefixo próprio, fora do só leitura.
   app.use(createReadMarksRoutes());
   app.use(createReadReceiptsRoutes());

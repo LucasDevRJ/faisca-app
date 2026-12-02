@@ -3336,14 +3336,19 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
     nem avaliação de crise;
   - **quando:** um job do servidor gera a síntese na **véspera de cada consulta da agenda do
     paciente**, com as **8 semanas** anteriores. A agenda é do paciente, e não de uma profissional
-    (DEC-030): vale para cada psicóloga vinculada. Sem consulta futura na agenda, gera **toda segunda
-    de madrugada** (horário de São Paulo). Uma síntese por vínculo e período, com reserva atômica no
-    banco: o job pode rodar de novo sem duplicar. A psicóloga **não pede** "gerar agora";
+    (DEC-030): vale para cada psicóloga vinculada, **só se a agenda estiver liberada para ela**
+    (DEC-097); sem isso, gera toda segunda, para a data da síntese não revelar quando há consulta. Sem
+    consulta futura na agenda, gera **toda segunda de madrugada** (horário de São Paulo). Uma síntese por vínculo e período, com reserva atômica no
+    banco: o job pode rodar de novo sem duplicar. No máximo uma síntese nova a cada 6 dias por
+    vínculo, para uma agenda cheia de avulsas não gastar o teto de todos. A psicóloga **não pede**
+    "gerar agora";
   - **quem vê:** só a **psicóloga** do vínculo. A psiquiatra e o paciente ficam para a Fase 2;
   - **condições**, conferidas ao gerar e a cada leitura: vínculo ativo; o **consentimento do paciente**
     para a síntese com IA **naquele vínculo** (colunas no vínculo, no padrão da DEC-117), que ele
     revoga quando quiser; o aceite da área nova do aviso pelas duas pessoas; e só os registros das
-    áreas liberadas no vínculo (DEC-097). Sem o consentimento, a psicóloga não vê nenhum cartão da
+    áreas liberadas no vínculo (DEC-097) e cobertas pelo aceite das duas. Ficam de fora do envio os
+    remédios (inclusive o remédio do dia, porque a síntese nunca fala de medicação), o "Sobre mim"
+    (#386), a agenda, as fotos e os vídeos. Sem o consentimento, a psicóloga não vê nenhum cartão da
     síntese;
   - **base mínima** (números configuráveis no código): para gerar, o período precisa cobrir pelo
     menos 4 semanas, com registros em pelo menos 3 delas, e ter 20 registros de pelo menos 2 áreas.
@@ -3360,24 +3365,36 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
     modelo numa variável própria; armazenamento de respostas desligado (`store: false`), saída em
     JSON de formato fixo e sem ferramentas. O envio leva só os registros do período, cada um com um
     código curto (r1, r2…) que só o servidor liga ao registro: **nunca** nome, e-mail nem
-    identificadores da conta ou do registro. As instruções tratam o texto dos registros como dado, e
-    não como ordem;
+    identificadores da conta ou do registro. A data vai como posição no período (dia, semana e dia da
+    semana), e não como data do calendário. As fontes da resposta só podem ser os códigos enviados.
+    Cada texto vai cortado em 800 caracteres, e o envio tem no máximo 400 registros e 150 mil
+    caracteres (acima disso, saem os mais antigos). As instruções tratam o texto dos registros como
+    dado, e não como ordem;
   - **o servidor confere cada item** antes de guardar: as fontes citadas precisam estar no envio; o
     mínimo do tipo de afirmação é conferido pelas datas e áreas das próprias fontes; um termo da lista
     de rótulos diagnósticos e de tratamento reprova o item, e um algarismo no texto também, porque os
-    números vêm só do banco. O item reprovado sai; se nenhum sobrar, a síntese fica como base
+    números vêm só do banco. Também reprovam: palavras de morte, suicídio ou autolesão, caracteres
+    invisíveis, letras de outro alfabeto e algarismos de qualquer sistema. O item reprovado sai; se nenhum sobrar, a síntese fica como base
     insuficiente;
   - **crise:** toda síntese mostra um aviso fixo de que ela **não identifica situações de crise**. Se
     registros falarem de autolesão, suicídio ou morte, a IA só aponta os códigos, e o servidor mostra
-    uma frase fixa e neutra com os links, sem interpretar. Sem alerta, e-mail nem push: a síntese não
+    uma frase fixa e neutra com os links, sem interpretar. O servidor também procura essas palavras
+    nos próprios registros, para não depender só da IA. Sem alerta, e-mail nem push: a síntese não
     é canal de crise;
   - **o que fica guardado:** uma tabela nova guarda, por vínculo, o período, o estado (pronta, base
     insuficiente, falhou ou gerando), o conteúdo já conferido, a base, os números, o modelo e a
     versão das instruções. Ficam **as 4 mais recentes**, e o job apaga as anteriores. Revogar o
     consentimento, tirar uma área liberada, encerrar o vínculo ou excluir a conta apaga na hora as
-    sínteses do vínculo. Falha do provedor fica como "falhou", e o job tenta de novo no dia seguinte;
+    sínteses do vínculo; se isso acontecer durante a geração, nada é gravado: antes de gravar, o
+    servidor trava o vínculo e confere de novo o vínculo ativo, o consentimento, os aceites e as áreas
+    usadas. Falha do provedor fica
+    como "falhou", e o job tenta de novo **uma única vez** no dia seguinte, no mesmo período. O job
+    roda a partir das 3h;
   - **regra 1:** nenhuma escrita nova da profissional. Quem gera é o servidor; a psicóloga só lê, em
-    `/therapist/patients/:patientId/...`, com o vínculo e as áreas conferidos;
+    `/therapist/patients/:patientId/...`, com o vínculo e as áreas conferidos. A leitura também
+    esconde a síntese que usou uma área que não está mais liberada e o item que cita um registro que
+    o paciente apagou (com a marca de registro delicado dele), para o apagamento valer também no que
+    foi tirado do registro;
   - **aviso de privacidade:** versão nova **2026-12.1**, com área própria aceita pelas duas pessoas: o
     provedor e o país (Estados Unidos; transferência internacional, LGPD art. 33), o que vai e o que
     não vai no envio, a retenção no provedor, o que fica guardado e como revogar. O consentimento por
@@ -3404,7 +3421,10 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** a conferência reduz o erro e o exagero, mas não os elimina: a avaliação
   continua com a psicóloga. O texto livre vai como o paciente escreveu, inclusive os nomes de outras
   pessoas; as instruções pedem para não repeti-los. Sem retenção zero, o provedor pode guardar o envio
-  por até 30 dias. A síntese pronta não gera aviso fora do app.
+  por até 30 dias. A síntese pronta não gera aviso fora do app. O provedor pode deduzir as datas
+  aproximadas pelo horário do pedido, mesmo sem as datas do calendário. Meus Planos e Tarefas podem ter
+  texto escrito pela profissional, que vai junto como dado. Editar um registro não esconde o item que
+  o cita: a síntese descreve o período como estava quando foi gerada, e a seguinte já usa o texto novo.
 
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.

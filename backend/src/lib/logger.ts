@@ -54,6 +54,22 @@ const SENSITIVE_KEYS = [
   // Senha do cadastro guardada no link de confirmação (DEC-072).
   'pendingPasswordHash',
   'pendingName',
+  // Síntese com IA (DEC-152): o conteúdo e os números guardados, o envio e a resposta do provedor.
+  'content',
+  'metrics',
+  'registros',
+  'itens',
+  'sensiveis',
+  'texto',
+  'text',
+  'fields',
+  'records',
+  'AI_SYNTHESIS_OPENAI_API_KEY',
+  'syntheses',
+  'sections',
+  'sensitive',
+  'raw',
+  'fontes',
   // "Sobre mim" do paciente (DEC-081): texto de saúde.
   'aboutMe',
   'goals',

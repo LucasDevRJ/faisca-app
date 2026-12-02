@@ -8,6 +8,7 @@ import { createWebPushSender } from './lib/web-push.js';
 import { scheduleDeletedAccountsPrune } from './modules/auth/deleted-accounts.js';
 import { createAnnouncementEmailsService, scheduleAnnouncementEmailsJob } from './modules/auth/announcement-emails.service.js';
 import { createRemindersService, scheduleRemindersJob } from './modules/reminders/reminders.service.js';
+import { configuredAiSynthesisJob, scheduleAiSynthesisJob } from './modules/ai-synthesis/ai-synthesis.job.js';
 
 const mailer = createResendMailer();
 const pushSender = createWebPushSender();
@@ -25,6 +26,8 @@ const releasedAnnouncements = env.ANNOUNCEMENT_EMAIL_RELEASES.split(',').map((id
 const stopAnnouncementEmails = scheduleAnnouncementEmailsJob(
   createAnnouncementEmailsService(mailer, undefined, releasedAnnouncements),
 );
+// Síntese com IA (DEC-152): só roda com tudo configurado; desligada, não agenda nada.
+const stopAiSynthesis = scheduleAiSynthesisJob(configuredAiSynthesisJob());
 
 // Encerramento gracioso: o Railway manda SIGTERM a cada deploy.
 function shutdown(signal: string) {
@@ -32,6 +35,7 @@ function shutdown(signal: string) {
   stopPrune();
   stopReminders();
   stopAnnouncementEmails();
+  stopAiSynthesis();
   server.close(async () => {
     // E-mails que ainda estão saindo depois da resposta (DEC-073): espera um pouco por eles.
     await detachedRunner.idle(5000);

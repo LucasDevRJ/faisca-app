@@ -1,0 +1,166 @@
+import { AppError } from '../../errors/app-error.js';
+import type { AiSynthesisStatus, Prisma, SharedArea } from '../../generated/prisma/client.js';
+import { dateToDateOnly } from '../../lib/dates.js';
+import { prisma } from '../../lib/prisma.js';
+import type { PatientLinkAccess } from '../../middlewares/require-patient-access.js';
+import { coversArea } from '../auth/privacy.js';
+import { KEEP_PER_LINK, SYNTHESIS_AREAS, SYNTHESIS_PRIVACY, type SynthesisArea } from './ai-synthesis.config.js';
+import { existingSourceKeys, sourceKey } from './ai-synthesis.records.js';
+import type { SourceRef, SynthesisBase, SynthesisContent } from './ai-synthesis.schema.js';
+
+// Síntese do período com IA (DEC-152). O paciente consente por vínculo; a psicóloga só lê, e quem
+// gera é o job do servidor (ai-synthesis.job.ts). A regra 1 não ganha exceção nova.
+
+type Db = Prisma.TransactionClient | typeof prisma;
+
+// As áreas que entram: liberadas no vínculo (DEC-097) e cobertas pelo aceite das duas pessoas.
+export function synthesisAreasFor(
+  sharedAreas: readonly SharedArea[],
+  patientVersion: string | null,
+  therapistVersion: string | null,
+): SynthesisArea[] {
+  return SYNTHESIS_AREAS.filter((area) => {
+    if (!sharedAreas.includes(area)) return false;
+    const privacy = SYNTHESIS_PRIVACY[area];
+    return privacy === null || (coversArea(patientVersion, privacy) && coversArea(therapistVersion, privacy));
+  });
+}
+
+// Revogar o consentimento, tirar uma área ou desfazer o vínculo apaga as sínteses dele na hora.
+export async function deleteLinkSyntheses(db: Db, linkId: string): Promise<void> {
+  await db.aiSynthesis.deleteMany({ where: { linkId } });
+}
+
+// Ficam as mais recentes de cada vínculo (as que ainda estão gerando não contam).
+export async function pruneLinkSyntheses(db: Db, linkId: string): Promise<void> {
+  const keep = await db.aiSynthesis.findMany({
+    where: { linkId, status: { not: 'GERANDO' } },
+    orderBy: { periodTo: 'desc' },
+    take: KEEP_PER_LINK,
+    select: { id: true },
+  });
+  await db.aiSynthesis.deleteMany({
+    where: { linkId, status: { not: 'GERANDO' }, id: { notIn: keep.map((s) => s.id) } },
+  });
+}
+
+function sourcesOf(content: SynthesisContent | null): SourceRef[] {
+  if (!content) return [];
+  return [...content.sections.flatMap((section) => section.items.flatMap((item) => item.sources)), ...content.sensitive];
+}
+
+// Sai o item com alguma fonte apagada (o texto pode ter vindo dela) e a marca de registro delicado
+// que não existe mais. Os itens sem fonte ("o que não dá para concluir") ficam.
+function withoutDeletedSources(content: SynthesisContent, existing: Set<string>): SynthesisContent {
+  const exists = (ref: SourceRef) => existing.has(sourceKey(ref));
+  return {
+    sections: content.sections.map((section) => ({
+      key: section.key,
+      items: section.items.filter((item) => item.sources.every(exists)),
+    })),
+    sensitive: content.sensitive.filter(exists),
+  };
+}
+
+export type PublicSynthesis = {
+  id: string;
+  periodFrom: string;
+  periodTo: string;
+  status: Exclude<AiSynthesisStatus, 'GERANDO'>;
+  generatedAt: string | null;
+  base: SynthesisBase | null;
+  metrics: unknown;
+  content: SynthesisContent | null;
+};
+
+function linkNotFound() {
+  return new AppError(404, 'LINK_NOT_FOUND', 'Vínculo não encontrado.');
+}
+
+// O mesmo 403 das outras rotas da profissional: não diz o que falta.
+function forbidden() {
+  return new AppError(403, 'FORBIDDEN', 'Você não tem acesso aos registros deste paciente.');
+}
+
+export function createAiSynthesisService(enabled: boolean) {
+  return {
+    // ——— Contexto de paciente (sempre o id da sessão) ———
+
+    // Ligar exige a funcionalidade no ar, uma psicóloga no vínculo e o aceite do aviso que cita a
+    // síntese. Desligar vale sempre e apaga as sínteses do vínculo na hora.
+    async setConsent(patientId: string, privacyVersion: string | null, linkId: string, consent: boolean) {
+      const link = await prisma.therapistLink.findFirst({
+        where: { id: linkId, patientId, revokedAt: null },
+        select: { id: true, kind: true },
+      });
+      if (!link) throw linkNotFound();
+      if (!consent) {
+        await prisma.$transaction(async (tx) => {
+          await tx.therapistLink.update({ where: { id: link.id }, data: { aiSynthesisConsentAt: null } });
+          await deleteLinkSyntheses(tx, link.id);
+        });
+        return { aiSynthesis: 'OFF' as const };
+      }
+      if (!enabled) {
+        throw new AppError(409, 'AI_SYNTHESIS_UNAVAILABLE', 'A síntese com IA ainda não está disponível.');
+      }
+      if (link.kind !== 'PSICOLOGIA') {
+        throw new AppError(409, 'AI_SYNTHESIS_PSYCHOLOGY_ONLY', 'A síntese com IA é só para a psicóloga.');
+      }
+      if (!coversArea(privacyVersion, 'aiSynthesis')) {
+        throw new AppError(
+          403,
+          'PRIVACY_CONSENT_REQUIRED',
+          'Para usar a Síntese com IA, leia e aceite a versão atual do aviso de privacidade.',
+        );
+      }
+      // Consentir de novo não muda a data do primeiro consentimento.
+      await prisma.therapistLink.updateMany({
+        where: { id: link.id, aiSynthesisConsentAt: null },
+        data: { aiSynthesisConsentAt: new Date() },
+      });
+      return { aiSynthesis: 'ON' as const };
+    },
+
+    // ——— Contexto de terapeuta (vínculo ativo já conferido no prefixo) ———
+
+    // A psicóloga só lê. Sem a funcionalidade, sem consentimento ou sem o aceite do paciente, o
+    // mesmo 403 de sempre; o aceite dela é conferido antes, pelo requirePrivacy.
+    async listForTherapist(access: PatientLinkAccess, therapistVersion: string | null): Promise<{ syntheses: PublicSynthesis[] }> {
+      if (!enabled || access.kind !== 'PSICOLOGIA' || !coversArea(access.patientPrivacyVersion, 'aiSynthesis')) {
+        throw forbidden();
+      }
+      const link = await prisma.therapistLink.findUniqueOrThrow({
+        where: { id: access.id },
+        select: { aiSynthesisConsentAt: true, patientId: true },
+      });
+      if (!link.aiSynthesisConsentAt) throw forbidden();
+      const rows = await prisma.aiSynthesis.findMany({
+        where: { linkId: access.id, status: { not: 'GERANDO' } },
+        orderBy: { periodTo: 'desc' },
+        take: KEEP_PER_LINK,
+      });
+      // Mais uma proteção, além do apagamento: só aparece a síntese cujas áreas continuam liberadas e
+      // cobertas pelo aceite das duas pessoas.
+      const allowed = synthesisAreasFor(access.sharedAreas, access.patientPrivacyVersion, therapistVersion);
+      const visible = rows.filter((s) => ((s.base as SynthesisBase | null)?.areas ?? []).every((area) => allowed.includes(area)));
+      // O registro que o paciente apagou some também da síntese: sai todo item que o cita.
+      const contents = visible.map((s) => (s.content as SynthesisContent | null) ?? null);
+      const existing = await existingSourceKeys(link.patientId, contents.flatMap(sourcesOf));
+      return {
+        syntheses: visible.map((s, i) => ({
+          id: s.id,
+          periodFrom: dateToDateOnly(s.periodFrom),
+          periodTo: dateToDateOnly(s.periodTo),
+          status: s.status as PublicSynthesis['status'],
+          generatedAt: s.generatedAt?.toISOString() ?? null,
+          base: (s.base as SynthesisBase | null) ?? null,
+          metrics: s.metrics ?? null,
+          content: contents[i] ? withoutDeletedSources(contents[i], existing) : null,
+        })),
+      };
+    },
+  };
+}
+
+export type AiSynthesisService = ReturnType<typeof createAiSynthesisService>;

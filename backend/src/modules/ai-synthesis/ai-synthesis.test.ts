@@ -1,0 +1,361 @@
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../../app.js';
+import { dateOnlyToDate } from '../../lib/dates.js';
+import { prisma } from '../../lib/prisma.js';
+import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
+import { FakeMailer } from '../../test/fake-mailer.js';
+
+// Síntese do período com IA (DEC-152): o consentimento do paciente e a leitura da psicóloga, com as
+// verificações da regra 1. Dados fictícios (regra 5).
+const PASSWORD = 'senha-ficticia-123';
+const VERSION = '2026-12.1';
+const OLD_VERSION = '2026-11.16';
+const PATIENT = 'paciente@faisca.test';
+const OTHER_PATIENT = 'outra-paciente@faisca.test';
+const PSYCHOLOGIST = 'psicologa@faisca.test';
+const PSYCHIATRIST = 'psiquiatra@faisca.test';
+const OUTSIDER = 'outra-psicologa@faisca.test';
+
+let app: ReturnType<typeof createApp>;
+let patientId: string;
+let otherPatientId: string;
+let psychologistLinkId: string;
+let psychiatristLinkId: string;
+let otherLinkId: string;
+
+const CONTENT = {
+  sections: [{ key: 'MAIS_APARECE', items: [{ kind: 'TEMA', text: 'Um tema fictício.', sources: [] }] }],
+  sensitive: [],
+};
+
+beforeEach(async () => {
+  await resetDatabase();
+  app = createApp({ mailer: new FakeMailer(), aiSynthesisEnabled: true });
+  patientId = (await createConfirmedUser({ email: PATIENT, privacyVersion: VERSION })).id;
+  otherPatientId = (await createConfirmedUser({ email: OTHER_PATIENT, privacyVersion: VERSION })).id;
+  const professional = (email: string, professionalKind: 'PSICOLOGIA' | 'PSIQUIATRIA') =>
+    createConfirmedUser({ email, patient: false, therapist: true, privacyVersion: VERSION, professionalKind });
+  const psychologistId = (await professional(PSYCHOLOGIST, 'PSICOLOGIA')).id;
+  const psychiatristId = (await professional(PSYCHIATRIST, 'PSIQUIATRIA')).id;
+  const outsiderId = (await professional(OUTSIDER, 'PSICOLOGIA')).id;
+  psychologistLinkId = (await createTestLink({ patientId, therapistId: psychologistId })).id;
+  psychiatristLinkId = (await createTestLink({ patientId, therapistId: psychiatristId, kind: 'PSIQUIATRIA' })).id;
+  otherLinkId = (await createTestLink({ patientId: otherPatientId, therapistId: outsiderId })).id;
+});
+
+async function loginAgent(email: string, appToUse = app) {
+  const agent = request.agent(appToUse);
+  const res = await agent.post('/auth/login').send({ email, password: PASSWORD });
+  expect(res.status).toBe(200);
+  return agent;
+}
+
+const consentPath = (linkId: string) => `/link/${linkId}/ai-synthesis`;
+const readPath = (id = patientId) => `/therapist/patients/${id}/ai-synthesis`;
+
+async function consent(linkId = psychologistLinkId) {
+  await prisma.therapistLink.update({ where: { id: linkId }, data: { aiSynthesisConsentAt: new Date() } });
+}
+
+function seedSynthesis(linkId: string, periodTo: string, status: 'PRONTA' | 'GERANDO' | 'BASE_INSUFICIENTE' = 'PRONTA') {
+  return prisma.aiSynthesis.create({
+    data: {
+      linkId,
+      periodFrom: dateOnlyToDate('2026-10-01'),
+      periodTo: dateOnlyToDate(periodTo),
+      status,
+      base: { from: '2026-10-01', to: periodTo, records: 30, weeks: 6, areas: ['THOUGHT_RECORDS', 'SLEEP_MOOD'] },
+      ...(status === 'PRONTA' && { content: CONTENT, generatedAt: new Date() }),
+    },
+  });
+}
+
+const countSyntheses = (linkId = psychologistLinkId) => prisma.aiSynthesis.count({ where: { linkId } });
+const consentOf = async (linkId = psychologistLinkId) =>
+  (await prisma.therapistLink.findUniqueOrThrow({ where: { id: linkId } })).aiSynthesisConsentAt;
+
+describe('autorização (regra 1): consentimento do paciente', () => {
+  it('sem sessão: 401', async () => {
+    const res = await request(app).put(consentPath(psychologistLinkId)).send({ consent: true });
+    expect(res.status).toBe(401);
+  });
+
+  it('conta só de terapeuta: 403, nada gravado', async () => {
+    const agent = await loginAgent(PSYCHOLOGIST);
+    const res = await agent.put(consentPath(psychologistLinkId)).send({ consent: true });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('PATIENT_PROFILE_REQUIRED');
+    expect(await consentOf()).toBeNull();
+  });
+
+  it('vínculo de outra pessoa: 404 e o banco continua igual', async () => {
+    const agent = await loginAgent(PATIENT);
+    const res = await agent.put(consentPath(otherLinkId)).send({ consent: true });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('LINK_NOT_FOUND');
+    expect(await consentOf(otherLinkId)).toBeNull();
+  });
+
+  it('campo a mais no corpo: 400', async () => {
+    const agent = await loginAgent(PATIENT);
+    const res = await agent.put(consentPath(psychologistLinkId)).send({ consent: true, patientId: otherPatientId });
+    expect(res.status).toBe(400);
+    expect(await consentOf()).toBeNull();
+  });
+
+  it('liga com a psicóloga e o vínculo passa a mostrar o consentimento', async () => {
+    const agent = await loginAgent(PATIENT);
+    const res = await agent.put(consentPath(psychologistLinkId)).send({ consent: true });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ aiSynthesis: 'ON' });
+    expect(await consentOf()).not.toBeNull();
+
+    const status = await agent.get('/link');
+    const links = status.body.links as { id: string; aiSynthesis?: string }[];
+    expect(links.find((l) => l.id === psychologistLinkId)!.aiSynthesis).toBe('ON');
+    // Com a psiquiatra, o campo nem vem.
+    expect(links.find((l) => l.id === psychiatristLinkId)).not.toHaveProperty('aiSynthesis');
+  });
+
+  it('com a psiquiatra: 409, nada gravado', async () => {
+    const agent = await loginAgent(PATIENT);
+    const res = await agent.put(consentPath(psychiatristLinkId)).send({ consent: true });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('AI_SYNTHESIS_PSYCHOLOGY_ONLY');
+    expect(await consentOf(psychiatristLinkId)).toBeNull();
+  });
+
+  it('sem o aceite da versão que cita a síntese: ligar é 403, desligar vale', async () => {
+    await prisma.user.update({ where: { id: patientId }, data: { privacyVersion: OLD_VERSION } });
+    await consent();
+    const agent = await loginAgent(PATIENT);
+    const on = await agent.put(consentPath(psychologistLinkId)).send({ consent: true });
+    expect(on.status).toBe(403);
+    expect(on.body.error.code).toBe('PRIVACY_CONSENT_REQUIRED');
+    const off = await agent.put(consentPath(psychologistLinkId)).send({ consent: false });
+    expect(off.status).toBe(200);
+    expect(await consentOf()).toBeNull();
+  });
+
+  it('desligar zera o consentimento e apaga as sínteses do vínculo na hora', async () => {
+    await consent();
+    await seedSynthesis(psychologistLinkId, '2026-11-30');
+    await seedSynthesis(psychologistLinkId, '2026-11-23');
+    const agent = await loginAgent(PATIENT);
+    const res = await agent.put(consentPath(psychologistLinkId)).send({ consent: false });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ aiSynthesis: 'OFF' });
+    expect(await consentOf()).toBeNull();
+    expect(await countSyntheses()).toBe(0);
+  });
+
+  it('funcionalidade desligada: ligar é 409, desligar vale e o vínculo não mostra o campo', async () => {
+    const off = createApp({ mailer: new FakeMailer(), aiSynthesisEnabled: false });
+    await consent();
+    const agent = await loginAgent(PATIENT, off);
+    const on = await agent.put(consentPath(psychologistLinkId)).send({ consent: true });
+    expect(on.status).toBe(409);
+    expect(on.body.error.code).toBe('AI_SYNTHESIS_UNAVAILABLE');
+    const status = await agent.get('/link');
+    expect(status.body.links[0]).not.toHaveProperty('aiSynthesis');
+    expect((await agent.put(consentPath(psychologistLinkId)).send({ consent: false })).status).toBe(200);
+    expect(await consentOf()).toBeNull();
+  });
+});
+
+describe('autorização (regra 1): leitura da psicóloga', () => {
+  beforeEach(async () => {
+    await consent();
+  });
+
+  it('vínculo ativo, consentimento e os dois aceites: 200, as prontas, sem as que estão gerando', async () => {
+    await seedSynthesis(psychologistLinkId, '2026-11-23');
+    await seedSynthesis(psychologistLinkId, '2026-11-30', 'BASE_INSUFICIENTE');
+    await seedSynthesis(psychologistLinkId, '2026-12-07', 'GERANDO');
+    const agent = await loginAgent(PSYCHOLOGIST);
+    const res = await agent.get(readPath());
+    expect(res.status).toBe(200);
+    expect(res.body.syntheses.map((s: { periodTo: string; status: string }) => [s.periodTo, s.status])).toEqual([
+      ['2026-11-30', 'BASE_INSUFICIENTE'],
+      ['2026-11-23', 'PRONTA'],
+    ]);
+    expect(res.body.syntheses[1].content).toEqual(CONTENT);
+    expect(res.body.syntheses[0].content).toBeNull();
+    expect(JSON.stringify(res.body)).not.toContain(psychologistLinkId);
+  });
+
+  it('esconde a síntese que usou uma área que não está mais liberada', async () => {
+    await seedSynthesis(psychologistLinkId, '2026-11-23');
+    const link = await prisma.therapistLink.findUniqueOrThrow({ where: { id: psychologistLinkId } });
+    // Direto no banco, sem o apagamento do links.service: a leitura também protege.
+    await prisma.therapistLink.update({
+      where: { id: psychologistLinkId },
+      data: { sharedAreas: link.sharedAreas.filter((area) => area !== 'THOUGHT_RECORDS') },
+    });
+    const agent = await loginAgent(PSYCHOLOGIST);
+    const res = await agent.get(readPath());
+    expect(res.status).toBe(200);
+    expect(res.body.syntheses).toEqual([]);
+  });
+
+  it('esconde o item que cita um registro que o paciente apagou, e só ele', async () => {
+    const thought = (situation: string) =>
+      prisma.thoughtRecord.create({
+        data: {
+          userId: patientId,
+          situationDate: dateOnlyToDate('2026-11-10'),
+          situation,
+          automaticThought: 'Pensamento fictício',
+          beliefLevel: 6,
+          behavior: 'Comportamento fictício',
+          consequence: 'Consequência fictícia',
+        },
+      });
+    const kept = await thought('Situação fictícia que fica');
+    const deleted = await thought('Situação fictícia apagada');
+    const checkIn = await prisma.dailyCheckIn.create({
+      data: { userId: patientId, checkInDate: dateOnlyToDate('2026-11-10'), mood: 5 },
+    });
+    // O registro de outra pessoa não conta como existente para este paciente.
+    const foreign = await prisma.thoughtRecord.create({
+      data: {
+        userId: otherPatientId,
+        situationDate: dateOnlyToDate('2026-11-10'),
+        situation: 'Situação fictícia de outra pessoa',
+        automaticThought: 'Pensamento fictício',
+        beliefLevel: 6,
+        behavior: 'Comportamento fictício',
+        consequence: 'Consequência fictícia',
+      },
+    });
+    const ref = (area: string, id: string) => ({ area, id, date: '2026-11-10' });
+    const content = {
+      sections: [
+        {
+          key: 'MAIS_APARECE',
+          items: [
+            { kind: 'TEMA', text: 'Item que fica.', sources: [ref('THOUGHT_RECORDS', kept.id), ref('SLEEP_MOOD', checkIn.id)] },
+            { kind: 'TEMA', text: 'Item que sai.', sources: [ref('THOUGHT_RECORDS', kept.id), ref('THOUGHT_RECORDS', deleted.id)] },
+            { kind: 'TEMA', text: 'Item de outra pessoa.', sources: [ref('THOUGHT_RECORDS', foreign.id)] },
+          ],
+        },
+        { key: 'NAO_DA_PARA_CONCLUIR', items: [{ kind: 'LIMITE', text: 'Limite fictício.', sources: [] }] },
+      ],
+      sensitive: [ref('THOUGHT_RECORDS', kept.id), ref('THOUGHT_RECORDS', deleted.id)],
+    };
+    const synthesis = await seedSynthesis(psychologistLinkId, '2026-11-23');
+    await prisma.aiSynthesis.update({ where: { id: synthesis.id }, data: { content } });
+    await prisma.thoughtRecord.delete({ where: { id: deleted.id } });
+
+    const agent = await loginAgent(PSYCHOLOGIST);
+    const res = await agent.get(readPath());
+    expect(res.status).toBe(200);
+    const shown = res.body.syntheses[0].content;
+    expect(shown.sections[0].items.map((item: { text: string }) => item.text)).toEqual(['Item que fica.']);
+    expect(shown.sections[1].items).toHaveLength(1);
+    expect(shown.sensitive).toEqual([ref('THOUGHT_RECORDS', kept.id)]);
+    expect(JSON.stringify(res.body)).not.toContain(deleted.id);
+    // O guardado não muda: a próxima síntese do job já nasce sem o registro apagado.
+    const stored = await prisma.aiSynthesis.findUniqueOrThrow({ where: { id: synthesis.id } });
+    expect(JSON.stringify(stored.content)).toContain(deleted.id);
+  });
+
+  it('sem vínculo, vínculo revogado ou paciente de outra pessoa: 403', async () => {
+    const outsider = await loginAgent(OUTSIDER);
+    expect((await outsider.get(readPath())).status).toBe(403);
+    const psychologist = await loginAgent(PSYCHOLOGIST);
+    expect((await psychologist.get(readPath(otherPatientId))).status).toBe(403);
+    await prisma.therapistLink.update({ where: { id: psychologistLinkId }, data: { revokedAt: new Date() } });
+    expect((await psychologist.get(readPath())).status).toBe(403);
+  });
+
+  it('psiquiatra com vínculo ativo e consentimento: 403', async () => {
+    await consent(psychiatristLinkId);
+    const agent = await loginAgent(PSYCHIATRIST);
+    const res = await agent.get(readPath());
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('sem o consentimento do paciente: 403', async () => {
+    await prisma.therapistLink.update({ where: { id: psychologistLinkId }, data: { aiSynthesisConsentAt: null } });
+    const agent = await loginAgent(PSYCHOLOGIST);
+    expect((await agent.get(readPath())).status).toBe(403);
+  });
+
+  it('paciente sem o aceite da versão que cita a síntese: 403', async () => {
+    await prisma.user.update({ where: { id: patientId }, data: { privacyVersion: OLD_VERSION } });
+    const agent = await loginAgent(PSYCHOLOGIST);
+    expect((await agent.get(readPath())).status).toBe(403);
+  });
+
+  it('psicóloga sem o aceite dela: 403 pedindo o aceite', async () => {
+    const psychologist = await prisma.user.findUniqueOrThrow({ where: { email: PSYCHOLOGIST } });
+    await prisma.user.update({ where: { id: psychologist.id }, data: { privacyVersion: OLD_VERSION } });
+    const agent = await loginAgent(PSYCHOLOGIST);
+    const res = await agent.get(readPath());
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('PRIVACY_CONSENT_REQUIRED');
+  });
+
+  it('funcionalidade desligada: 403', async () => {
+    const off = createApp({ mailer: new FakeMailer(), aiSynthesisEnabled: false });
+    const agent = await loginAgent(PSYCHOLOGIST, off);
+    expect((await agent.get(readPath())).status).toBe(403);
+  });
+
+  it('POST, PUT ou DELETE no caminho: 403, mesmo com vínculo ativo', async () => {
+    await seedSynthesis(psychologistLinkId, '2026-11-23');
+    const agent = await loginAgent(PSYCHOLOGIST);
+    expect((await agent.post(readPath()).send({})).status).toBe(403);
+    expect((await agent.put(readPath()).send({})).status).toBe(403);
+    expect((await agent.delete(readPath())).status).toBe(403);
+    expect(await countSyntheses()).toBe(1);
+  });
+
+  it('sem sessão: GET é 401 e escrita é 403', async () => {
+    expect((await request(app).get(readPath())).status).toBe(401);
+    expect((await request(app).post(readPath()).send({})).status).toBe(403);
+  });
+
+  it('patientId que não é UUID e conta sem perfil de terapeuta: 403', async () => {
+    const psychologist = await loginAgent(PSYCHOLOGIST);
+    expect((await psychologist.get('/therapist/patients/nao-e-uuid/ai-synthesis')).status).toBe(403);
+    const patient = await loginAgent(PATIENT);
+    expect((await patient.get(readPath())).status).toBe(403);
+  });
+});
+
+describe('o que apaga as sínteses', () => {
+  beforeEach(async () => {
+    await consent();
+    await seedSynthesis(psychologistLinkId, '2026-11-30');
+  });
+
+  it('desfazer o vínculo apaga as sínteses e zera o consentimento', async () => {
+    const agent = await loginAgent(PATIENT);
+    const res = await agent.post('/link/revoke').send({ linkId: psychologistLinkId });
+    expect(res.status).toBeLessThan(300);
+    expect(await countSyntheses()).toBe(0);
+    expect(await consentOf()).toBeNull();
+  });
+
+  it('tirar uma área que vai para a síntese apaga; tirar outra não', async () => {
+    const agent = await loginAgent(PATIENT);
+    const link = await prisma.therapistLink.findUniqueOrThrow({ where: { id: psychologistLinkId } });
+    const withoutAppointments = link.sharedAreas.filter((area) => area !== 'APPOINTMENTS');
+    expect((await agent.put(`/link/${psychologistLinkId}/areas`).send({ areas: withoutAppointments })).status).toBe(200);
+    expect(await countSyntheses()).toBe(1);
+    const withoutThoughts = withoutAppointments.filter((area) => area !== 'THOUGHT_RECORDS');
+    expect((await agent.put(`/link/${psychologistLinkId}/areas`).send({ areas: withoutThoughts })).status).toBe(200);
+    expect(await countSyntheses()).toBe(0);
+    // O consentimento continua: a próxima síntese usa só as áreas liberadas.
+    expect(await consentOf()).not.toBeNull();
+  });
+
+  it('excluir a conta do paciente apaga as sínteses junto com o vínculo', async () => {
+    await prisma.user.delete({ where: { id: patientId } });
+    expect(await prisma.aiSynthesis.count()).toBe(0);
+  });
+});

@@ -29,6 +29,8 @@ import { env } from '../../config/env.js';
 //   para o aviso não citar algo que ainda não está no ar (revisor-regras).
 // - 2026-11.13: as Mensagens guardam também o registro apontado no assunto "Sobre um registro"
 //   (DEC-128), só a referência. Sem área nova: nada é bloqueado.
+// - 2026-12.1: entra a Síntese do período com IA para a psicóloga (DEC-152), com área própria: o
+//   envio dos registros à OpenAI, o que fica guardado e como revogar.
 export const PRIVACY_VERSIONS = [
   '2026-10',
   '2026-10.2',
@@ -53,6 +55,7 @@ export const PRIVACY_VERSIONS = [
   '2026-11.14',
   '2026-11.15',
   '2026-11.16',
+  '2026-12.1',
 ] as const;
 
 export type PrivacyVersion = (typeof PRIVACY_VERSIONS)[number];
@@ -76,6 +79,8 @@ export const MESSAGES_PRIVACY_VERSION: PrivacyVersion = '2026-11.11';
 // A 2026-11.13 (DEC-128, o registro apontado nas Mensagens) virou a atual no PR das telas, com o texto.
 export const ACTION_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-11.14';
 export const ACTIVITY_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-11.15';
+// A 2026-12.1 (síntese com IA, DEC-152) é conhecida na API e vira a atual no PR das telas, com o texto.
+export const AI_SYNTHESIS_PRIVACY_VERSION: PrivacyVersion = '2026-12.1';
 export const PRIVACY_VERSION: PrivacyVersion = env.HELP_ASSISTANT_ENABLED === 'true'
   ? '2026-11.16' : env.ACTIVITY_VIDEOS_ENABLED === 'true'
   ? ACTIVITY_VIDEOS_PRIVACY_VERSION
@@ -147,6 +152,9 @@ export const PRIVACY_AREAS = {
   // "Lido" para o paciente (DEC-117): a data em que a profissional leu, se os dois ligarem.
   readReceipts: '2026-11.10',
   messages: MESSAGES_PRIVACY_VERSION,
+  // Síntese com IA (DEC-152): os registros do período vão à OpenAI e a síntese fica guardada. Aceita
+  // pelo paciente e pela psicóloga; o consentimento por vínculo é a camada extra.
+  aiSynthesis: AI_SYNTHESIS_PRIVACY_VERSION,
 } as const satisfies Record<string, PrivacyVersion>;
 
 export type PrivacyArea = keyof typeof PRIVACY_AREAS;
@@ -160,7 +168,11 @@ export function coversArea(acceptedVersion: string | null, area: PrivacyArea): b
 
 export function privacyAreas(
   acceptedVersion: string | null,
-): Record<Exclude<PrivacyArea, 'actionVideos' | 'activityVideos'>, boolean> & { actionVideos?: boolean; activityVideos?: boolean } {
+): Record<Exclude<PrivacyArea, 'actionVideos' | 'activityVideos' | 'aiSynthesis'>, boolean> & {
+  actionVideos?: boolean;
+  activityVideos?: boolean;
+  aiSynthesis?: boolean;
+} {
   return {
     thoughtRecords: coversArea(acceptedVersion, 'thoughtRecords'),
     tensionEpisodes: coversArea(acceptedVersion, 'tensionEpisodes'),
@@ -179,5 +191,6 @@ export function privacyAreas(
     medications: coversArea(acceptedVersion, 'medications'),
     readReceipts: coversArea(acceptedVersion, 'readReceipts'),
     messages: coversArea(acceptedVersion, 'messages'),
+    ...(env.AI_SYNTHESIS_ENABLED === 'true' && { aiSynthesis: coversArea(acceptedVersion, 'aiSynthesis') }),
   };
 }

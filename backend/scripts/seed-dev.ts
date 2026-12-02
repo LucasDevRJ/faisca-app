@@ -86,7 +86,7 @@ if (process.env.NODE_ENV !== 'development') {
 const { prisma } = await import('../src/lib/prisma.js');
 const { hashPassword } = await import('../src/lib/password.js');
 const { logger } = await import('../src/lib/logger.js');
-const { addDays, dateOnlyToDate, startOfDayInAppZone, timeOnlyToDate, todayInAppZone } = await import(
+const { addDays, dateOnlyToDate, dateToDateOnly, startOfDayInAppZone, timeOnlyToDate, todayInAppZone } = await import(
   '../src/lib/dates.js'
 );
 const { PRIVACY_VERSION } = await import('../src/modules/auth/auth.service.js');
@@ -435,6 +435,39 @@ await prisma.$transaction(async (tx) => {
   if (withNotes[0]) {
     await tx.readMark.create({
       data: { therapistId: therapist.id, patientId: patient.id, activityId: withNotes[0].id, readAt: new Date() },
+    });
+  }
+
+  // Síntese com IA (DEC-152): a paciente dev consentiu, e há uma síntese fictícia pronta para a
+  // terapeuta dev, para as telas. Ela só aparece com AI_SYNTHESIS_ENABLED e o aceite da 2026-12.1 pelas
+  // duas. Sem os números do período: o job os calcula, e o seed não chama a IA.
+  if (devLink.therapistId === therapist.id && thoughts.length >= 3) {
+    await tx.therapistLink.update({ where: { id: devLink.id }, data: { aiSynthesisConsentAt: new Date() } });
+    await tx.aiSynthesis.deleteMany({ where: { linkId: devLink.id } });
+    const cited = thoughts.slice(0, 3).map((r) => ({ area: 'THOUGHT_RECORDS', id: r.id, date: dateToDateOnly(r.situationDate) }));
+    const synthesisTo = addDays(today, -1);
+    await tx.aiSynthesis.create({
+      data: {
+        linkId: devLink.id,
+        periodFrom: dateOnlyToDate(addDays(synthesisTo, -55)),
+        periodTo: dateOnlyToDate(synthesisTo),
+        status: 'PRONTA',
+        base: { from: addDays(synthesisTo, -55), to: synthesisTo, records: 32, weeks: 6, areas: ['THOUGHT_RECORDS', 'ACTIVITIES', 'SLEEP_MOOD'] },
+        content: {
+          sections: [
+            { key: 'MAIS_APARECE', items: [{ kind: 'TEMA', text: 'O medo de errar no trabalho aparece em várias semanas, quase sempre antes de reuniões (texto fictício).', sources: cited }] },
+            { key: 'MUDOU', items: [] },
+            { key: 'AJUDA', items: [{ kind: 'EXPLICACAO_ALTERNATIVA', text: 'Depois da explicação alternativa, a emoção costuma ficar mais leve (texto fictício).', sources: cited }] },
+            { key: 'HIPOTESES', items: [{ kind: 'HIPOTESE', text: 'Talvez a cobrança consigo mesma pese mais nos dias com pouco descanso (texto fictício).', sources: cited }] },
+            { key: 'PERGUNTAS', items: [{ kind: 'PERGUNTA', text: 'O que ajudou nas reuniões em que o medo foi menor? (texto fictício)', sources: cited.slice(0, 1) }] },
+            { key: 'NAO_DA_PARA_CONCLUIR', items: [{ kind: 'LIMITE', text: 'Os registros não mostram se o sono muda antes ou depois das reuniões (texto fictício).', sources: [] }] },
+          ],
+          sensitive: [],
+        },
+        model: 'modelo-ficticio',
+        promptVersion: 'seed',
+        generatedAt: new Date(),
+      },
     });
   }
 
