@@ -240,8 +240,10 @@ describe('registros para ler', () => {
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: ['therapist', PATIENT_ID, 'session-priorities'] });
     });
-    expect(screen.queryByRole('link', { name: /Pauta arquivada fictícia/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Pautas anteriores' })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: /Pauta arquivada fictícia/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: 'Pautas anteriores' })).not.toBeInTheDocument();
+    });
   });
   const old = fakeThoughtRecord({ situation: 'Pensamento antigo', situationDate: '2026-08-10' });
   const episode = fakeTensionEpisode({ situation: 'Tensão do meio', episodeDate: '2026-09-01' });
