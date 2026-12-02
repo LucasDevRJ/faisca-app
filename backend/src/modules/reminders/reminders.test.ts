@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
-import { dateOnlyToDate, timeOnlyToDate } from '../../lib/dates.js';
+import { addDays, dateOnlyToDate, timeOnlyToDate, todayInAppZone } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
 import { generateVapidKeys } from '../../lib/web-push.js';
 import { createConfirmedUser, resetDatabase } from '../../test/db.js';
@@ -201,9 +201,10 @@ describe('configuração, pausa e inscrições de Web Push', () => {
     expect(past.status).toBe(400);
     expect(past.body.error.code).toBe('DATE_OUT_OF_RANGE');
 
-    const paused = await agent.post('/reminders/pause').send({ until: '2026-12-01' });
+    const futureDate = addDays(todayInAppZone(), 7);
+    const paused = await agent.post('/reminders/pause').send({ until: futureDate });
     expect(paused.status).toBe(200);
-    expect(paused.body.settings.pausedUntil).toBe('2026-12-01');
+    expect(paused.body.settings.pausedUntil).toBe(futureDate);
 
     const resumed = await agent.delete('/reminders/pause');
     expect(resumed.status).toBe(200);
