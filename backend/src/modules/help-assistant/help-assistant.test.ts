@@ -91,6 +91,14 @@ describe('autorização e consentimento da ajuda', () => {
 });
 
 describe('cota persistente e resposta conferida', () => {
+  it('mantém o encaminhamento clínico se o provedor também indicar um exemplo', async () => {
+    const { user } = await login();
+    const service = createHelpAssistantService(async () => ({ sources: ['exemplo-pensamento'], reason: 'clinico' }));
+    const result = await service.ask(user.id, { ...input, question: 'Você consegue interpretar o meu relato?' });
+    expect(result.sources).toEqual([]);
+    expect(result.answer).toContain('Isso é para conversar com a sua profissional');
+  });
+
   it('mostra os campos do exemplo fictício e sua fonte quando a pessoa pede um RPD preenchido', async () => {
     const { user } = await login();
     const service = createHelpAssistantService(async () => ({ sources: ['exemplo-pensamento'], reason: 'guia' }));

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createOpenAiHelpProvider } from './help-provider.js';
-import { HELP_GUIDE, HELP_PAGE_FINGERPRINT } from './help-guide.js';
+import { HELP_GUIDE, HELP_PAGE_FINGERPRINT, HELP_REFERENCE_GUIDE } from './help-guide.js';
 
 const completed = (text: string) => Response.json({ status: 'completed', output: [{ content: [{ type: 'output_text', text }] }] });
 describe('integração limitada ao guia', () => {
@@ -40,6 +40,12 @@ describe('integração limitada ao guia', () => {
   it('todas as fontes levam a seções existentes do guia público', () => {
     const page = readFileSync('../frontend/src/pages/how-it-works-page.tsx', 'utf8');
     expect(createHash('sha256').update(page.replace(/\r\n/g, '\n')).digest('hex')).toBe(HELP_PAGE_FINGERPRINT);
-    for (const section of HELP_GUIDE) expect(page).toContain(`id="${section.id}"`);
+    for (const section of HELP_REFERENCE_GUIDE) expect(page).toContain(`id="${section.id}"`);
+    expect(new Set(HELP_GUIDE.map(({ id }) => id)).size).toBe(HELP_GUIDE.length);
+  });
+  it('mantém os exemplos públicos iguais no site e nas respostas da Faísquinha', () => {
+    const api = readFileSync('src/modules/help-assistant/record-examples.ts', 'utf8').replace(/\r\n/g, '\n');
+    const site = readFileSync('../frontend/src/features/help-assistant/record-examples.ts', 'utf8').replace(/\r\n/g, '\n');
+    expect(site).toBe(api);
   });
 });

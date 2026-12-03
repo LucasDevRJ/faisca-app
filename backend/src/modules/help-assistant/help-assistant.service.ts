@@ -24,7 +24,8 @@ export function createHelpAssistantService(provider: HelpProvider) {
         await tx.helpAssistantUsage.deleteMany({ where: { userId, day: { lt: cutoff } } });
       });
       const result = helpAnswerSchema.parse(await provider(input.question));
-      const sections = [...new Set(result.sources)].map((id) => {
+      const sourceIds = result.reason === 'clinico' ? [] : result.sources;
+      const sections = [...new Set(sourceIds)].map((id) => {
         const section = HELP_GUIDE.find((item) => item.id === id);
         if (!section) throw new AppError(503, 'HELP_INVALID_SOURCE', 'Não consegui conferir essa resposta no guia. Tente perguntar de outro jeito ou abra o guia Como funciona.');
         return section;
