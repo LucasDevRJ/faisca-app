@@ -4,11 +4,13 @@ import { ThemeSwitcher } from '../components/theme-switcher';
 import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/actions/action-video-api';
 import { useSession } from '../features/auth/use-session';
 import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
+import { GuideExamples } from '../features/help-assistant/guide-examples';
 
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
 
 const sections = [
   ['conhecer-faisca', 'Conhecer o Faísca'],
+  ['exemplos-praticos', 'Exemplos práticos'],
   ['conta', 'Criar sua conta'],
   ['vinculo', 'Vínculo e privacidade'],
   ['atividades', 'Atividades'],
@@ -77,6 +79,9 @@ export function HowItWorksPage() {
     if (!hash) return;
     const target = document.getElementById(decodeURIComponent(hash.slice(1)));
     if (target instanceof HTMLElement) {
+      for (let detail = target.closest('details'); detail; detail = detail.parentElement?.closest('details') ?? null) {
+        detail.open = true;
+      }
       target.scrollIntoView?.({ block: 'start' });
       target.focus({ preventScroll: true });
     }
@@ -139,6 +144,11 @@ export function HowItWorksPage() {
           </ul>
           <a href="#atividades" className={linkClass}>Explorar as áreas de registro</a>
         </RecordGuide>
+      </Section>
+
+      <Section id="exemplos-praticos" title="Exemplos práticos">
+        <p>Os casos abaixo são fictícios. Escolha um assunto para ver registros preenchidos ou como usar uma função do Faísca.</p>
+        <GuideExamples />
       </Section>
 
       <Section id="conta" title="Criar sua conta">
@@ -212,6 +222,7 @@ export function HowItWorksPage() {
         <RecordGuide id="pensamentos" title="Pensamentos — Registro de Pensamentos (RPD)" clinical>
           <p>Organize uma situação, o pensamento que veio, as emoções, o que fez e o que aconteceu depois. Se quiser, acrescente uma explicação alternativa.</p>
           <p><strong>Quem vê:</strong> você e as profissionais a quem liberar Pensamentos. Uma explicação alternativa pode ter prazo próprio.</p>
+          <Link to="#exemplo-pensamento" className={linkClass}>Ver um exemplo preenchido</Link>
         </RecordGuide>
         <RecordGuide id="tensao" title="Tensão" clinical>
           <p>Anote episódios de tensão, o que estava acontecendo, a intensidade, o que você fez e o que veio depois.</p>

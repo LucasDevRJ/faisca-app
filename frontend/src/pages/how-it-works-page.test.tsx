@@ -46,4 +46,34 @@ describe('/como-funciona', () => {
     expect(screen.getByRole('img', { name: /Quem me acompanha em Conta/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Meus pacientes mostrando onde/ })).toBeInTheDocument();
   });
+
+  it('leva o foco ao exemplo fictício de Pensamento quando a pessoa abre a fonte', async () => {
+    renderRoute('/como-funciona#exemplo-pensamento');
+
+    const example = await screen.findByRole('article', { name: 'Exemplo fictício de Pensamento preenchido' });
+    expect(example).toHaveFocus();
+    expect(example).toHaveTextContent('01/12/2026');
+    expect(example).toHaveTextContent('Outra (Insegurança), 7 de 10.');
+    expect(example).toHaveTextContent('Insegurança, 4 de 10.');
+  });
+
+  it('abre um exemplo e foca a fonte pública pelo link direto', async () => {
+    renderRoute('/como-funciona#exemplo-tensao');
+
+    const example = await screen.findByRole('article', { name: 'Episódio de tensão' });
+    expect(example.closest('details')).toHaveAttribute('open');
+    expect(example).toHaveFocus();
+    expect(example).toHaveTextContent('Vontade de vocalizar');
+  });
+
+  it('abre o exemplo de uma função e o grupo correspondente pelo link direto', async () => {
+    renderRoute('/como-funciona#exemplo-uso-ligar-registros');
+
+    const example = await screen.findByRole('article', { name: 'Ligar e abrir registros relacionados' });
+    const detail = example.closest('details');
+    expect(detail).toHaveAttribute('open');
+    expect(detail?.parentElement?.closest('details')).toHaveAttribute('open');
+    expect(example).toHaveFocus();
+    expect(example).toHaveTextContent('A ligação aparece nos dois registros.');
+  });
 });

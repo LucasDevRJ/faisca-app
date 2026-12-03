@@ -891,7 +891,14 @@ A IA seleciona identificadores de seções. O servidor monta a resposta somente 
 aprovados dessas seções, em texto simples, com links locais. Texto livre gerado pelo modelo é descartado.
 Os textos têm tom amigável, calmo e direto. Cada trecho responde a uma dúvida específica e começa
 pelo passo que a pessoa pode seguir. Busca e filtros ficam em um trecho próprio, assim como ligação
-entre registros. Em assuntos como privacidade e exclusão de conta, a orientação é gentil e objetiva.
+entre registros. Quando a pessoa pede um exemplo de registro preenchido (#404, #408), o chat pode mostrar
+o caso fictício da seção **Exemplos práticos** do guia, com fonte própria e os campos preenchidos. A
+fonte abre o exemplo correspondente, agrupado por assunto. Exemplos de uso das funções (#409)
+incluem uma situação fictícia, como usar a função e o resultado que aparece no Faísca, de acordo com
+o perfil, os aceites e as permissões da função. O provedor recebe os títulos e termos
+do catálogo para selecionar a fonte e o servidor monta a resposta com os campos aprovados. Pedidos de orientação ou
+interpretação de relatos pessoais seguem o encaminhamento à profissional. Em assuntos como
+privacidade e exclusão de conta, a orientação é gentil e objetiva.
 A Faísquinha fala em primeira pessoa, num tom acolhedor e breve (DEC-150): cada resposta com fonte
 começa pela frase fixa "Achei isto no guia:". A IA também escolhe um motivo numa lista fixa, e sem
 fonte o servidor mostra a frase aprovada desse motivo: dúvida do app sem resposta no guia orienta o
