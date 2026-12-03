@@ -31,6 +31,8 @@ import { env } from '../../config/env.js';
 //   (DEC-128), só a referência. Sem área nova: nada é bloqueado.
 // - 2026-12.1: entra a Síntese do período com IA para a psicóloga (DEC-152), com área própria: o
 //   envio dos registros à OpenAI, o que fica guardado e como revogar.
+// - 2026-12.2: entra a conversa dentro do app entre profissional e equipe do Faísca (DEC-156), com
+//   área própria (teamSupport).
 export const PRIVACY_VERSIONS = [
   '2026-10',
   '2026-10.2',
@@ -55,6 +57,9 @@ export const PRIVACY_VERSIONS = [
   '2026-11.14',
   '2026-11.15',
   '2026-11.16',
+  // Conversa com a equipe (DEC-156) fica antes da 2026-12.1 (Síntese com IA, ainda não publicada
+  // em /privacidade) para quem aceitar 2026-12.2 nunca ganhar aceite implícito de aiSynthesis.
+  '2026-12.2',
   '2026-12.1',
 ] as const;
 
@@ -79,6 +84,9 @@ export const MESSAGES_PRIVACY_VERSION: PrivacyVersion = '2026-11.11';
 // A 2026-11.13 (DEC-128, o registro apontado nas Mensagens) virou a atual no PR das telas, com o texto.
 export const ACTION_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-11.14';
 export const ACTIVITY_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-11.15';
+// A 2026-12.2 (DEC-156, conversa com a equipe) vira a atual no PR das telas, junto com o texto do
+// aviso (DEC-064, DEC-105).
+export const TEAM_SUPPORT_PRIVACY_VERSION: PrivacyVersion = '2026-12.2';
 // A 2026-12.1 (síntese com IA, DEC-152) é conhecida na API e vira a atual no PR das telas, com o texto.
 export const AI_SYNTHESIS_PRIVACY_VERSION: PrivacyVersion = '2026-12.1';
 export const PRIVACY_VERSION: PrivacyVersion = env.HELP_ASSISTANT_ENABLED === 'true'
@@ -155,13 +163,23 @@ export const PRIVACY_AREAS = {
   // Síntese com IA (DEC-152): os registros do período vão à OpenAI e a síntese fica guardada. Aceita
   // pelo paciente e pela psicóloga; o consentimento por vínculo é a camada extra.
   aiSynthesis: AI_SYNTHESIS_PRIVACY_VERSION,
+  // Conversa entre profissional e equipe do Faísca (DEC-156).
+  teamSupport: TEAM_SUPPORT_PRIVACY_VERSION,
 } as const satisfies Record<string, PrivacyVersion>;
 
 export type PrivacyArea = keyof typeof PRIVACY_AREAS;
 
 // A versão aceita cobre a área? Versão desconhecida ou nenhuma (conta de antes do aviso) não cobre.
 // Compara pela posição na lista, e não como texto: '2026-10.10' viria antes de '2026-10.9'.
+// A 2026-12.2 (conversa com a equipe) não inclui o texto de vídeos sob flag: nunca libera
+// actionVideos nem activityVideos, mesmo que essas flags sejam ligadas depois (revisor-regras).
 export function coversArea(acceptedVersion: string | null, area: PrivacyArea): boolean {
+  if (
+    acceptedVersion === TEAM_SUPPORT_PRIVACY_VERSION &&
+    (area === 'actionVideos' || area === 'activityVideos')
+  ) {
+    return false;
+  }
   const accepted = PRIVACY_VERSIONS.indexOf(acceptedVersion as PrivacyVersion);
   return accepted >= 0 && accepted >= PRIVACY_VERSIONS.indexOf(PRIVACY_AREAS[area]);
 }
@@ -191,6 +209,7 @@ export function privacyAreas(
     medications: coversArea(acceptedVersion, 'medications'),
     readReceipts: coversArea(acceptedVersion, 'readReceipts'),
     messages: coversArea(acceptedVersion, 'messages'),
+    teamSupport: coversArea(acceptedVersion, 'teamSupport'),
     ...(env.AI_SYNTHESIS_ENABLED === 'true' && { aiSynthesis: coversArea(acceptedVersion, 'aiSynthesis') }),
   };
 }
