@@ -35,9 +35,10 @@ no diff, não o que se pretendia fazer. Responda em pt-BR.
      (DEC-031), as marcas de leitura em `/therapist/read-marks/:patientId` (DEC-057), que precisam
      de vínculo ativo, conferem que cada registro é daquele paciente e só gravam em `ReadMark`, a
      resposta dela ao pedido do paciente para ver essas marcas em `/therapist/read-receipts/:patientId`
-     (DEC-117), os avisos do mural dela em `/therapist/notices` (DEC-079) e o contato dela com a
+     (DEC-117), os avisos do mural dela em `/therapist/notices` (DEC-079), o contato dela com a
      equipe em `POST /profile/team-contact` (DEC-142), que só envia e-mail ao suporte sem gravar no
-     banco.
+     banco, e o "já vi" do mural da equipe em `PUT /therapist/team-notices/seen` (DEC-154). As rotas
+     `/team/notices` exigem `TEAM_SUPPORT_EMAILS` e 2FA ativo e nunca acessam dados clínicos.
      Qualquer outra escrita da terapeuta, ou uma marca que altere o registro, é problema.
    - Toda rota nova com dado de paciente tem teste de caso permitido **e** negado.
    - Resposta sem `userId`, `passwordHash`, hashes ou tokens.

@@ -456,6 +456,22 @@ await prisma.$transaction(async (tx) => {
     data: { therapistId: therapist.id, body: 'Estarei de férias de 10 a 20 de dezembro (aviso fictício).' },
   });
   await tx.noticeSeen.create({ data: { noticeId: oldNotice.id, patientId: patient.id } });
+
+  // Mural da equipe dev (DEC-154): um aviso antigo já visto pela terapeuta dev e um novo.
+  await tx.teamNotice.deleteMany({});
+  const oldTeamNotice = await tx.teamNotice.create({
+    data: {
+      body: 'O formulário "Fale com a equipe" já está em Conta para sugestões e revisão de textos (aviso fictício).',
+      createdAt: tenDaysAgo,
+      updatedAt: tenDaysAgo,
+    },
+  });
+  await tx.teamNotice.create({
+    data: {
+      body: 'Manutenção programada fictícia na sexta-feira das 23h às 23h30. Os registros seguem seguros (aviso fictício).',
+    },
+  });
+  await tx.teamNoticeSeen.create({ data: { noticeId: oldTeamNotice.id, therapistId: therapist.id } });
 });
 
 // Perfil básico (DEC-061): nome completo da paciente dev e uma foto fictícia (um quadrado de cor)
