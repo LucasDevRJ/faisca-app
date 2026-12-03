@@ -246,15 +246,15 @@ export type Cycle = {
 
 // Momento em que a API precisa recalcular o ciclo atual. Um dia sem horário vira à meia-noite
 // seguinte; uma sessão com horário vira naquele minuto, ambos no relógio de São Paulo.
+export function sessionCycleBoundaryAt(session: Pick<Session, 'date' | 'time'>): Date {
+  if (!session.time) return startOfDayInAppZone(addDays(session.date, 1));
+  const minutes = session.time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+  return new Date(startOfDayInAppZone(session.date).getTime() + minutes * 60_000);
+}
+
 export function nextCycleChangeAt(cycle: Cycle, today: string): string | null {
   if (!cycle.isCurrent || cycle.session?.date !== today || cycle.completedSessionToday) return null;
-  const boundary = cycle.session.time
-    ? new Date(
-        startOfDayInAppZone(today).getTime() +
-          cycle.session.time.split(':').reduce((minutes, part) => minutes * 60 + Number(part), 0) * 60_000,
-      )
-    : startOfDayInAppZone(addDays(today, 1));
-  return boundary.toISOString();
+  return sessionCycleBoundaryAt(cycle.session).toISOString();
 }
 
 // Tamanho do primeiro ciclo: o passo da regra que marcou a sessão (7 para avulsa).

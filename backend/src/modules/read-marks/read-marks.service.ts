@@ -11,6 +11,7 @@ import { actionForProfessional, activityForProfessional, thoughtForProfessional 
 import type { PlansService } from '../plans/plans.service.js';
 import type { TensionEpisodesService } from '../tension-episodes/tension-episodes.service.js';
 import type { ThoughtRecordsService } from '../thought-records/thought-records.service.js';
+import { currentPriorityActivityIds } from '../session-priorities/priority-cycles.js';
 import {
   encodeUnreadCursor,
   READ_TYPES,
@@ -44,6 +45,7 @@ const AREA: Record<ReadType, { privacy: PrivacyArea | null; column: Column; shar
   TASK: { privacy: 'tasks', column: 'taskId', shared: 'TASKS' },
   ACTIVITY: { privacy: null, column: 'activityId', shared: 'ACTIVITIES' },
 };
+export { AREA as READ_ACCESS };
 
 // O aceite da profissional cobre o tipo? As atividades não pedem área do aviso.
 function coversType(privacyVersion: string | null, type: ReadType): boolean {
@@ -85,7 +87,7 @@ function privacyRequired() {
 }
 
 // Id e última mudança de cada registro da área, do paciente; `ids` restringe a busca.
-async function recordsOf(type: ReadType, patientId: string, ids?: string[]) {
+async function recordsOf(type: ReadType, patientId: string, ids?: string[], canReadPriority = false) {
   const where = { userId: patientId, ...(ids && { id: { in: ids } }) };
   const select = { id: true, updatedAt: true } as const;
   if (type === 'THOUGHT_RECORD') return prisma.thoughtRecord.findMany({ where, select });
@@ -94,7 +96,9 @@ async function recordsOf(type: ReadType, patientId: string, ids?: string[]) {
   if (type === 'TASK') return prisma.homeworkTask.findMany({ where: { ...where, respondedAt: { not: null } }, select });
   if (type === 'PLAN_ENTRY') return prisma.planEntry.findMany({ where, select });
   if (type === 'ACTIVITY') {
-    const rows = await prisma.activity.findMany({ where: { ...where, ...requestedActivity }, select: activitySelect });
+    const priorityIds = canReadPriority && ids?.length ? await currentPriorityActivityIds(patientId, ids) : [];
+    const eligible = priorityIds.length ? { OR: [requestedActivity, { id: { in: priorityIds } }] } : requestedActivity;
+    const rows = await prisma.activity.findMany({ where: { ...where, ...eligible }, select: activitySelect });
     return rows.map(activityRecord);
   }
   return prisma.behavioralAction.findMany({ where, select });
@@ -206,7 +210,7 @@ async function descriptorsOf(type: ReadType, patientId: string): Promise<Pending
 }
 
 // Quando a terapeuta leu cada registro da área (só os que ela marcou).
-async function readAtByRecord(therapistId: string, type: ReadType, ids: string[]): Promise<Map<string, Date>> {
+export async function readAtByRecord(therapistId: string, type: ReadType, ids: string[]): Promise<Map<string, Date>> {
   const column = AREA[type].column;
   const marks = await prisma.readMark.findMany({
     where: { therapistId, [column]: { in: ids } },
@@ -341,13 +345,14 @@ export function createReadMarksService(
     privacyVersion: string | null,
     sharedAreas: SharedArea[],
     items: ReadMarkItem[],
+    canReadPriority = false,
   ) {
     const groups = groupByType(items);
     for (const [type, ids] of groups) {
       if (!sharedAreas.includes(AREA[type].shared)) throw forbidden();
       if (!coversType(privacyVersion, type)) throw privacyRequired();
-      // Atividade sem o pedido do paciente não é encontrada aqui (DEC-147): 403, como a de outra pessoa.
-      const owned = await recordsOf(type, patientId, ids);
+      // Atividades precisam do destaque anterior ou da pauta atual para esta psicóloga.
+      const owned = await recordsOf(type, patientId, ids, canReadPriority);
       if (owned.length !== ids.length) throw forbidden();
     }
 

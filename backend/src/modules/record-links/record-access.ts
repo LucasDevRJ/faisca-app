@@ -1,6 +1,6 @@
 import { prisma } from '../../lib/prisma.js';
 import type { PrivacyArea } from '../auth/privacy.js';
-import type { SharedArea } from '../../generated/prisma/client.js';
+import type { Prisma, SharedArea } from '../../generated/prisma/client.js';
 import type { LinkedRecordType } from './record-links.schema.js';
 
 // Regras de acesso e resumo dos registros ligáveis, usadas pelas ligações (DEC-111) e pelas
@@ -28,8 +28,9 @@ export const ACCESS: Record<LinkedRecordType, { shared: SharedArea; privacy?: Pr
 
 export type RecordSummary = { type: LinkedRecordType; id: string; date: string; title: string; measure?: string; observation?: string; parentId?: string };
 type Delegate = { findFirst(args: object): Promise<Record<string, unknown> | null>; findMany(args: object): Promise<Record<string, unknown>[]> };
-export function delegate(type: LinkedRecordType): Delegate {
-  return (prisma as unknown as Record<string, Delegate>)[MODEL[type][0]]!;
+export function delegate(type: LinkedRecordType | 'ABOUT_ME', db: Prisma.TransactionClient = prisma): Delegate {
+  const name = type === 'ABOUT_ME' ? 'patientAbout' : MODEL[type][0];
+  return (db as unknown as Record<string, Delegate>)[name]!;
 }
 export function summary(type: LinkedRecordType, row: Record<string, unknown>): RecordSummary {
   const id = String(row.id);

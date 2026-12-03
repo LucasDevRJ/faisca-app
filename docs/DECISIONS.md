@@ -3354,6 +3354,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** o usuário perguntou o nome da Faísquinha e recebeu "Essa eu não sei responder", logo depois de ela se apresentar. Ele aprovou os dois motivos com as frases e pediu para tirar o limite do aviso, mantendo a regra no código por enquanto.
 - **Limite conhecido:** um cumprimento continua contando como uma das 10 tentativas, porque reconhecer um "oi" sem a IA erraria fácil. Sem o limite visível, a pessoa só descobre a cota ao atingi-la. O aviso de privacidade continua citando o limite, porque a contagem diária ainda é guardada.
 
+## DEC-153 — Prioridades para a próxima sessão (#218)
+
+- **Decisão:** o paciente pode marcar vários registros com **Quero conversar na próxima sessão**. A psicóloga vê as prioridades no topo de **Para ler**, do registro mais antigo ao mais novo. O destaque exige vínculo ativo, área compartilhada e os aceites aplicáveis nas duas contas. O estado **Lido** pertence à profissional e o registro continua na pauta até a virada do ciclo.
+- **A pauta:** é independente do registro e da marca de leitura. A primeira virada da agenda depois da marca separa a pauta anterior da atual, no horário de São Paulo (DEC-109). Sem consulta, a pauta fica aberta. Cancelamentos e remarcações seguem o calendário do ciclo existente. O paciente pode retirar a marca atual ou marcar o mesmo registro em outro ciclo. O histórico só mostra o que ainda está acessível e a data da consulta só aparece à psicóloga com a agenda compartilhada e os aceites aplicáveis.
+- **Limite conhecido:** a primeira entrega usa os tipos que já têm o controle **Lido**. A pauta guarda referências aos registros, sem copiar o conteúdo ou enviar avisos. Se o registro for apagado, a referência sai junto.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
