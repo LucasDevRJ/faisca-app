@@ -65,6 +65,9 @@ Na prática clínica tradicional:
 - **Cartões do início:** em Conta → Personalização, o paciente pode ordenar ou esconder Avisos, Consultas e Sono e
   humor de hoje, e começar Meus registros com o gráfico de atividades recolhido. Pode restaurar
   o padrão. A organização fica neste navegador, separada por conta.
+- **Pauta da próxima sessão:** nos cartões com **Quero conversar na próxima sessão**, o paciente pode marcar
+  vários registros e retirar marcas da pauta atual. A lista fica em **Meus registros** e vai para o histórico quando
+  o ciclo vira. Sem consulta marcada, a pauta permanece aberta.
 
 - **Atividades (Registro de Ativação):**
   - Planejar atividades para os dias da semana/ciclo (`PLANEJADA`), registrar quanta **vontade antes** tem de fazer de 0 a 10 (`PENDENTE`) e, a partir do dia da atividade, contar como foi (`CONCLUIDA`) dando notas de 0 a 10 para **prazer** e **sensação de realização**, além de uma observação opcional (até 5.000 caracteres).
@@ -163,6 +166,9 @@ Na prática clínica tradicional:
   - A profissional pode marcar cada Pensamento, Episódio de tensão, Ação, registro do Meus Planos ou "Sobre mim" como **lido** (ou clicar em **"Marcar todos como lidos"** na lista aberta).
   - Se o paciente editar um registro do dia, adicionar uma explicação alternativa depois ou enviar uma foto nova na Ação, o cartão passa a mostrar o selo **"Atualizado depois que você leu"**.
   - A visão **"Para ler"** reúne tudo o que ainda não foi lido (ou foi atualizado), de qualquer data, do mais antigo para o mais recente — garantindo que um registro feito num ciclo anterior nunca passe despercebido.
+  - **Prioridades para a próxima sessão:** a psicóloga vê no topo de **Para ler** os registros priorizados pelo
+    paciente nas áreas compartilhadas, com vínculo ativo e os aceites em dia. Marcar como **Lido** mantém o registro
+    na pauta até o fim do ciclo. O histórico respeita as permissões atuais.
   - Em *Meus pacientes*, um card no topo resume o total (`"12 registros para ler, de 2 pacientes"`) e ordena no topo os pacientes com itens pendentes.
   - **Cuidado clínico:** essa marcação é uma ferramenta de organização da profissional. Por padrão, **o paciente não vê** se um registro foi marcado como lido, evitando a ansiedade de *"será que ela leu o que eu escrevi?"*.
   - **Mostrar a leitura ao paciente (opcional, por paciente):** se o paciente pedir, a profissional recebe no app o aviso *"[nome] gostaria de ver quando você lê os registros"* e escolhe **"Ativar"** ou **"Agora não"**. Ativado, o paciente vê só a data em que ela marcou cada registro como lido, nunca o que falta ler. O "Agora não" não chega ao paciente, e ela pode mudar de ideia depois na página dele. Assim ninguém é pressionado: nem o paciente pela espera, nem a psicóloga que prefere ler na véspera da consulta.
