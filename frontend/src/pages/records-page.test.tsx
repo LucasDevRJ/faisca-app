@@ -178,14 +178,17 @@ describe('RecordsPage: ações por estado', () => {
         wantBefore: 3,
         ...(status === 'CONCLUIDA' ? { pleasure: 7, achievement: 8 } : {}),
         observation: 'Choveu um pouco.',
-        // Fora do prazo das fotos (DEC-104): sem ação de foto; a ligação continua disponível.
+        // Fora do prazo das fotos (DEC-104): ainda é possível marcar para a sessão e ligar registros.
         photosOpen: false,
       }),
     ]);
     renderRoute('/registros');
 
     const card = await findCard('Registro final');
-    expect(within(card).getAllByRole('button').map((button) => button.textContent)).toEqual(['Ligar a outro registro']);
+    expect(within(card).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Quero conversar na próxima sessão',
+      'Ligar a outro registro',
+    ]);
     expect(within(card).getByText('Choveu um pouco.')).toBeInTheDocument();
   });
 
