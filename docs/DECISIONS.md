@@ -3360,6 +3360,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **A pauta:** é independente do registro e da marca de leitura. A primeira virada da agenda depois da marca separa a pauta anterior da atual, no horário de São Paulo (DEC-109). Sem consulta, a pauta fica aberta. Cancelamentos e remarcações seguem o calendário do ciclo existente. O paciente pode retirar a marca atual ou marcar o mesmo registro em outro ciclo. O histórico só mostra o que ainda está acessível e a data da consulta só aparece à psicóloga com a agenda compartilhada e os aceites aplicáveis.
 - **Limite conhecido:** a primeira entrega usa os tipos que já têm o controle **Lido**. A pauta guarda referências aos registros, sem copiar o conteúdo ou enviar avisos. Se o registro for apagado, a referência sai junto.
 
+## DEC-154 — A Faísquinha apresenta o Faísca (#401)
+
+- **Decisão:** a abertura do chat mostra perguntas sobre o que é o Faísca, como ele pode ser usado entre consultas e quais funções oferece. Os atalhos de ligar registros e de ciclo da consulta continuam na conversa. Cada atalho preenche o campo e o envio exige confirmação.
+- **Motivo:** quem está conhecendo a plataforma pode precisar de uma visão geral antes de formular uma dúvida de uso.
+- **Limite conhecido:** as respostas usam trechos aprovados do guia público. Uma pergunta sobre a Faísquinha continua sendo respondida como apresentação da assistente. O envio usa o mesmo fluxo de aceite e limites, sem consulta aos dados da conta.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
