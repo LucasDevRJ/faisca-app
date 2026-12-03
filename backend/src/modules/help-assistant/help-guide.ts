@@ -1,5 +1,5 @@
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-11-30.1';
+export const HELP_GUIDE_VERSION = '2026-12-02.1';
 export const HELP_GUIDE = [
   { id: 'conta', title: 'Criar sua conta', text: 'Para começar, escolha o perfil de paciente, profissional ou ambos e confirme seu e-mail. Depois de entrar, você pode ajustar Personalização, Acessibilidade e Notificações em Conta.' },
   { id: 'vinculo', title: 'Vínculo e privacidade', text: 'Abra Conta e procure Quem me acompanha. Escolha o que cada profissional pode ver e salve as permissões. O acesso continua enquanto o vínculo estiver ativo e os aceites correspondentes estiverem em dia. Você pode desfazer o vínculo por ali e ter uma psicóloga e uma psiquiatra vinculadas.' },
@@ -8,6 +8,7 @@ export const HELP_GUIDE = [
   { id: 'tensao', title: 'Tensão', text: 'Na aba Tensão, você pode anotar como foi o episódio, a intensidade e o que aconteceu. Sua profissional vê essa área quando você libera o acesso. Se tiver dúvida sobre o exercício, converse com ela.' },
   { id: 'acao', title: 'Ação', text: 'Na aba Ação, você pode planejar algo de Prazer, Conexão ou Realização. Depois, toque em “Conta como foi?” para avaliar. Se não aconteceu, escolha “Não deu desta vez”. Com Linguagem direta, os botões aparecem como “Avaliar ação” e “Não realizada”. Você pode corrigir a avaliação no mesmo dia.' },
   { id: 'agenda', title: 'Consultas e ciclo', text: 'Na agenda, você encontra as datas e os horários das consultas. O ciclo muda no horário marcado para a sessão, então o dia da consulta pode aparecer nos dois ciclos. Enquanto estiver sem consulta marcada, você pode acompanhar os registros por semana.' },
+  { id: 'pauta-da-sessao', title: 'Pauta da próxima sessão', text: 'Nos cartões que têm a opção, toque em Quero conversar na próxima sessão. Você pode marcar vários registros e retirar marcas da pauta atual pelo mesmo botão. A pauta fica em Meus registros. A psicóloga vê as prioridades no topo de Para ler para as áreas liberadas, com vínculo ativo e os aceites em dia. Marcar como lido mantém o registro na pauta até o ciclo virar, quando ela vai para o histórico.' },
   { id: 'planos', title: 'Meus Planos', text: 'Em Meus Planos, você pode criar perguntas e respondê-las quando uma situação acontecer. Sua psicóloga também pode criar um plano se vocês tiverem vínculo ativo, você liberar a área e os dois aceitarem o aviso correspondente. Você gerencia os planos que ficam na sua conta.' },
   { id: 'tarefas', title: 'Tarefas', text: 'Use Tarefas para anotar o que ficou combinado na consulta e escrever sua resposta. Sua profissional pode acompanhar o que você compartilhar. Se quiser editar a resposta, confira o prazo mostrado na tela.' },
   { id: 'buscar-registros', title: 'Buscar e filtrar registros', text: 'Abra Buscar nos registros. Você pode combinar texto, tipo, período, emoção e intensidade mínima. Se deixar todos os tipos desmarcados, a busca considera os tipos disponíveis.' },
@@ -32,4 +33,4 @@ export const HELP_NO_SOURCE = {
 } as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = 'c27ec582b07ca9bad9ef158e48423d4bc11ce33432937d92dabe15de11aed97a';
+export const HELP_PAGE_FINGERPRINT = 'adb97fd42bfb16145faad055928a86751732aebd9face506f63b9726a195eb5f';
