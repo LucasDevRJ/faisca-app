@@ -16,6 +16,8 @@ import { inviteEmail, linkCreatedEmail } from './links.emails.js';
 import type { CreateInviteInput } from './links.schema.js';
 import { avatarVersion } from '../profile/profile.service.js';
 import { coversArea } from '../auth/privacy.js';
+import { SYNTHESIS_AREAS } from '../ai-synthesis/ai-synthesis.config.js';
+import { deleteLinkSyntheses } from '../ai-synthesis/ai-synthesis.service.js';
 
 const MINUTE_MS = 60 * 1000;
 const CODE_TTL_MS = 24 * 60 * MINUTE_MS;
@@ -39,6 +41,9 @@ export type PatientLink = {
   // avatarVersion: se a profissional tem foto e quando mudou (DEC-061); a imagem vem de
   // /link/:linkId/avatar. O conselho (CRP ou CRM) é opcional.
   therapist: { name: string; email: string; avatarVersion: string | null; councilNumber: string | null };
+  // Síntese com IA (DEC-152): o consentimento deste vínculo. Só aparece com a funcionalidade ligada e
+  // com psicóloga; com a psiquiatra, o campo não vem.
+  aiSynthesis?: 'ON' | 'OFF';
 };
 
 export type PatientLinkStatus = {
@@ -173,7 +178,7 @@ const therapistSelect = {
   avatar: { select: { updatedAt: true } },
 } as const;
 
-function toPatientLink(link: LinkWithTherapist): PatientLink {
+function toPatientLink(link: LinkWithTherapist, aiSynthesisEnabled: boolean): PatientLink {
   return {
     id: link.id,
     method: link.method,
@@ -188,6 +193,7 @@ function toPatientLink(link: LinkWithTherapist): PatientLink {
       avatarVersion: avatarVersion(link.therapist.avatar),
       councilNumber: link.therapist.councilNumber,
     },
+    ...(aiSynthesisEnabled && link.kind === 'PSICOLOGIA' && { aiSynthesis: link.aiSynthesisConsentAt ? 'ON' : 'OFF' }),
   };
 }
 
@@ -200,7 +206,7 @@ async function linkedPatient(linkId: string): Promise<LinkedPatient> {
   return { ...patient, linkedAt: link.createdAt.toISOString(), avatarVersion: avatarVersion(avatar) };
 }
 
-export function createLinksService(mailer: Mailer) {
+export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false) {
   // Falha no envio não desfaz o vínculo nem o convite. O log leva só o tipo, nunca o destinatário.
   async function sendSafely(kind: string, message: EmailMessage) {
     try {
@@ -275,7 +281,7 @@ export function createLinksService(mailer: Mailer) {
           orderBy: { createdAt: 'desc' },
         }),
       ]);
-      const list = links.map(toPatientLink);
+      const list = links.map((link) => toPatientLink(link, aiSynthesisEnabled));
       return {
         links: list,
         link: list[0] ?? null,
@@ -339,26 +345,42 @@ export function createLinksService(mailer: Mailer) {
         if (active.length === 0) return false;
         linkId = active[0]!.id;
       }
-      const { count } = await prisma.therapistLink.updateMany({
-        where: { id: linkId, patientId, revokedAt: null },
-        data: { revokedAt: new Date() },
+      // Desfazer o vínculo zera o consentimento da síntese com IA e apaga as sínteses dele (DEC-152).
+      const id = linkId;
+      return prisma.$transaction(async (tx) => {
+        const { count } = await tx.therapistLink.updateMany({
+          where: { id, patientId, revokedAt: null },
+          data: { revokedAt: new Date(), aiSynthesisConsentAt: null },
+        });
+        if (count > 0) await deleteLinkSyntheses(tx, id);
+        return count > 0;
       });
-      return count > 0;
     },
 
     // O paciente escolhe o que cada profissional vê (DEC-097). Vale na hora: as rotas da
     // profissional leem as áreas a cada requisição. Vínculo de outra pessoa ou desfeito é 404.
     async setSharedAreas(patientId: string, linkId: string, areas: SharedArea[]): Promise<PatientLink> {
-      const { count } = await prisma.therapistLink.updateMany({
-        where: { id: linkId, patientId, revokedAt: null },
-        data: { sharedAreas: areas },
+      // Tirar uma área que vai para a síntese com IA apaga as sínteses do vínculo na hora (DEC-152).
+      const updated = await prisma.$transaction(async (tx) => {
+        const current = await tx.therapistLink.findFirst({
+          where: { id: linkId, patientId, revokedAt: null },
+          select: { sharedAreas: true },
+        });
+        if (!current) return false;
+        await tx.therapistLink.updateMany({ where: { id: linkId, patientId, revokedAt: null }, data: { sharedAreas: areas } });
+        const removed = current.sharedAreas.filter((area) => !areas.includes(area));
+        if (removed.some((area) => (SYNTHESIS_AREAS as readonly SharedArea[]).includes(area))) {
+          await deleteLinkSyntheses(tx, linkId);
+        }
+        return true;
       });
-      if (count === 0) throw linkNotFound();
+      if (!updated) throw linkNotFound();
       return toPatientLink(
         await prisma.therapistLink.findUniqueOrThrow({
           where: { id: linkId },
           include: { therapist: { select: therapistSelect } },
         }),
+        aiSynthesisEnabled,
       );
     },
 

@@ -445,6 +445,99 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   acima das abas, e segue o período da tela; os registros detalhados continuam embaixo. No paciente, "Meu
   resumo" fica em Meus registros, fechado por padrão. Cada bloco tem "Ver registros", que abre a área.
 
+## Síntese do período com IA (DEC-152, #384)
+- **O que é:** um texto de apoio para a **psicóloga** preparar a consulta, escrito por IA a partir dos
+  registros do paciente.
+  - Ele descreve o que aparece e levanta **hipóteses marcadas como hipóteses**, em seis seções: o que
+    mais aparece, o que mudou, o que parece ajudar, hipóteses para avaliar, perguntas para a sessão e o
+    que não dá para concluir.
+  - Nunca traz diagnóstico, rótulo clínico, tratamento, medicação nem avaliação de crise.
+- **Quem vê:** só a psicóloga do vínculo, na Fase 1. A psiquiatra e o paciente ficam para a Fase 2 (#108).
+- **Quando é gerada:**
+  - Um job do servidor roda a partir das 3h (horário de São Paulo) e cobre as **8 semanas até a
+    véspera** do dia em que roda.
+  - Gera na véspera de cada consulta da agenda do paciente, só se a agenda estiver liberada para a
+    psicóloga. Sem a agenda liberada ou sem consulta futura, gera toda segunda.
+  - Uma síntese por vínculo e período: rodar de novo no mesmo dia não duplica. No máximo uma síntese
+    nova a cada 6 dias por vínculo.
+  - Se o provedor falha, a síntese fica como "falhou", e há **uma única** nova tentativa no dia
+    seguinte, no mesmo período.
+  - A psicóloga não pede "gerar agora".
+- **Condições**, conferidas ao gerar e a cada leitura:
+  - vínculo ativo com psicóloga;
+  - o **consentimento do paciente** naquele vínculo;
+  - o aceite da área "Síntese com IA" do aviso (versão 2026-12.1) pelas duas pessoas.
+- **O que entra:**
+  - os registros das áreas liberadas no vínculo e cobertas pelo aceite das duas: pensamentos, tensão,
+    Ação, atividades, Meus Planos, Tarefas e sono e humor;
+  - ficam de fora os remédios (inclusive o remédio do dia), o "Sobre mim", a agenda, as fotos e os vídeos.
+- **Base mínima para gerar:**
+  - registros que cubram pelo menos 4 semanas, com registros em pelo menos 3 delas;
+  - 20 registros de pelo menos 2 áreas.
+  - Abaixo disso, fica "base insuficiente" sem chamar a IA.
+- **Mínimos de cada afirmação**, conferidos pelas datas e áreas das fontes citadas:
+
+  | Tipo de afirmação | Mínimo |
+  |---|---|
+  | Tema | 3 registros de 2 semanas |
+  | Tendência | 6 registros da mesma área em 3 semanas |
+  | Explicação alternativa | 3 pensamentos com a intensidade antes e depois |
+  | Relação entre áreas | 14 dias com as duas |
+  | Hipótese | 3 registros, um deles já citado num fato aprovado |
+  | Pergunta | 1 registro |
+
+  Os números ficam em `ai-synthesis.config.ts`.
+- **Envio ao provedor:** a API da OpenAI, com projeto, chave e modelo próprios, armazenamento de
+  respostas desligado e saída em JSON de formato fixo.
+  - Cada registro vai com um código curto (r1, r2…), a área, a posição no período (dia, semana e dia da
+    semana) e os campos.
+  - Nunca vão nome, e-mail, identificadores nem datas do calendário.
+  - As fontes da resposta só podem ser os códigos enviados.
+  - Cada texto vai cortado em 800 caracteres, e o envio tem no máximo 400 registros e 150 mil
+    caracteres; acima disso, saem os mais antigos, e a base conta só os enviados.
+- **Conferência no servidor** (`ai-synthesis.validate.ts`): o item é reprovado e sai inteiro quando
+  - o tipo não cabe na seção;
+  - o texto está vazio ou longo demais;
+  - o texto tem algarismo de qualquer sistema, caractere invisível ou letra de outro alfabeto;
+  - o texto tem um termo da lista de rótulos diagnósticos, tratamento e crise, ou fala de morte,
+    suicídio ou autolesão;
+  - cita um código inexistente ou fica abaixo do mínimo.
+  - No máximo 5 itens por seção. Sem nenhum item além de "o que não dá para concluir", a síntese fica
+    como base insuficiente.
+- **Crise:**
+  - Registros que falam de autolesão, suicídio ou morte entram numa lista à parte.
+  - Essa lista junta o que a IA aponta e o que o servidor acha por palavras.
+  - A tela mostra só uma frase fixa e neutra com os links e o aviso fixo de que a síntese não
+    identifica crise.
+  - Sem alerta, e-mail ou push.
+- **Guardado** (tabela `AiSynthesis`):
+  - período, estado, base, números (os do Resumo do período, sem os remédios), conteúdo conferido,
+    modelo, versão das instruções e tokens;
+  - ficam as **4 mais recentes** por vínculo.
+  - Revogar o consentimento, tirar uma área que entra na síntese, desfazer o vínculo ou excluir a conta
+    apaga as sínteses do vínculo na hora.
+  - Se isso acontecer durante a geração, nada é gravado: antes de gravar, o servidor trava o vínculo e
+    confere tudo de novo.
+- **Rotas:**
+  - paciente: `PUT /link/:linkId/ai-synthesis` com `{ consent }`, só no próprio vínculo (de outra
+    pessoa ou desfeito, 404). Ligar exige a funcionalidade no ar, psicóloga e o aceite da 2026-12.1;
+    desligar vale sempre. `GET /link` traz `aiSynthesis: 'ON' | 'OFF'` nos vínculos com psicóloga,
+    só com a funcionalidade ligada.
+  - psicóloga: `GET /therapist/patients/:patientId/ai-synthesis`, no prefixo só de leitura. Traz as
+    sínteses que não estão gerando, da mais recente para a mais antiga, e esconde a que usou uma área
+    que não está mais liberada. Também tira o item que cita um registro que o paciente apagou, a
+    marca de registro delicado dele e o dia dele na série de Sono e humor dos números; os itens sem
+    fonte ficam, e a síntese que fica sem nenhum achado aparece como base insuficiente. As médias e
+    contagens dos números e a síntese de um registro editado não mudam. Sem a funcionalidade, sem
+    consentimento, com a psiquiatra ou sem o aceite do paciente, o 403 de sempre; sem o aceite dela,
+    `PRIVACY_CONSENT_REQUIRED`.
+- **Ligar e desligar:**
+  - começa desligada (`AI_SYNTHESIS_ENABLED`);
+  - o job só roda com a retenção confirmada, a chave e o modelo;
+  - o teto mensal de chamadas (`AI_SYNTHESIS_MONTHLY_LIMIT`) é reservado no banco antes de cada chamada.
+- **Logs:** só identificadores internos, estado, contagens, tokens e tempo, nunca o texto (regra 7).
+- **Telas:** no PR seguinte (#384).
+
 ## Tela de registros: ciclo ou semana (paciente e terapeuta)
 - A tela abre no **ciclo da consulta** atual, com o título "Consulta de dd/mm", o período, quantos
   dias faltam para a consulta e um resumo neutro (dias, atividades feitas, pensamentos e episódios

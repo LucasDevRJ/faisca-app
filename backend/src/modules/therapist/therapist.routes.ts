@@ -36,6 +36,8 @@ import { createThoughtRecordsService } from '../thought-records/thought-records.
 import { createTherapistController } from './therapist.controller.js';
 import { createTherapistService } from './therapist.service.js';
 import { createRecordSearchController } from '../record-search/record-search.controller.js';
+import { createAiSynthesisController } from '../ai-synthesis/ai-synthesis.controller.js';
+import { createAiSynthesisService } from '../ai-synthesis/ai-synthesis.service.js';
 import { sessionPrioritiesController } from '../session-priorities/session-priorities.controller.js';
 
 // Visão da terapeuta (SPEC, "Visão da terapeuta"; DEC-033). Tudo sob o mesmo prefixo, que
@@ -52,6 +54,7 @@ const requirePsychologistForPlanCreation: RequestHandler = (_req, res, next) => 
 export function createTherapistRoutes(
   actionVideos?: ReturnType<typeof createActionVideosService>,
   activityVideos?: ReturnType<typeof createActionVideosService>,
+  aiSynthesisEnabled = false,
 ) {
   const activities = createActivitiesService();
   const thoughtRecords = createThoughtRecordsService();
@@ -168,6 +171,13 @@ export function createTherapistRoutes(
   // Resumo do período (DEC-100): junta várias áreas, como os não lidos. Cada bloco só entra com a área
   // liberada pelo paciente e o aceite dela, conferidos no controller; o fechado vem como null.
   router.get(`${PREFIX}/period-summary`, createSummaryController(createSummaryService()).patient);
+  // Síntese com IA (DEC-152): só leitura. A psicóloga também precisa do aceite do aviso que a cita; o
+  // service confere a funcionalidade, o tipo do vínculo, o consentimento e o aceite do paciente.
+  router.get(
+    `${PREFIX}/ai-synthesis`,
+    requirePrivacy('aiSynthesis'),
+    createAiSynthesisController(createAiSynthesisService(aiSynthesisEnabled)).listForTherapist,
+  );
   // Foto de perfil do paciente (DEC-061): dado pessoal, não de saúde, sem aceite próprio.
   router.get(`${PREFIX}/avatar`, profile.patientAvatar);
   // Não lidos (DEC-057): o aceite é conferido por área dentro do service. Escrever as marcas fica

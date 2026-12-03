@@ -3354,6 +3354,110 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** o usuário perguntou o nome da Faísquinha e recebeu "Essa eu não sei responder", logo depois de ela se apresentar. Ele aprovou os dois motivos com as frases e pediu para tirar o limite do aviso, mantendo a regra no código por enquanto.
 - **Limite conhecido:** um cumprimento continua contando como uma das 10 tentativas, porque reconhecer um "oi" sem a IA erraria fácil. Sem o limite visível, a pessoa só descobre a cota ao atingi-la. O aviso de privacidade continua citando o limite, porque a contagem diária ainda é guardada.
 
+## DEC-152 — Síntese do período com IA para a psicóloga (#384)
+
+- **Decisão:** a psicóloga passa a ter, para preparar a consulta, uma **"Síntese do período"** escrita
+  por IA a partir dos registros do paciente. É a Fase 1 da #108:
+  - **o que é:** descreve o que aparece nos registros e levanta **hipóteses marcadas como hipóteses**,
+    em seis seções: o que mais aparece, o que mudou, o que parece ajudar, hipóteses para a psicóloga
+    avaliar, perguntas para a sessão e o que não dá para concluir. Toda afirmação cita os registros de
+    origem, com link. **Nunca** traz diagnóstico, CID ou DSM, rótulo clínico, tratamento, medicação
+    nem avaliação de crise;
+  - **quando:** um job do servidor gera a síntese na **véspera de cada consulta da agenda do
+    paciente**, com as **8 semanas** anteriores. A agenda é do paciente, e não de uma profissional
+    (DEC-030): vale para cada psicóloga vinculada, **só se a agenda estiver liberada para ela**
+    (DEC-097); sem isso, gera toda segunda, para a data da síntese não revelar quando há consulta. Sem
+    consulta futura na agenda, gera **toda segunda de madrugada** (horário de São Paulo). Uma síntese por vínculo e período, com reserva atômica no
+    banco: o job pode rodar de novo sem duplicar. No máximo uma síntese nova a cada 6 dias por
+    vínculo, para uma agenda cheia de avulsas não gastar o teto de todos. A psicóloga **não pede**
+    "gerar agora";
+  - **quem vê:** só a **psicóloga** do vínculo. A psiquiatra e o paciente ficam para a Fase 2;
+  - **condições**, conferidas ao gerar e a cada leitura: vínculo ativo; o **consentimento do paciente**
+    para a síntese com IA **naquele vínculo** (colunas no vínculo, no padrão da DEC-117), que ele
+    revoga quando quiser; o aceite da área nova do aviso pelas duas pessoas; e só os registros das
+    áreas liberadas no vínculo (DEC-097) e cobertas pelo aceite das duas. Ficam de fora do envio os
+    remédios (inclusive o remédio do dia, porque a síntese nunca fala de medicação), o "Sobre mim"
+    (#386), a agenda, as fotos e os vídeos. Sem o consentimento, a psicóloga não vê nenhum cartão da
+    síntese;
+  - **base mínima** (números configuráveis no código): para gerar, o período precisa cobrir pelo
+    menos 4 semanas, com registros em pelo menos 3 delas, e ter 20 registros de pelo menos 2 áreas.
+    Abaixo disso, o servidor guarda "base insuficiente" **sem chamar a IA**, e a psicóloga lê "Ainda
+    não há base suficiente neste período". Por afirmação: tema que se repete, 3 vezes em 2 semanas;
+    tendência, 6 registros da área em 3 semanas; efeito da explicação alternativa, 3 registros com o
+    antes e o depois; relação entre áreas, 14 dias com os dois dados; hipótese, base nas linhas
+    anteriores e pelo menos 3 registros citados. Seção sem item válido: "Ainda há poucos registros
+    para dizer algo sobre isso." Sem contador ("faltam X") para ninguém;
+  - **os números** (intensidade, crença, tensão, notas) vêm do banco, calculados pelo servidor como no
+    Resumo do período (DEC-100), e aparecem fora do texto da IA. No topo, a base: quantos registros,
+    de quantas semanas e de quais áreas;
+  - **provedor:** a API da OpenAI, a mesma da ajuda (DEC-145), com **projeto e chave próprios** e o
+    modelo numa variável própria; armazenamento de respostas desligado (`store: false`), saída em
+    JSON de formato fixo e sem ferramentas. O envio leva só os registros do período, cada um com um
+    código curto (r1, r2…) que só o servidor liga ao registro: **nunca** nome, e-mail nem
+    identificadores da conta ou do registro. A data vai como posição no período (dia, semana e dia da
+    semana), e não como data do calendário. As fontes da resposta só podem ser os códigos enviados.
+    Cada texto vai cortado em 800 caracteres, e o envio tem no máximo 400 registros e 150 mil
+    caracteres (acima disso, saem os mais antigos). As instruções tratam o texto dos registros como
+    dado, e não como ordem;
+  - **o servidor confere cada item** antes de guardar: as fontes citadas precisam estar no envio; o
+    mínimo do tipo de afirmação é conferido pelas datas e áreas das próprias fontes; um termo da lista
+    de rótulos diagnósticos e de tratamento reprova o item, e um algarismo no texto também, porque os
+    números vêm só do banco. Também reprovam: palavras de morte, suicídio ou autolesão, caracteres
+    invisíveis, letras de outro alfabeto e algarismos de qualquer sistema. O item reprovado sai; se nenhum sobrar, a síntese fica como base
+    insuficiente;
+  - **crise:** toda síntese mostra um aviso fixo de que ela **não identifica situações de crise**. Se
+    registros falarem de autolesão, suicídio ou morte, a IA só aponta os códigos, e o servidor mostra
+    uma frase fixa e neutra com os links, sem interpretar. O servidor também procura essas palavras
+    nos próprios registros, para não depender só da IA. Sem alerta, e-mail nem push: a síntese não
+    é canal de crise;
+  - **o que fica guardado:** uma tabela nova guarda, por vínculo, o período, o estado (pronta, base
+    insuficiente, falhou ou gerando), o conteúdo já conferido, a base, os números, o modelo e a
+    versão das instruções. Ficam **as 4 mais recentes**, e o job apaga as anteriores. Revogar o
+    consentimento, tirar uma área liberada, encerrar o vínculo ou excluir a conta apaga na hora as
+    sínteses do vínculo; se isso acontecer durante a geração, nada é gravado: antes de gravar, o
+    servidor trava o vínculo e confere de novo o vínculo ativo, o consentimento, os aceites e as áreas
+    usadas. Falha do provedor fica
+    como "falhou", e o job tenta de novo **uma única vez** no dia seguinte, no mesmo período. O job
+    roda a partir das 3h;
+  - **regra 1:** nenhuma escrita nova da profissional. Quem gera é o servidor; a psicóloga só lê, em
+    `/therapist/patients/:patientId/...`, com o vínculo e as áreas conferidos. A leitura também
+    esconde a síntese que usou uma área que não está mais liberada e o item que cita um registro que
+    o paciente apagou (com a marca de registro delicado dele e o dia dele na série de Sono e humor
+    dos números), para o apagamento valer também no que foi tirado do registro. Se não sobrar nenhum
+    achado, ela aparece como base insuficiente;
+  - **aviso de privacidade:** versão nova **2026-12.1**, com área própria aceita pelas duas pessoas: o
+    provedor e o país (Estados Unidos; transferência internacional, LGPD art. 33), o que vai e o que
+    não vai no envio, a retenção no provedor, o que fica guardado e como revogar. O consentimento por
+    vínculo é a camada específica e destacada que o dado de saúde pede (LGPD art. 11);
+  - **ligar:** começa desligada por variável, como a ajuda, e só liga com a chave, o modelo, a
+    retenção confirmada e um teto mensal de sínteses. Antes de ligar com dados reais: o teste de
+    qualidade com dados fictícios; o contrato e a retenção confirmados com a OpenAI (pedir retenção
+    zero; sem ela, até 30 dias só para monitoramento de abuso, dito no aviso); e a opinião de um
+    especialista em direito digital;
+  - **logs:** só identificadores internos, estado, tokens e duração; nunca o texto enviado nem a
+    resposta (regra 7);
+  - **muda o combinado da #108** de 31/10, de o paciente ver o resumo direto: na Fase 2, ele verá só o
+    que a psicóloga liberar, numa versão curta e sem hipóteses.
+- **Motivo:** a psicóloga vê cada área separada, e a síntese cruza as áreas para ela preparar a
+  consulta. O job na véspera deixa a síntese pronta quando ela precisa, com custo previsível e sem
+  exceção nova na regra 1; um botão "gerar agora" seria uma escrita da profissional. A OpenAI já é o
+  provedor da ajuda: conta, contrato, aviso e padrão de código já existem, o que deixa um fornecedor a
+  menos para avaliar e um segredo a menos para trocar num incidente; projeto e chave próprios separam o
+  custo e o risco das duas funções. Os limites respondem a quatro riscos: a IA erra com confiança; uma
+  hipótese pronta pode ancorar o olhar da profissional; software que interpreta dado de saúde para
+  apoiar diagnóstico pode ser enquadrado como dispositivo médico pela ANVISA (RDC 657/2022); e a LGPD
+  trata dado de saúde como sensível. Os mínimos existem porque poucos registros geram conclusões
+  frágeis. Guardar 4 sínteses permite comparar com as anteriores sem acumular dado derivado.
+- **Limite conhecido:** a conferência reduz o erro e o exagero, mas não os elimina: a avaliação
+  continua com a psicóloga. O texto livre vai como o paciente escreveu, inclusive os nomes de outras
+  pessoas; as instruções pedem para não repeti-los. Sem retenção zero, o provedor pode guardar o envio
+  por até 30 dias. A síntese pronta não gera aviso fora do app. O provedor pode deduzir as datas
+  aproximadas pelo horário do pedido, mesmo sem as datas do calendário. Meus Planos e Tarefas podem ter
+  texto escrito pela profissional, que vai junto como dado. Editar um registro não esconde o item que
+  o cita: a síntese descreve o período como estava quando foi gerada, e a seguinte já usa o texto novo.
+  As médias e contagens dos números continuam como foram calculadas, com os registros apagados, até a
+  síntese sair das 4 guardadas.
+
 ## DEC-153 — Prioridades para a próxima sessão (#218)
 
 - **Decisão:** o paciente pode marcar vários registros com **Quero conversar na próxima sessão**. A psicóloga vê as prioridades no topo de **Para ler**, do registro mais antigo ao mais novo. O destaque exige vínculo ativo, área compartilhada e os aceites aplicáveis nas duas contas. O estado **Lido** pertence à profissional e o registro continua na pauta até a virada do ciclo.
@@ -3402,6 +3506,7 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
+- **Síntese com IA para o paciente e para a psiquiatra:** Fase 2 da #108, depois da DEC-152.
 
 ## Em aberto
 - **CSP (Content-Security-Policy) no front:** adiada na DEC-037.
