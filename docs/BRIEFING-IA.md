@@ -190,8 +190,8 @@ Na prática clínica tradicional:
   datadas e pode ser acessado com a conta aberta ou pelo link público.
 - **Faísquinha (#346):** quem está logado pode tirar dúvidas sobre o uso do Faísca pelo botão **Ajuda com IA**
   nas telas do app, inclusive no guia **Como funciona**. Os atalhos da conversa ajudam a conhecer o aplicativo,
-  entender para que ele serve e descobrir suas funções (#401). Quem pede um exemplo de Pensamento pode ver no chat
-  um registro fictício preenchido (#404). O assistente usa trechos do guia e mostra links
+  entender para que ele serve e descobrir suas funções (#401). Quem pede um exemplo pode ver um registro fictício
+  preenchido no chat e abrir o mesmo exemplo no guia (#404, #408). O assistente usa trechos do guia e mostra links
   para as fontes, num tom acolhedor e breve; perguntas sobre o tratamento são encaminhadas à profissional. O envio à OpenAI depende de confirmação
   a cada pergunta e tem limite de 10 tentativas por conta por dia. O assistente não acessa registros
   nem oferece orientação clínica.

@@ -50,10 +50,19 @@ describe('/como-funciona', () => {
   it('leva o foco ao exemplo fictício de Pensamento quando a pessoa abre a fonte', async () => {
     renderRoute('/como-funciona#exemplo-pensamento');
 
-    const example = await screen.findByRole('region', { name: 'Exemplo fictício de Pensamento preenchido' });
+    const example = await screen.findByRole('article', { name: 'Exemplo fictício de Pensamento preenchido' });
     expect(example).toHaveFocus();
     expect(example).toHaveTextContent('01/12/2026');
     expect(example).toHaveTextContent('Outra (Insegurança), 7 de 10.');
     expect(example).toHaveTextContent('Insegurança, 4 de 10.');
+  });
+
+  it('abre um exemplo e foca a fonte pública pelo link direto', async () => {
+    renderRoute('/como-funciona#exemplo-tensao');
+
+    const example = await screen.findByRole('article', { name: 'Episódio de tensão' });
+    expect(example.closest('details')).toHaveAttribute('open');
+    expect(example).toHaveFocus();
+    expect(example).toHaveTextContent('Vontade de vocalizar');
   });
 });
