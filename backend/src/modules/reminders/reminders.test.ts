@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
-import { dateOnlyToDate, timeOnlyToDate } from '../../lib/dates.js';
+import { addDays, dateOnlyToDate, timeOnlyToDate, todayInAppZone } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
 import { generateVapidKeys } from '../../lib/web-push.js';
 import { createConfirmedUser, resetDatabase } from '../../test/db.js';
@@ -14,6 +14,8 @@ const PASSWORD = 'senha-ficticia-123';
 const PATIENT = 'paciente@faisca.test';
 const OTHER_PATIENT = 'outra-paciente@faisca.test';
 const THERAPIST = 'terapeuta@faisca.test';
+// Uma data de pausa válida, sempre no futuro: data fixa vira passado com o tempo e o teste quebra sozinho.
+const PAUSE_UNTIL = addDays(todayInAppZone(), 30);
 
 const clientKeys = generateVapidKeys();
 const validSubscription = {
@@ -201,9 +203,9 @@ describe('configuração, pausa e inscrições de Web Push', () => {
     expect(past.status).toBe(400);
     expect(past.body.error.code).toBe('DATE_OUT_OF_RANGE');
 
-    const paused = await agent.post('/reminders/pause').send({ until: '2026-12-01' });
+    const paused = await agent.post('/reminders/pause').send({ until: PAUSE_UNTIL });
     expect(paused.status).toBe(200);
-    expect(paused.body.settings.pausedUntil).toBe('2026-12-01');
+    expect(paused.body.settings.pausedUntil).toBe(PAUSE_UNTIL);
 
     const resumed = await agent.delete('/reminders/pause');
     expect(resumed.status).toBe(200);
@@ -445,7 +447,7 @@ describe('autorização (regra 1)', () => {
   it('sem sessão: 401 em todas as rotas de lembretes', async () => {
     expect((await request(app).get('/reminders')).status).toBe(401);
     expect((await request(app).put('/reminders').send(validSettings)).status).toBe(401);
-    expect((await request(app).post('/reminders/pause').send({ until: '2026-12-01' })).status).toBe(401);
+    expect((await request(app).post('/reminders/pause').send({ until: PAUSE_UNTIL })).status).toBe(401);
     expect((await request(app).delete('/reminders/pause')).status).toBe(401);
     expect((await request(app).post('/reminders/push-subscriptions').send(validSubscription)).status).toBe(401);
     expect(
@@ -460,7 +462,7 @@ describe('autorização (regra 1)', () => {
     for (const res of [
       await therapist.get('/reminders'),
       await therapist.put('/reminders').send(validSettings),
-      await therapist.post('/reminders/pause').send({ until: '2026-12-01' }),
+      await therapist.post('/reminders/pause').send({ until: PAUSE_UNTIL }),
       await therapist.delete('/reminders/pause'),
     ]) {
       expect(res.status).toBe(403);
@@ -476,7 +478,7 @@ describe('autorização (regra 1)', () => {
     expect((await agent.put('/reminders').send({ ...validSettings, userId: otherPatientId })).status).toBe(400);
     expect((await agent.put('/reminders').send({ ...validSettings, patientId: otherPatientId })).status).toBe(400);
     expect(
-      (await agent.post('/reminders/pause').send({ until: '2026-12-01', userId: otherPatientId })).status,
+      (await agent.post('/reminders/pause').send({ until: PAUSE_UNTIL, userId: otherPatientId })).status,
     ).toBe(400);
     expect(
       (await agent.post('/reminders/push-subscriptions').send({ ...validSubscription, userId: otherPatientId }))
