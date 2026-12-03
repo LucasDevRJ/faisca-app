@@ -3429,6 +3429,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   As médias e contagens dos números continuam como foram calculadas, com os registros apagados, até a
   síntese sair das 4 guardadas.
 
+## DEC-153 — Prioridades para a próxima sessão (#218)
+
+- **Decisão:** o paciente pode marcar vários registros com **Quero conversar na próxima sessão**. A psicóloga vê as prioridades no topo de **Para ler**, do registro mais antigo ao mais novo. O destaque exige vínculo ativo, área compartilhada e os aceites aplicáveis nas duas contas. O estado **Lido** pertence à profissional e o registro continua na pauta até a virada do ciclo.
+- **A pauta:** é independente do registro e da marca de leitura. A primeira virada da agenda depois da marca separa a pauta anterior da atual, no horário de São Paulo (DEC-109). Sem consulta, a pauta fica aberta. Cancelamentos e remarcações seguem o calendário do ciclo existente. O paciente pode retirar a marca atual ou marcar o mesmo registro em outro ciclo. O histórico só mostra o que ainda está acessível e a data da consulta só aparece à psicóloga com a agenda compartilhada e os aceites aplicáveis.
+- **Limite conhecido:** a primeira entrega usa os tipos que já têm o controle **Lido**. A pauta guarda referências aos registros, sem copiar o conteúdo ou enviar avisos. Se o registro for apagado, a referência sai junto.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

@@ -419,6 +419,8 @@ await prisma.$transaction(async (tx) => {
     await tx.readMark.create({
       data: { therapistId: therapist.id, patientId: patient.id, tensionEpisodeId: firstEpisode.id, readAt: new Date() },
     });
+    // Registro fictício já lido, mantido na pauta da próxima sessão (DEC-153).
+    await tx.sessionPriority.create({ data: { userId: patient.id, tensionEpisodeId: firstEpisode.id } });
   }
 
   // "Pedir para ler" (DEC-147): duas atividades concluídas com observação pedidas para ler; a mais

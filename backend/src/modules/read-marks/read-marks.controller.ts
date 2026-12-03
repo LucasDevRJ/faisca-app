@@ -12,8 +12,8 @@ export function createReadMarksController(service: ReadMarksService) {
     const { patientId } = patientParamsSchema.parse(req.params);
     const { items } = readMarksBodySchema.parse(req.body);
     const user = getAuthUser(req);
-    const { sharedAreas } = getPatientLink(res);
-    res.status(200).json(await service.mark(user.id, patientId, user.privacyVersion, sharedAreas, items));
+    const { sharedAreas, kind } = getPatientLink(res);
+    res.status(200).json(await service.mark(user.id, patientId, user.privacyVersion, sharedAreas, items, kind === 'PSICOLOGIA'));
   };
 
   const unmark: RequestHandler = async (req, res) => {

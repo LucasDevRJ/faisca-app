@@ -108,6 +108,7 @@ model User {
   plans           Plan[]
   planEntries     PlanEntry[]
   recordLinks     RecordLink[]
+  sessionPriorities SessionPriority[]
 
   // Vínculo (DEC-015, DEC-031): o mesmo usuário pode estar dos dois lados, em vínculos diferentes.
   linksAsPatient            TherapistLink[]       @relation("LinkPatient")
@@ -244,12 +245,13 @@ model Activity {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  photos      ActivityPhoto[]
-  video       ActionVideo?
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos            ActivityPhoto[]
+  video             ActionVideo?
   // "Pedir para ler" (DEC-147): fica fora da atividade, para a concluída continuar imutável.
-  readRequest ActivityReadRequest?
-  readMarks   ReadMark[]
+  readRequest       ActivityReadRequest?
+  readMarks         ReadMark[]
+  sessionPriorities SessionPriority[]
 
   @@index([userId, activityDate])
 }
@@ -418,9 +420,10 @@ model ThoughtRecord {
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 
-  user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  emotions  ThoughtRecordEmotion[]
-  readMarks ReadMark[]
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emotions          ThoughtRecordEmotion[]
+  readMarks         ReadMark[]
+  sessionPriorities SessionPriority[]
 
   @@index([userId, situationDate])
 }
@@ -463,8 +466,9 @@ model TensionEpisode {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  readMarks ReadMark[]
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readMarks         ReadMark[]
+  sessionPriorities SessionPriority[]
 
   @@index([userId, episodeDate])
 }
@@ -507,9 +511,10 @@ model PlanEntry {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  plan      Plan       @relation(fields: [planId], references: [id], onDelete: Cascade)
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  readMarks ReadMark[]
+  plan              Plan              @relation(fields: [planId], references: [id], onDelete: Cascade)
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readMarks         ReadMark[]
+  sessionPriorities SessionPriority[]
 
   @@index([planId, entryDate])
   @@index([userId])
@@ -802,10 +807,11 @@ model BehavioralAction {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  readMarks ReadMark[]
-  photos    ActionPhoto[]
-  video     ActionVideo?
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readMarks         ReadMark[]
+  sessionPriorities SessionPriority[]
+  photos            ActionPhoto[]
+  video             ActionVideo?
 
   @@index([userId, actionDate])
 }
@@ -1089,8 +1095,9 @@ model PatientAbout {
   // Mudou depois de lido: volta para o "Para ler" da terapeuta (DEC-057).
   updatedAt DateTime @updatedAt
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  readMarks ReadMark[]
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readMarks         ReadMark[]
+  sessionPriorities SessionPriority[]
 }
 
 // Canal único de lembrete escolhido na conta (DEC-089, issue #32/#82). Se o PUSH falhar ou expirar,
@@ -1246,9 +1253,10 @@ model HomeworkTask {
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
-  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  agreedLink TherapistLink? @relation(fields: [agreedLinkId], references: [id], onDelete: SetNull)
-  readMarks  ReadMark[]
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agreedLink        TherapistLink?    @relation(fields: [agreedLinkId], references: [id], onDelete: SetNull)
+  readMarks         ReadMark[]
+  sessionPriorities SessionPriority[]
 
   @@index([userId, createdAt])
 }
@@ -1379,4 +1387,37 @@ model RecordLink {
   @@unique([userId, sourceType, sourceId, targetType, targetId, kind])
   @@index([userId, sourceType, sourceId])
   @@index([userId, targetType, targetId])
+}
+
+// Pauta da próxima sessão (DEC-153). Só referências, removidas em cascata com a conta ou registro.
+// Um CHECK exige exatamente um alvo. O mesmo registro pode entrar em ciclos diferentes.
+model SessionPriority {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  markedAt         DateTime @default(now())
+  thoughtRecordId  String?  @db.Uuid
+  tensionEpisodeId String?  @db.Uuid
+  actionId         String?  @db.Uuid
+  aboutId          String?  @db.Uuid
+  planEntryId      String?  @db.Uuid
+  taskId           String?  @db.Uuid
+  activityId       String?  @db.Uuid
+
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thoughtRecord  ThoughtRecord?    @relation(fields: [thoughtRecordId], references: [id], onDelete: Cascade)
+  tensionEpisode TensionEpisode?   @relation(fields: [tensionEpisodeId], references: [id], onDelete: Cascade)
+  action         BehavioralAction? @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  about          PatientAbout?     @relation(fields: [aboutId], references: [id], onDelete: Cascade)
+  planEntry      PlanEntry?        @relation(fields: [planEntryId], references: [id], onDelete: Cascade)
+  task           HomeworkTask?     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  activity       Activity?         @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([userId, markedAt])
+  @@index([thoughtRecordId])
+  @@index([tensionEpisodeId])
+  @@index([actionId])
+  @@index([aboutId])
+  @@index([planEntryId])
+  @@index([taskId])
+  @@index([activityId])
 }
