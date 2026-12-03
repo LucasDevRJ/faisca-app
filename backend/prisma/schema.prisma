@@ -643,12 +643,63 @@ model TherapistLink {
   // leitura, DEC-125).
   patientMessagesSeenAt   DateTime?
   therapistMessagesSeenAt DateTime?
+  // Síntese com IA (DEC-152): quando o paciente consentiu, só neste vínculo e só com psicóloga.
+  // null = sem consentimento. Revogar zera e apaga as sínteses do vínculo na hora.
+  aiSynthesisConsentAt    DateTime?
 
-  patient   User @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
-  therapist User @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
+  patient     User          @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  therapist   User          @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
+  aiSyntheses AiSynthesis[]
 
   @@index([patientId])
   @@index([therapistId])
+}
+
+// Síntese do período com IA (DEC-152): estado da geração pelo job.
+enum AiSynthesisStatus {
+  GERANDO
+  PRONTA
+  BASE_INSUFICIENTE
+  FALHOU
+}
+
+// Uma síntese por vínculo e período (DEC-152), gerada pelo servidor; a psicóloga só lê. O vínculo
+// guarda as 4 mais recentes, e revogar o consentimento, tirar uma área ou desfazer o vínculo apaga
+// todas. O conteúdo já passou pela conferência do servidor; os números vêm do banco (metrics).
+model AiSynthesis {
+  id            String            @id @default(uuid()) @db.Uuid
+  linkId        String            @db.Uuid
+  periodFrom    DateTime          @db.Date
+  periodTo      DateTime          @db.Date
+  status        AiSynthesisStatus @default(GERANDO)
+  // 1 na primeira tentativa; 2 depois da única nova tentativa, no dia seguinte a uma falha.
+  attempts      Int               @default(1)
+  // Quantos registros, de quantas semanas e de quais áreas.
+  base          Json?
+  // Os números do período, calculados pelo servidor como no Resumo do período (DEC-100).
+  metrics       Json?
+  // Só na PRONTA: as seções com os itens aprovados e as fontes, e os registros delicados.
+  content       Json?
+  model         String?
+  promptVersion String?
+  inputTokens   Int?
+  outputTokens  Int?
+  generatedAt   DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  link TherapistLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  // A reserva atômica do job: rodar de novo no mesmo dia não duplica.
+  @@unique([linkId, periodTo])
+}
+
+// Teto mensal de chamadas ao provedor da síntese (DEC-152), reservado antes de cada chamada.
+model AiSynthesisUsage {
+  // Mês no fuso de São Paulo, como "2026-12".
+  month     String   @id
+  calls     Int      @default(0)
+  updatedAt DateTime @updatedAt
 }
 
 // Conversa privada por vínculo. Excluir qualquer uma das contas apaga o vínculo e as mensagens.
