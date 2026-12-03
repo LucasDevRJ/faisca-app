@@ -8,6 +8,7 @@ import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistan
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
 
 const sections = [
+  ['conhecer-faisca', 'Conhecer o Faísca'],
   ['conta', 'Criar sua conta'],
   ['vinculo', 'Vínculo e privacidade'],
   ['atividades', 'Atividades'],
@@ -114,6 +115,31 @@ export function HowItWorksPage() {
           ))}
         </nav>
       </section>
+
+      <Section id="conhecer-faisca" title="Conhecer o Faísca">
+        <RecordGuide id="o-que-e" title="O que é o Faísca?">
+          <p>
+            O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer
+            levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.
+          </p>
+        </RecordGuide>
+        <RecordGuide id="entre-consultas" title="Como o Faísca me ajuda na terapia?">
+          <p>
+            Por exemplo, anote um pensamento enquanto a situação está fresca na sua memória. Se quiser conversar sobre
+            ele na consulta, toque em <strong>Quero conversar na próxima sessão</strong>. Sua psicóloga vê a prioridade
+            em <strong>Para ler</strong> se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.
+          </p>
+          <a href="#pauta-da-sessao" className={linkClass}>Saiba como funciona a pauta</a>
+        </RecordGuide>
+        <RecordGuide id="funcionalidades" title="O que posso fazer no app?">
+          <ul className="list-disc space-y-2 pl-5">
+            <li><strong>Registrar:</strong> anotar atividades, pensamentos, episódios de tensão, ações, tarefas, sono e humor ou respostas de Meus Planos.</li>
+            <li><strong>Organizar:</strong> consultar a agenda, buscar e ligar registros e montar a pauta da próxima sessão.</li>
+            <li><strong>Acompanhar:</strong> profissionais vinculadas podem consultar as áreas liberadas. Mensagens ficam disponíveis com vínculo ativo e os aceites das duas pessoas.</li>
+          </ul>
+          <a href="#atividades" className={linkClass}>Explorar as áreas de registro</a>
+        </RecordGuide>
+      </Section>
 
       <Section id="conta" title="Criar sua conta">
         <p>

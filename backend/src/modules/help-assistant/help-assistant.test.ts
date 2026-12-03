@@ -91,6 +91,18 @@ describe('autorização e consentimento da ajuda', () => {
 });
 
 describe('cota persistente e resposta conferida', () => {
+  it.each([
+    { question: 'Que app é esse?', source: 'o-que-e', text: 'aplicativo para registrar o que acontece entre consultas' },
+    { question: 'De que jeito posso usar entre as consultas?', source: 'entre-consultas', text: 'Quero conversar na próxima sessão' },
+    { question: 'Quais recursos tem?', source: 'funcionalidades', text: 'busque e ligue registros' },
+  ])('monta a resposta aprovada do guia para $question', async ({ question, source, text }) => {
+    const { user } = await login();
+    const service = createHelpAssistantService(async () => ({ sources: [source], reason: 'guia' }));
+    const result = await service.ask(user.id, { ...input, question });
+    expect(result.answer).toContain(text);
+    expect(result.sources.map(({ href }) => href)).toEqual([`/como-funciona#${source}`]);
+  });
+
   it('reserva só as dez primeiras solicitações mesmo simultâneas, separando contas', async () => {
     const { user } = await login();
     const other = await createConfirmedUser({ email: 'outra-ajuda@faisca.test' });
