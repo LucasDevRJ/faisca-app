@@ -53,7 +53,7 @@ describe('ajuda sobre o aplicativo', () => {
     const help = screen.getByRole('group', { name: 'Dúvidas de uso' });
     for (const [group, questions] of [
       [introduction, ['O que é o Faísca?', 'Como o Faísca me ajuda na terapia?', 'O que posso fazer no app?']],
-      [help, ['Como funciona o ciclo da consulta?', 'Como ligo dois registros?']],
+      [help, ['Como funciona o ciclo da consulta?', 'Como fica um registro de Tensão preenchido?', 'Como ligo dois registros?']],
     ] as const) {
       for (const question of questions) {
         await user.click(within(group).getByRole('button', { name: question }));
