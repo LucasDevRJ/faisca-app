@@ -20,7 +20,9 @@ describe('integração limitada ao guia', () => {
     expect(body.previous_response_id).toBeUndefined();
     const schema = body.text.format.schema;
     expect(schema.required).toEqual(['sources', 'reason']);
-    expect(schema.properties.sources.items.enum).toEqual(expect.arrayContaining(['o-que-e', 'entre-consultas', 'funcionalidades', 'exemplo-pensamento']));
+    expect(schema.properties.sources.items.enum).toEqual(expect.arrayContaining(['o-que-e', 'entre-consultas', 'funcionalidades', 'exemplo-pensamento', 'exemplo-uso-ligar-registros']));
+    expect(body.instructions).toContain('Catálogo de exemplos:');
+    expect(body.instructions).not.toContain('A ligação aparece nos dois registros.');
     expect(body.instructions).toContain('Perguntas sobre como o aplicativo ajuda a organizar o acompanhamento para a terapia são dúvidas sobre o app.');
     expect(body.instructions).toContain('saudacao para cumprimentos e perguntas sobre a própria Faísquinha');
     expect(schema.properties.reason.enum).toEqual(['guia', 'sem-guia', 'clinico', 'fora-do-app', 'saudacao', 'agradecimento']);
@@ -43,9 +45,9 @@ describe('integração limitada ao guia', () => {
     for (const section of HELP_REFERENCE_GUIDE) expect(page).toContain(`id="${section.id}"`);
     expect(new Set(HELP_GUIDE.map(({ id }) => id)).size).toBe(HELP_GUIDE.length);
   });
-  it('mantém os exemplos públicos iguais no site e nas respostas da Faísquinha', () => {
-    const api = readFileSync('src/modules/help-assistant/record-examples.ts', 'utf8').replace(/\r\n/g, '\n');
-    const site = readFileSync('../frontend/src/features/help-assistant/record-examples.ts', 'utf8').replace(/\r\n/g, '\n');
+  it.each(['record-examples', 'feature-examples'])('mantém %s igual no site e nas respostas da Faísquinha', (catalog) => {
+    const api = readFileSync(`src/modules/help-assistant/${catalog}.ts`, 'utf8').replace(/\r\n/g, '\n');
+    const site = readFileSync(`../frontend/src/features/help-assistant/${catalog}.ts`, 'utf8').replace(/\r\n/g, '\n');
     expect(site).toBe(api);
   });
 });

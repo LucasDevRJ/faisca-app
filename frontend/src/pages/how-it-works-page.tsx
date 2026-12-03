@@ -79,8 +79,9 @@ export function HowItWorksPage() {
     if (!hash) return;
     const target = document.getElementById(decodeURIComponent(hash.slice(1)));
     if (target instanceof HTMLElement) {
-      const example = target.closest('details');
-      if (example) example.open = true;
+      for (let detail = target.closest('details'); detail; detail = detail.parentElement?.closest('details') ?? null) {
+        detail.open = true;
+      }
       target.scrollIntoView?.({ block: 'start' });
       target.focus({ preventScroll: true });
     }
@@ -146,7 +147,7 @@ export function HowItWorksPage() {
       </Section>
 
       <Section id="exemplos-praticos" title="Exemplos práticos">
-        <p>Os casos abaixo são fictícios. Escolha um exemplo para ver como ficam os campos preenchidos.</p>
+        <p>Os casos abaixo são fictícios. Escolha um assunto para ver registros preenchidos ou como usar uma função do Faísca.</p>
         <GuideExamples />
       </Section>
 
