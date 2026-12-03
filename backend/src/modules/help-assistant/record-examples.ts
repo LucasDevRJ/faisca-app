@@ -29,7 +29,7 @@ export const RECORD_EXAMPLES = [
   },
   {
     id: "exemplo-atividade-planejada", title: "Atividade planejada", group: "Rotina e bem-estar",
-    aliases: "planejar atividade, atividade pendente",
+    aliases: "planejar atividade, atividade futura",
     fields: [
       ["Dia","A próxima quarta-feira, se estiver no período disponível."],
       ["Atividade","Organizar a mesa por dez minutos."],
