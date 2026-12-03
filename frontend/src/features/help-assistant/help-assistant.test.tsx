@@ -25,7 +25,8 @@ describe('ajuda sobre o aplicativo', () => {
     expect(open).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('dialog', { name: 'Faísquinha' })).toHaveAccessibleDescription(/guia do Faísca/);
     expect(screen.getByRole('button', { name: 'Fechar' })).toHaveFocus();
-    expect(screen.getByRole('log')).toHaveTextContent('Oi! Eu sou a Faísquinha. Tiro dúvidas sobre como usar o Faísca, sempre com o que está no guia. Sobre o tratamento, quem orienta é a sua profissional. O que você quer saber?');
+    expect(screen.getByRole('log')).toHaveTextContent(/explicar o que é o Faísca, para que ele serve e o que dá para fazer no app/);
+    expect(screen.getByRole('log')).toHaveTextContent(/tiro dúvidas sobre como usar as funções, com base no guia/);
     expect(screen.getByRole('link', { name: /Aviso de privacidade.*abre em outra aba/ })).toHaveAttribute('target', '_blank');
     // O limite diário continua no servidor, mas sai do aviso do painel (DEC-151).
     expect(screen.getByRole('dialog')).not.toHaveTextContent(/perguntas por dia/);
@@ -48,11 +49,23 @@ describe('ajuda sobre o aplicativo', () => {
     const input = screen.getByRole('textbox');
     expect(send).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Limpar conversa' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Como ligo dois registros?' }));
-    expect(input).toHaveValue('Como ligo dois registros?');
+    const introduction = screen.getByRole('group', { name: 'Conhecer o Faísca' });
+    const help = screen.getByRole('group', { name: 'Dúvidas de uso' });
+    for (const [group, questions] of [
+      [introduction, ['O que é o Faísca?', 'Como o Faísca me ajuda na terapia?', 'O que posso fazer no app?']],
+      [help, ['Como funciona o ciclo da consulta?', 'Como ligo dois registros?']],
+    ] as const) {
+      for (const question of questions) {
+        await user.click(within(group).getByRole('button', { name: question }));
+        expect(input).toHaveValue(question);
+        expect(input).toHaveFocus();
+      }
+    }
     expect(received).toHaveLength(0);
     await user.click(send);
     expect(await screen.findByText('Use Ligar a outro registro.')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Conhecer o Faísca' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Dúvidas de uso' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Fontes da resposta' })).toHaveTextContent('Ligar registros');
     expect(send).toBeDisabled();
     await user.type(input, 'Como ligar novamente?');
@@ -89,6 +102,7 @@ describe('ajuda sobre o aplicativo', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Por hoje, foram as 10 perguntas. Amanhã a gente continua! Enquanto isso, o guia Como funciona fica aberto para você.'));
     await user.click(screen.getByRole('button', { name: 'Limpar conversa' }));
     expect(screen.getByRole('log')).not.toHaveTextContent('Como usar?');
+    expect(screen.getByRole('group', { name: 'Conhecer o Faísca' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(screen.getByRole('heading', { name: 'Vínculo e privacidade' })).toBeInTheDocument();
   });

@@ -1,6 +1,9 @@
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-02.1';
+export const HELP_GUIDE_VERSION = '2026-12-03.1';
 export const HELP_GUIDE = [
+  { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
+  { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
+  { id: 'funcionalidades', title: 'O que posso fazer no app?', text: 'Para registrar, use Atividades, Pensamentos, Tensão, Ação, Tarefas, Sono e humor ou Meus Planos. Para organizar o que quer conversar na consulta, veja a agenda, busque e ligue registros ou monte a pauta da próxima sessão. Profissionais vinculadas podem acompanhar as áreas compartilhadas. As duas pessoas também podem trocar mensagens com vínculo ativo e os aceites em dia.' },
   { id: 'conta', title: 'Criar sua conta', text: 'Para começar, escolha o perfil de paciente, profissional ou ambos e confirme seu e-mail. Depois de entrar, você pode ajustar Personalização, Acessibilidade e Notificações em Conta.' },
   { id: 'vinculo', title: 'Vínculo e privacidade', text: 'Abra Conta e procure Quem me acompanha. Escolha o que cada profissional pode ver e salve as permissões. O acesso continua enquanto o vínculo estiver ativo e os aceites correspondentes estiverem em dia. Você pode desfazer o vínculo por ali e ter uma psicóloga e uma psiquiatra vinculadas.' },
   { id: 'atividades', title: 'Atividades', text: 'Você pode registrar algo que planejou ou uma atividade que já fez. Anote a vontade antes e, ao contar como foi, indique o prazer e a realização. Depois de finalizar, a atividade fica guardada com o conteúdo original. Se quiser anexar fotos, confira o prazo no cartão. Se uma atividade tiver algo importante, toque em Destacar para a profissional no cartão: ela passa a aparecer na lista do que a profissional tem para ler.' },
@@ -8,6 +11,7 @@ export const HELP_GUIDE = [
   { id: 'tensao', title: 'Tensão', text: 'Na aba Tensão, você pode anotar como foi o episódio, a intensidade e o que aconteceu. Sua profissional vê essa área quando você libera o acesso. Se tiver dúvida sobre o exercício, converse com ela.' },
   { id: 'acao', title: 'Ação', text: 'Na aba Ação, você pode planejar algo de Prazer, Conexão ou Realização. Depois, toque em “Conta como foi?” para avaliar. Se não aconteceu, escolha “Não deu desta vez”. Com Linguagem direta, os botões aparecem como “Avaliar ação” e “Não realizada”. Você pode corrigir a avaliação no mesmo dia.' },
   { id: 'agenda', title: 'Consultas e ciclo', text: 'Na agenda, você encontra as datas e os horários das consultas. O ciclo muda no horário marcado para a sessão, então o dia da consulta pode aparecer nos dois ciclos. Enquanto estiver sem consulta marcada, você pode acompanhar os registros por semana.' },
+  { id: 'pauta-da-sessao', title: 'Pauta da próxima sessão', text: 'Nos cartões que têm a opção, toque em Quero conversar na próxima sessão. Você pode marcar vários registros e retirar marcas da pauta atual pelo mesmo botão. A pauta fica em Meus registros. A psicóloga vê as prioridades no topo de Para ler para as áreas liberadas, com vínculo ativo e os aceites em dia. Marcar como lido mantém o registro na pauta até o ciclo virar, quando ela vai para o histórico.' },
   { id: 'planos', title: 'Meus Planos', text: 'Em Meus Planos, você pode criar perguntas e respondê-las quando uma situação acontecer. Sua psicóloga também pode criar um plano se vocês tiverem vínculo ativo, você liberar a área e os dois aceitarem o aviso correspondente. Você gerencia os planos que ficam na sua conta.' },
   { id: 'tarefas', title: 'Tarefas', text: 'Use Tarefas para anotar o que ficou combinado na consulta e escrever sua resposta. Sua profissional pode acompanhar o que você compartilhar. Se quiser editar a resposta, confira o prazo mostrado na tela.' },
   { id: 'buscar-registros', title: 'Buscar e filtrar registros', text: 'Abra Buscar nos registros. Você pode combinar texto, tipo, período, emoção e intensidade mínima. Se deixar todos os tipos desmarcados, a busca considera os tipos disponíveis.' },
@@ -27,9 +31,9 @@ export const HELP_NO_SOURCE = {
   clinico: 'Isso é para conversar com a sua profissional, que conhece o seu caso. Aqui eu ajudo com o uso do app.',
   'fora-do-app': 'Essa eu não sei responder: eu ajudo só com o uso do Faísca. Se tiver uma dúvida sobre o app, pode me contar.',
   // Conversa com a própria Faísquinha (DEC-151): diz que é IA, para ninguém achar que é uma pessoa.
-  saudacao: 'Oi! Eu sou a Faísquinha, a assistente de IA do Faísca. Eu explico como usar o app com base no guia. O que você quer saber?',
+  saudacao: 'Oi! Eu sou a Faísquinha, a assistente de IA do Faísca. Posso explicar o que é o app, para que serve e o que dá para fazer nele. Também tiro dúvidas de uso com base no guia. O que você quer saber?',
   agradecimento: 'Que bom que ajudou! Se aparecer outra dúvida sobre o app, é só perguntar.',
 } as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = 'c7fb64aaeb2cd7828a7e9d2732fb168b309e27ebefacc423788d21f921d0eb34';
+export const HELP_PAGE_FINGERPRINT = '03cf0170718ea2c69623f19d8222db54f6cbea9d9aedcc4313ca74a0bab09f49';

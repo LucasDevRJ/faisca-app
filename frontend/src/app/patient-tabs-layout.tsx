@@ -3,6 +3,7 @@ import { PrivacyUpdateBanner, type PrivacyArea } from '../features/auth/privacy-
 import { useSession } from '../features/auth/use-session';
 import { usePlans } from '../features/plans/use-plans';
 import { useAccessibility } from '../features/profile/use-profile';
+import { useSessionPriorities } from '../features/session-priorities/use-session-priorities';
 
 // No celular, as abas ficam em grade de três colunas. No computador, o nome nunca quebra: cada aba
 // tem uma linha só e, se não couberem (fonte grande), passam para a fileira de baixo em vez de esticar.
@@ -38,6 +39,7 @@ export function PatientTabsLayout() {
   const gatedArea = gatedAreaOf(location.pathname);
   const plansConsented = Boolean(user?.privacyAreas.plans);
   const plans = usePlans(plansConsented);
+  useSessionPriorities({ watch: true });
   const inPlans = gatedArea === 'plans';
   // A aba Meus Planos só aparece quando existe algum plano (escolha do usuário, DEC-095), ou
   // enquanto a pessoa está nela. Sem plano, um link discreto leva a criar o primeiro.

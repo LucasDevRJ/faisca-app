@@ -98,12 +98,12 @@ describe('paciente: destacar no cartão da atividade', () => {
 
     await waitFor(() => expect(writes).toEqual([{ requested: true }]));
     expect(await within(card).findByText('Destacada')).toBeInTheDocument();
-    expect(within(card).getByRole('status')).toHaveTextContent('Destacada. Ela vai ver esta atividade em Para ler.');
+    expect(within(card).getByText('Destacada. Ela vai ver esta atividade em Para ler.', { selector: '[role="status"]' })).toBeInTheDocument();
 
     await user.click(within(card).getByRole('button', { name: 'Tirar destaque: Caminhada no parque' }));
     await waitFor(() => expect(writes).toEqual([{ requested: true }, { requested: false }]));
     expect(await within(card).findByRole('button', { name: /^Destacar para a profissional/ })).toBeInTheDocument();
-    expect(within(card).getByRole('status')).toHaveTextContent('Destaque tirado.');
+    expect(within(card).getByText('Destaque tirado.', { selector: '[role="status"]' })).toBeInTheDocument();
   });
 
   it('sem profissional que veja as atividades, o botão não aparece', async () => {
@@ -130,7 +130,7 @@ describe('paciente: destacar no cartão da atividade', () => {
     await user.click(within(card).getByRole('button', { name: 'Destacar de novo: Caminhada no parque' }));
 
     await waitFor(() => expect(writes).toEqual([{ requested: true }]));
-    expect(within(card).getByRole('status')).toHaveTextContent('Destacada de novo.');
+    expect(within(card).getByText('Destacada de novo.', { selector: '[role="status"]' })).toBeInTheDocument();
     // O "Destacar de novo" some com a leitura antiga: o foco volta para o botão principal.
     await waitFor(() => expect(within(card).queryByRole('button', { name: /^Destacar de novo/ })).toBeNull());
     expect(within(card).getByRole('button', { name: 'Tirar destaque: Caminhada no parque' })).toHaveFocus();
@@ -145,7 +145,7 @@ describe('paciente: destacar no cartão da atividade', () => {
     await user.click(await within(card).findByRole('button', { name: /^Destacar para a profissional/ }));
 
     await waitFor(() =>
-      expect(within(card).getByRole('status')).toHaveTextContent('Destacada. Elas vão ver esta atividade em Para ler.'),
+      expect(within(card).getByText('Destacada. Elas vão ver esta atividade em Para ler.', { selector: '[role="status"]' })).toBeInTheDocument(),
     );
   });
 
