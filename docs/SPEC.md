@@ -798,8 +798,7 @@ plataforma, como ela ajuda a organizar o acompanhamento entre consultas e o que 
 (#401, DEC-154). **Dúvidas de uso** mantém os atalhos para ligar registros e entender o ciclo da
 consulta. A Faísquinha pode responder aos três assuntos quando perguntados com outras palavras, com
 fontes próprias do guia público. Perguntas sobre a assistente continuam recebendo sua apresentação.
-A confirmação acontece
-ao acionar o botão de envio de cada pergunta. A conversa fica na memória do painel e é descartada ao
+A confirmação acontece ao acionar o botão de envio de cada pergunta. A conversa fica na memória do painel e é descartada ao
 limpá-lo, fechá-lo ou trocar de conta. Mensagens anteriores ficam visíveis no painel e cada envio leva
 somente a pergunta atual. Links de fonte fecham o painel e levam à seção do guia. No provedor, a requisição
 usa `store: false`, com retenção de monitoramento sujeita ao contrato e à configuração confirmados

@@ -1,6 +1,9 @@
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-02.2';
+export const HELP_GUIDE_VERSION = '2026-12-03.1';
 export const HELP_GUIDE = [
+  { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
+  { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
+  { id: 'funcionalidades', title: 'O que posso fazer no app?', text: 'Para registrar, use Atividades, Pensamentos, Tensão, Ação, Tarefas, Sono e humor ou Meus Planos. Para organizar o que quer conversar na consulta, veja a agenda, busque e ligue registros ou monte a pauta da próxima sessão. Profissionais vinculadas podem acompanhar as áreas compartilhadas. As duas pessoas também podem trocar mensagens com vínculo ativo e os aceites em dia.' },
   { id: 'conta', title: 'Criar sua conta', text: 'Para começar, escolha o perfil de paciente, profissional ou ambos e confirme seu e-mail. Depois de entrar, você pode ajustar Personalização, Acessibilidade e Notificações em Conta.' },
   { id: 'vinculo', title: 'Vínculo e privacidade', text: 'Abra Conta e procure Quem me acompanha. Escolha o que cada profissional pode ver e salve as permissões. O acesso continua enquanto o vínculo estiver ativo e os aceites correspondentes estiverem em dia. Você pode desfazer o vínculo por ali e ter uma psicóloga e uma psiquiatra vinculadas.' },
   { id: 'atividades', title: 'Atividades', text: 'Você pode registrar algo que planejou ou uma atividade que já fez. Anote a vontade antes e, ao contar como foi, indique o prazer e a realização. Depois de finalizar, a atividade fica guardada com o conteúdo original. Se quiser anexar fotos, confira o prazo no cartão. Se uma atividade tiver algo importante, toque em Destacar para a profissional no cartão: ela passa a aparecer na lista do que a profissional tem para ler.' },
@@ -28,9 +31,9 @@ export const HELP_NO_SOURCE = {
   clinico: 'Isso é para conversar com a sua profissional, que conhece o seu caso. Aqui eu ajudo com o uso do app.',
   'fora-do-app': 'Essa eu não sei responder: eu ajudo só com o uso do Faísca. Se tiver uma dúvida sobre o app, pode me contar.',
   // Conversa com a própria Faísquinha (DEC-151): diz que é IA, para ninguém achar que é uma pessoa.
-  saudacao: 'Oi! Eu sou a Faísquinha, a assistente de IA do Faísca. Eu explico como usar o app com base no guia. O que você quer saber?',
+  saudacao: 'Oi! Eu sou a Faísquinha, a assistente de IA do Faísca. Posso explicar o que é o app, para que serve e o que dá para fazer nele. Também tiro dúvidas de uso com base no guia. O que você quer saber?',
   agradecimento: 'Que bom que ajudou! Se aparecer outra dúvida sobre o app, é só perguntar.',
 } as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = 'e510413b6aaa24709409d69280f50e8d80244a67be606486418be1bedaed3a9e';
+export const HELP_PAGE_FINGERPRINT = '03cf0170718ea2c69623f19d8222db54f6cbea9d9aedcc4313ca74a0bab09f49';

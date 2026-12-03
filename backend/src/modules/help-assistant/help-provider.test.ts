@@ -20,6 +20,9 @@ describe('integração limitada ao guia', () => {
     expect(body.previous_response_id).toBeUndefined();
     const schema = body.text.format.schema;
     expect(schema.required).toEqual(['sources', 'reason']);
+    expect(schema.properties.sources.items.enum).toEqual(expect.arrayContaining(['o-que-e', 'entre-consultas', 'funcionalidades']));
+    expect(body.instructions).toContain('Perguntas sobre como o aplicativo ajuda a organizar o acompanhamento para a terapia são dúvidas sobre o app.');
+    expect(body.instructions).toContain('saudacao para cumprimentos e perguntas sobre a própria Faísquinha');
     expect(schema.properties.reason.enum).toEqual(['guia', 'sem-guia', 'clinico', 'fora-do-app', 'saudacao', 'agradecimento']);
   });
   it.each([

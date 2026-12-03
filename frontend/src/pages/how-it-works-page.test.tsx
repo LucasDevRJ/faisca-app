@@ -7,6 +7,7 @@ describe('/como-funciona', () => {
     renderRoute('/como-funciona');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Como funciona o Faísca' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Conhecer o Faísca' })).toHaveAttribute('href', '#conhecer-faisca');
     expect(screen.getByRole('link', { name: 'Tensão' })).toHaveAttribute('href', '#tensao');
     expect(screen.getByRole('link', { name: 'Pauta da próxima sessão' })).toHaveAttribute('href', '#pauta-da-sessao');
     expect(screen.getByRole('link', { name: 'Meus Planos' })).toHaveAttribute('href', '#planos');
