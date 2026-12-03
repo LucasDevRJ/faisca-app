@@ -10,6 +10,7 @@ import type { PushSender } from '../../lib/web-push.js';
 import { newPatientReminderSettings } from '../reminders/reminders.service.js';
 import type { LinksService } from '../links/links.service.js';
 import { toAccessibilitySettings, type AccessibilitySettings } from '../profile/profile.service.js';
+import { isTeamSupportAccount } from '../../middlewares/require-team-support.js';
 import {
   accountDeletedEmail,
   accountExistsEmail,
@@ -54,6 +55,8 @@ export type PublicUser = {
   loginAlert: boolean;
   // Avisos de novidades importantes por e-mail (DEC-119).
   announcementEmails: boolean;
+  // Equipe autorizada com 2FA ativo para mural da equipe e suporte (DEC-155); nunca dá acesso clínico.
+  isTeamSupport: boolean;
 };
 
 export function toPublicUser(
@@ -76,6 +79,8 @@ export function toPublicUser(
     | 'livelyMotion'
     | 'loginAlertEnabled'
     | 'announcementEmailsEnabled'
+    | 'twoFactorEmail'
+    | 'totpEnabledAt'
   >,
 ): PublicUser {
   return {
@@ -94,6 +99,7 @@ export function toPublicUser(
     accessibility: toAccessibilitySettings(user),
     loginAlert: user.loginAlertEnabled,
     announcementEmails: user.announcementEmailsEnabled,
+    isTeamSupport: isTeamSupportAccount(user),
   };
 }
 

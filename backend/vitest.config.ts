@@ -28,6 +28,7 @@ export default defineConfig({
       RESEND_API_KEY: 're_ficticio_testes',
       EMAIL_FROM: 'Faísca <testes@faisca.test>',
       COMMUNITY_MODERATOR_EMAILS: 'moderador@faisca.test,moderador-sem-2fa@faisca.test',
+      TEAM_SUPPORT_EMAILS: 'equipe@faisca.test,equipe-sem-2fa@faisca.test',
     },
   },
 });

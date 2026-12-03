@@ -3366,6 +3366,39 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** quem está conhecendo a plataforma pode precisar de uma visão geral antes de formular uma dúvida de uso.
 - **Limite conhecido:** as respostas usam trechos aprovados do guia público. Uma pergunta sobre a Faísquinha continua sendo respondida como apresentação da assistente. O envio usa o mesmo fluxo de aceite e limites, sem consulta aos dados da conta.
 
+## DEC-155 — Mural da equipe do Faísca para profissionais (#183, #400) (03/12/2026)
+
+- **Decisão:**
+  - **papel da equipe (`requireTeamSupport`):** acesso restrito às contas cujo e-mail está em
+    `TEAM_SUPPORT_EMAILS` **e** que mantêm a **verificação em duas etapas (2FA) ativa**
+    (`twoFactorEmail` ou `totpEnabledAt`), seguindo o mesmo padrão isolado de
+    `COMMUNITY_MODERATOR_EMAILS` (DEC-113/DEC-122). A conta da equipe **nunca** ganha acesso a
+    `/therapist/patients/...` nem a dados clínicos de pacientes (regra 1). `/auth/me` expõe
+    `isTeamSupport: boolean` apenas para mostrar o atalho em Conta; a barreira real é o middleware
+    do backend (`403 FORBIDDEN`);
+  - **tabelas `TeamNotice` e `TeamNoticeSeen`:** avisos de mão única de 1 a 2000 caracteres
+    (CHECK `TeamNotice_body_check` no banco além do Zod) publicados pela equipe para todas as
+    profissionais (psicólogas e psiquiatras). `authorId` usa `ON DELETE SET NULL` para o aviso
+    permanecer válido caso a conta autora seja excluída; `TeamNoticeSeen` guarda apenas o "já vi"
+    individual da profissional e sai em cascata com o aviso ou com a conta dela;
+  - **rotas da API (1º PR, seguindo DEC-056):**
+    - equipe (2FA obrigatório): `GET /team/notices`, `POST /team/notices` (limite de 10 envios/hora
+      por conta), `PATCH /team/notices/:id` e `DELETE /team/notices/:id`. A equipe **nunca** vê
+      quem leu nem recebe `authorId` ou `seenBy`; editar um aviso mantém o "já vi" de quem já leu;
+    - profissional (`requireAuth, requireTherapist`): `GET /therapist/team-notices` (avisos do mais
+      novo para o mais antigo com `seen` individual e `unseenCount`) e
+      `PUT /therapist/team-notices/seen` (em lote até 100 ids, idempotente, 404 sem gravar nada se
+      algum id não existir);
+  - **logs e privacidade:** logs registram apenas `noticeId` e `authorId`, nunca `body` (regra 7).
+    Não exige nova versão do aviso de privacidade, pois o aviso é conteúdo da equipe e o "já vi"
+    fica restrito à própria profissional (mesma exceção da DEC-079/DEC-080).
+- **Motivo:** permitir que a equipe do Faísca comunique manutenção, novidades para testar e pedidos
+  de retorno a todas as profissionais dentro do próprio app, em canal de mão única sem vigilância
+  nem exposição de dados clínicos (Etapa B da #183).
+- **Limite conhecido:** o envio de notificações fora do app não entra nesta etapa; o painel visual
+  das telas (`/avisos-equipe`, cartão em *Meus pacientes* e `/equipe/avisos`) entra no 2º PR da
+  #400, depois de a API estar no ar (DEC-056).
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

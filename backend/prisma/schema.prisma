@@ -21,23 +21,23 @@ enum AnnouncementEmailStatus {
 }
 
 model User {
-  helpAssistantUsage           HelpAssistantUsage[]
-  messageEmailEnabled         Boolean           @default(true)
-  messagePushEnabled          Boolean           @default(true)
+  helpAssistantUsage          HelpAssistantUsage[]
+  messageEmailEnabled         Boolean              @default(true)
+  messagePushEnabled          Boolean              @default(true)
   // Profissional (DEC-128): aceita mensagens "Sobre um registro". Começa ligado.
-  messageRecordTopicsEnabled  Boolean           @default(true)
+  messageRecordTopicsEnabled  Boolean              @default(true)
   tasks                       HomeworkTask[]
   dailyCheckIns               DailyCheckIn[]
   medications                 Medication[]
   symptoms                    Symptom[]
-  id                          String            @id @default(uuid()) @db.Uuid
+  id                          String               @id @default(uuid()) @db.Uuid
   name                        String
   // Sempre em minúsculas e sem espaços nas pontas (normalizado no schema Zod).
-  email                       String            @unique
+  email                       String               @unique
   passwordHash                String
   // Pelo menos um dos dois é true: garantido por CHECK na migration (DEC-013).
-  hasPatientProfile           Boolean           @default(false)
-  hasTherapistProfile         Boolean           @default(false)
+  hasPatientProfile           Boolean              @default(false)
+  hasTherapistProfile         Boolean              @default(false)
   // Tipo de profissional (DEC-097): obrigatório com o perfil de terapeuta (CHECK na migration).
   // Quem já era terapeuta virou psicóloga. Muda só sem vínculo ativo.
   professionalKind            ProfessionalKind?
@@ -46,7 +46,7 @@ model User {
   // null = e-mail ainda não confirmado; o login é recusado até confirmar.
   emailConfirmedAt            DateTime?
   // Vai dentro do JWT. Ao redefinir a senha, sobe e derruba as sessões abertas (DEC-025).
-  sessionVersion              Int               @default(0)
+  sessionVersion              Int                  @default(0)
   // Consentimento com o aviso de privacidade (LGPD, dado de saúde; DEC-036): quando e qual versão.
   // null só em contas criadas antes do aviso existir.
   privacyAcceptedAt           DateTime?
@@ -62,29 +62,29 @@ model User {
   palette                     Palette?
   // Ajustes de acessibilidade (DEC-076, issue #87): abertos a todos, desligados por padrão. Ficam
   // na conta para valer em qualquer aparelho.
-  directLanguage              Boolean           @default(false)
-  oneThingAtATime             Boolean           @default(false)
-  comfortableReading          Boolean           @default(false)
-  noTimePressure              Boolean           @default(false)
-  reducedMotion               Boolean           @default(false)
+  directLanguage              Boolean              @default(false)
+  oneThingAtATime             Boolean              @default(false)
+  comfortableReading          Boolean              @default(false)
+  noTimePressure              Boolean              @default(false)
+  reducedMotion               Boolean              @default(false)
   // Animações vivas (DEC-146): o nível "Vivas" das animações. Calmas = as duas desligadas; Desligadas =
   // reducedMotion. Nunca as duas ligadas juntas (o serviço de perfil garante).
-  livelyMotion                Boolean           @default(false)
+  livelyMotion                Boolean              @default(false)
   // Sono, humor e remédio (DEC-107): a pergunta "Tomou o remédio como combinado?" só aparece para
   // quem liga esta opção em Conta. Desligada por padrão.
-  tracksMedication            Boolean           @default(false)
+  tracksMedication            Boolean              @default(false)
   // Remédios e o que sinto (DEC-114, #171): a seção só aparece para quem liga "Anotar meus remédios e
   // o que sinto" em Conta. Desligada por padrão; desligar só esconde, o que já foi anotado fica.
-  listsMedications            Boolean           @default(false)
+  listsMedications            Boolean              @default(false)
   // Aviso de login novo por e-mail e push (DEC-091, issue #135): ligado por padrão.
-  loginAlertEnabled           Boolean           @default(true)
+  loginAlertEnabled           Boolean              @default(true)
   // Avisos de novidades importantes por e-mail (DEC-119), separados dos avisos de conta.
-  announcementEmailsEnabled   Boolean           @default(true)
-  announcementEmailsEnabledAt DateTime?         @default(now())
+  announcementEmailsEnabled   Boolean              @default(true)
+  announcementEmailsEnabledAt DateTime?            @default(now())
   // Já entrou alguma vez? O primeiro login de todos não gera aviso de acesso novo (DEC-091).
-  hasLoggedIn                 Boolean           @default(false)
+  hasLoggedIn                 Boolean              @default(false)
   // Verificação em duas etapas (DEC-092). Código por e-mail ligado?
-  twoFactorEmail              Boolean           @default(false)
+  twoFactorEmail              Boolean              @default(false)
   // App autenticador: segredo cifrado (AES-256-GCM, chave fora do banco), quando ligou e o último
   // passo de 30 s aceito, para o mesmo código não valer duas vezes. O "pendente" é o da configuração,
   // até a pessoa provar que o app funciona.
@@ -94,20 +94,20 @@ model User {
   totpPendingSecret           String?
   // Último método usado no login ("EMAIL" ou "TOTP"): a tela "Confirme que é você" abre nele.
   twoFactorLastMethod         String?
-  createdAt                   DateTime          @default(now())
-  updatedAt                   DateTime          @updatedAt
+  createdAt                   DateTime             @default(now())
+  updatedAt                   DateTime             @updatedAt
 
-  authTokens      AuthToken[]
-  activities      Activity[]
-  appointments    Appointment[]
-  schedules       AppointmentSchedule[]
-  therapyPauses   TherapyPause[]
-  actions         BehavioralAction[]
-  thoughtRecords  ThoughtRecord[]
-  tensionEpisodes TensionEpisode[]
-  plans           Plan[]
-  planEntries     PlanEntry[]
-  recordLinks     RecordLink[]
+  authTokens        AuthToken[]
+  activities        Activity[]
+  appointments      Appointment[]
+  schedules         AppointmentSchedule[]
+  therapyPauses     TherapyPause[]
+  actions           BehavioralAction[]
+  thoughtRecords    ThoughtRecord[]
+  tensionEpisodes   TensionEpisode[]
+  plans             Plan[]
+  planEntries       PlanEntry[]
+  recordLinks       RecordLink[]
   sessionPriorities SessionPriority[]
 
   // Vínculo (DEC-015, DEC-031): o mesmo usuário pode estar dos dois lados, em vínculos diferentes.
@@ -136,6 +136,9 @@ model User {
   // "Sobre mim" do paciente (DEC-081): um só por conta.
   about                     PatientAbout?
   noticesSeen               NoticeSeen[]
+  // Mural da equipe do Faísca (DEC-155): avisos publicados pela equipe e os que esta profissional já viu.
+  teamNoticesAuthored       TeamNotice[]          @relation("TeamNoticeAuthor")
+  teamNoticesSeen           TeamNoticeSeen[]      @relation("TeamNoticeSeenTherapist")
 
   // Lembretes e notificações (DEC-004, DEC-006, DEC-089): configuração, inscrições de Web Push e
   // registro de envio para idempotência.
@@ -884,6 +887,38 @@ model NoticeSeen {
 
   @@id([noticeId, patientId])
   @@index([patientId])
+}
+
+// Mural da equipe do Faísca (DEC-155, #183/#400): avisos de mão única publicados pela equipe
+// autorizada (com 2FA) para todas as profissionais (psicólogas e psiquiatras). Não contém dados
+// clínicos de pacientes. Texto de 1 a 2000 caracteres (CHECK na migration).
+model TeamNotice {
+  id        String   @id @default(uuid()) @db.Uuid
+  // Quem publicou (opcional caso a conta da equipe seja excluída; o aviso continua válido).
+  authorId  String?  @db.Uuid
+  body      String
+  createdAt DateTime @default(now())
+  // Maior que o createdAt = editado. Editar não faz o aviso voltar a ser "Novo".
+  updatedAt DateTime @updatedAt
+
+  author User?            @relation("TeamNoticeAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  seenBy TeamNoticeSeen[]
+
+  @@index([createdAt])
+}
+
+// O "já vi" da profissional num aviso do mural da equipe (DEC-155): tira o selo "Novo".
+// Só a própria profissional lê; a equipe nunca vê quem leu. Some com o aviso ou com a conta.
+model TeamNoticeSeen {
+  noticeId    String   @db.Uuid
+  therapistId String   @db.Uuid
+  seenAt      DateTime @default(now())
+
+  notice    TeamNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  therapist User       @relation("TeamNoticeSeenTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
+
+  @@id([noticeId, therapistId])
+  @@index([therapistId])
 }
 
 // Comunidade opcional de apoio de uma psicóloga. Excluir a conta da psicóloga apaga a comunidade e
