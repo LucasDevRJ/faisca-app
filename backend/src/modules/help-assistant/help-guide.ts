@@ -1,5 +1,5 @@
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-02.1';
+export const HELP_GUIDE_VERSION = '2026-12-02.2';
 export const HELP_GUIDE = [
   { id: 'conta', title: 'Criar sua conta', text: 'Para começar, escolha o perfil de paciente, profissional ou ambos e confirme seu e-mail. Depois de entrar, você pode ajustar Personalização, Acessibilidade e Notificações em Conta.' },
   { id: 'vinculo', title: 'Vínculo e privacidade', text: 'Abra Conta e procure Quem me acompanha. Escolha o que cada profissional pode ver e salve as permissões. O acesso continua enquanto o vínculo estiver ativo e os aceites correspondentes estiverem em dia. Você pode desfazer o vínculo por ali e ter uma psicóloga e uma psiquiatra vinculadas.' },
@@ -33,4 +33,4 @@ export const HELP_NO_SOURCE = {
 } as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = 'adb97fd42bfb16145faad055928a86751732aebd9face506f63b9726a195eb5f';
+export const HELP_PAGE_FINGERPRINT = 'e510413b6aaa24709409d69280f50e8d80244a67be606486418be1bedaed3a9e';
