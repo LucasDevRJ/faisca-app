@@ -57,9 +57,12 @@ export const PRIVACY_VERSIONS = [
   '2026-11.14',
   '2026-11.15',
   '2026-11.16',
-  // Conversa com a equipe (DEC-156) fica antes da 2026-12.1 (Síntese com IA, ainda não publicada
-  // em /privacidade) para quem aceitar 2026-12.2 nunca ganhar aceite implícito de aiSynthesis.
+  // Conversa com a equipe (DEC-156): cada variação representa exatamente o texto exibido em
+  // /privacidade conforme as flags de vídeo/ajuda, todas antes da 2026-12.1 (Síntese com IA, ainda
+  // não publicada) para nunca conceder aceite implícito de áreas fora do texto exibido.
   '2026-12.2',
+  '2026-12.3',
+  '2026-12.4',
   '2026-12.1',
 ] as const;
 
@@ -84,11 +87,20 @@ export const MESSAGES_PRIVACY_VERSION: PrivacyVersion = '2026-11.11';
 // A 2026-11.13 (DEC-128, o registro apontado nas Mensagens) virou a atual no PR das telas, com o texto.
 export const ACTION_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-11.14';
 export const ACTIVITY_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-11.15';
-// A 2026-12.2 (DEC-156, conversa com a equipe) já tem texto em /privacidade e é a versão atual.
+// A 2026-12.2 (DEC-156, conversa com a equipe) já tem texto em /privacidade; quando flags de vídeo
+// ou ajuda estão ativas, o texto exibido inclui também essas áreas (.3 com actionVideos; .4 com
+// activityVideos/ajuda), mantendo correspondência exata entre versão gravada e texto lido (DEC-105).
 export const TEAM_SUPPORT_PRIVACY_VERSION: PrivacyVersion = '2026-12.2';
+export const TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-12.3';
+export const TEAM_SUPPORT_ACTIVITY_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-12.4';
 // A 2026-12.1 (síntese com IA, DEC-152) é conhecida na API e vira a atual no PR das telas, com o texto.
 export const AI_SYNTHESIS_PRIVACY_VERSION: PrivacyVersion = '2026-12.1';
-export const PRIVACY_VERSION: PrivacyVersion = TEAM_SUPPORT_PRIVACY_VERSION;
+export const PRIVACY_VERSION: PrivacyVersion =
+  env.HELP_ASSISTANT_ENABLED === 'true' || env.ACTIVITY_VIDEOS_ENABLED === 'true'
+    ? TEAM_SUPPORT_ACTIVITY_VIDEOS_PRIVACY_VERSION
+    : env.ACTION_VIDEOS_ENABLED === 'true'
+      ? TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION
+      : TEAM_SUPPORT_PRIVACY_VERSION;
 
 export function privacyUpToDate(acceptedVersion: string | null): boolean {
   return PRIVACY_VERSIONS.indexOf(acceptedVersion as PrivacyVersion) >= PRIVACY_VERSIONS.indexOf(PRIVACY_VERSION);
@@ -106,9 +118,21 @@ export function versionToRecord(shownVersion: string | undefined, current: strin
   const shown = shownVersion ?? LEGACY_SHOWN_VERSION;
   // A Vercel e o Railway publicam separadamente. Preserve o aceite mais novo e grave
   // apenas a versão enviada pelo app, inclusive quando o PWA ainda mostra a anterior.
-  if (shownVersion === undefined || shown === '2026-11.10' || shown === MESSAGES_PRIVACY_VERSION ||
-      shown === '2026-11.12' || shown === '2026-11.13' || shown === ACTION_VIDEOS_PRIVACY_VERSION ||
-      shown === ACTIVITY_VIDEOS_PRIVACY_VERSION || shown === '2026-11.16' || shown === PRIVACY_VERSION) {
+  if (
+    shownVersion === undefined ||
+    shown === '2026-11.10' ||
+    shown === MESSAGES_PRIVACY_VERSION ||
+    shown === '2026-11.12' ||
+    shown === '2026-11.13' ||
+    shown === PRIVACY_VERSION ||
+    (shown === '2026-11.16' && env.HELP_ASSISTANT_ENABLED === 'true') ||
+    (shown === ACTIVITY_VIDEOS_PRIVACY_VERSION &&
+      (env.ACTIVITY_VIDEOS_ENABLED === 'true' || env.HELP_ASSISTANT_ENABLED === 'true')) ||
+    (shown === ACTION_VIDEOS_PRIVACY_VERSION &&
+      (env.ACTION_VIDEOS_ENABLED === 'true' ||
+        env.ACTIVITY_VIDEOS_ENABLED === 'true' ||
+        env.HELP_ASSISTANT_ENABLED === 'true'))
+  ) {
     const kept = PRIVACY_VERSIONS.indexOf(current as PrivacyVersion);
     const displayed = PRIVACY_VERSIONS.indexOf(shown as PrivacyVersion);
     return PRIVACY_VERSIONS[Math.max(kept, displayed)]!;
@@ -164,13 +188,16 @@ export type PrivacyArea = keyof typeof PRIVACY_AREAS;
 
 // A versão aceita cobre a área? Versão desconhecida ou nenhuma (conta de antes do aviso) não cobre.
 // Compara pela posição na lista, e não como texto: '2026-10.10' viria antes de '2026-10.9'.
-// A 2026-12.2 (conversa com a equipe) não inclui o texto de vídeos sob flag: nunca libera
-// actionVideos nem activityVideos, mesmo que essas flags sejam ligadas depois (revisor-regras).
+// As variações da conversa com a equipe (2026-12.2 sem vídeos; 2026-12.3 só actionVideos) só
+// liberam as áreas efetivamente exibidas em /privacidade naquela versão (revisor-regras).
 export function coversArea(acceptedVersion: string | null, area: PrivacyArea): boolean {
   if (
     acceptedVersion === TEAM_SUPPORT_PRIVACY_VERSION &&
     (area === 'actionVideos' || area === 'activityVideos')
   ) {
+    return false;
+  }
+  if (acceptedVersion === TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION && area === 'activityVideos') {
     return false;
   }
   const accepted = PRIVACY_VERSIONS.indexOf(acceptedVersion as PrivacyVersion);
