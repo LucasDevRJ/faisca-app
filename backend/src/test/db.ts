@@ -33,6 +33,8 @@ export async function resetDatabase() {
   await prisma.therapistNotice.deleteMany();
   await prisma.teamNoticeSeen.deleteMany();
   await prisma.teamNotice.deleteMany();
+  await prisma.teamMessage.deleteMany();
+  await prisma.teamConversation.deleteMany();
   await prisma.communityReport.deleteMany();
   await prisma.communityEvent.deleteMany();
   await prisma.communityComment.deleteMany();

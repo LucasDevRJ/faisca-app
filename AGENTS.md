@@ -60,10 +60,13 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    a equipe do Faísca (`POST /profile/team-contact`, que só envia e-mail ao suporte sem gravar no
    banco, DEC-142), a marcação individual de "já vi" no mural da equipe
    (`PUT /therapist/team-notices/seen`, DEC-155, que grava apenas o próprio `TeamNoticeSeen` sem
-   tocar em dados de pacientes) e **somente a
+   tocar em dados de pacientes), a conversa privada dela com a equipe
+   (`/therapist/team-conversation`, DEC-156, que exige aceite da área `teamSupport` e grava apenas
+   na própria `TeamConversation`/`TeamMessage` sem tocar em dados de pacientes) e **somente a
    psicóloga** criando um plano para o paciente (`POST /therapist/patients/:patientId/plans`, DEC-102).
-   As rotas da equipe (`/team/notices`, DEC-155) exigem e-mail em `TEAM_SUPPORT_EMAILS` e 2FA ativo,
-   operam apenas no mural da equipe e nunca concedem acesso a registros clínicos.
+   As rotas da equipe (`/team/notices`, DEC-155, e `/team/conversations`, DEC-156) exigem e-mail em
+   `TEAM_SUPPORT_EMAILS` e 2FA ativo, operam apenas no mural e nas conversas da equipe e nunca
+   concedem acesso a registros clínicos.
    As rotas específicas da Comunidade (DEC-113), fora de `/therapist/patients`, podem ler e alterar
    apenas conteúdo criado para o grupo e exigem aceite da área; a psicóloga responsável não ganha
    acesso aos registros clínicos. A psicóloga pode, com 2FA ativo, moderar apenas conteúdo de

@@ -3503,6 +3503,43 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   das telas (`/avisos-equipe`, cartão em *Meus pacientes* e `/equipe/avisos`) entra no 2º PR da
   #400, depois de a API estar no ar (DEC-056).
 
+## DEC-156 — Conversa dentro do app entre profissional e equipe do Faísca (#183, #410) (03/12/2026)
+- **Decisão:** entregar a Etapa C da #183 (conversa privada dentro do app entre cada psicóloga ou
+  psiquiatra e a equipe autorizada do Faísca), em dois PRs separados (API + migration antes das telas,
+  DEC-056):
+  - **uma conversa por profissional (`TeamConversation` e `TeamMessage`):** `TeamConversation` tem
+    `therapistId` único (`ON DELETE CASCADE`), `therapistSeenAt` e `teamSeenAt` separados; cada
+    mensagem em `TeamMessage` guarda `senderRole` (`THERAPIST` | `TEAM`), `senderId` opcional
+    (`ON DELETE SET NULL`), `topic` (`SUGESTAO`, `PROBLEMA`, `DUVIDA`, `REVISAO_TEXTOS`) e `body` de
+    1 a 2000 caracteres (CHECK `TeamMessage_body_check` no banco além do Zod);
+  - **isolamento e controle de acesso (regra 1):**
+    - profissional (`requireAuth, requireTherapist, requirePrivacy('teamSupport')`):
+      `GET /therapist/team-conversation`, `GET /therapist/team-conversation/unread`,
+      `POST /therapist/team-conversation/messages`, `PUT /therapist/team-conversation/seen` e
+      `DELETE /therapist/team-conversation`. Só acessa a própria conversa; pode apagar a conversa
+      inteira a qualquer momento (cascata em `TeamMessage`);
+    - equipe (`requireAuth, requireTeamSupport`, ou seja, `TEAM_SUPPORT_EMAILS` + 2FA obrigatório):
+      `GET /team/conversations`, `GET /team/conversations/:conversationId`,
+      `POST /team/conversations/:conversationId/messages` e
+      `PUT /team/conversations/:conversationId/seen`. Nunca ganha acesso a `/therapist/patients/...`
+      nem a registros clínicos de pacientes;
+  - **sem recibo de leitura exposto (DEC-127):** cada lado atualiza apenas o próprio `seenAt` (que
+    só avança para frente) e nunca vê o `seenAt` da outra parte;
+  - **notificações 100% neutras (regra 3):** quando a profissional escreve, o suporte recebe um e-mail
+    neutro em `SUPPORT_EMAIL` sem nome, e-mail, assunto nem texto; quando a equipe responde, a
+    profissional recebe e-mail/push neutros respeitando `messageEmailEnabled`, `messagePushEnabled` e
+    o aceite da área `teamSupport`, sem conteúdo, assunto nem nome de quem respondeu;
+  - **aviso de privacidade `2026-12.2` (área `teamSupport`):** conhecida na API neste 1º PR
+    (`PRIVACY_VERSIONS` e `PRIVACY_AREAS.teamSupport`), sem alterar `PRIVACY_VERSION` até o 2º PR
+    entrar com o texto em `/privacidade` (DEC-064, DEC-105). Bloqueia apenas a conversa com a equipe
+    até a profissional aceitar.
+- **Motivo:** fechar o canal bidirecional da #183 dentro do próprio aplicativo, com histórico,
+  controle de exclusão pela profissional, 2FA obrigatório na equipe e zero exposição de dados
+  clínicos ou conteúdo em notificações e logs.
+- **Limite conhecido:** as telas (`/conversa-equipe`, `/equipe/conversas`, atalho atualizado em
+  Conta, download em `.txt` e o texto do aviso `2026-12.2`) entram no 2º PR da #410, depois de a API
+  estar no ar (DEC-056).
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

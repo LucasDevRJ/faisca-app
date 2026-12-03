@@ -119,11 +119,12 @@ const SENSITIVE_KEYS = [
   'reason',
   // Ação (DEC-051): a expectativa (nome, prazer, realização e observação já estão acima).
   'expectation',
-  // Mural da terapeuta (DEC-079), mensagens privadas (DEC-125) e contato com a equipe (DEC-142): texto sensível.
+  // Mural da terapeuta (DEC-079), mensagens privadas (DEC-125), contato e conversa com a equipe (DEC-142, DEC-156): texto sensível.
   'body',
   'messages',
   'message',
   'topic',
+  'lastTopic',
   'subject',
   'replyTo',
   // Comunidade (DEC-113): publicações, comentários, motivos de denúncia e mensagem de moderação.
