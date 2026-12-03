@@ -531,6 +531,10 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
     contagens dos números e a síntese de um registro editado não mudam. Sem a funcionalidade, sem
     consentimento, com a psiquiatra ou sem o aceite do paciente, o 403 de sempre; sem o aceite dela,
     `PRIVACY_CONSENT_REQUIRED`.
+  - lista de pacientes da psicóloga (`GET /links/patients`, DEC-156): com a funcionalidade ligada,
+    cada vínculo com psicóloga traz `aiSynthesis: 'ON' | 'OFF'`. `ON` só com o consentimento do
+    paciente e o aceite da 2026-12.1 pelas duas pessoas, as mesmas condições da leitura: a tela só
+    pede a síntese com `ON`. Com a psiquiatra ou com a funcionalidade desligada, o campo não vem.
 - **Ligar e desligar:**
   - começa desligada (`AI_SYNTHESIS_ENABLED`);
   - o job só roda com a retenção confirmada, a chave e o modelo;
