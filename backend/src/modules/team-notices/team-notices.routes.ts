@@ -6,7 +6,7 @@ import { requireTherapist } from '../../middlewares/require-therapist.js';
 import { createTeamNoticesController } from './team-notices.controller.js';
 import { createTeamNoticesService } from './team-notices.service.js';
 
-// Mural da equipe do Faísca (DEC-154, #183/#400): avisos de mão única para todas as profissionais.
+// Mural da equipe do Faísca (DEC-155, #183/#400): avisos de mão única para todas as profissionais.
 // Rotas da equipe ficam em /team/notices (exigem sessão + TEAM_SUPPORT_EMAILS + 2FA ativo) e nunca
 // acessam dados clínicos de pacientes. Profissionais leem e marcam o próprio "já vi" em
 // /therapist/team-notices (fora de /therapist/patients/...).

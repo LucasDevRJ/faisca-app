@@ -55,7 +55,7 @@ export type PublicUser = {
   loginAlert: boolean;
   // Avisos de novidades importantes por e-mail (DEC-119).
   announcementEmails: boolean;
-  // Equipe autorizada com 2FA ativo para mural da equipe e suporte (DEC-154); nunca dá acesso clínico.
+  // Equipe autorizada com 2FA ativo para mural da equipe e suporte (DEC-155); nunca dá acesso clínico.
   isTeamSupport: boolean;
 };
 

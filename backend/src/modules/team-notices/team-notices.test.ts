@@ -5,7 +5,7 @@ import { prisma } from '../../lib/prisma.js';
 import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
 
-// Mural da equipe do Faísca (DEC-154, #183/#400). Dados 100% fictícios (regra 5).
+// Mural da equipe do Faísca (DEC-155, #183/#400). Dados 100% fictícios (regra 5).
 const PASSWORD = 'senha-ficticia-123';
 const PATIENT = 'paciente@faisca.test';
 const PSYCHOLOGIST = 'psicologa@faisca.test';
@@ -182,7 +182,7 @@ describe('autorização (regra 1)', () => {
   });
 });
 
-describe('mural da equipe (DEC-154, #400)', () => {
+describe('mural da equipe (DEC-155, #400)', () => {
   it('publica, lista do mais novo ao mais antigo, edita sem perder "já vi" e apaga em cascata', async () => {
     const team = await loginTeamWith2FA();
     const psychologist = await loginAgent(PSYCHOLOGIST);

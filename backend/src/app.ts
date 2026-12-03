@@ -132,7 +132,7 @@ export function createApp({
   app.use(createReadReceiptsRoutes());
   // Mural de avisos (DEC-079): escritas da terapeuta só no próprio aviso, fora de /therapist/patients.
   app.use(createNoticesRoutes());
-  // Mural da equipe do Faísca (DEC-154): avisos de mão única para profissionais; exige 2FA na equipe.
+  // Mural da equipe do Faísca (DEC-155): avisos de mão única para profissionais; exige 2FA na equipe.
   app.use(createTeamNoticesRoutes());
 
   app.use(notFound);

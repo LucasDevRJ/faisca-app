@@ -33,7 +33,7 @@ export type AuthUser = {
   // Aviso de login novo (DEC-091).
   loginAlertEnabled: boolean;
   announcementEmailsEnabled: boolean;
-  // Verificação em duas etapas (DEC-092): usado para sinalizar acesso à área da equipe (DEC-154).
+  // Verificação em duas etapas (DEC-092): usado para sinalizar acesso à área da equipe (DEC-155).
   twoFactorEmail: boolean;
   totpEnabledAt: Date | null;
 };

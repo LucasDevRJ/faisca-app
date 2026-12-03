@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Mural da equipe do Faísca (SPEC, "Mural da equipe"; DEC-154, #183/#400).
+// Mural da equipe do Faísca (SPEC, "Mural da equipe"; DEC-155, #183/#400).
 
 // O mesmo limite do CHECK da migration 20261203101200_team_notices.
 export const TEAM_NOTICE_MAX_LENGTH = 2000;

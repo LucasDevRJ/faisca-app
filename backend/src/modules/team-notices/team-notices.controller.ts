@@ -3,7 +3,7 @@ import { getAuthUser } from '../../middlewares/require-auth.js';
 import { teamNoticeBodySchema, teamNoticeIdSchema, teamNoticesSeenSchema } from './team-notices.schema.js';
 import type { TeamNoticesService } from './team-notices.service.js';
 
-// Mural da equipe do Faísca (DEC-154). O id da conta sai sempre da sessão, nunca do corpo.
+// Mural da equipe do Faísca (DEC-155). O id da conta sai sempre da sessão, nunca do corpo.
 export function createTeamNoticesController(service: TeamNoticesService) {
   const listForTeam: RequestHandler = async (_req, res) => {
     res.json(await service.listForTeam());

@@ -136,7 +136,7 @@ model User {
   // "Sobre mim" do paciente (DEC-081): um só por conta.
   about                     PatientAbout?
   noticesSeen               NoticeSeen[]
-  // Mural da equipe do Faísca (DEC-154): avisos publicados pela equipe e os que esta profissional já viu.
+  // Mural da equipe do Faísca (DEC-155): avisos publicados pela equipe e os que esta profissional já viu.
   teamNoticesAuthored       TeamNotice[]          @relation("TeamNoticeAuthor")
   teamNoticesSeen           TeamNoticeSeen[]      @relation("TeamNoticeSeenTherapist")
 
@@ -889,7 +889,7 @@ model NoticeSeen {
   @@index([patientId])
 }
 
-// Mural da equipe do Faísca (DEC-154, #183/#400): avisos de mão única publicados pela equipe
+// Mural da equipe do Faísca (DEC-155, #183/#400): avisos de mão única publicados pela equipe
 // autorizada (com 2FA) para todas as profissionais (psicólogas e psiquiatras). Não contém dados
 // clínicos de pacientes. Texto de 1 a 2000 caracteres (CHECK na migration).
 model TeamNotice {
@@ -907,7 +907,7 @@ model TeamNotice {
   @@index([createdAt])
 }
 
-// O "já vi" da profissional num aviso do mural da equipe (DEC-154): tira o selo "Novo".
+// O "já vi" da profissional num aviso do mural da equipe (DEC-155): tira o selo "Novo".
 // Só a própria profissional lê; a equipe nunca vê quem leu. Some com o aviso ou com a conta.
 model TeamNoticeSeen {
   noticeId    String   @db.Uuid

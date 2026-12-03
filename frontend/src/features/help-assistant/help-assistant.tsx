@@ -64,7 +64,18 @@ function HelpAssistantPanel() {
 }
 
 // Atalhos com a pergunta inteira: a pessoa vê o que vai para o campo antes de tocar (DEC-149).
-const suggestions = ['Como ligo dois registros?', 'Como funciona o ciclo da consulta?'];
+const suggestionGroups = [
+  {
+    title: 'Conhecer o Faísca',
+    questions: ['O que é o Faísca?', 'Como o Faísca me ajuda na terapia?', 'O que posso fazer no app?'],
+    initialOnly: true,
+  },
+  {
+    title: 'Dúvidas de uso',
+    questions: ['Como ligo dois registros?', 'Como funciona o ciclo da consulta?'],
+    initialOnly: false,
+  },
+];
 
 type Turn = { question: string; reply?: { answer: HelpAnswer } | { error: string } };
 
@@ -82,7 +93,7 @@ function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
   const length = question.trim().length;
 
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (log.current) log.current.scrollTop = turns.length > 0 ? log.current.scrollHeight : 0;
   }, [turns]);
 
   async function submit(event: FormEvent) {
@@ -110,17 +121,22 @@ function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
       <div ref={log} role="log" aria-label="Conversa com a Faísquinha" className="min-h-24 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-bg px-4 py-4 sm:px-5">
         <div className="space-y-2">
           <p className={`${assistantBubble} text-sm`}>
-            Oi! Eu sou a Faísquinha. Tiro dúvidas sobre como usar o Faísca, sempre com o que está no guia. Sobre o tratamento, quem orienta é a sua profissional. O que você quer saber?
+            Oi! Eu sou a Faísquinha. Posso explicar o que é o Faísca, para que ele serve e o que dá para fazer no app.
+            Também tiro dúvidas sobre como usar as funções, com base no guia. Para dúvidas sobre seu tratamento, converse com sua profissional.
           </p>
-          <p className="text-sm text-muted">Experimente perguntar:</p>
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((suggested) => (
-              <Button key={suggested} variant="secondary" className="rounded-2xl! border-field-border px-3! text-left text-sm" disabled={mutation.isPending} onClick={() => {
-                setQuestion(suggested);
-                input.current?.focus();
-              }}>{suggested}</Button>
-            ))}
-          </div>
+          {suggestionGroups.filter(({ initialOnly }) => !initialOnly || turns.length === 0).map(({ title, questions }) => (
+            <fieldset key={title} className="min-w-0">
+              <legend className="mb-1.5 text-sm font-medium">{title}</legend>
+              <div className="flex flex-wrap gap-2">
+                {questions.map((suggested) => (
+                  <Button key={suggested} variant="secondary" className="max-w-full rounded-2xl! border-field-border px-3! text-left text-sm whitespace-normal" disabled={mutation.isPending} onClick={() => {
+                    setQuestion(suggested);
+                    input.current?.focus();
+                  }}>{suggested}</Button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
         </div>
         {turns.map(({ question: sent, reply }, index) => (
           <div key={index} className="space-y-2">

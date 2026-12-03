@@ -457,7 +457,7 @@ await prisma.$transaction(async (tx) => {
   });
   await tx.noticeSeen.create({ data: { noticeId: oldNotice.id, patientId: patient.id } });
 
-  // Mural da equipe dev (DEC-154): um aviso antigo já visto pela terapeuta dev e um novo.
+  // Mural da equipe dev (DEC-155): um aviso antigo já visto pela terapeuta dev e um novo.
   await tx.teamNotice.deleteMany({});
   const oldTeamNotice = await tx.teamNotice.create({
     data: {

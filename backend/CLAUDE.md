@@ -27,7 +27,7 @@
   avisos do mural dela (`POST`/`PATCH`/`DELETE /therapist/notices`, DEC-079), com sessão e perfil
   de terapeuta: só gravam o próprio aviso (`TherapistNotice`), sem dado de paciente, o formulário
   "Fale com a equipe" (`POST /profile/team-contact`, DEC-142), que só envia e-mail para o suporte
-  sem gravar no banco, e o "já vi" do mural da equipe (`PUT /therapist/team-notices/seen`, DEC-154),
+  sem gravar no banco, e o "já vi" do mural da equipe (`PUT /therapist/team-notices/seen`, DEC-155),
   que grava apenas `TeamNoticeSeen` da própria profissional. As rotas `/team/notices` exigem e-mail
   em `TEAM_SUPPORT_EMAILS` e 2FA ativo e nunca acessam dados clínicos. A exceção em
   `/therapist/patients` só cria um `Plan` sob o paciente e não permite editar planos existentes ou

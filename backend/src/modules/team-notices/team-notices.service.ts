@@ -4,7 +4,7 @@ import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import type { TeamNoticeBody } from './team-notices.schema.js';
 
-// Mural da equipe do Faísca (SPEC, "Mural da equipe"; DEC-154, #183/#400).
+// Mural da equipe do Faísca (SPEC, "Mural da equipe"; DEC-155, #183/#400).
 // Avisos de mão única publicados pela equipe autorizada (com 2FA) para todas as profissionais
 // (psicólogas e psiquiatras). A equipe nunca vê quem leu nem acessa dados clínicos de pacientes.
 
@@ -52,7 +52,7 @@ export function createTeamNoticesService() {
       return { notice: toPublicTeamNotice(notice) };
     },
 
-    // Editar mantém TeamNoticeSeen: o aviso não volta a ser "Novo" para quem já leu (DEC-154).
+    // Editar mantém TeamNoticeSeen: o aviso não volta a ser "Novo" para quem já leu (DEC-155).
     async update(authorId: string, id: string, input: TeamNoticeBody) {
       try {
         const notice = await prisma.teamNotice.update({ where: { id }, data: { body: input.body } });

@@ -23,7 +23,7 @@ export function isTeamSupportAccount(account: {
   return isTeamSupportEmail(account.email) && (account.twoFactorEmail || account.totpEnabledAt !== null);
 }
 
-// Issue #183 / #400 / DEC-154: a lista TEAM_SUPPORT_EMAILS só concede acesso ao canal da equipe
+// Issue #183 / #400 / DEC-155: a lista TEAM_SUPPORT_EMAILS só concede acesso ao canal da equipe
 // (mural da equipe e, na etapa seguinte, conversas de suporte). Exige 2FA ativo e nunca concede
 // acesso a registros clínicos de pacientes (regra 1).
 export const requireTeamSupport: RequestHandler = async (req, _res, next) => {
