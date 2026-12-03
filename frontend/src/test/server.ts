@@ -184,9 +184,11 @@ export const handlers = [
   http.get('*/api/links/patients', () => HttpResponse.json({ patients: [] })),
   // "Lido" para o paciente (DEC-118): nenhuma leitura visível, por padrão.
   http.get('*/api/read-receipts', () => HttpResponse.json({ receipts: [] })),
-  // Mural de avisos (DEC-080): nenhum aviso, por padrão.
+  // Mural de avisos (DEC-080) e mural da equipe (DEC-155): nenhum aviso, por padrão.
   http.get('*/api/notices', () => HttpResponse.json({ notices: [], unseenCount: 0 })),
   http.get('*/api/therapist/notices', () => HttpResponse.json({ notices: [] })),
+  http.get('*/api/therapist/team-notices', () => HttpResponse.json({ notices: [], unseenCount: 0 })),
+  http.put('*/api/therapist/team-notices/seen', () => HttpResponse.json({ notices: [], unseenCount: 0 })),
   // Nada para ler, por padrão (DEC-058).
   http.get('*/api/therapist/patients/:patientId/unread', () =>
     HttpResponse.json({
