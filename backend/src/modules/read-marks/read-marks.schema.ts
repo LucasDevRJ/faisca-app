@@ -10,14 +10,14 @@ export type ReadType = (typeof READ_TYPES)[number];
 // O "Marcar todos" manda a lista aberta de uma vez; o teto protege a API de um pedido enorme.
 export const READ_MARKS_MAX = 500;
 
-const itemSchema = z.strictObject({
+export const readItemSchema = z.strictObject({
   type: z.enum(READ_TYPES, { error: 'Tipo de registro inválido.' }),
   id: z.uuid({ error: 'Registro inválido.' }),
 });
 
 export const readMarksBodySchema = z.strictObject({
   items: z
-    .array(itemSchema)
+    .array(readItemSchema)
     .min(1, { error: 'Escolha pelo menos um registro.' })
     .max(READ_MARKS_MAX, { error: `Dá para marcar até ${READ_MARKS_MAX} registros de uma vez.` })
     .refine((items) => new Set(items.map((item) => `${item.type}:${item.id}`)).size === items.length, {
@@ -68,5 +68,5 @@ export const unreadQuerySchema = z.strictObject({
     .optional(),
 });
 
-export type ReadMarkItem = z.infer<typeof itemSchema>;
+export type ReadMarkItem = z.infer<typeof readItemSchema>;
 export type UnreadQuery = z.infer<typeof unreadQuerySchema>;
