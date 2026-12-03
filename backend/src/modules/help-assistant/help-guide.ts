@@ -1,7 +1,8 @@
 import { RECORD_EXAMPLES } from './record-examples.js';
+import { FEATURE_EXAMPLES } from './feature-examples.js';
 
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-03.3';
+export const HELP_GUIDE_VERSION = '2026-12-03.4';
 export const HELP_REFERENCE_GUIDE = [
   { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
   { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
@@ -25,7 +26,7 @@ export const HELP_REFERENCE_GUIDE = [
   { id: 'perguntas', title: 'Perguntas frequentes', text: 'Esqueci minha senha fica na tela Entrar e envia instruções por e-mail. Para dúvidas sobre a conta, contate suporte@minhafaisca.com.br. Para orientação clínica, converse com sua profissional.' },
 ] as const;
 
-export const HELP_EXAMPLES = RECORD_EXAMPLES;
+export const HELP_EXAMPLES = [...RECORD_EXAMPLES, ...FEATURE_EXAMPLES];
 
 export const HELP_GUIDE = [
   ...HELP_REFERENCE_GUIDE,
@@ -49,4 +50,4 @@ export const HELP_NO_SOURCE = {
 } as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = 'f4d33be24168f5de86d4228e0976f8da48f4ee907af7c2af66f2a96c139f6fa7';
+export const HELP_PAGE_FINGERPRINT = 'c1c53bfa22797dcf28a25d128c159d86bbf10010cb1a61ad62c9fc7b178e0bdf';

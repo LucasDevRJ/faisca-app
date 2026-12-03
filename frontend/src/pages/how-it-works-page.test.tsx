@@ -65,4 +65,15 @@ describe('/como-funciona', () => {
     expect(example).toHaveFocus();
     expect(example).toHaveTextContent('Vontade de vocalizar');
   });
+
+  it('abre o exemplo de uma função e o grupo correspondente pelo link direto', async () => {
+    renderRoute('/como-funciona#exemplo-uso-ligar-registros');
+
+    const example = await screen.findByRole('article', { name: 'Ligar e abrir registros relacionados' });
+    const detail = example.closest('details');
+    expect(detail).toHaveAttribute('open');
+    expect(detail?.parentElement?.closest('details')).toHaveAttribute('open');
+    expect(example).toHaveFocus();
+    expect(example).toHaveTextContent('A ligação aparece nos dois registros.');
+  });
 });
