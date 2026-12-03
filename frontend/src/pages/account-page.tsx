@@ -101,6 +101,22 @@ export function AccountPage() {
       {/* Canal direto com a equipe do Faísca (#332, DEC-142): só para quem acompanha pacientes. */}
       {user.profiles.therapist && <TeamContactSection email={user.email} />}
 
+      {/* Área da equipe (#400, DEC-155): só para contas autorizadas em TEAM_SUPPORT_EMAILS com 2FA ativo. */}
+      {user.isTeamSupport && (
+        <section
+          aria-labelledby="team-area-title"
+          className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-6"
+        >
+          <h2 id="team-area-title" className="text-2xl font-semibold">
+            Área da equipe
+          </h2>
+          <p className="text-muted">Comunicados gerais para psicólogas e psiquiatras no Faísca.</p>
+          <Link to="/equipe/avisos" className={buttonClasses('secondary', 'self-start')}>
+            Abrir mural da equipe
+          </Link>
+        </section>
+      )}
+
       <ProfilesSection profiles={user.profiles} />
 
       {/* Todas as novidades do app, inclusive as que já foram vistas (DEC-060). */}

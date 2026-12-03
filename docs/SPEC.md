@@ -616,9 +616,12 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - **Mural da equipe** (DEC-155, #183/#400): avisos de mão única publicados pela equipe autorizada
   (e-mail em `TEAM_SUPPORT_EMAILS` com 2FA ativo) para todas as profissionais (psicólogas e
   psiquiatras), de 1 a 2000 caracteres, com limite de 10 publicações por hora por conta. A equipe
-  publica, edita e apaga avisos em `/team/notices`, nunca vê quem leu e não ganha acesso a registros
-  clínicos. Cada profissional lê os avisos e marca o próprio "já vi" em `/therapist/team-notices`;
-  editar um aviso não o faz voltar a ser "Novo". Sem nova versão do aviso de privacidade.
+  acessa o mural por **Conta → Área da equipe** (`/equipe/avisos`), publica, edita e apaga avisos em
+  `/team/notices`, nunca vê quem leu e não ganha acesso a registros clínicos. Cada profissional vê
+  um cartão discreto no topo de **Meus pacientes** (quando há algum aviso publicado) com o selo
+  "Novo" até abrir `/avisos-equipe`, onde lê os comunicados e marca o próprio "já vi" em
+  `/therapist/team-notices`; o selo continua durante aquela visita e some na próxima, e editar um
+  aviso não o faz voltar a ser "Novo". Sem nova versão do aviso de privacidade.
 
 ## Comunidade de apoio (DEC-113)
 - Uma psicóloga pode criar uma comunidade opcional. Só pacientes adultos com vínculo ativo de psicologia podem pedir entrada; a psicóloga aprova ou recusa. A pessoa confirma ter 18 anos ou mais e aceita as regras. A data de nascimento não é coletada.
