@@ -9,8 +9,8 @@ import { createLinksService } from './links.service.js';
 
 // Vínculo paciente ↔ terapeuta (SPEC, "Vínculo"; DEC-031).
 // /link: o vínculo do próprio paciente. /links: o lado da terapeuta.
-export function createLinksRoutes(mailer: Mailer) {
-  const controller = createLinksController(createLinksService(mailer));
+export function createLinksRoutes(mailer: Mailer, aiSynthesisEnabled = false) {
+  const controller = createLinksController(createLinksService(mailer, aiSynthesisEnabled));
   const router = Router();
   const patient = [requireAuth, requirePatient];
   const therapist = [requireAuth, requireTherapist];
