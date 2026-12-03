@@ -164,6 +164,85 @@ describe('Conversa com a equipe — profissional (/pacientes e /conversa-equipe)
       clickSpy.mockRestore();
     }
   });
+
+  it('não exibe faixa de atualização de privacidade para conta só paciente quando falta apenas teamSupport', async () => {
+    server.use(
+      http.get('*/api/auth/me', () =>
+        HttpResponse.json({
+          user: {
+            ...fakeUser,
+            profiles: { patient: true, therapist: false },
+            privacyUpToDate: false,
+            privacyAreas: { ...fakeUser.privacyAreas, teamSupport: false },
+          },
+        }),
+      ),
+    );
+
+    renderRoute('/registros');
+    await screen.findByRole('heading', { level: 1, name: /Olá, Ana/i });
+    expect(screen.queryByText(/aviso de privacidade mudou/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Atualizamos o aviso de privacidade/i)).not.toBeInTheDocument();
+  });
+
+  it('permite mudar e manter assunto, trata erro 429 e restaura foco ao cancelar exclusão', async () => {
+    const user = userEvent.setup();
+    let deleteAttempts = 0;
+    server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: therapistUser })),
+      http.get('*/api/therapist/team-conversation', () =>
+        HttpResponse.json({
+          conversationId: CONV_ID,
+          messages: [MSG_1],
+          next: null,
+          unread: false,
+          lastTopic: 'SUGESTAO',
+        }),
+      ),
+      http.post('*/api/therapist/team-conversation/messages', () =>
+        apiError(429, 'RATE_LIMIT', 'Muitas tentativas.'),
+      ),
+      http.delete('*/api/therapist/team-conversation', () => {
+        deleteAttempts += 1;
+        return apiError(500, 'INTERNAL_ERROR', 'Falha temporária ao apagar.');
+      }),
+    );
+
+    renderRoute('/conversa-equipe');
+
+    const toggleTopic = await screen.findByRole('button', { name: 'Mudar de assunto' });
+    expect(toggleTopic).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggleTopic);
+    expect(toggleTopic).toHaveAttribute('aria-expanded', 'true');
+    expect(toggleTopic).toHaveAttribute('aria-controls');
+    const select = screen.getByLabelText('Assunto');
+    expect(select.id).toBe(toggleTopic.getAttribute('aria-controls'));
+    await user.selectOptions(select, 'PROBLEMA');
+    await user.click(screen.getByRole('button', { name: 'Manter assunto anterior' }));
+    expect(screen.queryByLabelText('Assunto')).not.toBeInTheDocument();
+
+    // Erro 429 amigável.
+    await user.type(screen.getByLabelText('Sua mensagem'), 'Mensagem de teste 429.');
+    await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Você enviou várias mensagens seguidas. Tente de novo daqui a pouco.',
+    );
+
+    // Erro ao apagar -> cancelar restaura foco e reabrir limpa erro antigo.
+    const deleteTrigger = screen.getByRole('button', { name: 'Apagar conversa' });
+    await user.click(deleteTrigger);
+    const dialog = screen.getByRole('dialog', { name: 'Apagar conversa com a equipe?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Apagar conversa' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Falha temporária ao apagar.');
+    expect(deleteAttempts).toBe(1);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(deleteTrigger).toHaveFocus());
+
+    await user.click(deleteTrigger);
+    const reopened = screen.getByRole('dialog', { name: 'Apagar conversa com a equipe?' });
+    expect(within(reopened).queryByRole('alert')).not.toBeInTheDocument();
+  });
 });
 
 describe('Conversa com a equipe — gestão pela equipe (/conta e /equipe/conversas)', () => {
@@ -237,7 +316,7 @@ describe('Conversa com a equipe — gestão pela equipe (/conta e /equipe/conver
 
     renderRoute('/conta');
     const teamArea = await screen.findByRole('region', { name: 'Área da equipe' });
-    await user.click(within(teamArea).getByRole('link', { name: 'Abrir conversas com profissionais' }));
+    await user.click(within(teamArea).getByRole('link', { name: 'Conversas com profissionais' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Conversas com profissionais' })).toBeInTheDocument();
     expect(await screen.findByText('Novo')).toBeInTheDocument();

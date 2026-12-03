@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Alert } from '../components/ui/alert';
@@ -74,6 +74,7 @@ function TeamConversationThread() {
   const composerRef = useRef<HTMLDivElement>(null);
   const deleteTriggerRef = useRef<HTMLButtonElement>(null);
   const seenIdRef = useRef<string | null>(null);
+  const topicFieldId = useId();
 
   useEffect(() => () => exportAbort.current?.abort(), []);
 
@@ -144,6 +145,7 @@ function TeamConversationThread() {
 
   function closeDeleteDialog(deleted: boolean) {
     setDeleteOpen(false);
+    remove.reset();
     if (deleted) {
       seenIdRef.current = null;
       setNewTopic(null);
@@ -156,7 +158,7 @@ function TeamConversationThread() {
 
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <div className="rounded-lg border border-border bg-bg p-4 text-sm text-text">
+      <div className="rounded-lg border border-border border-l-4 border-l-primary bg-surface p-4 text-sm text-text shadow-soft">
         <p className="font-semibold">
           Não escreva nomes nem dados dos seus pacientes. Para falar de um registro, descreva a tela, sem o conteúdo.
         </p>
@@ -236,6 +238,7 @@ function TeamConversationThread() {
                   variant="ghost"
                   disabled={send.isPending}
                   aria-expanded={choosingTopic}
+                  aria-controls={choosingTopic ? topicFieldId : undefined}
                   onClick={() => setNewTopic(choosingTopic ? null : topic)}
                 >
                   {choosingTopic ? 'Manter assunto anterior' : 'Mudar de assunto'}
@@ -244,9 +247,10 @@ function TeamConversationThread() {
             )}
 
             {choosingTopic && (
-              <label className="flex flex-col gap-1.5 font-medium">
+              <label htmlFor={topicFieldId} className="flex flex-col gap-1.5 font-medium">
                 Assunto
                 <select
+                  id={topicFieldId}
                   className={`${fieldClasses} min-h-11`}
                   value={topic}
                   disabled={send.isPending}
@@ -297,6 +301,7 @@ function TeamConversationThread() {
                 disabled={remove.isPending}
                 onClick={() => {
                   setStatus('');
+                  remove.reset();
                   setDeleteOpen(true);
                 }}
               >

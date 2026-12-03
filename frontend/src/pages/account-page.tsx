@@ -112,11 +112,11 @@ export function AccountPage() {
           </h2>
           <p className="text-muted">Comunicados gerais e conversas com psicólogas e psiquiatras no Faísca.</p>
           <div className="flex flex-wrap gap-3">
-            <Link to="/equipe/avisos" className={buttonClasses('secondary')}>
+            <Link to="/equipe/avisos" className={buttonClasses('secondary', 'py-2 text-center')}>
               Abrir mural da equipe
             </Link>
-            <Link to="/equipe/conversas" className={buttonClasses('secondary')}>
-              Abrir conversas com profissionais
+            <Link to="/equipe/conversas" className={buttonClasses('secondary', 'py-2 text-center')}>
+              Conversas com profissionais
             </Link>
           </div>
         </section>

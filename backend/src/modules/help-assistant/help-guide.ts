@@ -36,4 +36,4 @@ export const HELP_NO_SOURCE = {
 } as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = '7a286bfb140a777278718462e742d65a4e88733ead1bac796c2e8f0b18c42646';
+export const HELP_PAGE_FINGERPRINT = '429c2e21b5c29b8da215d07bc29aae5a6972509c4713b05a8ceb14f46b22e6bd';

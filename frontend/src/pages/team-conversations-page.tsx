@@ -48,7 +48,11 @@ export function TeamConversationsPage() {
     );
   }
 
-  return conversationId ? <TeamConversationDetail conversationId={conversationId} /> : <TeamConversationsInbox />;
+  return conversationId ? (
+    <TeamConversationDetail key={conversationId} conversationId={conversationId} />
+  ) : (
+    <TeamConversationsInbox />
+  );
 }
 
 function TeamConversationsInbox() {
@@ -83,7 +87,11 @@ function TeamConversationsInbox() {
                 className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 shadow-soft transition hover:border-primary"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  {item.unread && <NewBadge />}
+                  {item.unread && (
+                    <span aria-hidden="true">
+                      <NewBadge />
+                    </span>
+                  )}
                   <span className="text-lg font-semibold text-primary-text wrap-anywhere">
                     {item.therapist.name}
                     {item.unread && <span className="sr-only">, mensagem nova</span>}
@@ -158,11 +166,11 @@ function TeamConversationDetail({ conversationId }: { conversationId: string }) 
 
   return (
     <>
-      <section className="flex flex-col gap-2">
+      <section className="flex min-w-0 flex-col gap-2">
         <Link to="/equipe/conversas" className={linkClass}>
           ‹ Conversas com profissionais
         </Link>
-        <h1 className="text-3xl font-bold break-words sm:text-4xl">
+        <h1 className="text-3xl font-bold wrap-anywhere sm:text-4xl">
           {conversation ? conversation.therapist.name : 'Conversa'}
         </h1>
         {conversation && (
