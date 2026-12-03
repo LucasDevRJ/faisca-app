@@ -91,6 +91,20 @@ describe('autorização e consentimento da ajuda', () => {
 });
 
 describe('cota persistente e resposta conferida', () => {
+  it('mostra os campos do exemplo fictício e sua fonte quando a pessoa pede um RPD preenchido', async () => {
+    const { user } = await login();
+    const service = createHelpAssistantService(async () => ({ sources: ['exemplo-pensamento'], reason: 'guia' }));
+    const result = await service.ask(user.id, { ...input, question: 'Como fica um RPD preenchido?' });
+    expect(result.answer.split('\n\n').slice(1).map((line) => line.split(' — ')[0])).toEqual([
+      'Exemplo fictício de Pensamento preenchido',
+      'Dia da situação', 'Situação', 'Pensamento automático', 'O quanto acredito nesse pensamento',
+      'Emoções', 'Comportamento', 'Consequência', 'Explicação alternativa', 'Como me sinto agora',
+    ]);
+    expect(result.sources).toEqual([{
+      title: 'Exemplo fictício de Pensamento preenchido', href: '/como-funciona#exemplo-pensamento',
+    }]);
+  });
+
   it.each([
     { question: 'Que app é esse?', source: 'o-que-e', text: 'aplicativo para registrar o que acontece entre consultas' },
     { question: 'De que jeito posso usar entre as consultas?', source: 'entre-consultas', text: 'Quero conversar na próxima sessão' },

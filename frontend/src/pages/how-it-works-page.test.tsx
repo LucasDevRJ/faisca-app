@@ -46,4 +46,14 @@ describe('/como-funciona', () => {
     expect(screen.getByRole('img', { name: /Quem me acompanha em Conta/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Meus pacientes mostrando onde/ })).toBeInTheDocument();
   });
+
+  it('leva o foco ao exemplo fictício de Pensamento quando a pessoa abre a fonte', async () => {
+    renderRoute('/como-funciona#exemplo-pensamento');
+
+    const example = await screen.findByRole('region', { name: 'Exemplo fictício de Pensamento preenchido' });
+    expect(example).toHaveFocus();
+    expect(example).toHaveTextContent('01/12/2026');
+    expect(example).toHaveTextContent('Outra (Insegurança), 7 de 10.');
+    expect(example).toHaveTextContent('Insegurança, 4 de 10.');
+  });
 });

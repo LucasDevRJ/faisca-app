@@ -1,5 +1,5 @@
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-03.2';
+export const HELP_GUIDE_VERSION = '2026-12-03.3';
 export const HELP_GUIDE = [
   { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
   { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
@@ -8,6 +8,22 @@ export const HELP_GUIDE = [
   { id: 'vinculo', title: 'Vínculo e privacidade', text: 'Abra Conta e procure Quem me acompanha. Escolha o que cada profissional pode ver e salve as permissões. O acesso continua enquanto o vínculo estiver ativo e os aceites correspondentes estiverem em dia. Você pode desfazer o vínculo por ali e ter uma psicóloga e uma psiquiatra vinculadas.' },
   { id: 'atividades', title: 'Atividades', text: 'Você pode registrar algo que planejou ou uma atividade que já fez. Anote a vontade antes e, ao contar como foi, indique o prazer e a realização. Depois de finalizar, a atividade fica guardada com o conteúdo original. Se quiser anexar fotos, confira o prazo no cartão. Se uma atividade tiver algo importante, toque em Destacar para a profissional no cartão: ela passa a aparecer na lista do que a profissional tem para ler.' },
   { id: 'pensamentos', title: 'Pensamentos', text: 'Comece pela situação e pelo pensamento que apareceu. Você pode registrar o quanto acreditou nele, as emoções, o comportamento e a consequência. Também dá para escrever uma explicação alternativa e reavaliar as emoções. Se o pensamento voltar, toque em Tive esse pensamento de novo para ligar a repetição ao registro anterior. Na dúvida sobre o exercício, converse com sua profissional.' },
+  {
+    id: 'exemplo-pensamento',
+    title: 'Exemplo fictício de Pensamento preenchido',
+    text: [
+      'Exemplo fictício de Pensamento preenchido',
+      'Dia da situação — 01/12/2026.',
+      'Situação — Mandei uma sugestão no grupo do trabalho e ninguém respondeu naquele dia.',
+      'Pensamento automático — “Minha ideia deve ter sido ruim.”',
+      'O quanto acredito nesse pensamento — 7 de 10.',
+      'Emoções — Outra (Insegurança), 7 de 10.',
+      'Comportamento — Parei de participar da conversa.',
+      'Consequência — Fiquei pensando na mensagem durante a tarde.',
+      'Explicação alternativa — “Talvez as pessoas ainda não tenham tido tempo de ler. Posso retomar o assunto amanhã.”',
+      'Como me sinto agora — Insegurança, 4 de 10.',
+    ].join('\n\n'),
+  },
   { id: 'tensao', title: 'Tensão', text: 'Na aba Tensão, você pode anotar como foi o episódio, a intensidade e o que aconteceu. Sua profissional vê essa área quando você libera o acesso. Se tiver dúvida sobre o exercício, converse com ela.' },
   { id: 'acao', title: 'Ação', text: 'Na aba Ação, você pode planejar algo de Prazer, Conexão ou Realização. Depois, toque em “Conta como foi?” para avaliar. Se não aconteceu, escolha “Não deu desta vez”. Com Linguagem direta, os botões aparecem como “Avaliar ação” e “Não realizada”. Você pode corrigir a avaliação no mesmo dia.' },
   { id: 'agenda', title: 'Consultas e ciclo', text: 'Na agenda, você encontra as datas e os horários das consultas. O ciclo muda no horário marcado para a sessão, então o dia da consulta pode aparecer nos dois ciclos. Enquanto estiver sem consulta marcada, você pode acompanhar os registros por semana.' },
@@ -36,4 +52,4 @@ export const HELP_NO_SOURCE = {
 } as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = '3b1c27e542b7de582c8777085ae077ca456cfb275ce89ed99374981f7d1b8179';
+export const HELP_PAGE_FINGERPRINT = '8c8fac1ba1e5de2c0ae1271ed614a5db713027a03fe9f7f6a5ebdefbab1c2dab';
