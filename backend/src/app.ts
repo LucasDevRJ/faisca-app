@@ -129,7 +129,7 @@ export function createApp({
   app.use(createLinksRoutes(mailer, aiSynthesisEnabled));
   // Síntese com IA (DEC-152): o consentimento do paciente, por vínculo.
   app.use(createAiSynthesisRoutes(aiSynthesisEnabled));
-  app.use(createProfileRoutes());
+  app.use(createProfileRoutes(mailer));
   app.use(createRemindersRoutes(mailer, pushSender));
   app.use(createTherapistRoutes(actionVideos, activityVideos, aiSynthesisEnabled));
   // Marcas de leitura da terapeuta (DEC-057), num prefixo próprio, fora do só leitura.
