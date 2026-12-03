@@ -16,7 +16,7 @@ export const fakeUser: SessionUser = {
   email: 'ana@faisca.test',
   profiles: { patient: true, therapist: false },
   privacyUpToDate: true,
-  privacyAreas: { thoughtRecords: true, tensionEpisodes: true, appointmentSchedule: true, actions: true, actionPhotos: true, aboutMe: true, plans: true, activityPhotos: true, tasks: true, sleepMood: true, medication: true, community: true, medications: true, readReceipts: true, messages: true },
+  privacyAreas: { thoughtRecords: true, tensionEpisodes: true, appointmentSchedule: true, actions: true, actionPhotos: true, aboutMe: true, plans: true, activityPhotos: true, tasks: true, sleepMood: true, medication: true, community: true, medications: true, readReceipts: true, messages: true, teamSupport: true },
   pendingAnnouncement: null,
   palette: 'SALVIA',
   accessibility: DEFAULT_ACCESSIBILITY,
@@ -25,7 +25,7 @@ export const fakeUser: SessionUser = {
 // Conta que só aceitou o aviso de antes do RPD: nenhuma área nova liberada.
 export const outdatedPrivacy = {
   privacyUpToDate: false,
-  privacyAreas: { thoughtRecords: false, tensionEpisodes: false, appointmentSchedule: false, actions: false, actionPhotos: false, aboutMe: false, plans: false, activityPhotos: false, tasks: false, sleepMood: false, medication: false, community: false, medications: false, readReceipts: false, messages: false },
+  privacyAreas: { thoughtRecords: false, tensionEpisodes: false, appointmentSchedule: false, actions: false, actionPhotos: false, aboutMe: false, plans: false, activityPhotos: false, tasks: false, sleepMood: false, medication: false, community: false, medications: false, readReceipts: false, messages: false, teamSupport: false },
 } satisfies Partial<SessionUser>;
 
 // Sessão fictícia da agenda (DEC-045): recorrente e agendada, às 14:00, por padrão.
@@ -189,6 +189,12 @@ export const handlers = [
   http.get('*/api/therapist/notices', () => HttpResponse.json({ notices: [] })),
   http.get('*/api/therapist/team-notices', () => HttpResponse.json({ notices: [], unseenCount: 0 })),
   http.put('*/api/therapist/team-notices/seen', () => HttpResponse.json({ notices: [], unseenCount: 0 })),
+  // Conversa com a equipe (DEC-156): sem conversa e sem resposta não lida, por padrão.
+  http.get('*/api/therapist/team-conversation/unread', () => HttpResponse.json({ unread: false })),
+  http.get('*/api/therapist/team-conversation', () =>
+    HttpResponse.json({ conversationId: null, messages: [], next: null, unread: false, lastTopic: null }),
+  ),
+  http.put('*/api/therapist/team-conversation/seen', () => new HttpResponse(null, { status: 204 })),
   // Nada para ler, por padrão (DEC-058).
   http.get('*/api/therapist/patients/:patientId/unread', () =>
     HttpResponse.json({

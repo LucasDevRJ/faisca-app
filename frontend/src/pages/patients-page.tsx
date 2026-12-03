@@ -15,6 +15,7 @@ import { avatarUrls } from '../features/profile/profile-api';
 import { useSession } from '../features/auth/use-session';
 import { PendingReadReceiptsRequests } from '../features/read-receipts/read-receipts-request';
 import { TeamNoticesCard } from '../features/team-notices/team-notices-card';
+import { TeamConversationUnreadCard } from '../features/team-conversations/team-conversation-card';
 
 // Selo da agenda (DEC-045): "em pausa", "encerrada" ou "sem agenda". Vem do resumo de cada
 // paciente, que já passa pela checagem de vínculo; se não carregar, o item só fica sem selo.
@@ -97,6 +98,7 @@ export function PatientsPage() {
       <h1 className="text-4xl font-bold">Meus pacientes</h1>
       <PrivacyUpdateBanner />
       <TeamNoticesCard />
+      <TeamConversationUnreadCard />
       {patients.data && <ToReadTotal patients={patients.data} />}
       {/* Pedidos para ver quando ela lê (DEC-118), um por paciente, até ela responder. */}
       {patients.data && <PendingReadReceiptsRequests patients={patients.data} />}

@@ -718,11 +718,14 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - **Conversa com a equipe** (DEC-156, #183/#410): conversa privada dentro do app entre cada
   profissional (psicóloga ou psiquiatra) e a equipe autorizada (`TEAM_SUPPORT_EMAILS` + 2FA ativo).
   Exige aceite do aviso de privacidade `2026-12.2` (área `teamSupport`, bloqueando apenas essa
-  conversa). Cada profissional acessa apenas a própria conversa em `/therapist/team-conversation`
-  (mensagens de 1 a 2000 caracteres com assunto `SUGESTAO`, `PROBLEMA`, `DUVIDA` ou
-  `REVISAO_TEXTOS`, visto individual e exclusão em cascata); a equipe responde em
-  `/team/conversations` sem acesso a registros clínicos. Cada lado tem o próprio "visto" (sem recibo
-  de leitura exposto) e os avisos por e-mail e push são 100% neutros (Regra 3).
+  conversa). Em **Conta → Fale com a equipe**, a profissional abre `/conversa-equipe` (mantendo
+  `suporte@minhafaisca.com.br` como alternativa no texto), com aviso fixo para não escrever nomes
+  nem dados de pacientes, escolha/troca de assunto (`SUGESTAO`, `PROBLEMA`, `DUVIDA`,
+  `REVISAO_TEXTOS`), histórico paginado, cópia em `.txt` e exclusão em cascata com confirmação;
+  quando há resposta não lida da equipe, um cartão discreto aparece em **Meus pacientes**. A equipe
+  acessa por **Conta → Área da equipe** (`/equipe/conversas`) e responde em `/team/conversations`
+  sem acesso a registros clínicos. Cada lado tem o próprio "visto" (sem recibo de leitura exposto)
+  e os avisos por e-mail e push são 100% neutros (Regra 3).
 
 ## Comunidade de apoio (DEC-113)
 - Uma psicóloga pode criar uma comunidade opcional. Só pacientes adultos com vínculo ativo de psicologia podem pedir entrada; a psicóloga aprova ou recusa. A pessoa confirma ter 18 anos ou mais e aceita as regras. A data de nascimento não é coletada.

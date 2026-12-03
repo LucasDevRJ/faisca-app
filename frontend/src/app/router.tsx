@@ -19,6 +19,8 @@ import { NotFoundPage } from '../pages/not-found-page';
 import { NoticesPage } from '../pages/notices-page';
 import { TeamMuralPage } from '../pages/team-mural-page';
 import { TeamNoticesPage } from '../pages/team-notices-page';
+import { TeamConversationPage } from '../pages/team-conversation-page';
+import { TeamConversationsPage } from '../pages/team-conversations-page';
 import { PatientPage } from '../pages/patient-page';
 import { PrivacyPage } from '../pages/privacy-page';
 import { HowItWorksPage } from '../pages/how-it-works-page';
@@ -112,13 +114,17 @@ export const routes = [
                   { path: 'mural', element: <MuralPage /> },
                   // Avisos da equipe do Faísca para profissionais (DEC-155).
                   { path: 'avisos-equipe', element: <TeamNoticesPage /> },
+                  // Conversa privada da profissional com a equipe do Faísca (DEC-156).
+                  { path: 'conversa-equipe', element: <TeamConversationPage /> },
                   { path: 'comunidade-psicologa', element: <TherapistCommunityPage /> },
                   { path: 'comunidade-psicologa/moderacao', element: <TherapistCommunityModerationPage /> },
                 ],
               },
               { path: 'comunidade/moderacao', element: <CommunityModerationPage /> },
-              // Gestão do mural da equipe (DEC-155): exige conta autorizada com 2FA ativo.
+              // Gestão do mural e das conversas da equipe (DEC-155, DEC-156): exige conta autorizada com 2FA ativo.
               { path: 'equipe/avisos', element: <TeamMuralPage /> },
+              { path: 'equipe/conversas', element: <TeamConversationsPage /> },
+              { path: 'equipe/conversas/:conversationId', element: <TeamConversationsPage /> },
             ],
           },
         ],

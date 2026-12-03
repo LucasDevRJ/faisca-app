@@ -177,8 +177,8 @@ Na prática clínica tradicional:
   - Permite publicar avisos de até 2.000 caracteres para **todos os pacientes vinculados de uma só vez** (ex.: recesso de fim de ano, feriado, mudança na agenda).
   - É **de mão única e privado**: sem caixa de comentários, nenhum paciente sabe quem mais é paciente daquela psicóloga, e a psicóloga não vê lista de quem visualizou (evitando cobrança).
 
-- **Fale com a equipe (em Conta):**
-  - Canal direto para a psicóloga ou psiquiatra enviar sugestões, relatar problemas, tirar dúvidas ou sugerir revisão de textos do app para a equipe do Faísca, com aviso fixo para não incluir nomes nem dados de pacientes. A mensagem vai por e-mail para o suporte com resposta para o e-mail da profissional, sem ficar guardada no banco.
+- **Fale com a equipe (`/conversa-equipe`, em Conta):**
+  - Canal de conversa dentro do app para a psicóloga ou psiquiatra enviar sugestões, relatar problemas, tirar dúvidas ou sugerir revisão de textos do app para a equipe autorizada do Faísca (com 2FA obrigatório e sem acesso a registros clínicos), mantendo `suporte@minhafaisca.com.br` como alternativa por e-mail. Traz aviso fixo para não incluir nomes nem dados de pacientes, selo discreto quando chega resposta (sem recibo de leitura exposto), notificações neutras, cópia em `.txt` e opção de apagar a conversa a qualquer momento.
 
 - **Avisos da equipe (`/avisos-equipe`):**
   - Comunicados gerais publicados pela equipe autorizada do Faísca (com 2FA obrigatório e sem acesso a registros clínicos) para todas as psicólogas e psiquiatras. Quando há avisos publicados, aparece um cartão discreto no topo de *Meus pacientes* com o selo `"Novo"` até a profissional abrir a tela; a equipe nunca vê quem leu.

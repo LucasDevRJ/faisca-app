@@ -1,7 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
-import { SHOWN_PRIVACY_VERSION } from '../features/auth/privacy-version';
 
 // Aviso de privacidade (SPEC, "Privacidade"; DEC-036). Pública: abre com ou sem sessão, pelo
 // link do cadastro, da tela de entrar, do rodapé do app e de Conta.
@@ -44,11 +43,10 @@ import { SHOWN_PRIVACY_VERSION } from '../features/auth/privacy-version';
 // em "Importante" (o Faísca não é trabalho acadêmico; TCC aqui é Terapia Cognitivo-Comportamental)
 // e de "a sua terapeuta" para "psicóloga ou psiquiatra" em "Para quê" e "Importante", como já diz
 // "Quem vê" desde a versão 11: não muda nenhum dado coletado nem quem vê.
-const SHOW_HELP_NOTICE = SHOWN_PRIVACY_VERSION === '2026-11.16';
-const SHOW_ACTIVITY_VIDEOS_NOTICE = SHOWN_PRIVACY_VERSION === '2026-11.15' || SHOW_HELP_NOTICE;
-const SHOW_ACTION_VIDEOS_NOTICE = SHOWN_PRIVACY_VERSION === '2026-11.14' || SHOW_ACTIVITY_VIDEOS_NOTICE;
-const VERSION_LABEL = SHOW_HELP_NOTICE ? 'versão de 27 de novembro de 2026' : SHOW_ACTIVITY_VIDEOS_NOTICE ? 'versão de 26 de novembro de 2026'
-  : SHOW_ACTION_VIDEOS_NOTICE ? 'versão de 25 de novembro de 2026' : 'versão 19, de novembro de 2026';
+const SHOW_HELP_NOTICE = import.meta.env.VITE_HELP_ASSISTANT_ENABLED === 'true';
+const SHOW_ACTIVITY_VIDEOS_NOTICE = import.meta.env.VITE_ACTIVITY_VIDEOS_ENABLED === 'true' || SHOW_HELP_NOTICE;
+const SHOW_ACTION_VIDEOS_NOTICE = import.meta.env.VITE_ACTION_VIDEOS_ENABLED === 'true' || SHOW_ACTIVITY_VIDEOS_NOTICE;
+const VERSION_LABEL = 'versão de 3 de dezembro de 2026';
 const CONTACT = 'suporte@minhafaisca.com.br';
 
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
@@ -161,6 +159,14 @@ export function PrivacyPage() {
               Não é preciso contar dados de saúde para pedir ajuda.
             </li>
             <li>
+              Na conversa com a equipe do Faísca (para psicólogas e psiquiatras): o texto, o assunto, quem enviou, a
+              hora de envio e até quando cada lado viu a conversa (só para mostrar que chegou mensagem nova; o outro
+              lado nunca vê). O canal não é para nomes nem dados de pacientes. O texto, o assunto e o nome ficam fora
+              dos avisos por e-mail ou no aparelho e dos registros técnicos do sistema. Você pode baixar uma cópia em
+              texto ou apagar a conversa a qualquer momento; excluir a conta também apaga tudo do aplicativo, e as
+              cópias de segurança seguem o prazo de até 5 semanas.
+            </li>
+            <li>
               Nas Tarefas: o título opcional, a descrição do que ficou combinado, a profissional indicada e a resposta
               em texto ou a indicação de que você não conseguiu fazer ou de que não faz sentido agora. São dados de
               saúde. Só as profissionais com vínculo ativo e com a área Tarefas liberada por você podem ler. Esses
@@ -270,6 +276,11 @@ export function PrivacyPage() {
               veem uns aos outros.
             </li>
             <li>Na comunidade da sua psicóloga, os membros veem as publicações e os comentários aprovados e o apelido que cada pessoa escolheu. A psicóloga responsável e a pessoa moderadora também leem esse conteúdo para cuidar do grupo; a moderação não dá acesso aos seus registros clínicos. A comunidade é opcional e só para maiores de 18 anos. O acesso fica suspenso quando o vínculo termina; se a psicóloga excluir a conta, a comunidade e todos os conteúdos são apagados.</li>
+            <li>
+              Se você é profissional e usa a conversa com a equipe do Faísca, apenas você e contas autorizadas da equipe
+              com verificação em duas etapas ativa veem essas mensagens. Esse acesso é separado e não dá acesso aos
+              registros clínicos de pacientes.
+            </li>
           </ul>
         </Section>
 
