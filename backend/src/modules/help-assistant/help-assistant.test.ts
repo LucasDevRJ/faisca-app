@@ -176,12 +176,12 @@ describe('cota persistente e resposta conferida', () => {
     expect(result.answer).not.toContain('Achei isto no guia');
     expect(result.sources).toEqual([]);
   });
-  it('com fonte, ignora o motivo e mostra o trecho do guia', async () => {
+  it('preserva a fonte quando o motivo secundário não é clínico', async () => {
     const { user } = await login();
-    const service = createHelpAssistantService(async () => ({ sources: ['vinculo'], reason: 'clinico' as const }));
+    const service = createHelpAssistantService(async () => ({ sources: ['vinculo'], reason: 'saudacao' }));
     const result = await service.ask(user.id, input);
     expect(result.answer).toMatch(/^Achei isto no guia:\n\nAbra Conta/);
-    expect(result.answer).not.toContain('conhece o seu caso');
+    expect(result.sources).toEqual([{ title: 'Vínculo e privacidade', href: '/como-funciona#vinculo' }]);
   });
   it('recusa motivo fora da lista fixa', async () => {
     const { user } = await login();
