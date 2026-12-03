@@ -613,6 +613,12 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   registro, descreva a tela, sem o conteúdo."* e informa o e-mail da conta onde a resposta chegará.
   A mensagem vai por e-mail pelo Resend para `SUPPORT_EMAIL` (`suporte@minhafaisca.com.br`), com
   `replyTo` da profissional, e não fica guardada no banco nem nos logs.
+- **Mural da equipe** (DEC-155, #183/#400): avisos de mão única publicados pela equipe autorizada
+  (e-mail em `TEAM_SUPPORT_EMAILS` com 2FA ativo) para todas as profissionais (psicólogas e
+  psiquiatras), de 1 a 2000 caracteres, com limite de 10 publicações por hora por conta. A equipe
+  publica, edita e apaga avisos em `/team/notices`, nunca vê quem leu e não ganha acesso a registros
+  clínicos. Cada profissional lê os avisos e marca o próprio "já vi" em `/therapist/team-notices`;
+  editar um aviso não o faz voltar a ser "Novo". Sem nova versão do aviso de privacidade.
 
 ## Comunidade de apoio (DEC-113)
 - Uma psicóloga pode criar uma comunidade opcional. Só pacientes adultos com vínculo ativo de psicologia podem pedir entrada; a psicóloga aprova ou recusa. A pessoa confirma ter 18 anos ou mais e aceita as regras. A data de nascimento não é coletada.
@@ -631,8 +637,11 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   aceitar o convite, DEC-031), as marcas de leitura da própria terapeuta (DEC-057), a resposta dela
   ao pedido do "Lido para o paciente", que grava só a preferência dela no vínculo (DEC-117), os avisos do
   mural dela (DEC-079), o formulário "Fale com a equipe" em Conta (`POST /profile/team-contact`,
-  DEC-142, que só envia e-mail para o suporte sem guardar no banco) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
-  publicado para esse grupo, mediante aceite específico de privacidade. A psicóloga pode moderar
+  DEC-142, que só envia e-mail para o suporte sem guardar no banco), o "já vi" do mural da equipe
+  (`PUT /therapist/team-notices/seen`, DEC-155) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
+  publicado para esse grupo, mediante aceite específico de privacidade. As rotas da equipe em
+  `/team/notices` (DEC-155) exigem e-mail em `TEAM_SUPPORT_EMAILS` e 2FA ativo e não concedem acesso
+  a registros clínicos. A psicóloga pode moderar
   somente conteúdo de pacientes da própria comunidade, com 2FA ativo; conteúdo escrito por ela e
   denúncias correspondentes continuam com a plataforma. A moderação da plataforma exige e-mail
   autorizado e 2FA ativo. A moderação é isolada e não concede acesso a perfil ou registros clínicos

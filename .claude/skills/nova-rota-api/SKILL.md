@@ -28,7 +28,9 @@ em caso de dúvida, eles prevalecem sobre esta skill.
   `src/modules/read-receipts/`), que só grava a preferência dela no vínculo, os avisos
   do mural dela em `/therapist/notices` (DEC-079, `src/modules/notices/`), que são conteúdo dela,
   e o contato dela com a equipe em `POST /profile/team-contact` (DEC-142, `src/modules/profile/`),
-  que só envia e-mail ao suporte sem gravar no banco.
+  que só envia e-mail ao suporte sem gravar no banco, e o "já vi" do mural da equipe em
+  `PUT /therapist/team-notices/seen` (DEC-155, `src/modules/team-notices/`). As rotas da equipe em
+  `/team/notices` exigem `TEAM_SUPPORT_EMAILS` e 2FA ativo, sem acesso a registros clínicos.
   Qualquer outra escrita exige decisão explícita e alteração desta regra.
 - Exceção isolada da Comunidade (DEC-113): rotas fora de `/therapist/patients` podem acessar ou
   alterar apenas conteúdo publicado para aquela comunidade, nunca registros clínicos. A psicóloga

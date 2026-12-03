@@ -33,6 +33,9 @@ export type AuthUser = {
   // Aviso de login novo (DEC-091).
   loginAlertEnabled: boolean;
   announcementEmailsEnabled: boolean;
+  // Verificação em duas etapas (DEC-092): usado para sinalizar acesso à área da equipe (DEC-155).
+  twoFactorEmail: boolean;
+  totpEnabledAt: Date | null;
 };
 
 function unauthenticated() {
@@ -68,6 +71,8 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
           livelyMotion: true,
           loginAlertEnabled: true,
           announcementEmailsEnabled: true,
+          twoFactorEmail: true,
+          totpEnabledAt: true,
         },
       })
     : null;
@@ -100,6 +105,8 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
     livelyMotion: user.livelyMotion,
     loginAlertEnabled: user.loginAlertEnabled,
     announcementEmailsEnabled: user.announcementEmailsEnabled,
+    twoFactorEmail: user.twoFactorEmail,
+    totpEnabledAt: user.totpEnabledAt,
   };
   req.sessionId = session.sessionId;
   next();
