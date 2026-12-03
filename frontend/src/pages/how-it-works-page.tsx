@@ -212,6 +212,20 @@ export function HowItWorksPage() {
         <RecordGuide id="pensamentos" title="Pensamentos — Registro de Pensamentos (RPD)" clinical>
           <p>Organize uma situação, o pensamento que veio, as emoções, o que fez e o que aconteceu depois. Se quiser, acrescente uma explicação alternativa.</p>
           <p><strong>Quem vê:</strong> você e as profissionais a quem liberar Pensamentos. Uma explicação alternativa pode ter prazo próprio.</p>
+          <section id="exemplo-pensamento" tabIndex={-1} aria-labelledby="exemplo-pensamento-titulo" className="scroll-mt-6 space-y-2 rounded-sm focus-visible:outline-2 focus-visible:outline-primary">
+            <h4 id="exemplo-pensamento-titulo" className="font-semibold text-text">Exemplo fictício de Pensamento preenchido</h4>
+            <dl className="space-y-2">
+              <div><dt className="font-medium text-text">Dia da situação</dt><dd><time dateTime="2026-12-01">01/12/2026</time></dd></div>
+              <div><dt className="font-medium text-text">Situação</dt><dd>Mandei uma sugestão no grupo do trabalho e ninguém respondeu naquele dia.</dd></div>
+              <div><dt className="font-medium text-text">Pensamento automático</dt><dd>“Minha ideia deve ter sido ruim.”</dd></div>
+              <div><dt className="font-medium text-text">O quanto acredito nesse pensamento</dt><dd>7 de 10.</dd></div>
+              <div><dt className="font-medium text-text">Emoções</dt><dd>Outra (Insegurança), 7 de 10.</dd></div>
+              <div><dt className="font-medium text-text">Comportamento</dt><dd>Parei de participar da conversa.</dd></div>
+              <div><dt className="font-medium text-text">Consequência</dt><dd>Fiquei pensando na mensagem durante a tarde.</dd></div>
+              <div><dt className="font-medium text-text">Explicação alternativa</dt><dd>“Talvez as pessoas ainda não tenham tido tempo de ler. Posso retomar o assunto amanhã.”</dd></div>
+              <div><dt className="font-medium text-text">Como me sinto agora</dt><dd>Insegurança, 4 de 10.</dd></div>
+            </dl>
+          </section>
         </RecordGuide>
         <RecordGuide id="tensao" title="Tensão" clinical>
           <p>Anote episódios de tensão, o que estava acontecendo, a intensidade, o que você fez e o que veio depois.</p>
