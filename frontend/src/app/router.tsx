@@ -17,6 +17,8 @@ import { MuralPage } from '../pages/mural-page';
 import { MessagesPage } from '../pages/messages-page';
 import { NotFoundPage } from '../pages/not-found-page';
 import { NoticesPage } from '../pages/notices-page';
+import { TeamMuralPage } from '../pages/team-mural-page';
+import { TeamNoticesPage } from '../pages/team-notices-page';
 import { PatientPage } from '../pages/patient-page';
 import { PrivacyPage } from '../pages/privacy-page';
 import { HowItWorksPage } from '../pages/how-it-works-page';
@@ -108,11 +110,15 @@ export const routes = [
                   { path: 'pacientes/:patientId/buscar', element: <RecordSearchPage audience="therapist" /> },
                   // Mural de avisos da terapeuta (DEC-079, DEC-080).
                   { path: 'mural', element: <MuralPage /> },
+                  // Avisos da equipe do Faísca para profissionais (DEC-155).
+                  { path: 'avisos-equipe', element: <TeamNoticesPage /> },
                   { path: 'comunidade-psicologa', element: <TherapistCommunityPage /> },
                   { path: 'comunidade-psicologa/moderacao', element: <TherapistCommunityModerationPage /> },
                 ],
               },
               { path: 'comunidade/moderacao', element: <CommunityModerationPage /> },
+              // Gestão do mural da equipe (DEC-155): exige conta autorizada com 2FA ativo.
+              { path: 'equipe/avisos', element: <TeamMuralPage /> },
             ],
           },
         ],

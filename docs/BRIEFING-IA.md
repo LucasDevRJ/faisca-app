@@ -180,6 +180,9 @@ Na prática clínica tradicional:
 - **Fale com a equipe (em Conta):**
   - Canal direto para a psicóloga ou psiquiatra enviar sugestões, relatar problemas, tirar dúvidas ou sugerir revisão de textos do app para a equipe do Faísca, com aviso fixo para não incluir nomes nem dados de pacientes. A mensagem vai por e-mail para o suporte com resposta para o e-mail da profissional, sem ficar guardada no banco.
 
+- **Avisos da equipe (`/avisos-equipe`):**
+  - Comunicados gerais publicados pela equipe autorizada do Faísca (com 2FA obrigatório e sem acesso a registros clínicos) para todas as psicólogas e psiquiatras. Quando há avisos publicados, aparece um cartão discreto no topo de *Meus pacientes* com o selo `"Novo"` até a profissional abrir a tela; a equipe nunca vê quem leu.
+
 ### 4.3. Para Todos (Personalização, Acessibilidade e Segurança da Conta)
 
 - **Como funciona (#140):** guia público sobre as áreas do Faísca, o vínculo, as permissões, as
