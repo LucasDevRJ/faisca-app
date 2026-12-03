@@ -275,7 +275,7 @@ export const FEATURE_EXAMPLES = [
     aliases: "avisos de pacientes, ler mural, comunicado da psicóloga",
     fields: [
       ["Situação","A psicóloga publicou as datas em que estará de recesso."],
-      ["Como usar","No perfil de paciente, abra Avisos para ler o que as suas profissionais vinculadas publicaram."],
+      ["Como usar","No perfil de paciente, abra Meus registros. Quando o cartão de avisos aparecer, toque em Ver avisos."],
       ["O que aparece","O aviso fica disponível para leitura. Para tratar de um assunto particular, confira a conversa com sua profissional em Mensagens."],
     ],
   },
@@ -311,7 +311,7 @@ export const FEATURE_EXAMPLES = [
     aliases: "convite para comunidade, aceitar convite, psicóloga, membro",
     fields: [
       ["Situação","Uma pessoa adulta com vínculo ativo quer participar e a psicóloga prefere convidá-la."],
-      ["Como usar","Na gestão da comunidade, a psicóloga convida a pessoa vinculada. A pessoa abre o convite, aceita as regras e escolhe um nome de exibição."],
+      ["Como usar","Na gestão da comunidade, a psicóloga convida a pessoa vinculada. A pessoa abre o convite, escolhe um nome de exibição, confirma ter 18 anos ou mais, aceita as regras e toca em Aceitar e entrar."],
       ["O que aparece","Ao aceitar o convite, a participação fica ativa. Já um pedido de entrada precisa de aprovação."],
     ],
   },
@@ -340,6 +340,24 @@ export const FEATURE_EXAMPLES = [
       ["Situação","Há uma publicação de paciente aguardando revisão."],
       ["Como usar","O conteúdo vai para revisão da equipe por padrão. A psicóloga responsável pode ativar Ativar revisão por mim com a verificação em duas etapas ligada."],
       ["O que aparece","A publicação aprovada aparece no feed. A psicóloga revisa apenas o conteúdo permitido de pacientes da própria comunidade. A equipe revisa as publicações da psicóloga."],
+    ],
+  },
+  {
+    id: "exemplo-uso-ler-mural-equipe", title: "Ler os avisos da equipe do Faísca", group: "Mensagens e comunidade",
+    aliases: "mural da equipe, avisos para profissionais, avisos da plataforma, já vi",
+    fields: [
+      ["Situação","A equipe do Faísca publicou uma orientação sobre uma atualização para profissionais."],
+      ["Como usar","No perfil profissional, abra Meus pacientes. Se o cartão Avisos da equipe do Faísca estiver visível, toque em Ver avisos da equipe."],
+      ["O que aparece","Ao abrir a lista, os novos avisos passam a constar como vistos para a sua conta. Eles são avisos de mão única da equipe."],
+    ],
+  },
+  {
+    id: "exemplo-uso-publicar-mural-equipe", title: "Publicar no mural da equipe do Faísca", group: "Mensagens e comunidade",
+    aliases: "mural da equipe, suporte autorizado, publicar aviso para profissionais",
+    fields: [
+      ["Situação","Uma pessoa da equipe autorizada quer anunciar um horário de manutenção."],
+      ["Como usar","Em Conta, com a autorização da equipe e a verificação em duas etapas ativa, toque em Abrir mural da equipe. Abra Novo aviso, escreva a mensagem e use Publicar aviso."],
+      ["O que aparece","O aviso fica disponível para leitura pelas profissionais no cartão Avisos da equipe do Faísca."],
     ],
   },
   {
