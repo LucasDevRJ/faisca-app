@@ -8,6 +8,7 @@ import { formatDateTime } from '../links/link-format';
 import { formatEntryTime } from './plan-labels';
 import type { PlanEntry } from './plans-api';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
+import { SessionPriorityToggle } from '../session-priorities/session-priorities';
 import { recordAnchorId } from '../record-links/record-links-format';
 
 // readOnly: visão da terapeuta. Sem botões e sempre com a hora do registro. showPlan: na visão
@@ -71,6 +72,7 @@ export function PlanEntryCard(props: PlanEntryCardProps) {
           </Button>
         </div>
       )}
+      {!props.readOnly && <SessionPriorityToggle type="PLAN_ENTRY" id={entry.id} />}
       {(!props.readOnly || linkPatientId) && <RecordLinksPanel type="PLAN_ENTRY" id={entry.id} date={entry.entryDate} readOnly={props.readOnly} patientId={linkPatientId} />}
     </article>
   );

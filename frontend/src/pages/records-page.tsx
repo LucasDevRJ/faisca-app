@@ -4,6 +4,7 @@ import { HomeShortcuts } from '../features/home-shortcuts/home-shortcuts';
 import { readHomeLayout } from '../features/home-layout/home-layout-storage';
 import { Alert } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
+import { OwnSessionPriorities } from '../features/session-priorities/session-priorities';
 import { useSession } from '../features/auth/use-session';
 import { useAccessibility } from '../features/profile/use-profile';
 import type { Activity } from '../features/activities/activities-api';
@@ -155,6 +156,8 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
         />
 
         <MyPeriodSummaryCard range={period} link={(area) => <AreaLink area={area} search={search} />} />
+
+        <OwnSessionPriorities sessionDate={!period.isCurrent ? period.cycle?.session?.date : undefined} />
 
         {notice && <Alert tone="attention">{notice}</Alert>}
 

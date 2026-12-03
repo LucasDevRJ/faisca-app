@@ -15,6 +15,7 @@ const sections = [
   ['tensao', 'Tensão'],
   ['acao', 'Ação'],
   ['agenda', 'Consultas e ciclo'],
+  ['pauta-da-sessao', 'Pauta da próxima sessão'],
   ['planos', 'Meus Planos'],
   ['tarefas', 'Tarefas'],
   ['sono-humor', 'Sono e humor'],
@@ -211,6 +212,10 @@ export function HowItWorksPage() {
           <p>Cadastre sua agenda para organizar o período entre sessões. O ciclo agrupa registros para você e sua psicóloga retomarem o que aconteceu nesse intervalo.</p>
           <p><strong>Quem vê:</strong> você; a profissional só vê a agenda se você liberar Consultas.</p>
         </RecordGuide>
+        <RecordGuide id="pauta-da-sessao" title="Pauta da próxima sessão">
+          <p>Para levar um registro à próxima consulta, toque em <strong>Quero conversar na próxima sessão</strong> nos cartões que têm essa opção. Você pode marcar vários registros e retirar marcas da pauta atual. A pauta fica em <strong>Meus registros</strong> e vai para o histórico quando o ciclo vira.</p>
+          <p><strong>Quem vê:</strong> você e sua psicóloga, nas áreas que você liberou, enquanto o vínculo e os aceites estiverem em dia.</p>
+        </RecordGuide>
         <RecordGuide id="planos" title="Meus Planos" clinical>
           <p>Guarde perguntas para responder quando uma situação combinada com a profissional acontecer. A psicóloga também pode criar um plano para você, se a área estiver liberada.</p>
           <p><strong>Quem vê:</strong> você e as profissionais a quem liberar Meus Planos. Você administra seus planos e registros.</p>
@@ -257,7 +262,7 @@ export function HowItWorksPage() {
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li><strong>Ciclo da consulta:</strong> para a psicóloga, organiza o período entre sessões quando a agenda está liberada.</li>
-          <li><strong>Para ler:</strong> reúne registros que ainda não foram marcados como lidos ou que mudaram depois da leitura.</li>
+          <li><strong>Para ler:</strong> reúne registros que ainda não foram marcados como lidos ou que mudaram depois da leitura. Para a psicóloga, as prioridades do paciente aparecem no topo, entre os registros que ela pode ver. Marcar como lido mantém o registro na pauta até o ciclo virar.</li>
           <li><strong>Mural:</strong> permite publicar avisos gerais para pacientes vinculados.</li>
           <li><strong>Fale com a equipe:</strong> em Conta, permite enviar sugestões, relatar problemas, tirar dúvidas ou sugerir revisão de textos para a equipe do Faísca, sem incluir dados de pacientes.</li>
         </ul>

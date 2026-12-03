@@ -75,7 +75,7 @@ export function ReadControl({ patientId, type, record, label, updatedLabel }: Re
 
 // "Marcar todos como lidos": marca exatamente a lista aberta, depois de confirmar. Some quando
 // não há nada para ler.
-export function MarkAllRead({ patientId, items }: { patientId: string; items: ReadItem[] }) {
+export function MarkAllRead({ patientId, items, remainingOnly = false }: { patientId: string; items: ReadItem[]; remainingOnly?: boolean }) {
   const { mark } = useReadMarks(patientId);
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<number | null>(null);
@@ -100,7 +100,7 @@ export function MarkAllRead({ patientId, items }: { patientId: string; items: Re
       {count > 0 && (
         <>
           <Button variant="secondary" className="self-start" onClick={() => setOpen(true)}>
-            Marcar todos como lidos ({count})
+            {remainingOnly ? 'Marcar demais como lidos' : 'Marcar todos como lidos'} ({count})
           </Button>
           {open && (
             <Dialog

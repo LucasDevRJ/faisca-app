@@ -155,6 +155,8 @@ export const loggedIn = http.get('*/api/auth/me', () => HttpResponse.json({ user
 
 // Respostas padrão da API simulada. Cada teste pode sobrescrever com server.use(...).
 export const handlers = [
+  http.get('*/api/session-priorities', () => HttpResponse.json({ records: [], history: [], nextChangeAt: null })),
+  http.get('*/api/therapist/patients/:patientId/session-priorities', () => HttpResponse.json({ records: [], history: [], nextChangeAt: null })),
   http.get('*/api/profile', () =>
     HttpResponse.json({
       profile: {

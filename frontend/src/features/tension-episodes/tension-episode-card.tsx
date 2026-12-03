@@ -8,6 +8,7 @@ import { formatDateTime } from '../links/link-format';
 import { FIELD_TEXT, formatEpisodeTime } from './tension-episode-labels';
 import type { TensionEpisode } from './tension-episodes-api';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
+import { SessionPriorityToggle } from '../session-priorities/session-priorities';
 import { recordAnchorId } from '../record-links/record-links-format';
 
 // readOnly: visão da terapeuta. Sem botões e sempre com a hora do registro (a SPEC mostra à
@@ -66,6 +67,7 @@ export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
       {!props.readOnly && <Link to={`/tensao/novo?repetir=${episode.id}`} className={buttonClasses('secondary', 'self-start')}>
         Isso aconteceu de novo
       </Link>}
+      {!props.readOnly && <SessionPriorityToggle type="TENSION_EPISODE" id={episode.id} />}
       {(!props.readOnly || linkPatientId) && <RecordLinksPanel type="TENSION_EPISODE" id={episode.id} date={episode.episodeDate} readOnly={props.readOnly} patientId={linkPatientId} />}
     </article>
   );

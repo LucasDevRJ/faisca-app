@@ -68,6 +68,9 @@ import { PatientPeriodSummaryCard } from '../features/summary/period-summary-car
 import { AREA_TITLE, summaryLinkClass, type SummaryArea } from '../features/summary/summary-format';
 import { PlanEntryCard } from '../features/plans/plan-entry-card';
 import { Avatar } from '../features/profile/avatar';
+import type { SessionPriorities } from '../features/session-priorities/session-priorities-api';
+import { SessionPrioritiesPanel } from '../features/session-priorities/session-priorities';
+import { useSessionPriorities } from '../features/session-priorities/use-session-priorities';
 import { avatarUrls } from '../features/profile/profile-api';
 
 // Aba na URL (?aba=pensamentos ou ?aba=tensao), junto com o período (DEC-040, DEC-043).
@@ -211,6 +214,11 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
   const agenda = usePatientAppointments(patientId, agendaConsented && agendaShared, range);
   // Os registros para ler (DEC-058), fora do ciclo: sempre que alguma das três áreas tem aceite.
   const unread = usePatientUnread(patientId, anyReadConsented);
+  const canReadPriorities = access.kind === 'PSICOLOGIA' && anyReadConsented;
+  const priorityQuery = useSessionPriorities({ patientId, enabled: canReadPriorities, watch: canReadPriorities });
+  const priorities = canReadPriorities && priorityQuery.isSuccess ? priorityQuery.data : undefined;
+  const hasPriorities = Boolean(priorities?.records.length || priorities?.history.length);
+  const archiveSessionDate = !period?.isCurrent ? period?.cycle?.session?.date : undefined;
   // Resumo do período em números (DEC-100), no topo: segue o período da tela.
   const periodSummary = usePatientPeriodSummary(patientId, ready && !noAreas && tab !== 'para-ler' ? range : null);
   const appointmentList = !agendaShared
@@ -318,12 +326,13 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
           patientId={patientId}
           firstName={firstName ?? patient.name}
           query={unread}
+          priorities={priorities}
           onBack={() => selectTab(null)}
         />
       ) : (
         <>
-          {unread.data && unreadTotal(unread.data.counts) > 0 && (
-            <ToReadCard counts={unread.data.counts} onOpen={() => selectTab('para-ler')} />
+          {(hasPriorities || (unread.data && unreadTotal(unread.data.counts) > 0)) && (
+            <ToReadCard counts={unread.data?.counts} hasPriorities={hasPriorities} onOpen={() => selectTab('para-ler')} />
           )}
 
           {!noAreas && (
@@ -373,6 +382,8 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
                   Carregando…
                 </p>
               )}
+
+              {priorities && archiveSessionDate && <SessionPrioritiesPanel data={priorities} patientId={patientId} sessionDate={archiveSessionDate} />}
 
               {tab === 'sono-humor' ? (
                 <PatientSleepMoodTab
@@ -655,8 +666,8 @@ function RecordTabs({ tab, onSelect, counts, showPlans, allowed }: RecordTabsPro
 }
 
 // Card acima das abas (DEC-058): só aparece quando há algo para ler.
-function ToReadCard({ counts, onOpen }: { counts: UnreadResponse['counts']; onOpen: () => void }) {
-  const total = unreadTotal(counts);
+function ToReadCard({ counts, hasPriorities, onOpen }: { counts?: UnreadResponse['counts']; hasPriorities: boolean; onOpen: () => void }) {
+  const total = counts ? unreadTotal(counts) : 0;
   return (
     <section
       aria-labelledby="to-read-title"
@@ -664,12 +675,12 @@ function ToReadCard({ counts, onOpen }: { counts: UnreadResponse['counts']; onOp
     >
       <div className="flex flex-col gap-0.5">
         <h2 id="to-read-title" className="font-semibold">
-          {toReadLabel(total)}
+          {total > 0 ? toReadLabel(total) : 'Pauta da sessão'}
         </h2>
-        <p className="text-sm text-muted">{unreadBreakdown(counts)}</p>
+        {counts && total > 0 && <p className="text-sm text-muted">{unreadBreakdown(counts)}</p>}
       </div>
       <Button variant="secondary" className="self-start sm:self-auto" onClick={onOpen}>
-        Ver os registros para ler
+        {hasPriorities && total === 0 ? 'Ver Para ler e pautas' : 'Ver os registros para ler'}
       </Button>
     </section>
   );
@@ -689,79 +700,20 @@ function ToReadView({
   patientId,
   firstName,
   query,
+  priorities,
   onBack,
 }: {
   patientId: string;
   firstName: string;
   query: ReturnType<typeof usePatientUnread>;
+  priorities?: SessionPriorities;
   onBack: () => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const focusFromIndexRef = useRef<number | null>(null);
-  const data = query.data;
-  const pendingCount = data
-    ? (data.thoughtRecords ?? []).length +
-      (data.tensionEpisodes ?? []).length +
-      (data.actions ?? []).length +
-      (data.aboutMe ?? []).length +
-      (data.planEntries ?? []).length + (data.tasks ?? []).length +
-      (data.activities ?? []).length
-    : 0;
-  const previousCount = useRef(pendingCount);
-  // Marcar tira o registro da lista e, com ele, o botão que tinha o foco. Sem isso o foco cairia no
-  // começo da página; vai para o título da visão, de onde dá para seguir lendo. Quando "Carregar mais"
-  // traz uma página nova (e na última página o próprio botão some), o foco vai para o primeiro item novo.
-  useEffect(() => {
-    if (focusFromIndexRef.current !== null && pendingCount > focusFromIndexRef.current) {
-      const items = listRef.current?.querySelectorAll<HTMLLIElement>(':scope > li');
-      items?.[focusFromIndexRef.current]?.focus();
-      focusFromIndexRef.current = null;
-    } else if (
-      pendingCount < previousCount.current &&
-      (!document.activeElement || document.activeElement === document.body)
-    ) {
-      titleRef.current?.focus();
-    }
-    previousCount.current = pendingCount;
-  }, [pendingCount]);
-
-  const back = (
-    <Button variant="ghost" className="self-start px-0 underline" onClick={onBack}>
-      ‹ Voltar ao ciclo
-    </Button>
-  );
-
-  if (query.isPending) {
-    return (
-      <>
-        {back}
-        <p className="text-muted" aria-busy="true">
-          Carregando os registros…
-        </p>
-      </>
-    );
-  }
-
-  if (query.isError && !query.data) {
-    return (
-      <>
-        {back}
-        <Alert tone="attention">
-          <div className="flex flex-col gap-3">
-            <p>Não conseguimos carregar os registros para ler. Confira sua conexão e tente de novo.</p>
-            <div>
-              <Button variant="secondary" onClick={() => query.refetch()}>
-                Tentar de novo
-              </Button>
-            </div>
-          </div>
-        </Alert>
-      </>
-    );
-  }
-
-  const { thoughtRecords, tensionEpisodes, actions, aboutMe, planEntries, tasks, activities } = query.data;
+  const { thoughtRecords, tensionEpisodes, actions, aboutMe, planEntries, tasks, activities } = query.data ?? {};
+  const priorityKeys = new Set(priorities?.records.map(({ type, id }) => `${type}:${id}`));
   const entries: ToReadEntry[] = [
     // Atividades destacadas pelo paciente (DEC-147), pelo dia da atividade.
     ...(activities ?? []).map((activity) => ({
@@ -853,7 +805,67 @@ function ToReadView({
         />
       ),
     })),
-  ].sort((a, b) => (a.date === b.date ? a.createdAt.localeCompare(b.createdAt) : a.date.localeCompare(b.date)));
+  ].filter(({ item: { type, id } }) => !priorityKeys.has(`${type}:${id}`)).sort((a, b) => (a.date === b.date ? a.createdAt.localeCompare(b.createdAt) : a.date.localeCompare(b.date)));
+
+  const pendingCount = entries.length;
+  const previousCount = useRef(pendingCount);
+  // Marcar tira o registro da lista e, com ele, o botão que tinha o foco. Sem isso o foco cairia no
+  // começo da página; vai para o título da visão, de onde dá para seguir lendo. Quando "Carregar mais"
+  // traz uma página nova (e na última página o próprio botão some), o foco vai para o primeiro item novo.
+  useEffect(() => {
+    if (focusFromIndexRef.current !== null && pendingCount > focusFromIndexRef.current) {
+      const items = listRef.current?.querySelectorAll<HTMLLIElement>(':scope > li');
+      items?.[focusFromIndexRef.current]?.focus();
+      focusFromIndexRef.current = null;
+    } else if (focusFromIndexRef.current !== null && !query.isFetchingNextPage && !query.hasNextPage && !query.isFetchNextPageError) {
+      titleRef.current?.focus();
+      focusFromIndexRef.current = null;
+    } else if (
+      pendingCount < previousCount.current &&
+      (!document.activeElement || document.activeElement === document.body)
+    ) {
+      titleRef.current?.focus();
+    }
+    previousCount.current = pendingCount;
+  }, [pendingCount, query.hasNextPage, query.isFetchingNextPage, query.isFetchNextPageError]);
+
+  const back = (
+    <Button variant="ghost" className="self-start px-0 underline" onClick={onBack}>
+      ‹ Voltar ao ciclo
+    </Button>
+  );
+  const priorityPanel = priorities && <SessionPrioritiesPanel data={priorities} patientId={patientId} />;
+
+  if (query.isPending) {
+    return (
+      <>
+        {back}
+        {priorityPanel}
+        <p className="text-muted" aria-busy="true">
+          Carregando os registros…
+        </p>
+      </>
+    );
+  }
+
+  if (query.isError && !query.data) {
+    return (
+      <>
+        {back}
+        {priorityPanel}
+        <Alert tone="attention">
+          <div className="flex flex-col gap-3">
+            <p>Não conseguimos carregar os registros para ler. Confira sua conexão e tente de novo.</p>
+            <div>
+              <Button variant="secondary" onClick={() => query.refetch()}>
+                Tentar de novo
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      </>
+    );
+  }
 
   return (
     <section aria-labelledby="to-read-view-title" className="flex flex-col gap-4 sm:gap-6">
@@ -864,10 +876,12 @@ function ToReadView({
         </h2>
         <p className="text-muted">Os registros para ler, ou que mudaram depois que você leu, de qualquer data.</p>
       </div>
-      <MarkAllRead patientId={patientId} items={entries.map((entry) => entry.item)} />
-      {entries.length === 0 ? (
+      {priorityPanel}
+      {Boolean(priorities?.records.length) && entries.length > 0 && <h3 className="font-semibold">Demais registros</h3>}
+      <MarkAllRead patientId={patientId} items={entries.map((entry) => entry.item)} remainingOnly={Boolean(priorities?.records.length)} />
+      {entries.length === 0 && !query.hasNextPage && !query.isFetchNextPageError ? (
         <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
-          Você já leu todos os registros de {firstName}.
+          {priorities?.records.length ? 'Os registros desta lista estão na pauta acima.' : `Você já leu todos os registros de ${firstName}.`}
         </p>
       ) : (
         <>

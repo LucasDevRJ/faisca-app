@@ -21,16 +21,17 @@ async function setScore(slider: Locator, value: number) {
   await expect(slider).toHaveValue(String(value));
 }
 
-test('planejar, contar como foi e ver a atividade feita na semana', async ({ page }) => {
+test('planejar, contar como foi e ver a atividade feita na semana', async ({ page }, testInfo) => {
   await login(page, users.records);
+  const name = testInfo.retry ? `Caminhada no parque ${testInfo.retry}` : 'Caminhada no parque';
 
   await page.getByRole('button', { name: 'Nova atividade' }).click();
   const create = page.getByRole('dialog', { name: 'Nova atividade' });
-  await create.getByLabel('O que você vai fazer (ou fez)?').fill('Caminhada no parque');
+  await create.getByLabel('O que você vai fazer (ou fez)?').fill(name);
   await create.getByRole('button', { name: 'Salvar' }).click();
   await expect(create).toBeHidden();
 
-  const card = page.getByRole('article', { name: 'Caminhada no parque' });
+  const card = page.getByRole('article', { name, exact: true });
   await expect(card.getByText('Planejada')).toBeVisible();
 
   await card.getByRole('button', { name: 'Conta como foi?' }).click();
@@ -42,33 +43,36 @@ test('planejar, contar como foi e ver a atividade feita na semana', async ({ pag
   await complete.getByRole('button', { name: 'Salvar' }).click();
   await expect(complete).toBeHidden();
 
-  // Registro final: notas visíveis e nenhum botão de mudança (imutável). Sem consulta marcada, o prazo
-  // das fotos fica aberto (DEC-103): o único botão é o de pôr fotos, que não muda o registro.
+  // Atividade finalizada: só ficam as ações de foto, pauta e ligação.
   await expect(card.getByText('Feita', { exact: true }).first()).toBeVisible();
   await expect(card.getByText('Foi melhor do que eu esperava.')).toBeVisible();
-  await expect(card.getByRole('button')).toHaveCount(2);
+  await expect(card.getByRole('button')).toHaveCount(3);
   await expect(card.getByRole('button', { name: 'Adicionar fotos' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Quero conversar na próxima sessão' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Ligar a outro registro' })).toBeVisible();
   await expect(page.getByText('Como foram as atividades feitas')).toBeVisible();
 
   // Continua lá depois de recarregar: veio da API, não do estado da tela.
   await page.reload();
-  await expect(page.getByRole('article', { name: 'Caminhada no parque' }).getByText('Feita', { exact: true }).first()).toBeVisible();
+  await expect(card.getByText('Feita', { exact: true }).first()).toBeVisible();
 });
 
-test('registrar, no dia de hoje, algo que não aconteceu', async ({ page }) => {
+test('registrar, no dia de hoje, algo que não aconteceu', async ({ page }, testInfo) => {
   await login(page, users.records);
+  const name = testInfo.retry ? `Academia ${testInfo.retry}` : 'Academia';
 
   await page.getByRole('button', { name: 'Nova atividade' }).click();
   const create = page.getByRole('dialog', { name: 'Nova atividade' });
-  await create.getByLabel('O que você vai fazer (ou fez)?').fill('Academia');
+  await create.getByLabel('O que você vai fazer (ou fez)?').fill(name);
   await create.getByRole('radio', { name: /Não aconteceu/ }).check();
   await create.getByLabel('Quer anotar algo? (opcional)').fill('Fiquei sem energia.');
   await create.getByRole('button', { name: 'Salvar' }).click();
   await expect(create).toBeHidden();
 
-  const card = page.getByRole('article', { name: 'Academia' });
+  const card = page.getByRole('article', { name, exact: true });
   await expect(card.getByText('Não aconteceu', { exact: true }).first()).toBeVisible();
-  await expect(card.getByRole('button')).toHaveCount(1);
+  await expect(card.getByRole('button')).toHaveCount(2);
+  await expect(card.getByRole('button', { name: 'Quero conversar na próxima sessão' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Ligar a outro registro' })).toBeVisible();
 });
 

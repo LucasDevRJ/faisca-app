@@ -55,7 +55,7 @@ describe('Conta → Sobre mim (paciente)', () => {
     await user.click(within(section).getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(saved).toEqual([{ aboutMe: 'Gosto de caminhar.', goals: null, habits: null }]));
-    expect(await within(section).findByRole('status')).toHaveTextContent('Pronto, salvo.');
+    expect(await within(section).findByText('Pronto, salvo.', { selector: '[role="status"]' })).toBeInTheDocument();
   });
 
   it('as sugestões inserem texto editável no campo e somem quando já estão lá', async () => {
@@ -138,7 +138,7 @@ describe('Conta → Sobre mim (paciente)', () => {
     await user.click(within(section).getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(saved).toEqual([{ aboutMe: null, goals: null, habits: null }]));
-    expect(await within(section).findByRole('status')).toHaveTextContent('Pronto, o "Sobre mim" ficou vazio.');
+    expect(await within(section).findByText('Pronto, o "Sobre mim" ficou vazio.', { selector: '[role="status"]' })).toBeInTheDocument();
   });
 
   it('sem o aceite da versão nova: o pedido de aceite, sem buscar', async () => {

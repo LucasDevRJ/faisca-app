@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -218,6 +218,33 @@ describe('"Marcar todos como lidos"', () => {
 });
 
 describe('registros para ler', () => {
+  it('abre a pauta anterior somente para leitura e a esconde se a área deixa de estar liberada', async () => {
+    const archive = '00000000-0000-4000-8000-00000000000b';
+    let allowed = true;
+    therapistApi();
+    server.use(http.get(`${BASE}/session-priorities`, ({ request }) => {
+      const selected = new URL(request.url).searchParams.get('archive');
+      return HttpResponse.json({
+        records: allowed && selected === archive ? [{ type: 'ACTIVITY', id: PATIENT_ID, title: 'Pauta arquivada fictícia', date: '2026-09-15' }] : [],
+        history: allowed ? [{ id: archive, date: '2026-09-16' }] : [],
+        nextChangeAt: null,
+      });
+    }));
+    const user = userEvent.setup();
+    const { queryClient } = renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Pautas anteriores' }), archive);
+    expect(await screen.findByRole('link', { name: /Pauta arquivada fictícia/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Marcar como lido/ })).not.toBeInTheDocument();
+
+    allowed = false;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['therapist', PATIENT_ID, 'session-priorities'] });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: /Pauta arquivada fictícia/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: 'Pautas anteriores' })).not.toBeInTheDocument();
+    });
+  });
   const old = fakeThoughtRecord({ situation: 'Pensamento antigo', situationDate: '2026-08-10' });
   const episode = fakeTensionEpisode({ situation: 'Tensão do meio', episodeDate: '2026-09-01' });
   const unread: UnreadResponse = {

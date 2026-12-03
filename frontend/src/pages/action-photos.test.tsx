@@ -211,7 +211,7 @@ describe('/acao: fotos da ação avaliada', () => {
     expect(alert).not.toHaveTextContent('b.jpg');
     // A primeira coube; a segunda bateu no limite; a terceira e a quarta nem foram enviadas.
     expect(uploads.map((u) => u.name)).toEqual(['a.jpg', 'b.jpg']);
-    expect(within(card).getByRole('status')).toHaveTextContent('Pronto, a foto foi adicionada.');
+    expect(within(card).getByText('Pronto, a foto foi adicionada.', { selector: '[role="status"]' })).toBeInTheDocument();
   });
 
   it.each([
