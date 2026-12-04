@@ -9,9 +9,11 @@ import { PrivacyConsentGate } from '../features/auth/privacy-consent';
 import { useSession } from '../features/auth/use-session';
 import { formatDate } from '../features/links/link-format';
 import { usePatientCommunity, useJoinCommunity, useLeaveCommunity, useCreateCommunityPost, useCreateCommunityComment, useReportCommunityContent, useDeleteCommunityPost, useDeleteCommunityComment, useEditCommunityPost, useEditCommunityComment } from '../features/community/use-community';
-import type { CommunityPost } from '../features/community/community-api';
+import { CommunityOwnBadge } from '../features/community/community-own-badge';
+import { recordTitlePreview } from '../features/record-links/record-links-format';
 
 const postLimit = 2000;
+const postAnchor = (id: string) => `comunidade-publicacao-${id}`;
 
 export function CommunityPage() {
   const { data: user } = useSession();
@@ -64,6 +66,8 @@ export function CommunityPage() {
     ? 'A psicóloga responsável revisará cada publicação e comentário antes de aparecer.'
     : 'A equipe da plataforma revisará cada publicação e comentário antes de aparecer.';
   const canJoin = !membership || ['LEFT', 'REJECTED', 'INVITED'].includes(membership.status);
+  const feedPosts = state.data?.feed?.posts ?? [];
+  const publishedPosts = new Map(feedPosts.filter((post) => post.status === 'PUBLISHED').map((post) => [post.id, post]));
 
   if (user && !user.privacyAreas.community) return <PrivacyConsentGate area="community" />;
 
@@ -104,16 +108,64 @@ export function CommunityPage() {
       </section>
       <section className="flex flex-col gap-3"><h2 className="text-xl font-semibold">Publicações</h2>
         {state.data.feed?.events.map((event) => <p key={event.id} className="rounded-lg border border-border bg-surface p-4 text-muted">{event.body} <span className="text-sm">· {formatDate(event.createdAt)}</span></p>)}
-        {state.data.feed?.posts.map((post: CommunityPost) => <article key={post.id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-6">
-          <header className="flex flex-wrap justify-between gap-2"><p className="font-semibold">{post.authorDisplayName}{post.authorKind === 'THERAPIST' ? ' · Psicóloga' : ''}</p><time className="text-sm text-muted">{formatDate(post.createdAt)}</time></header>
+        {feedPosts.map((post) => <article key={post.id} id={postAnchor(post.id)} tabIndex={-1} className="flex scroll-mt-6 flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6">
+          <header className="flex flex-wrap justify-between gap-2">
+            <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">{post.authorDisplayName}{post.authorKind === 'THERAPIST' ? ' · Psicóloga' : ''}<CommunityOwnBadge isOwn={post.isOwn} /></p>
+            <time className="text-sm text-muted">{formatDate(post.createdAt)}</time>
+          </header>
           {post.status === 'DELETED' ? <p className="text-muted">{post.body}</p> : <p className="whitespace-pre-wrap break-words">{post.body}</p>}
-          {post.comments?.map((item) => <div key={item.id} className="ml-2 border-l-2 border-border pl-3"><p className="text-sm font-semibold">{item.authorDisplayName}</p><p className="whitespace-pre-wrap break-words">{item.body}</p><button type="button" className="min-h-11 text-sm text-primary-text underline" onClick={() => handleReport({ commentId: item.id })}>Denunciar comentário</button></div>)}
+          {post.comments?.map((item) => <div key={item.id} className="ml-2 border-l-2 border-border pl-3">
+            <p className="text-sm font-semibold [overflow-wrap:anywhere]">{item.authorDisplayName}<CommunityOwnBadge isOwn={item.isOwn} /></p>
+            <p className="whitespace-pre-wrap break-words">{item.body}</p>
+            <button type="button" className="min-h-11 text-sm text-primary-text underline" onClick={() => handleReport({ commentId: item.id })}>Denunciar comentário</button>
+          </div>)}
           <form onSubmit={(event) => handleComment(event, post.id)} className="flex flex-col gap-2"><TextAreaField label="Comentar" rows={2} value={draftComments[post.id] ?? ''} onChange={(event) => setDraftComments((current) => ({ ...current, [post.id]: event.target.value }))} /><Button variant="secondary" type="submit" disabled={comment.isPending || !(draftComments[post.id] ?? '').trim()}>Enviar comentário para revisão</Button></form>
           <button type="button" className="min-h-11 self-start text-sm text-primary-text underline" onClick={() => handleReport({ postId: post.id })}>Denunciar publicação</button>
         </article>)}
         {state.data.feed?.posts.length === 0 && <p className="text-muted">Ainda não há publicações aprovadas. Você também pode consultar seu conteúdo enviado para revisão abaixo.</p>}
       </section>
-      {state.data.myContent.length > 0 && <section className="flex flex-col gap-3"><h2 className="text-xl font-semibold">Seu conteúdo</h2>{state.data.myContent.map((item) => <article key={`${item.kind}-${item.id}`} className="rounded-lg border border-border bg-surface p-4"><p className="text-sm text-muted">{item.kind === 'POST' ? 'Publicação' : 'Comentário'} · {item.status === 'PENDING' ? 'Aguardando revisão' : item.status === 'REJECTED' ? 'Não aprovado' : item.status === 'HIDDEN' ? 'Ocultado' : 'Publicado'} · {formatDate(item.createdAt)}</p>{editing?.id === item.id ? <form className="mt-3 flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); const mutation = editing.kind === 'POST' ? editPost : editComment; mutation.mutate({ id: editing.id, body: editing.body }, { onSuccess: () => { setEditing(null); setFeedback('Conteúdo atualizado e enviado novamente para revisão.'); } }); }}><TextAreaField label="Editar conteúdo" value={editing.body} onChange={(event) => setEditing({ ...editing, body: event.target.value })} limit={item.kind === 'POST' ? 2000 : 1000} /><div className="flex flex-wrap gap-2"><Button type="submit" disabled={item.kind === 'POST' ? editPost.isPending : editComment.isPending}>{(item.kind === 'POST' ? editPost.isPending : editComment.isPending) ? 'Salvando…' : 'Salvar e enviar para revisão'}</Button><Button variant="secondary" disabled={item.kind === 'POST' ? editPost.isPending : editComment.isPending} onClick={() => setEditing(null)}>Cancelar</Button></div></form> : <p className="mt-2 whitespace-pre-wrap break-words">{item.body}</p>}{item.moderationMessage && <p className="mt-2 text-sm text-muted">Mensagem privada: {item.moderationMessage}</p>}{item.status !== 'DELETED' && !editing && <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" disabled={editPost.isPending || editComment.isPending || deletePost.isPending || deleteComment.isPending} onClick={() => setEditing({ kind: item.kind, id: item.id, body: item.body })}>Editar</Button><Button variant="secondary" disabled={deletePost.isPending || deleteComment.isPending} onClick={() => setConfirmation({ kind: 'DELETE', contentKind: item.kind, id: item.id })}>{deletePost.isPending || deleteComment.isPending ? 'Apagando…' : 'Apagar meu conteúdo'}</Button></div>}</article>)}</section>}
+      {state.data.myContent.length > 0 && <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">Seu conteúdo</h2>
+        {state.data.myContent.map((item) => {
+          const parent = item.kind === 'COMMENT' ? publishedPosts.get(item.postId) : undefined;
+          const isSaving = item.kind === 'POST' ? editPost.isPending : editComment.isPending;
+          return <article key={`${item.kind}-${item.id}`} className="rounded-lg border border-border bg-surface p-4">
+            <p className="text-sm text-muted">
+              {item.kind === 'POST' ? 'Publicação' : 'Comentário'} · {item.status === 'PENDING' ? 'Aguardando revisão' : item.status === 'REJECTED' ? 'Não aprovado' : item.status === 'HIDDEN' ? 'Ocultado' : 'Publicado'} · {formatDate(item.createdAt)}
+            </p>
+            {editing?.id === item.id ? (
+              <form className="mt-3 flex flex-col gap-3" onSubmit={(event) => {
+                event.preventDefault();
+                const mutation = editing.kind === 'POST' ? editPost : editComment;
+                mutation.mutate({ id: editing.id, body: editing.body }, { onSuccess: () => {
+                  setEditing(null);
+                  setFeedback('Conteúdo atualizado e enviado novamente para revisão.');
+                } });
+              }}>
+                <TextAreaField label="Editar conteúdo" value={editing.body} onChange={(event) => setEditing({ ...editing, body: event.target.value })} limit={item.kind === 'POST' ? 2000 : 1000} />
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" disabled={isSaving}>{isSaving ? 'Salvando…' : 'Salvar e enviar para revisão'}</Button>
+                  <Button variant="secondary" disabled={isSaving} onClick={() => setEditing(null)}>Cancelar</Button>
+                </div>
+              </form>
+            ) : <p className="mt-2 whitespace-pre-wrap break-words">{item.body}</p>}
+            {item.kind === 'COMMENT' && (
+              parent ? (
+                <a href={`#${postAnchor(parent.id)}`} className="inline-flex min-h-11 max-w-full items-center py-2 text-sm font-medium text-primary-text underline underline-offset-4 [overflow-wrap:anywhere]">
+                  Em: {recordTitlePreview(parent.body, 100)}
+                </a>
+              ) : <p className="mt-2 text-sm text-muted">Publicação indisponível.</p>
+            )}
+            {item.moderationMessage && <p className="mt-2 text-sm text-muted">Mensagem privada: {item.moderationMessage}</p>}
+            {item.status !== 'DELETED' && !editing && <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="secondary" disabled={editPost.isPending || editComment.isPending || deletePost.isPending || deleteComment.isPending} onClick={() => setEditing({ kind: item.kind, id: item.id, body: item.body })}>Editar</Button>
+              <Button variant="secondary" disabled={deletePost.isPending || deleteComment.isPending} onClick={() => setConfirmation({ kind: 'DELETE', contentKind: item.kind, id: item.id })}>
+                {deletePost.isPending || deleteComment.isPending ? 'Apagando…' : 'Apagar meu conteúdo'}
+              </Button>
+            </div>}
+          </article>;
+        })}
+      </section>}
       <Button variant="secondary" disabled={leave.isPending} onClick={() => setConfirmation({ kind: 'LEAVE' })}>{leave.isPending ? 'Saindo…' : 'Sair da comunidade'}</Button>
     </>}
     {reportTarget && <Dialog title="Denunciar conteúdo" description="A denúncia será revisada em privado. Não inclua informações pessoais desnecessárias." onClose={() => setReportTarget(null)}>

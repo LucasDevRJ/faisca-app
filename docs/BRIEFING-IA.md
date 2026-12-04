@@ -253,7 +253,9 @@ e aceites de privacidade; o termo não é guardado no histórico nem enviado pel
 **Comunidade de apoio (#220):** espaço opcional da psicóloga para pacientes adultos com vínculo ativo.
 A entrada depende de aprovação; cada pessoa escolhe um apelido e pode optar por uma mensagem de
 boas-vindas no feed. Publicações e comentários passam por revisão humana antes de aparecer. A
-comunidade não dá acesso aos registros clínicos.
+comunidade não dá acesso aos registros clínicos. No feed, o selo **Você** identifica publicações e
+comentários próprios. Em **Seu conteúdo**, o paciente pode voltar à publicação do comentário pelo
+link abaixo dele, enquanto estiver disponível.
 
 **Em desenvolvimento — Revisão pela psicóloga na comunidade (#251):** se quiser, a psicóloga poderá
 revisar conteúdo de pacientes da própria comunidade, com verificação em duas etapas ativa. A equipe
