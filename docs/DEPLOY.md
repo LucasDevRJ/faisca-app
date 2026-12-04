@@ -633,3 +633,21 @@ Sem variável de ambiente ou serviço novo. O backup existente inclui a tabela n
   e os consentimentos ficam no banco, sem aparecer, e o job para de gerar. Quem aceitou uma variação
   sem os vídeos que a base atual mostra vê a faixa e, ao aceitar, passa à variação com os vídeos
   (DEC-158).
+
+## Revisão leve opcional com IA (#422, DEC-160)
+
+- Começa desligada nos dois lados: `AI_TEXT_REVIEW_ENABLED=false` e
+  `AI_TEXT_REVIEW_RETENTION_CONFIRMED=false` na API (Railway), e `VITE_AI_TEXT_REVIEW_ENABLED=false`
+  no front (Vercel, PR das telas).
+- **Antes de ligar em produção:** validar exemplos fictícios de antes e depois com a psicóloga,
+  confirmar o contrato e a retenção da OpenAI para dados de saúde (`store: false` não equivale a
+  retenção zero) e a revisão jurídica já previstos na DEC-152.
+- **Configuração no Railway:** usar projeto e chave dedicados na OpenAI
+  (`AI_TEXT_REVIEW_OPENAI_API_KEY`, separados da ajuda e da síntese), definir
+  `AI_TEXT_REVIEW_MODEL`, confirmar `AI_TEXT_REVIEW_RETENTION_CONFIRMED=true`, revisar
+  `AI_TEXT_REVIEW_DAILY_LIMIT` (padrão 15) e `AI_TEXT_REVIEW_MONTHLY_LIMIT` (padrão 1000) e manter
+  teto de cobrança obrigatório (hard limit) no painel da OpenAI.
+- **Ordem para ligar/desligar:** aplicar a migration `20261204212000_ai_text_review_usage` no
+  pre-deploy com `faisca_migrator`; ligar primeiro a API e depois o front; para desligar, desligar
+  primeiro o front e depois a API. Mesmo com a API desligada, todos os formulários de registro
+  continuam funcionando normalmente.

@@ -65,6 +65,11 @@ const SENSITIVE_KEYS = [
   'fields',
   'records',
   'AI_SYNTHESIS_OPENAI_API_KEY',
+  // Revisão leve com IA (DEC-160): chave própria e payload/resposta do texto.
+  'AI_TEXT_REVIEW_OPENAI_API_KEY',
+  'textoOriginal',
+  'originalText',
+  'reviewedText',
   'syntheses',
   'sections',
   'sensitive',
