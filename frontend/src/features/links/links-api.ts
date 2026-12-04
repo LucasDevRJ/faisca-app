@@ -43,6 +43,9 @@ export type PatientLink = {
   readReceipts: PatientReadReceipts;
   // avatarVersion: quando a foto dela mudou, ou null sem foto (DEC-061). Conselho opcional.
   therapist: { name: string; email: string; avatarVersion: string | null; councilNumber: string | null };
+  // Síntese com IA (DEC-152): o consentimento deste vínculo. Só vem com a funcionalidade ligada e com
+  // psicóloga.
+  aiSynthesis?: 'ON' | 'OFF';
 };
 
 export type PatientReadReceipts = 'OFF' | 'REQUESTED' | 'ON';
@@ -64,7 +67,13 @@ export type GeneratedCode = { code: string; expiresAt: string };
 export type LinkedPatient = { id: string; name: string; email: string; linkedAt: string; avatarVersion: string | null };
 // Na lista de pacientes: quantos registros a terapeuta ainda tem para ler (DEC-057).
 // readReceipts: se o paciente pediu para ver quando ela lê, e o que ela respondeu (DEC-117).
-export type ListedPatient = LinkedPatient & { unreadCount: number; readReceipts: ProfessionalReadReceipts };
+// aiSynthesis (DEC-157): 'ON' quando a síntese com IA está liberada para ela ler; só com a
+// funcionalidade ligada e com psicóloga. A tela só pede a síntese com 'ON'.
+export type ListedPatient = LinkedPatient & {
+  unreadCount: number;
+  readReceipts: ProfessionalReadReceipts;
+  aiSynthesis?: 'ON' | 'OFF';
+};
 
 export async function fetchLinkStatus(): Promise<LinkStatus> {
   const { data } = await api.get<LinkStatus>('/link');

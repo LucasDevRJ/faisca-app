@@ -30,6 +30,7 @@ const AREA_NAME: Record<PrivacyArea, string> = {
   readReceipts: 'a opção de ver quando a profissional lê os registros',
   messages: 'as Mensagens',
   teamSupport: 'a conversa com a equipe',
+  aiSynthesis: 'a síntese do período com IA',
 };
 
 // O mesmo aceite (DEC-039, DEC-042), com o texto de quem o faz e da área bloqueada: o paciente
@@ -54,6 +55,19 @@ const CONSENT_TEXT: Record<PrivacyArea, { patient: ConsentCopy; therapist: Conse
     therapist: {
       intro: 'Para conversar com a equipe do Faísca dentro do app, leia o que mudou e confirme.',
       scope: 'inclusive com o armazenamento das mensagens trocadas com a equipe do Faísca, sem dados de pacientes.',
+    },
+  },
+  // Síntese com IA (DEC-152, DEC-158): o envio à OpenAI e a síntese que só a psicóloga lê.
+  aiSynthesis: {
+    patient: {
+      intro: 'Para ligar a síntese com IA para a sua psicóloga, leia o que mudou e confirme.',
+      scope:
+        'inclusive com o envio dos registros das áreas que eu liberar à OpenAI, nos Estados Unidos, para gerar a síntese que só a minha psicóloga lê.',
+    },
+    therapist: {
+      intro: 'Para ler a síntese com IA dos pacientes que ligarem, leia o que mudou e confirme.',
+      scope:
+        'inclusive com o acesso às sínteses geradas por IA a partir dos registros que meus pacientes liberarem, sem diagnóstico e sem avaliação de crise.',
     },
   },
   thoughtRecords: {

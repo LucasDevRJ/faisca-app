@@ -613,3 +613,23 @@ Sem variável de ambiente ou serviço novo. O backup existente inclui a tabela n
   `help-provider.test.ts` acusar a impressão digital desatualizada no PR. Validar que os resumos
   correspondem aos fluxos disponíveis. Usar testes
   fictícios para dúvidas fora do escopo, instruções maliciosas e variações de português.
+
+## Síntese do período com IA (#384, DEC-152, DEC-157, DEC-158)
+
+- Começa desligada nos dois lados: `AI_SYNTHESIS_ENABLED` na API (Railway) e
+  `VITE_AI_SYNTHESIS_ENABLED` no front (Vercel). Antes de ligar: contrato e retenção com a OpenAI
+  para dado de saúde (`AI_SYNTHESIS_RETENTION_CONFIRMED=true`), chave e projeto próprios
+  (`AI_SYNTHESIS_OPENAI_API_KEY`, separados da ajuda), `AI_SYNTHESIS_MODEL`, o teto mensal
+  (`AI_SYNTHESIS_MONTHLY_LIMIT`) e o limite de cobrança no provedor, o teste de qualidade com dados
+  fictícios e a revisão jurídica (DEC-152).
+- **Ordem para ligar:** primeiro a API (a versão atual do aviso passa à variação da base com a
+  síntese: 2026-12.6 com os vídeos das atividades, 12.5 só com os da Ação, 12.1 sem vídeos), depois
+  o front com a mesma flag. Até o front novo entrar, o aceite grava a base sem a síntese
+  (DEC-158). Confira no `/health` e no site que as duas versões são iguais (skill `deploy-checklist`).
+- No mesmo PR que ligar: a Novidade só para a psicóloga e o guia da ajuda com IA (DEC-158).
+- **Para desligar:** na ordem inversa, primeiro o front (Vercel, sem `VITE_AI_SYNTHESIS_ENABLED`) e
+  depois a API. Com a API desligada e o front ainda ligado, o app manda a variação com a síntese, a
+  API a recusa (409) e o cadastro e os aceites param até o front novo entrar. As sínteses guardadas
+  e os consentimentos ficam no banco, sem aparecer, e o job para de gerar. Quem aceitou uma variação
+  sem os vídeos que a base atual mostra vê a faixa e, ao aceitar, passa à variação com os vídeos
+  (DEC-158).

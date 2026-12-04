@@ -3560,6 +3560,51 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   leitura responde 403 e a tela esconde o cartão sem mostrar erro; esse 403 isolado não chega ao
   limite do alerta.
 
+## DEC-158 — Telas da síntese com IA e as versões do aviso por base (#384) (04/12/2026)
+
+- **Decisão:**
+  - **Uma versão do aviso com a síntese para cada base.** A conversa com a equipe tem três bases,
+    conforme os vídeos ligados (2026-12.2 sem vídeos, 12.3 com os da Ação, 12.4 com os das
+    atividades, DEC-156). A síntese entra como uma variação de cada uma: 2026-12.1 = 12.2 + síntese,
+    2026-12.5 = 12.3 + síntese e 2026-12.6 = 12.4 + síntese. Cada variação libera só as áreas que o
+    próprio texto mostra (a 12.1 não libera os vídeos; a 12.5, só os da Ação). A versão atual é a
+    variação da base atual quando `AI_SYNTHESIS_ENABLED` está ligada, e a base quando não está;
+  - **o app tem a própria flag** (`VITE_AI_SYNTHESIS_ENABLED`), que escolhe a mesma versão do
+    servidor (`SHOWN_PRIVACY_VERSION`) e mostra a seção `#sintese-ia` da Privacidade. Com a flag do
+    servidor e sem a do app, o aceite grava a base, sem a área da síntese (`versionToRecord` aceita
+    a base), e nada da síntese aparece;
+  - **paciente:** a opção fica no cartão de cada psicóloga em Conta, como o "Lido" (DEC-117), e só
+    aparece com o campo `aiSynthesis` no vínculo e a flag do app. Sem o aceite da área, o primeiro
+    passo é ler e aceitar o aviso;
+  - **psicóloga:** o cartão "Síntese do período" fica entre o "Para ler" e o Resumo do período,
+    fechado no celular e aberto no computador, e só pede a síntese com `ON` na lista (DEC-157). O
+    texto da IA é sempre texto simples; os links são só as fontes conferidas pelo servidor, que
+    abrem a aba e a semana do registro;
+  - **os números do período não aparecem no cartão:** o Resumo do período, logo abaixo, já os mostra
+    para a mesma semana, e repetir os dois blocos de números empurraria os registros para baixo;
+  - **Novidade e guia da ajuda ficam para o PR que ligar a funcionalidade.** As novidades e o guia
+    da ajuda com IA não têm flag; anunciar agora divulgaria algo desligado, e o público "TERAPEUTA"
+    inclui a psiquiatra, que não usa a síntese. A Privacidade e a Como funciona citam a síntese só
+    com a flag do app.
+- **Motivo:** com uma versão só (2026-12.1, sobre a 12.2), ligar a síntese em produção, onde a base
+  atual é a 12.4, faria a versão atual andar para trás e tiraria dos aceites a área dos vídeos.
+  Uma variação por base mantém a ordem e faz cada aceite valer exatamente pelo texto que a pessoa
+  leu.
+- **Limite conhecido:**
+  - se as flags dos vídeos mudarem depois de alguém aceitar uma variação, o aceite continua valendo
+    pelo texto que a pessoa leu, e a faixa pede o aceite da versão nova, como em toda troca de base;
+  - a ordem fixa da lista põe a 12.1 depois da 12.4. Para quem aceitou a 12.1 e depois vê a 12.3 ou
+    a 12.4 (síntese desligada e vídeos ligados), "em dia" passa a exigir também que o aceite cubra
+    todas as áreas da versão atual, e a faixa aparece. Ao aceitar a base, o servidor grava a
+    variação que junta os dois textos lidos (12.1 + 12.4 = 12.6; 12.1 + 12.3 = 12.5), em vez de
+    manter a 12.1 e deixar os vídeos fechados (achado do revisor-regras). Só junta variação da
+    síntese com as bases da conversa com a equipe; em produção, a base já é a 12.4, e a variação
+    usada é a 12.6;
+  - ao ligar, entre o deploy da API e o do front, quem aceita grava a base (o app ainda mostra a
+    12.4) e a faixa volta até o front novo entrar. Ao desligar, o front vai antes da API (DEPLOY);
+  - a semente local (`seed-dev`) cria uma síntese fictícia com áreas que a paciente dev liberou; a
+    API esconde a síntese com área não liberada, e a semente antiga citava Sono e humor.
+
 ## DEC-159 — Autoria própria e contexto dos comentários na Comunidade (#249)
 
 - **Decisão:** o feed autenticado indica em `isOwn` se uma publicação ou comentário aprovado pertence à conta da sessão. A interface usa esse indicador para o selo **Você**. Em **Seu conteúdo**, o comentário aponta para a publicação quando ela estiver aprovada e presente no feed da mesma sessão.
