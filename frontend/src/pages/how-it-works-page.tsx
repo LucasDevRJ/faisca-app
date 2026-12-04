@@ -334,6 +334,11 @@ export function HowItWorksPage() {
           sua entrada. Se sair, você pode pedir para entrar de novo; o acesso também fica suspenso quando o vínculo
           termina.
         </p>
+        <p>
+          No feed, o selo <strong>Você</strong> aparece nas publicações e nos comentários que você escreveu. Em{' '}
+          <strong>Seu conteúdo</strong>, toque no link abaixo do comentário para voltar à publicação, se ela ainda
+          estiver disponível.
+        </p>
       </Section>
 
       <Section id="instalar" title="Instalar no celular">

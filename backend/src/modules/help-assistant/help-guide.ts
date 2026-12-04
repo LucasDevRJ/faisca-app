@@ -2,7 +2,7 @@ import { RECORD_EXAMPLES } from './record-examples.js';
 import { FEATURE_EXAMPLES } from './feature-examples.js';
 
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-03.6';
+export const HELP_GUIDE_VERSION = '2026-12-04.1';
 export const HELP_REFERENCE_GUIDE = [
   { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
   { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
@@ -20,7 +20,7 @@ export const HELP_REFERENCE_GUIDE = [
   { id: 'buscar-registros', title: 'Buscar e filtrar registros', text: 'Abra Buscar nos registros. Você pode combinar texto, tipo, período, emoção e intensidade mínima. Se deixar todos os tipos desmarcados, a busca considera os tipos disponíveis.' },
   { id: 'ligar-registros', title: 'Ligar registros', text: 'Se você é paciente, abra o registro e procure Registros relacionados. Toque em Ligar a outro registro e escolha qual você quer ligar. Para abrir o registro ligado, toque no link. Se mudar de ideia, é só tocar em Desligar. A profissional pode abrir o registro ligado se tiver acesso às duas áreas.' },
   { id: 'mensagens', title: 'Mensagens privadas', text: 'Abra Mensagens para conversar por texto com sua profissional enquanto o vínculo estiver ativo e vocês tiverem aceitado o aviso da área. Combine com ela os horários de contato. Em uma urgência, procure atendimento de urgência.' },
-  { id: 'comunidade', title: 'Comunidade', text: 'Se quiser participar e tiver 18 anos ou mais, escolha um apelido ou pseudônimo ao pedir para entrar na comunidade da sua psicóloga. Depois da aprovação, você pode ler postagens anteriores. Postagens e comentários passam por revisão humana. Você pode sair e pedir para voltar.' },
+  { id: 'comunidade', title: 'Comunidade', text: 'Se quiser participar e tiver 18 anos ou mais, escolha um apelido ou pseudônimo ao pedir para entrar na comunidade da sua psicóloga. Depois da aprovação, você pode ler postagens anteriores. Postagens e comentários passam por revisão humana. No feed, o selo Você identifica o que você escreveu. Em Seu conteúdo, use o link abaixo do comentário para abrir a publicação, se estiver disponível. Você pode sair e pedir para voltar.' },
   { id: 'instalar', title: 'Instalar no celular', text: 'Dá para instalar o Faísca pelo navegador. No iPhone, abra o app no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. No iPhone, você precisa dessa instalação para receber notificações push. Para consultar os registros, tenha uma conexão com a internet.' },
   { id: 'seguranca', title: 'Segurança e privacidade', text: 'Em Conta, você pode gerenciar a senha e a verificação em duas etapas. Para sair de todos os aparelhos ou excluir a conta, confirme sua senha. A exclusão apaga os dados no aplicativo. O aviso de privacidade explica como funcionam as cópias de segurança e quem trata seus dados.' },
   { id: 'perguntas', title: 'Perguntas frequentes', text: 'Esqueci minha senha fica na tela Entrar e envia instruções por e-mail. Para dúvidas sobre a conta, contate suporte@minhafaisca.com.br. Para orientação clínica, converse com sua profissional.' },
@@ -51,4 +51,4 @@ export const HELP_NO_SOURCE = {
 
 // A conferência do guia deve acompanhar mudanças na página pública. O texto da síntese com IA na página
 // só aparece com a flag; ele entra no guia no PR que ligar a funcionalidade (DEC-158).
-export const HELP_PAGE_FINGERPRINT = '0b3da8a06476f277cad195db0abc3f08e8d10d191d684af78ff333fad539887e';
+export const HELP_PAGE_FINGERPRINT = '83a7383065cab0360913c7d7685dea9016b222086fe0cbbf9bd2857c014bed71';

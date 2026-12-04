@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +8,32 @@ import { fakeUser, server } from '../test/server';
 const therapistSession = { ...fakeUser, profiles: { patient: false, therapist: true } };
 
 describe('/comunidade-psicologa', () => {
+  it('identifica o conteúdo escrito pela própria psicóloga no feed', async () => {
+    const timestamp = '2026-12-04T12:00:00.000Z';
+    const fields = { authorDisplayName: 'Sol', status: 'PUBLISHED', moderationMessage: null, createdAt: timestamp, updatedAt: timestamp };
+    const ownPost = { ...fields, id: 'publicacao-psicologa', authorKind: 'THERAPIST', body: 'Uma publicação minha.', isOwn: true };
+    const patientPost = { ...fields, id: 'publicacao-paciente', authorKind: 'PATIENT', body: 'Uma publicação da paciente.', isOwn: false };
+    server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: therapistSession })),
+      http.get('*/api/therapist/community', () => HttpResponse.json({ community: { id: 'comunidade-ficticia', moderationEnabled: false }, twoFactorEnabled: false, requests: [], invitations: [], members: [] })),
+      http.get('*/api/therapist/community/feed', () => HttpResponse.json({
+        posts: [ownPost, { ...patientPost, comments: [
+          { ...fields, id: 'comentario-psicologa', postId: patientPost.id, authorKind: 'THERAPIST', body: 'Um comentário meu.', isOwn: true },
+          { ...fields, id: 'comentario-paciente', postId: patientPost.id, authorKind: 'PATIENT', body: 'Um comentário da paciente.', isOwn: false },
+        ] }],
+        events: [],
+      })),
+      http.get('*/api/links/patients', () => HttpResponse.json({ patients: [] })),
+    );
+    renderRoute('/comunidade-psicologa');
+
+    const post = (await screen.findByText(ownPost.body)).closest('article')!;
+    expect(within(post).getByText('Você', { exact: true })).toBeInTheDocument();
+    const comment = screen.getByText('Um comentário meu.').parentElement!;
+    expect(within(comment).getByText('Você', { exact: true })).toBeInTheDocument();
+    expect(screen.getAllByText('Você', { exact: true })).toHaveLength(2);
+  });
+
   it('mostra que o 2FA é necessário para ativar a revisão própria', async () => {
     server.use(
       http.get('*/api/auth/me', () => HttpResponse.json({ user: therapistSession })),

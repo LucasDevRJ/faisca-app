@@ -46,6 +46,12 @@ gh api "repos/LucasDevRJ/faisca-app/deployments/<id>/statuses" -q '.[0].state'
 - Espere em segundo plano, com um laço que confere a cada ~20 s e para no `success` ou numa falha.
 - Se o Railway não aparecer em ~2 min num PR com `backend/`, ele pode ter perdido o acesso ao
   GitHub (aconteceu em 01/10/2026): peça ao usuário para conferir o painel e fazer o deploy manual.
+- **Deploy substituído:** se outro PR entra na `main` enquanto o seu sobe, o Railway cancela o
+  deploy do seu e publica o do mais novo, que já traz o seu commit. No painel, o seu aparece como
+  "Removed"; no GitHub, fica `in_progress` para sempre (aconteceu com o #417 em 04/12/2026). Não
+  espere o `success`: confira se a `main` tem um merge depois do seu
+  (`git fetch origin && git log --oneline <commit>..origin/main`) e siga a conferência do passo 4
+  com o commit mais novo.
 
 ## 4. Conferir em produção
 ```bash
@@ -54,7 +60,9 @@ curl -s -o /dev/null -w "%{http_code}" https://minhafaisca.com.br/
 curl -s -o /dev/null -w "%{http_code}" https://api.minhafaisca.com.br/<rota-nova>   # 401 = existe
 ```
 - **API:** o `version` do `/health` precisa ser o commit do merge (os 7 primeiros caracteres).
-  Enquanto for o anterior, a versão nova ainda não entrou.
+  Enquanto for o anterior, a versão nova ainda não entrou. Se for um commit mais novo (deploy
+  substituído, passo 3), confira que ele contém o seu:
+  `git merge-base --is-ancestor <seu-commit> <version> && echo contém`.
 - **Rota nova:** 401 sem sessão prova que ela existe e que a API subiu; 404 quer dizer que a API
   antiga ainda está no ar.
 - **Migration:** se o deploy terminou com `success`, a migration rodou (o pre-deploy roda antes e
