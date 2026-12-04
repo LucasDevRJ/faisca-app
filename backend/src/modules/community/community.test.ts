@@ -138,8 +138,14 @@ describe('comunidade (Issue #220, DEC-113)', () => {
       expect(JSON.stringify(feed)).not.toMatch(/authorId|patientId|@faisca\.test/);
     }
     await request(app).get('/community').expect(401);
+    await patient.delete(`/community/posts/${post.id}`).expect(204);
+    expect((await patient.get('/community').expect(200)).body.feed.posts).toContainEqual(expect.objectContaining({
+      id: post.id, status: 'DELETED', authorDisplayName: 'Pessoa da comunidade', isOwn: false,
+    }));
     await other.post('/community/leave').expect(204);
     expect((await other.get('/community').expect(200)).body.feed).toBeNull();
+    await prisma.therapistLink.updateMany({ where: { patientId, therapistId }, data: { revokedAt: new Date() } });
+    expect((await patient.get('/community').expect(200)).body.feed).toBeNull();
   });
 
   it('convite da psicóloga só alcança paciente com vínculo ativo e exige aceite explícito do paciente', async () => {
