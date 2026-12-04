@@ -10,6 +10,7 @@ import { useCancelInvite, useGenerateLinkCode, useLinkStatus, useSetSharedAreas 
 import { Avatar } from '../profile/avatar';
 import { avatarUrls } from '../profile/profile-api';
 import { ReadReceiptsSetting } from '../read-receipts/read-receipts-setting';
+import { AiSynthesisSetting } from '../ai-synthesis/ai-synthesis-setting';
 import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../actions/action-video-api';
 
 // "Quem me acompanha" em /conta (SPEC, "Vínculo"; DEC-097, DEC-098): um cartão por profissional
@@ -139,6 +140,9 @@ function ProfessionalCard({ link, saved, onSaved, onEdit, onRevoke }: Profession
 
       {/* Ver quando ela lê (DEC-118): pedido por profissional, que só vale se ela também ativar. */}
       <ReadReceiptsSetting link={link} />
+
+      {/* Síntese com IA (DEC-152): só com a psicóloga e com a funcionalidade ligada. */}
+      <AiSynthesisSetting link={link} />
 
       <div>
         <Button variant="secondary" className="break-words" onClick={onRevoke}>

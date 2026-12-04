@@ -44,6 +44,8 @@ export type SessionUser = {
     messages: boolean;
     // Conversa dentro do app entre profissional e equipe do Faísca (DEC-156).
     teamSupport?: boolean;
+    // Síntese do período com IA (DEC-152, DEC-158): só vem com a funcionalidade ligada.
+    aiSynthesis?: boolean;
   };
   // Novidade que a pessoa ainda não viu, para o card de Novidades; null quando não há (DEC-054).
   pendingAnnouncement: string | null;

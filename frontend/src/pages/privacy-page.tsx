@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
+import { AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
 
 // Aviso de privacidade (SPEC, "Privacidade"; DEC-036). Pública: abre com ou sem sessão, pelo
 // link do cadastro, da tela de entrar, do rodapé do app e de Conta.
@@ -43,10 +44,15 @@ import { ThemeSwitcher } from '../components/theme-switcher';
 // em "Importante" (o Faísca não é trabalho acadêmico; TCC aqui é Terapia Cognitivo-Comportamental)
 // e de "a sua terapeuta" para "psicóloga ou psiquiatra" em "Para quê" e "Importante", como já diz
 // "Quem vê" desde a versão 11: não muda nenhum dado coletado nem quem vê.
+// Versões 2026-12.1, 2026-12.5 e 2026-12.6 (DEC-152, DEC-158): entra a Síntese do período com IA,
+// sobre cada base da conversa com a equipe (12.2, 12.3 e 12.4), com área própria e novo aceite.
 const SHOW_HELP_NOTICE = import.meta.env.VITE_HELP_ASSISTANT_ENABLED === 'true';
 const SHOW_ACTIVITY_VIDEOS_NOTICE = import.meta.env.VITE_ACTIVITY_VIDEOS_ENABLED === 'true' || SHOW_HELP_NOTICE;
 const SHOW_ACTION_VIDEOS_NOTICE = import.meta.env.VITE_ACTION_VIDEOS_ENABLED === 'true' || SHOW_ACTIVITY_VIDEOS_NOTICE;
-const VERSION_LABEL = 'versão de 3 de dezembro de 2026';
+// Lidos na hora de mostrar (e não numa constante do módulo), para os testes poderem trocar a flag.
+function versionLabel(): string {
+  return AI_SYNTHESIS_SHOWN ? 'versão de 4 de dezembro de 2026' : 'versão de 3 de dezembro de 2026';
+}
 const CONTACT = 'suporte@minhafaisca.com.br';
 
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
@@ -63,7 +69,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function PrivacyPage() {
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash === '#ajuda-ia') document.getElementById('ajuda-ia')?.focus();
+    if (hash !== '#ajuda-ia' && hash !== '#sintese-ia') return;
+    // Seção longa: o foco sozinho rola até o fim dela; o título precisa ficar no topo da tela.
+    const section = document.getElementById(hash.slice(1));
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView?.({ block: 'start' });
   }, [hash]);
   const contact = (
     <a href={`mailto:${CONTACT}`} className={`${linkClass} break-all`}>
@@ -84,7 +94,7 @@ export function PrivacyPage() {
       <article className="flex flex-col gap-6 leading-relaxed">
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-bold sm:text-4xl">Aviso de privacidade</h1>
-          <p className="text-muted">{VERSION_LABEL}</p>
+          <p className="text-muted">{versionLabel()}</p>
         </div>
 
         <Section title="Quem cuida dos seus dados">
@@ -234,6 +244,14 @@ export function PrivacyPage() {
           <p>O Faísca mantém a pergunta e a resposta apenas na memória durante o uso desta tela. Você pode limpá-las. Guardamos a contagem por conta e dia e o comprovante do aceite para aplicar o limite de 10 perguntas diárias. Contagens antigas são removidas após 30 dias na próxima utilização, e os comprovantes são apagados com a conta.</p>
           <p>A OpenAI não usa dados da API para treinamento por padrão. Conforme a configuração contratada, dados podem ser retidos para monitoramento de abuso por até 30 dias, com exceções previstas nos termos do serviço. O envio usa armazenamento de respostas desativado. Isso não elimina por si só a retenção de monitoramento.</p>
           <p>Leia as <a href="https://developers.openai.com/api/docs/guides/your-data" className={linkClass} target="_blank" rel="noreferrer">condições de tratamento da OpenAI</a>. Ao preferir consultar apenas o guia, você continua com acesso à ajuda do Faísca.</p>
+        </section>}
+        {AI_SYNTHESIS_SHOWN && <section id="sintese-ia" tabIndex={-1} className="flex scroll-mt-6 flex-col gap-2">
+          <h2 className="text-xl font-semibold">Síntese do período com IA</h2>
+          <p>É opcional e vale para cada psicóloga com quem você tem vínculo. Só funciona se você ligar, em <strong>Conta</strong>, no cartão da psicóloga, e se vocês duas aceitarem este aviso. Você pode desligar quando quiser.</p>
+          <p>Toda segunda-feira de madrugada, se houver consulta marcada, o Faísca envia à API da OpenAI os registros do período das áreas que você liberou para ela. O processamento pode ocorrer nos <strong>Estados Unidos</strong>. Cada registro vai com um código, sem o seu nome, o seu e-mail ou identificadores da conta (o texto que você escreveu vai como está, inclusive nomes que você citar), e as datas vão como posição no período. Não vão os remédios, o remédio do dia, o “Sobre mim”, a agenda, as fotos e os vídeos.</p>
+          <p>A IA devolve uma síntese para a psicóloga: o que mais aparece, o que mudou, o que parece ajudar, hipóteses para ela avaliar e perguntas para a sessão, cada item ligado aos registros de onde veio. A síntese nunca traz diagnóstico, tratamento ou medicação, não identifica situações de crise e não substitui a avaliação da psicóloga. Só a psicóloga do vínculo lê; a psiquiatra não vê.</p>
+          <p>No Faísca ficam as 4 sínteses mais recentes de cada vínculo, com o período e os números calculados dos seus registros. Desligar a síntese, tirar uma área liberada, encerrar o vínculo ou excluir a conta apaga as sínteses na hora, e um registro que você apagar sai também da síntese. As cópias de segurança seguem o prazo de até 5 semanas.</p>
+          <p>A OpenAI não usa dados da API para treinamento por padrão, e o envio usa armazenamento de respostas desativado. Conforme a configuração contratada, os dados podem ficar retidos por até 30 dias só para monitoramento de abuso. Leia as <a href="https://developers.openai.com/api/docs/guides/your-data" className={linkClass} target="_blank" rel="noreferrer">condições de tratamento da OpenAI</a>.</p>
         </section>}
         <Section title="Para quê">
           <p>

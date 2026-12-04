@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/actions/action-video-api';
+import { AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
 import { useSession } from '../features/auth/use-session';
 import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
 import { GuideExamples } from '../features/help-assistant/guide-examples';
@@ -184,6 +185,14 @@ export function HowItWorksPage() {
           pode mudar as permissões ou tocar em <strong>Desfazer vínculo</strong>; a mudança vale na hora e seus registros
           permanecem na sua conta.
         </p>
+        {AI_SYNTHESIS_SHOWN && (
+          <p>
+            <strong>Síntese com IA (opcional):</strong> no cartão da psicóloga em Conta, você pode permitir que uma IA
+            resuma para ela, antes das consultas, os registros das áreas que você já liberou. Ela não passa a ver nada
+            além do que já vê, e desligar apaga as sínteses na hora. Os detalhes estão em{' '}
+            <Link to="/privacidade#sintese-ia" className={linkClass}>Privacidade</Link>.
+          </p>
+        )}
         <div className="grid gap-4 md:grid-cols-2">
           <HelpFigure
             src="/como-funciona/vinculo-paciente-2026-11-22.png"
@@ -300,6 +309,9 @@ export function HowItWorksPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li><strong>Ciclo da consulta:</strong> para a psicóloga, organiza o período entre sessões quando a agenda está liberada.</li>
           <li><strong>Para ler:</strong> reúne registros que ainda não foram marcados como lidos ou que mudaram depois da leitura. Para a psicóloga, as prioridades do paciente aparecem no topo, entre os registros que ela pode ver. Marcar como lido mantém o registro na pauta até o ciclo virar.</li>
+          {AI_SYNTHESIS_SHOWN && (
+            <li><strong>Síntese do período:</strong> só para a psicóloga, quando ela e o paciente aceitam o aviso de privacidade e o paciente liga a opção em Conta. Aparece na página do paciente depois da madrugada de segunda-feira, se houver consulta marcada, com links para os registros de origem. Não traz diagnóstico nem fala de remédios, não identifica situações de crise e não substitui a sua avaliação.</li>
+          )}
           <li><strong>Mural:</strong> permite publicar avisos gerais para pacientes vinculados.</li>
           <li><strong>Avisos da equipe:</strong> comunicados gerais da equipe do Faísca sobre o aplicativo aparecem em um cartão discreto no topo de Meus pacientes; a equipe não vê quem leu.</li>
           <li><strong>Fale com a equipe:</strong> em Conta, abre a conversa privada dentro do app com a equipe do Faísca (ou use <a href="mailto:suporte@minhafaisca.com.br" className={`${linkClass} break-all`}>suporte@minhafaisca.com.br</a>) para enviar sugestões, relatar problemas, tirar dúvidas ou sugerir revisão de textos, sem incluir dados de pacientes. Você pode baixar cópia em texto ou apagar a conversa quando quiser.</li>

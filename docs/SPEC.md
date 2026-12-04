@@ -466,7 +466,8 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
 - **Condições**, conferidas ao gerar e a cada leitura:
   - vínculo ativo com psicóloga;
   - o **consentimento do paciente** naquele vínculo;
-  - o aceite da área "Síntese com IA" do aviso (versão 2026-12.1) pelas duas pessoas.
+  - o aceite da área "Síntese com IA" do aviso pelas duas pessoas (2026-12.1, 12.5 ou 12.6, conforme
+    a base dos vídeos, DEC-158).
 - **O que entra:**
   - os registros das áreas liberadas no vínculo e cobertas pelo aceite das duas: pensamentos, tensão,
     Ação, atividades, Meus Planos, Tarefas e sono e humor;
@@ -520,7 +521,8 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
     confere tudo de novo.
 - **Rotas:**
   - paciente: `PUT /link/:linkId/ai-synthesis` com `{ consent }`, só no próprio vínculo (de outra
-    pessoa ou desfeito, 404). Ligar exige a funcionalidade no ar, psicóloga e o aceite da 2026-12.1;
+    pessoa ou desfeito, 404). Ligar exige a funcionalidade no ar, psicóloga e o aceite da área
+    (2026-12.1, 12.5 ou 12.6, DEC-158);
     desligar vale sempre. `GET /link` traz `aiSynthesis: 'ON' | 'OFF'` nos vínculos com psicóloga,
     só com a funcionalidade ligada.
   - psicóloga: `GET /therapist/patients/:patientId/ai-synthesis`, no prefixo só de leitura. Traz as
@@ -533,14 +535,35 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
     `PRIVACY_CONSENT_REQUIRED`.
   - lista de pacientes da psicóloga (`GET /links/patients`, DEC-157): com a funcionalidade ligada,
     cada vínculo com psicóloga traz `aiSynthesis: 'ON' | 'OFF'`. `ON` só com o consentimento do
-    paciente e o aceite da 2026-12.1 pelas duas pessoas, as mesmas condições da leitura: a tela só
+    paciente e o aceite da área pelas duas pessoas, as mesmas condições da leitura: a tela só
     pede a síntese com `ON`. Com a psiquiatra ou com a funcionalidade desligada, o campo não vem.
 - **Ligar e desligar:**
   - começa desligada (`AI_SYNTHESIS_ENABLED`);
   - o job só roda com a retenção confirmada, a chave e o modelo;
   - o teto mensal de chamadas (`AI_SYNTHESIS_MONTHLY_LIMIT`) é reservado no banco antes de cada chamada.
 - **Logs:** só identificadores internos, estado, contagens, tokens e tempo, nunca o texto (regra 7).
-- **Telas:** no PR seguinte (#384).
+- **Telas** (DEC-158), só com `VITE_AI_SYNTHESIS_ENABLED` no app:
+  - **paciente, em Conta:** no cartão de cada psicóloga, "Síntese com IA (opcional)", com o que é, o
+    link para a seção `#sintese-ia` da Privacidade e a caixa "Permitir a síntese com IA para <nome>".
+    Sem o aceite do aviso com a síntese, o botão "Ler e aceitar" abre o aceite numa janela; o mesmo
+    acontece se a API responder `PRIVACY_CONSENT_REQUIRED`. Ligada: "Desligar apaga na hora as
+    sínteses que <nome> recebeu". Não aparece para a psiquiatra nem quando a API não manda o campo;
+  - **psicóloga, na página do paciente:** o cartão "Síntese do período" (marca "IA") fica entre o
+    "Para ler" e o Resumo do período, só com `aiSynthesis: 'ON'` na lista de pacientes (DEC-157). No
+    celular começa fechado e no computador, aberto. Mostra o período e "gerada em", um seletor com as
+    até 4 sínteses guardadas, a base (registros, semanas e áreas), o aviso fixo ("Gerada por IA a
+    partir dos registros liberados. Não substitui a sua avaliação e não identifica situações de
+    crise."), as seis seções sempre na mesma ordem (vazia: "Ainda há poucos registros para dizer algo
+    sobre isso.") e, se houver, a frase fixa dos registros delicados com os links;
+  - **texto da IA** sempre como texto simples: nada vira link, negrito ou lista. Os únicos links são
+    as fontes ("Pensamento · 05/11"), que abrem a aba e a semana do registro;
+  - **estados:** sem síntese ainda, "A primeira síntese aparece depois da madrugada de segunda-feira,
+    se houver consulta marcada."; base insuficiente e falha com texto próprio; 403 esconde o cartão
+    sem erro (o paciente desligou depois de a lista carregar);
+  - os números do período (os do Resumo) não aparecem no cartão: o Resumo do período, logo abaixo,
+    já os mostra.
+  - **Divulgação:** a Privacidade e a página Como funciona (vínculo e profissionais) citam a síntese
+    só com a flag. A Novidade e o guia da ajuda com IA ficam para o PR que ligar a funcionalidade.
 
 ## Tela de registros: ciclo ou semana (paciente e terapeuta)
 - A tela abre no **ciclo da consulta** atual, com o título "Consulta de dd/mm", o período, quantos
