@@ -1,6 +1,9 @@
 import cookieParser from 'cookie-parser';
 import { configuredHelpProvider } from './modules/help-assistant/help-config.js';
 import { createHelpAssistantRoutes } from './modules/help-assistant/help-assistant.routes.js';
+import { configuredTextReviewProvider, type TextReviewProvider } from './modules/ai-text-review/ai-text-review.provider.js';
+import { createAiTextReviewRoutes } from './modules/ai-text-review/ai-text-review.routes.js';
+import type { TextReviewLimits } from './modules/ai-text-review/ai-text-review.service.js';
 import { createAiSynthesisRoutes } from './modules/ai-synthesis/ai-synthesis.routes.js';
 import type { HelpProvider } from './modules/help-assistant/help-provider.js';
 import cors from 'cors';
@@ -47,6 +50,8 @@ import { createMessagesRoutes } from './modules/messages/messages.routes.js';
 
 export type AppDependencies = {
   helpProvider?: HelpProvider;
+  textReviewProvider?: TextReviewProvider;
+  textReviewLimits?: TextReviewLimits;
   // Os testes passam um mailer em memória; em dev e produção é o Resend.
   mailer?: Mailer;
   // Os testes passam um pushSender em memória; em dev e produção é o Web Push (VAPID).
@@ -64,6 +69,8 @@ export type AppDependencies = {
 // O app fica separado do server.ts para os testes usarem o Supertest sem abrir porta.
 export function createApp({
   helpProvider = configuredHelpProvider(),
+  textReviewProvider = configuredTextReviewProvider(),
+  textReviewLimits,
   mailer = createResendMailer(),
   pushSender = createWebPushSender(),
   runAfterResponse = runDetached,
@@ -111,6 +118,8 @@ export function createApp({
 
   app.use(healthRoutes);
   app.use(createHelpAssistantRoutes(helpProvider));
+  // Revisão leve opcional com IA nos textos do paciente (DEC-160), começa desligada.
+  app.use(createAiTextReviewRoutes(textReviewProvider, textReviewLimits));
   app.use(createAuthRoutes(mailer, runAfterResponse, pushSender));
   app.use(createActivitiesRoutes(activityVideos));
   app.use(createAppointmentsRoutes());
