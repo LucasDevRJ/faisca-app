@@ -3,7 +3,11 @@ import { api } from '../../lib/api';
 export type CommunityContentStatus = 'PENDING' | 'PUBLISHED' | 'REJECTED' | 'HIDDEN' | 'DELETED';
 export type CommunityComment = { id: string; postId: string; authorKind: 'PATIENT' | 'THERAPIST'; authorDisplayName: string; body: string; status: CommunityContentStatus; moderationMessage: string | null; createdAt: string; updatedAt: string };
 export type CommunityPost = { id: string; authorKind: 'PATIENT' | 'THERAPIST'; authorDisplayName: string; body: string; status: CommunityContentStatus; moderationMessage: string | null; createdAt: string; updatedAt: string; comments?: CommunityComment[] };
-export type CommunityFeed = { posts: CommunityPost[]; events: { id: string; body: string; createdAt: string }[] };
+type CommunityFeedPost = Omit<CommunityPost, 'comments'> & {
+  isOwn?: boolean;
+  comments?: (CommunityComment & { isOwn?: boolean })[];
+};
+export type CommunityFeed = { posts: CommunityFeedPost[]; events: { id: string; body: string; createdAt: string }[] };
 export type CommunityState = { available: boolean; community: { id: string; moderationReviewer: 'THERAPIST' | 'PLATFORM' } | null; membership: { id: string; status: string; displayName: string | null; announceOnJoin: boolean; canSeeHistoryBeforeJoining: boolean } | null; feed: CommunityFeed | null; myContent: ((CommunityPost & { kind: 'POST' }) | (CommunityComment & { kind: 'COMMENT' }))[] };
 export type TherapistCommunityState = { community: { id: string; moderationEnabled: boolean } | null; twoFactorEnabled: boolean; requests: { id: string; patientId: string; patientName: string; displayName: string | null; status: string }[]; invitations: { id: string; patientId: string; patientName: string; displayName: string | null; status: string }[]; members: { id: string; patientId: string; patientName: string; displayName: string | null; status: string }[] };
 export type ModerationQueue = { posts: CommunityPost[]; comments: CommunityComment[]; reports: { id: string; reason: string; details: string | null; post: CommunityPost | null; comment: CommunityComment | null }[] };
