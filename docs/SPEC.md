@@ -957,3 +957,35 @@ limpá-lo, fechá-lo ou trocar de conta. Mensagens anteriores ficam visíveis no
 somente a pergunta atual. Links de fonte fecham o painel e levam à seção do guia. No provedor, a requisição
 usa `store: false`, com retenção de monitoramento sujeita ao contrato e à configuração confirmados
 antes da ativação. O aviso `2026-11.16` explica esse processamento e preserva os avisos anteriores.
+
+### Revisão leve opcional com IA (#422, DEC-160)
+
+Quando habilitada, oferece ao paciente apoio opcional de **revisão estritamente leve** durante a
+digitação ou edição de relatos longos ainda abertos: corrige apenas erros óbvios de ortografia e
+digitação, acentuação, abreviações comuns em português, pontuação básica e quebra de parágrafos,
+sem alterar palavras por sinônimos, suavizar emoções ou mudar números.
+
+- **Campos elegíveis (6 grupos):** observações de **Atividades** e **Ação**; **Situação**,
+  **Comportamento**, **Consequência** e **Explicação alternativa** do RPD; **Situação**,
+  **Comportamento** e **Consequência** de **Episódios de tensão**; **O que ficou combinado** e
+  **Resposta** de **Tarefas**; e respostas de **Meus Planos**. O **Pensamento automático** do RPD
+  (frase literal da TCC) e o **"Sobre mim"** ficam explicitamente de fora.
+- **Autorização e imutabilidade (regras 1 e 2):** apenas contas com perfil de paciente acessam
+  `GET /ai-text-review/csrf` e `POST /ai-text-review/review` (conta só de terapeuta recebe `403`).
+  A rota nunca lê nem altera registros no banco; a revisão ocorre sobre o rascunho no formulário e
+  o paciente decide se aplica ou descarta antes de salvar.
+- **CSRF e consentimento:** exige token CSRF vinculado à sessão (`faisca_text_review_csrf` +
+  `X-CSRF-Token`), aceite explícito (`accepted: true`) e versão `ai-own-records-2026-12-04`. O banco
+  guarda apenas contagem diária, versão e horário do aceite em `AiTextReviewUsage` (limpeza após
+  30 dias e exclusão em cascata com a conta) e contagem mensal global em
+  `AiTextReviewMonthlyUsage`, nunca o texto original nem a sugestão.
+- **Filtro local de crise e conferência no servidor:** textos com termos de autolesão, suicídio ou
+  morte (lista compartilhada com a DEC-152) não são enviados ao provedor e não consomem cota
+  (`200 SKIPPED_SENSITIVE`). Toda sugestão do provedor passa por conferência determinística de
+  caracteres, termos clínicos novos, preservação exata de números e alinhamento estrito de palavras
+  na mesma ordem; se falhar, é descartada (`200 REJECTED`).
+- **Cotas e ativação:** começa desligada (`AI_TEXT_REVIEW_ENABLED=false` e
+  `AI_TEXT_REVIEW_RETENTION_CONFIRMED=false`), com rate limit de 5 requisições por minuto por conta,
+  cota diária configurável (padrão 15, fuso de São Paulo) e teto mensal global (padrão 1000).
+  As telas (painel embutido abaixo do campo com destaque das alterações e botão Desfazer) entram no
+  PR de frontend (DEC-056).
