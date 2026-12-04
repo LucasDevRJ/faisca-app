@@ -15,6 +15,7 @@ import {
   setSharedAreas,
   type SharedArea,
 } from './links-api';
+import { setAiSynthesisConsent } from '../ai-synthesis/ai-synthesis-api';
 
 const LINK_KEY = ['link'] as const;
 export const READ_RECEIPTS_KEY = ['read-receipts'] as const;
@@ -75,6 +76,13 @@ export function useSetSharedAreas() {
 export function useSetReadReceiptsRequested() {
   return useLinkAndReceiptsMutation(({ linkId, requested }: { linkId: string; requested: boolean }) =>
     setReadReceiptsRequested(linkId, requested),
+  );
+}
+
+// Síntese com IA (DEC-152): ligar ou desligar neste vínculo. Desligar apaga as sínteses na hora.
+export function useSetAiSynthesisConsent() {
+  return usePatientLinkMutation(({ linkId, consent }: { linkId: string; consent: boolean }) =>
+    setAiSynthesisConsent(linkId, consent),
   );
 }
 

@@ -49,5 +49,6 @@ export const HELP_NO_SOURCE = {
   agradecimento: 'Que bom que ajudou! Se aparecer outra dúvida sobre o app, é só perguntar.',
 } as const;
 
-// A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = '5c4f9868c0684224afc14fc62cce55dd32c2df22f4d8e435540951913c13466e';
+// A conferência do guia deve acompanhar mudanças na página pública. O texto da síntese com IA na página
+// só aparece com a flag; ele entra no guia no PR que ligar a funcionalidade (DEC-158).
+export const HELP_PAGE_FINGERPRINT = '0b3da8a06476f277cad195db0abc3f08e8d10d191d684af78ff333fad539887e';

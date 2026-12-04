@@ -271,6 +271,7 @@ Estes itens estão planejados no backlog e **ainda não estão no ar**:
 3. **Feedback sensorial suave ao salvar:** som e vibração sutis e a animação também nos outros registros (Pensamentos, Tensão), com opção de desligar. A animação ao concluir uma atividade ou avaliar uma Ação já está no ar.
 4. **Trava do app (#137) e entrar com passkey.**
 5. **Baixar cópia dos próprios dados (portabilidade LGPD, #88).**
+6. **Síntese do período com IA, para a psicóloga (#384):** opcional e ligada pelo paciente em Conta, por vínculo. Antes das consultas, uma IA resume os registros das áreas já liberadas (o que mais aparece, o que mudou, o que parece ajudar, hipóteses e perguntas para a sessão), com links para os registros de origem. Sem diagnóstico, tratamento ou remédios; não identifica crise e não substitui a avaliação da psicóloga. A psiquiatra não vê. Telas prontas, mas desligada até o contrato com o provedor e a revisão jurídica.
 
 ---
 

@@ -12,7 +12,10 @@ import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/acti
 import { ActionChart } from '../features/actions/action-chart';
 import { CycleGoal } from '../features/actions/cycle-goal';
 import { ActivityCard } from '../features/activities/activity-card';
-import { formatDayHeading, formatShortDay, todayInAppZone } from '../features/activities/week';
+import { formatDayHeading, formatShortDay, startOfWeek, todayInAppZone } from '../features/activities/week';
+import { AiSynthesisCard } from '../features/ai-synthesis/ai-synthesis-card';
+import type { SourceRef, SynthesisArea } from '../features/ai-synthesis/ai-synthesis-api';
+import { AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
 import { TherapistCycleSummary } from '../features/cycle/cycle-summary';
 import { PeriodNav } from '../features/cycle/period-nav';
 import { usePeriod } from '../features/cycle/use-period';
@@ -26,7 +29,7 @@ import { inPeriod, onPeriod, useMonthsPeriod, type PeriodScope } from '../featur
 import type { SharedArea } from '../features/links/links-api';
 import { useSession } from '../features/auth/use-session';
 import { formatDate } from '../features/links/link-format';
-import { PATIENTS_KEY } from '../features/links/use-links';
+import { PATIENTS_KEY, useLinkedPatients } from '../features/links/use-links';
 import { daysInRange, type DateRange } from '../features/therapist/period';
 import { MarkAllRead, ReadControl } from '../features/therapist/read-control';
 import { toReadLabel, unreadBreakdown, unreadTotal } from '../features/therapist/read-format';
@@ -228,6 +231,13 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
       : [lastAppointment?.date, nextAppointment?.date].filter((d): d is string => Boolean(d));
   const appointmentDays = new Set(appointmentList);
   const badge = agendaStatus ? statusBadge(agendaStatus, pause, today) : null;
+  // Síntese com IA (DEC-152, DEC-157): só com 'ON' na lista de pacientes, que já confere o
+  // consentimento do paciente e os aceites das duas. Sem isso, nem pergunta à API.
+  const linkedPatients = useLinkedPatients();
+  const aiSynthesisOn =
+    AI_SYNTHESIS_SHOWN &&
+    access.kind === 'PSICOLOGIA' &&
+    linkedPatients.data?.find((item) => item.id === patient.id)?.aiSynthesis === 'ON';
 
   // Vínculo desfeito enquanto a tela estava aberta.
   if (activities.isError && isForbidden(activities.error)) return <NoAccess />;
@@ -246,6 +256,19 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
     else next.delete('aba');
     if (target !== 'planos') next.delete('plano');
     setSearchParams(next);
+  }
+
+  // Fonte da síntese: abre a aba da área na semana do registro e leva a tela até os registros.
+  function openSynthesisSource(source: SourceRef) {
+    const next = new URLSearchParams(searchParams);
+    const target = SYNTHESIS_TAB[source.area];
+    if (target) next.set('aba', target);
+    else next.delete('aba');
+    next.delete('plano');
+    next.delete('ciclo');
+    next.set('semana', startOfWeek(source.date));
+    setSearchParams(next);
+    requestAnimationFrame(() => document.getElementById('period-title')?.scrollIntoView?.({ block: 'start' }));
   }
 
   function selectPlan(planId: string) {
@@ -334,6 +357,8 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
           {(hasPriorities || (unread.data && unreadTotal(unread.data.counts) > 0)) && (
             <ToReadCard counts={unread.data?.counts} hasPriorities={hasPriorities} onOpen={() => selectTab('para-ler')} />
           )}
+
+          {aiSynthesisOn && <AiSynthesisCard patientId={patientId} onOpenSource={openSynthesisSource} />}
 
           {!noAreas && (
             <PatientPeriodSummaryCard
@@ -576,6 +601,17 @@ const SUMMARY_TAB: Record<SummaryArea, RecordTab> = {
   sleepMood: 'sono-humor',
   medication: 'sono-humor',
   medications: 'sono-humor',
+};
+
+// A aba de cada área das fontes da síntese com IA (DEC-152).
+const SYNTHESIS_TAB: Record<SynthesisArea, RecordTab> = {
+  THOUGHT_RECORDS: 'pensamentos',
+  TENSION_EPISODES: 'tensao',
+  ACTIONS: 'acao',
+  ACTIVITIES: null,
+  PLANS: 'planos',
+  TASKS: 'tarefas',
+  SLEEP_MOOD: 'sono-humor',
 };
 
 const TAB_LABELS: { tab: RecordTab; label: string }[] = [
