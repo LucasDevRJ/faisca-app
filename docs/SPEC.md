@@ -919,9 +919,9 @@ celular, sobe da base. O aviso de envio à OpenAI fica visível junto do campo,
 antes do envio. O limite diário não aparece no painel (DEC-151): só a mensagem de quando ele é atingido. Os atalhos aparecem na conversa, abaixo da boas-vindas, com a pergunta inteira, e
 preenchem o campo para revisão. Na abertura, **Conhecer o Faísca** oferece perguntas sobre o que é a
 plataforma, como ela ajuda a organizar o acompanhamento entre consultas e o que dá para fazer no app
-(#401, DEC-154). **Dúvidas de uso** mantém os atalhos para ligar registros e entender o ciclo da
-consulta. A Faísquinha pode responder aos três assuntos quando perguntados com outras palavras, com
-fontes próprias do guia público. Perguntas sobre a assistente continuam recebendo sua apresentação.
+(#401, DEC-154). **Dúvidas de uso** oferece atalhos para ligar registros, entender o ciclo da consulta
+e ver um exemplo de registro de Tensão preenchido. Essas perguntas também podem ser feitas com outras
+palavras, e as respostas citam fontes do guia público. Perguntas sobre a assistente continuam recebendo sua apresentação.
 A confirmação acontece ao acionar o botão de envio de cada pergunta. A conversa fica na memória do painel e é descartada ao
 limpá-lo, fechá-lo ou trocar de conta. Mensagens anteriores ficam visíveis no painel e cada envio leva
 somente a pergunta atual. Links de fonte fecham o painel e levam à seção do guia. No provedor, a requisição

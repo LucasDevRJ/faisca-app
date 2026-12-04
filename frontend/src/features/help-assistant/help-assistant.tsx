@@ -72,7 +72,11 @@ const suggestionGroups = [
   },
   {
     title: 'Dúvidas de uso',
-    questions: ['Como ligo dois registros?', 'Como funciona o ciclo da consulta?'],
+    questions: [
+      'Como ligo dois registros?',
+      'Como funciona o ciclo da consulta?',
+      'Como fica um registro de Tensão preenchido?',
+    ],
     initialOnly: false,
   },
 ];
