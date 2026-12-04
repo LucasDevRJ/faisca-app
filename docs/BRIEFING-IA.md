@@ -274,6 +274,7 @@ Estes itens estão planejados no backlog e **ainda não estão no ar**:
 4. **Trava do app (#137) e entrar com passkey.**
 5. **Baixar cópia dos próprios dados (portabilidade LGPD, #88).**
 6. **Síntese do período com IA, para a psicóloga (#384):** opcional e ligada pelo paciente em Conta, por vínculo. Antes das consultas, uma IA resume os registros das áreas já liberadas (o que mais aparece, o que mudou, o que parece ajudar, hipóteses e perguntas para a sessão), com links para os registros de origem. Sem diagnóstico, tratamento ou remédios; não identifica crise e não substitui a avaliação da psicóloga. A psiquiatra não vê. Telas prontas, mas desligada até o contrato com o provedor e a revisão jurídica.
+7. **Revisão leve opcional com IA nos relatos longos do paciente (#422):** em desenvolvimento (API pronta atrás de flag desligada; telas na próxima etapa). Permite corrigir apenas ortografia, pontuação e parágrafos sem trocar palavras nem suavizar emoções (deixando o pensamento automático do RPD de fora), com comparação antes/depois, filtro local de crise e conferência no servidor. Desligada até validação clínica com a psicóloga e contrato/retenção com o provedor.
 
 ---
 

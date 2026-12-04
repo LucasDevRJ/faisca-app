@@ -16,6 +16,17 @@ const envSchema = z.object({
   AI_SYNTHESIS_MODEL: z.preprocess((value) => value === '' ? undefined : value, z.string().trim().min(1).max(100).optional()),
   // Teto de chamadas ao provedor por mês, somando todos os vínculos.
   AI_SYNTHESIS_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(200),
+  // Revisão leve opcional com IA nos textos do paciente (DEC-160). Começa desligada.
+  // Chave e projeto próprios na OpenAI, separados da ajuda e da síntese.
+  AI_TEXT_REVIEW_ENABLED: z.enum(['true', 'false']).default('false'),
+  AI_TEXT_REVIEW_RETENTION_CONFIRMED: z.enum(['true', 'false']).default('false'),
+  AI_TEXT_REVIEW_OPENAI_API_KEY: z.preprocess((value) => (value === '' ? undefined : value), z.string().optional()),
+  AI_TEXT_REVIEW_MODEL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().trim().min(1).max(100).optional(),
+  ),
+  AI_TEXT_REVIEW_DAILY_LIMIT: z.coerce.number().int().min(1).max(100).default(15),
+  AI_TEXT_REVIEW_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(1000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
   LOG_LEVEL: z
