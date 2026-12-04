@@ -3540,6 +3540,26 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   Conta, download em `.txt` e o texto do aviso `2026-12.2`) entram no 2º PR da #410, depois de a API
   estar no ar (DEC-056).
 
+## DEC-157 — A lista de pacientes diz se a síntese com IA está liberada (#384) (03/12/2026)
+
+- **Decisão:**
+  - `GET /links/patients` traz, em cada vínculo com psicóloga e só com a funcionalidade ligada
+    (`AI_SYNTHESIS_ENABLED`), o campo `aiSynthesis: 'ON' | 'OFF'`. É `ON` quando o paciente consentiu
+    no vínculo e as duas pessoas aceitaram a área "Síntese com IA" do aviso (2026-12.1): as mesmas
+    condições que a rota de leitura da DEC-152 confere, de modo que `ON` quer dizer que a leitura
+    responde 200 para ela. Com a psiquiatra, ou com a funcionalidade desligada, o campo não vem;
+  - a tela da psicóloga (no PR das telas da #384, que sobe depois desta API, DEC-056) só pede a
+    síntese de um paciente com `ON`. Com `OFF`, não mostra cartão nem chama a API;
+  - o campo só diz sim ou não. Não traz data do consentimento, nem quantas sínteses existem, nem a
+    versão do aviso do paciente, que a API lê para a conta e não devolve.
+- **Motivo:** sem esse campo, a tela pediria a síntese de todo paciente aberto, e cada paciente sem
+  consentimento devolveria 403. Os 403 de uma conta contam no alerta de segurança (DEC-141, 15 em
+  10 minutos): uma psicóloga com muitos pacientes geraria um alerta falso só de navegar. O estado
+  não é segredo para ela: com o consentimento, ela vê o cartão; sem ele, não vê nada (DEC-152).
+- **Limite conhecido:** entre carregar a lista e abrir o paciente, ele pode desligar a síntese. A
+  leitura responde 403 e a tela esconde o cartão sem mostrar erro; esse 403 isolado não chega ao
+  limite do alerta.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

@@ -35,7 +35,7 @@
   `/therapist/patients` só cria um `Plan` sob o paciente e não permite editar planos existentes ou
   criar registros. Além das exceções descritas aqui, nada fora de
   `/therapist/patients/...` devolve dado de paciente além de nome, e-mail, o número de não lidos, o estado do pedido do
-  "Lido" (DEC-117) e
+  "Lido" (DEC-117), se a síntese com IA está liberada para a psicóloga ler (`aiSynthesis`, DEC-157) e
   a versão da foto (só se ela existe e quando mudou, DEC-061) dos vinculados (`GET /links/patients`).
   A foto em si fica em `/therapist/patients/:patientId/avatar`.
 - Rotas de paciente usam sempre o id do usuário autenticado. Nunca aceite `patientId` vindo do

@@ -425,3 +425,94 @@ describe('o que apaga as sínteses', () => {
     expect(await prisma.aiSynthesis.count()).toBe(0);
   });
 });
+
+// DEC-157: a lista de pacientes diz à psicóloga se a síntese está liberada, para a tela só pedir a
+// síntese quando a leitura responde 200 (sem 403 que contam no alerta da DEC-141).
+describe('autorização (regra 1): a síntese na lista de pacientes', () => {
+  async function listed(email = PSYCHOLOGIST, appToUse = app) {
+    const res = await (await loginAgent(email, appToUse)).get('/links/patients');
+    expect(res.status).toBe(200);
+    return res.body.patients.find((patient: { id: string }) => patient.id === patientId);
+  }
+
+  async function setVersion(email: string, privacyVersion: string) {
+    await prisma.user.update({ where: { email }, data: { privacyVersion } });
+  }
+
+  // 'ON' na lista se e só se a leitura da síntese responde 200 para ela.
+  async function expectListMatchesRead(expected: 'ON' | 'OFF') {
+    expect((await listed()).aiSynthesis).toBe(expected);
+    const read = await (await loginAgent(PSYCHOLOGIST)).get(readPath());
+    expect(read.status).toBe(expected === 'ON' ? 200 : 403);
+  }
+
+  it('com o consentimento e o aceite das duas pessoas: ON, e a leitura responde 200', async () => {
+    await consent();
+    await expectListMatchesRead('ON');
+  });
+
+  it('a resposta não leva a versão do aviso do paciente', async () => {
+    await consent();
+    const patient = await listed();
+    expect(patient).not.toHaveProperty('privacyVersion');
+    expect(Object.keys(patient).sort()).toEqual(
+      ['aiSynthesis', 'avatarVersion', 'email', 'id', 'linkedAt', 'name', 'readReceipts', 'unreadCount'].sort(),
+    );
+  });
+
+  it('sem o consentimento: OFF, e a leitura responde 403', async () => {
+    await expectListMatchesRead('OFF');
+  });
+
+  it('paciente sem o aceite da versão que cita a síntese: OFF', async () => {
+    await consent();
+    await setVersion(PATIENT, OLD_VERSION);
+    await expectListMatchesRead('OFF');
+  });
+
+  it('psicóloga sem o aceite dela: OFF', async () => {
+    await consent();
+    await setVersion(PSYCHOLOGIST, OLD_VERSION);
+    await expectListMatchesRead('OFF');
+  });
+
+  it('o paciente desliga: volta a OFF na hora', async () => {
+    await consent();
+    expect((await listed()).aiSynthesis).toBe('ON');
+    const patient = await loginAgent(PATIENT);
+    expect((await patient.put(consentPath(psychologistLinkId)).send({ consent: false })).status).toBe(200);
+    await expectListMatchesRead('OFF');
+  });
+
+  it('psiquiatra: o campo não vem, mesmo com o consentimento no vínculo da psicóloga', async () => {
+    await consent();
+    await consent(psychiatristLinkId);
+    expect(await listed(PSYCHIATRIST)).not.toHaveProperty('aiSynthesis');
+  });
+
+  it('funcionalidade desligada: o campo não vem', async () => {
+    await consent();
+    const off = createApp({ mailer: new FakeMailer(), aiSynthesisEnabled: false });
+    expect(await listed(PSYCHOLOGIST, off)).not.toHaveProperty('aiSynthesis');
+  });
+
+  it('o valor é de cada vínculo: um paciente ON e outro OFF na mesma lista', async () => {
+    await consent();
+    const psychologist = await prisma.user.findUniqueOrThrow({ where: { email: PSYCHOLOGIST } });
+    const thirdId = (await createConfirmedUser({ email: 'terceira-paciente@faisca.test', privacyVersion: VERSION })).id;
+    await createTestLink({ patientId: thirdId, therapistId: psychologist.id });
+    const res = await (await loginAgent(PSYCHOLOGIST)).get('/links/patients');
+    const byId = new Map(res.body.patients.map((p: { id: string; aiSynthesis: string }) => [p.id, p.aiSynthesis]));
+    expect(byId.get(patientId)).toBe('ON');
+    expect(byId.get(thirdId)).toBe('OFF');
+  });
+
+  it('outra psicóloga não vê o paciente nem o estado da síntese dele', async () => {
+    await consent();
+    expect(await listed(OUTSIDER)).toBeUndefined();
+  });
+
+  it('conta só de paciente: 403 ao listar', async () => {
+    expect((await (await loginAgent(PATIENT)).get('/links/patients')).status).toBe(403);
+  });
+});

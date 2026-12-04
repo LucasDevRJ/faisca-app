@@ -61,7 +61,13 @@ export type LinkedPatient = { id: string; name: string; email: string; linkedAt:
 // Na lista de pacientes: quantos Pensamentos, Episódios e Ações a terapeuta ainda não leu
 // (DEC-057), só nas áreas cujo aviso ela aceitou.
 // readReceipts (DEC-117): se o paciente pediu para ver quando ela lê, e o que ela respondeu.
-export type ListedPatient = LinkedPatient & { unreadCount: number; readReceipts: ProfessionalReadReceipts };
+// aiSynthesis (DEC-157): se a síntese com IA está liberada para ela ler; só com a funcionalidade
+// ligada e com psicóloga. A tela só pede a síntese com 'ON', sem 403 à toa (DEC-141).
+export type ListedPatient = LinkedPatient & {
+  unreadCount: number;
+  readReceipts: ProfessionalReadReceipts;
+  aiSynthesis?: 'ON' | 'OFF';
+};
 
 // Já há uma profissional de cada tipo (DEC-097): não sobra vaga para um vínculo novo.
 function alreadyLinked() {
@@ -466,7 +472,9 @@ export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false) {
       const links = await prisma.therapistLink.findMany({
         where: { therapistId, revokedAt: null },
         include: {
-          patient: { select: { id: true, name: true, email: true, avatar: { select: { updatedAt: true } } } },
+          patient: {
+            select: { id: true, name: true, email: true, privacyVersion: true, avatar: { select: { updatedAt: true } } },
+          },
         },
         orderBy: { patient: { name: 'asc' } },
       });
@@ -476,13 +484,25 @@ export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false) {
         links.map((link) => ({ id: link.patient.id, sharedAreas: link.sharedAreas })),
         privacyVersion,
       );
-      return links.map(({ patient: { avatar, ...patient }, createdAt, ...link }) => ({
+      // A versão do aviso do paciente só serve para a síntese e não sai na resposta.
+      return links.map(({ patient: { avatar, privacyVersion: patientPrivacyVersion, ...patient }, createdAt, ...link }) => ({
         ...patient,
         linkedAt: createdAt.toISOString(),
         avatarVersion: avatarVersion(avatar),
         unreadCount: unread.get(patient.id) ?? 0,
         // Sem o aceite do aviso que cita o recurso, ela não fica sabendo do pedido (DEC-117).
         readReceipts: coversArea(privacyVersion, 'readReceipts') ? professionalReadReceipts(link) : 'OFF',
+        // As mesmas condições da leitura da síntese (DEC-152): consentimento do paciente e o aceite
+        // da área pelas duas pessoas. 'ON' quer dizer que a rota da síntese responde 200 para ela.
+        ...(aiSynthesisEnabled &&
+          link.kind === 'PSICOLOGIA' && {
+            aiSynthesis:
+              link.aiSynthesisConsentAt &&
+              coversArea(patientPrivacyVersion, 'aiSynthesis') &&
+              coversArea(privacyVersion, 'aiSynthesis')
+                ? ('ON' as const)
+                : ('OFF' as const),
+          }),
       }));
     },
   };
