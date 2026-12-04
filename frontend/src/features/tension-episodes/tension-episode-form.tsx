@@ -128,6 +128,12 @@ export function TensionEpisodeForm({
 
   const fieldError = (key: string) => errors[key] ?? apiError?.fields[key];
 
+  const reviewFieldByKey = {
+    situation: 'TENSION_SITUATION',
+    behavior: 'TENSION_BEHAVIOR',
+    consequence: 'TENSION_CONSEQUENCE',
+  } as const;
+
   const textArea = (key: TextKey) => (
     <TextAreaField
       label={FIELD_TEXT[key].label}
@@ -136,6 +142,10 @@ export function TensionEpisodeForm({
       limit={TEXT_MAX}
       onChange={(e) => setTexts((current) => ({ ...current, [key]: e.target.value }))}
       error={fieldError(key)}
+      lightReview={{
+        field: reviewFieldByKey[key],
+        onApply: (nextValue) => setTexts((current) => ({ ...current, [key]: nextValue })),
+      }}
     />
   );
 

@@ -167,6 +167,11 @@ export function PlanEntryForm({
               setAnswers((current) => current.map((answer, i) => (i === index ? e.target.value : answer)))
             }
             error={fieldError(`answer-${index}`)}
+            lightReview={{
+              field: 'PLAN_ANSWER',
+              onApply: (nextValue) =>
+                setAnswers((current) => current.map((answer, i) => (i === index ? nextValue : answer))),
+            }}
           />
         ) : null,
       )}

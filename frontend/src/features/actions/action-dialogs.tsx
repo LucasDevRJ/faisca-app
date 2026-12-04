@@ -73,6 +73,7 @@ export function EvaluateActionDialog({ action, onClose, onDone }: { action: Acti
           onChange={(e) => setObservation(e.target.value)}
           error={errors.observation}
           limit={OBSERVATION_MAX}
+          lightReview={{ field: 'ACTION_OBSERVATION', onApply: setObservation }}
         />
         <DialogActions submitLabel="Salvar" pending={evaluate.isPending} onCancel={onClose} />
       </DialogForm>
@@ -108,6 +109,7 @@ export function NotDoneActionDialog({ action, onClose, onDone }: { action: Actio
           onChange={(e) => setObservation(e.target.value)}
           error={error}
           limit={OBSERVATION_MAX}
+          lightReview={{ field: 'ACTION_OBSERVATION', onApply: setObservation }}
         />
         <DialogActions submitLabel="Salvar" pending={notDone.isPending} onCancel={onClose} />
       </DialogForm>

@@ -33,6 +33,10 @@ export function AlternativeFields({ state, onChange, emotions, error, optional =
         limit={TEXT_MAX}
         onChange={(e) => onChange({ ...state, text: e.target.value })}
         error={error('alternativeExplanation')}
+        lightReview={{
+          field: 'THOUGHT_ALTERNATIVE',
+          onApply: (nextValue) => onChange({ ...state, text: nextValue }),
+        }}
       />
 
       {written && emotions.length > 0 && (
