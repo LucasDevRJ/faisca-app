@@ -3611,6 +3611,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** reconhecer o próprio conteúdo e encontrar a conversa original, inclusive quando duas pessoas escolhem o mesmo apelido.
 - **Limite conhecido:** a resposta continua usando os dados do feed e nunca acrescenta identificadores de autoria. Conteúdo apagado permanece genérico, sem selo. Publicações ausentes ou fora de publicação aparecem como indisponíveis no cartão do comentário.
 
+## DEC-161 — Figuras padronizadas da Comunidade (#250)
+
+- **Decisão:** a pessoa pode escolher uma figura do catálogo do Faísca e uma cor. A escolha é opcional no pedido de entrada e pode ser trocada ou removida depois. A psicóloga também pode escolher a própria figura na comunidade que administra. A escolha fica na participação ou na comunidade, na forma de um código, com `null` para a figura padrão. O feed usa a escolha atual ao lado do apelido em publicações e comentários aprovados. A figura do paciente aparece enquanto a participação e o vínculo com a psicóloga estiverem ativos. Conteúdo apagado mantém a apresentação genérica. Só a própria pessoa pode alterar sua figura; são exigidos os aceites da Comunidade e a permissão para participar ou administrar. A seleção fica restrita ao catálogo e descrita no aviso existente como preferência visual facultativa, dentro da mesma área da Comunidade.
+- **Motivo:** personalizar a participação mantendo o apelido como identidade do grupo. As figuras seguem o visual do Faísca e a preferência serve só para a Comunidade.
+- **Limite conhecido:** o catálogo é compartilhado e pode haver figuras iguais. A figura é decorativa; o apelido e o selo **Você** continuam indicando autoria. A API e a migração aditiva são publicadas antes do seletor (DEC-056).
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

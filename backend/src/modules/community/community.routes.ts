@@ -19,9 +19,11 @@ export function createCommunityRoutes() {
   const postLimit = createRateLimit({ windowMinutes: 60, limit: 10, key: 'user' });
   const commentLimit = createRateLimit({ windowMinutes: 60, limit: 20, key: 'user' });
   const reportLimit = createRateLimit({ windowMinutes: 60, limit: 10, key: 'user' });
+  const avatarLimit = createRateLimit({ windowMinutes: 1, limit: 20, key: 'user' });
 
   router.get('/community', ...patient, controller.patientState);
   router.post('/community/join', ...patient, postLimit, controller.joinOrRequest);
+  router.put('/community/avatar', ...patient, avatarLimit, controller.setPatientAvatar);
   router.post('/community/leave', ...patient, controller.leave);
   router.post('/community/posts', ...patient, postLimit, controller.createPatientPost);
   router.patch('/community/posts/:postId', ...patient, postLimit, controller.editPost);
@@ -33,6 +35,7 @@ export function createCommunityRoutes() {
 
   router.get('/therapist/community', ...therapist, controller.therapistState);
   router.get('/therapist/community/feed', ...therapist, controller.therapistFeed);
+  router.put('/therapist/community/avatar', ...therapist, avatarLimit, controller.setTherapistAvatar);
   router.post('/therapist/community', ...therapist, controller.createCommunity);
   router.post('/therapist/community/invitations', ...therapist, postLimit, controller.invite);
   router.post('/therapist/community/requests/:membershipId/decision', ...therapist, controller.decideMembership);
