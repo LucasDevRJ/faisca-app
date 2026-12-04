@@ -936,6 +936,23 @@ que a ajuda é só sobre o Faísca. Cumprimentos e perguntas sobre a própria Fa
 apresentação que diz que ela é uma assistente de IA, e agradecimentos recebem uma resposta curta
 (DEC-151). O assistente opera sem ferramentas e sem consultas a registros pessoais.
 
+A IA interpreta a intenção da mensagem antes da resposta (#366, DEC-161), sempre escolhendo em listas
+fixas, e o servidor continua montando o texto só com frases aprovadas:
+- **intenções combinadas:** um cumprimento ou agradecimento junto de outra intenção vira uma abertura
+  curta ("Oi!" ou "De nada!") antes da resposta. Com fonte, a resposta começa por "Oi! Achei isto no
+  guia:" ou "De nada! Sobre a sua dúvida, achei isto no guia:". Só cumprimento ou só agradecimento
+  continua com a frase própria, sem abertura repetida;
+- **mensagem ambígua** (sobre o app, mas sem dar para saber o que a pessoa quer fazer): a Faísquinha
+  pergunta de volta. Com até três seções possíveis, elas aparecem só como links, no lugar das
+  fontes, sem os trechos; sem pista, a frase pede o que a pessoa quer fazer, com exemplos;
+- **fora do app:** a frase explica o limite pelo tema: outro aplicativo, pedido de tarefa (escrever,
+  traduzir, calcular) ou assunto geral. Desabafo e relato de como a pessoa está continuam no
+  encaminhamento à profissional.
+
+As mensagens fictícias de exemplo ficam em `help-intents.ts`, configuráveis pela equipe por PR: uma
+lista entra nas instruções da IA, e outra, nunca enviada nas instruções, serve para avaliar frases
+novas no script local `scripts/help-intent-eval.ts`.
+
 Antes de cada envio, a interface obtém um token CSRF em GET /help/csrf. O POST /help/ask exige o token no cabeçalho e um cookie assinado e vinculado à sessão. Tokens ausentes, alterados ou de outra sessão retornam 403 antes de consumir cota.
 
 O limite é 10 tentativas por conta e dia de São Paulo, reservado atomicamente no banco antes

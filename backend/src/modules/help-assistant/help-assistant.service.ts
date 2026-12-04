@@ -1,9 +1,20 @@
 import { prisma } from '../../lib/prisma.js';
 import { dateOnlyToDate, todayInAppZone } from '../../lib/dates.js';
 import { AppError } from '../../errors/app-error.js';
-import { HELP_ANSWER_INTRO, HELP_GUIDE, HELP_GUIDE_VERSION, HELP_NO_SOURCE } from './help-guide.js';
+import {
+  HELP_AMBIGUOUS,
+  HELP_GUIDE,
+  HELP_GUIDE_INTRO,
+  HELP_GUIDE_VERSION,
+  HELP_NO_SOURCE,
+  HELP_OFF_TOPIC,
+  HELP_SOCIAL_OPENING,
+} from './help-guide.js';
 import { helpAnswerSchema, type HelpQuestion } from './help-assistant.schema.js';
 import type { HelpProvider } from './help-provider.js';
+
+// Na mensagem ambígua, no máximo três assuntos possíveis viram links (DEC-161).
+const MAX_AMBIGUOUS_OPTIONS = 3;
 
 export function createHelpAssistantService(provider: HelpProvider) {
   return {
@@ -24,20 +35,34 @@ export function createHelpAssistantService(provider: HelpProvider) {
         await tx.helpAssistantUsage.deleteMany({ where: { userId, day: { lt: cutoff } } });
       });
       const result = helpAnswerSchema.parse(await provider(input.question));
-      const sourceIds = result.reason === 'clinico' ? [] : result.sources;
-      const sections = [...new Set(sourceIds)].map((id) => {
+      const sourceIds = result.reason === 'clinico' ? [] : [...new Set(result.sources)];
+      // Confere todos os ids recebidos antes de cortar as opções da dúvida ambígua (DEC-150).
+      const checked = sourceIds.map((id) => {
         const section = HELP_GUIDE.find((item) => item.id === id);
         if (!section) throw new AppError(503, 'HELP_INVALID_SOURCE', 'Não consegui conferir essa resposta no guia. Tente perguntar de outro jeito ou abra o guia Como funciona.');
         return section;
       });
-      // Exibir só orientações aprovadas do guia impede que texto livre do modelo introduza
-      // passos inventados ou recomendações clínicas mesmo quando ele aponta uma fonte válida.
-      // Sem fonte, o motivo da IA só escolhe entre frases aprovadas (DEC-150).
-      const answer = sections.length
-        ? [HELP_ANSWER_INTRO, ...sections.map((section) => section.text)].join('\n\n')
-        : HELP_NO_SOURCE[result.reason === 'guia' ? 'sem-guia' : result.reason];
+      const sections = result.reason === 'ambigua' ? checked.slice(0, MAX_AMBIGUOUS_OPTIONS) : checked;
       const sources = sections.map((section) => ({ title: section.title, href: `/como-funciona#${section.id}` }));
-      return { answer, sources, guideVersion: HELP_GUIDE_VERSION };
+      return { answer: composeAnswer(result, sections), sources, guideVersion: HELP_GUIDE_VERSION };
     },
   };
+}
+
+type HelpAnswerResult = ReturnType<typeof helpAnswerSchema.parse>;
+type Section = (typeof HELP_GUIDE)[number];
+
+// Exibir só orientações aprovadas do guia impede que texto livre do modelo introduza passos
+// inventados ou recomendações clínicas mesmo quando ele aponta uma fonte válida. A IA só escolhe
+// motivo, abertura e tema, e cada um leva a uma frase aprovada (DEC-150, DEC-151 e DEC-161).
+function composeAnswer({ reason, social, topic }: HelpAnswerResult, sections: Section[]): string {
+  // Ambígua: as seções possíveis aparecem só como links, sem os trechos.
+  if (reason === 'ambigua') {
+    return HELP_SOCIAL_OPENING[social] + (sections.length ? HELP_AMBIGUOUS.comOpcoes : HELP_AMBIGUOUS.semOpcoes);
+  }
+  if (sections.length) return [HELP_GUIDE_INTRO[social], ...sections.map((section) => section.text)].join('\n\n');
+  // A frase de cumprimento e a de agradecimento já são a resposta inteira: sem abertura repetida.
+  if (reason === 'saudacao' || reason === 'agradecimento') return HELP_NO_SOURCE[reason];
+  const phrase = reason === 'fora-do-app' ? HELP_OFF_TOPIC[topic] : HELP_NO_SOURCE[reason === 'guia' ? 'sem-guia' : reason];
+  return HELP_SOCIAL_OPENING[social] + phrase;
 }

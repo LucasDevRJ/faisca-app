@@ -193,7 +193,9 @@ Na prática clínica tradicional:
   entender para que ele serve e descobrir suas funções (#401). Quem pede um exemplo pode ver um registro fictício
   preenchido ou uma demonstração de uso de uma função no chat e abrir o mesmo exemplo no guia (#404, #408, #409).
   O assistente usa trechos do guia e mostra links
-  para as fontes, num tom acolhedor e breve; perguntas sobre o tratamento são encaminhadas à profissional. O envio à OpenAI depende de confirmação
+  para as fontes, num tom acolhedor e breve; perguntas sobre o tratamento são encaminhadas à profissional.
+  Ela entende a intenção da mensagem (#366): responde ao "oi" e à dúvida juntos, pergunta de volta quando a
+  mensagem é vaga e explica o limite de acordo com o assunto quando ele não é sobre o app. O envio à OpenAI depende de confirmação
   a cada pergunta e tem limite de 10 tentativas por conta por dia. O assistente não acessa registros
   nem oferece orientação clínica.
 

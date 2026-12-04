@@ -3611,6 +3611,38 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** reconhecer o próprio conteúdo e encontrar a conversa original, inclusive quando duas pessoas escolhem o mesmo apelido.
 - **Limite conhecido:** a resposta continua usando os dados do feed e nunca acrescenta identificadores de autoria. Conteúdo apagado permanece genérico, sem selo. Publicações ausentes ou fora de publicação aparecem como indisponíveis no cartão do comentário.
 
+## DEC-161 — Faísquinha interpreta a intenção da mensagem (#366) (04/12/2026)
+
+- **Decisão:** a IA da ajuda passa a escolher, além das seções e do motivo, uma **abertura** e um
+  **tema**, todos em listas fixas, e o servidor monta a resposta só com frases aprovadas, como na
+  DEC-150:
+  - **motivo novo `ambigua`:** a mensagem parece ser sobre o app, mas não dá para saber o que a pessoa
+    quer fazer. A Faísquinha pergunta de volta; até três seções possíveis aparecem só como links, sem
+    os trechos. Sem pista, a frase pede o que a pessoa quer fazer, com exemplos;
+  - **abertura (`social`: nenhum, saudacao, agradecimento):** cumprimento ou agradecimento junto de
+    outra intenção vira "Oi!" ou "De nada!" antes da resposta, inclusive no encaminhamento clínico.
+    Mensagem só de cumprimento ou só de agradecimento continua com a frase da DEC-151, sem repetir a
+    abertura;
+  - **tema do assunto fora do app (`topic`: outro-app, tarefa, geral):** cada um tem a sua frase do
+    limite. A frase anterior de "fora do app" é trocada pela do tema geral. Desabafo e relato de como
+    a pessoa está continuam no motivo clínico;
+  - **exemplos configuráveis pela equipe:** mensagens fictícias com a escolha esperada ficam em
+    `help-intents.ts`, alteradas por PR. Uma lista entra nas instruções; outra, separada e nunca
+    enviada nas instruções, serve para avaliar frases novas, inclusive com intenções combinadas, num
+    script local que chama o modelo de verdade (`scripts/help-intent-eval.ts`);
+  - **o envio não muda:** a OpenAI continua recebendo só a pergunta, o guia público e os exemplos
+    fictícios. O aceite `help-2026-11-27`, a cota e o CSRF ficam iguais, e a tela não muda, porque os
+    links da mensagem ambígua usam o lugar das fontes.
+- **Motivo:** o usuário aprovou o desenho e as frases da #366. A pessoa que só agradece, escreve algo
+  vago ou pergunta algo fora do app recebia a mesma frase genérica, e um "oi" junto da dúvida era
+  ignorado. Escolher em listas fixas mantém a garantia da DEC-145 de que nenhuma palavra do modelo
+  aparece na tela; exemplos fora das instruções medem se a IA reconhece frases que nunca viu.
+- **Limite conhecido:** a IA pode errar a intenção, por exemplo tratar uma dúvida vaga como assunto
+  fora do app, mas toda frase possível já foi aprovada e nenhuma dá orientação clínica. Na mensagem
+  ambígua, os links ficam no lugar chamado "Fontes da resposta" pelo leitor de tela. A avaliação
+  local custa uma chamada por frase e depende da chave da ajuda no ambiente de quem roda. Os textos
+  continuam iguais com a Linguagem direta (DEC-150).
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
