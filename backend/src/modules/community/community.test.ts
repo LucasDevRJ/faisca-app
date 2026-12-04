@@ -96,6 +96,59 @@ describe('comunidade (Issue #220, DEC-113)', () => {
     expect(state.body.feed.events).toEqual([expect.objectContaining({ body: 'Sol chegou à comunidade.' })]);
   });
 
+  it('identifica a autoria pelo leitor autenticado, mesmo entre pessoas com o mesmo apelido', async () => {
+    const acceptedAt = new Date();
+    await prisma.communityMembership.createMany({ data: [
+      { communityId, patientId, status: 'ACTIVE', displayName: 'Ipê', acceptedRulesAt: acceptedAt, adultConfirmedAt: acceptedAt },
+      { communityId, patientId: otherPatientId, status: 'ACTIVE', displayName: 'Ipê', acceptedRulesAt: acceptedAt, adultConfirmedAt: acceptedAt },
+    ] });
+    const post = await prisma.communityPost.create({ data: {
+      communityId, authorId: patientId, authorKind: 'PATIENT', authorDisplayName: 'Ipê', body: 'Publicação fictícia.', status: 'PUBLISHED',
+    } });
+    const therapistPost = await prisma.communityPost.create({ data: {
+      communityId, authorId: therapistId, authorKind: 'THERAPIST', authorDisplayName: 'Psicóloga Fictícia', body: 'Aviso fictício.', status: 'PUBLISHED',
+    } });
+    await prisma.communityComment.createMany({ data: [
+      { postId: post.id, authorId: otherPatientId, authorKind: 'PATIENT', authorDisplayName: 'Ipê', body: 'Comentário fictício.', status: 'PUBLISHED' },
+      { postId: post.id, authorId: patientId, authorKind: 'PATIENT', authorDisplayName: 'Pessoa da comunidade', body: 'Este comentário foi apagado pela pessoa autora.', status: 'DELETED' },
+    ] });
+    const patient = await login(PATIENT);
+    const other = await login(OTHER_PATIENT);
+    const therapist = await login(THERAPIST);
+
+    const ownFeed = (await patient.get('/community').expect(200)).body.feed;
+    expect(ownFeed.posts).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: post.id, isOwn: true, comments: expect.arrayContaining([
+        expect.objectContaining({ status: 'PUBLISHED', isOwn: false }),
+        expect.objectContaining({ status: 'DELETED', isOwn: false }),
+      ]) }),
+      expect.objectContaining({ id: therapistPost.id, isOwn: false }),
+    ]));
+    const otherFeed = (await other.get('/community').expect(200)).body.feed;
+    expect(otherFeed.posts).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: post.id, isOwn: false, comments: expect.arrayContaining([
+        expect.objectContaining({ status: 'PUBLISHED', isOwn: true }),
+      ]) }),
+    ]));
+    const therapistFeed = (await therapist.get('/therapist/community/feed').expect(200)).body;
+    expect(therapistFeed.posts).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: therapistPost.id, isOwn: true }),
+      expect.objectContaining({ id: post.id, isOwn: false }),
+    ]));
+    for (const feed of [ownFeed, otherFeed, therapistFeed]) {
+      expect(JSON.stringify(feed)).not.toMatch(/authorId|patientId|@faisca\.test/);
+    }
+    await request(app).get('/community').expect(401);
+    await patient.delete(`/community/posts/${post.id}`).expect(204);
+    expect((await patient.get('/community').expect(200)).body.feed.posts).toContainEqual(expect.objectContaining({
+      id: post.id, status: 'DELETED', authorDisplayName: 'Pessoa da comunidade', isOwn: false,
+    }));
+    await other.post('/community/leave').expect(204);
+    expect((await other.get('/community').expect(200)).body.feed).toBeNull();
+    await prisma.therapistLink.updateMany({ where: { patientId, therapistId }, data: { revokedAt: new Date() } });
+    expect((await patient.get('/community').expect(200)).body.feed).toBeNull();
+  });
+
   it('convite da psicóloga só alcança paciente com vínculo ativo e exige aceite explícito do paciente', async () => {
     const therapist = await login(THERAPIST);
     expect((await therapist.post('/therapist/community/invitations').send({ patientId })).status).toBe(201);

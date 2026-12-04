@@ -3605,6 +3605,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   - a semente local (`seed-dev`) cria uma síntese fictícia com áreas que a paciente dev liberou; a
     API esconde a síntese com área não liberada, e a semente antiga citava Sono e humor.
 
+## DEC-159 — Autoria própria e contexto dos comentários na Comunidade (#249)
+
+- **Decisão:** o feed autenticado indica em `isOwn` se uma publicação ou comentário aprovado pertence à conta da sessão. A interface usa esse indicador para o selo **Você**. Em **Seu conteúdo**, o comentário aponta para a publicação quando ela estiver aprovada e presente no feed da mesma sessão.
+- **Motivo:** reconhecer o próprio conteúdo e encontrar a conversa original, inclusive quando duas pessoas escolhem o mesmo apelido.
+- **Limite conhecido:** a resposta continua usando os dados do feed e nunca acrescenta identificadores de autoria. Conteúdo apagado permanece genérico, sem selo. Publicações ausentes ou fora de publicação aparecem como indisponíveis no cartão do comentário.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
