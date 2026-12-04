@@ -64,6 +64,10 @@ export const PRIVACY_VERSIONS = [
   '2026-12.3',
   '2026-12.4',
   '2026-12.1',
+  // Síntese com IA sobre cada base (DEC-158, PR das telas da #384): 2026-12.1 = 12.2 + síntese,
+  // 2026-12.5 = 12.3 + síntese, 2026-12.6 = 12.4 + síntese. Reservadas; viram atuais com o texto.
+  '2026-12.5',
+  '2026-12.6',
 ] as const;
 
 export type PrivacyVersion = (typeof PRIVACY_VERSIONS)[number];

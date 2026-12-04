@@ -3560,6 +3560,13 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   leitura responde 403 e a tela esconde o cartão sem mostrar erro; esse 403 isolado não chega ao
   limite do alerta.
 
+## DEC-158 — Telas da síntese com IA e as versões do aviso por base (#384) (04/12/2026)
+
+- **Em rascunho:** número reservado para o PR das telas da síntese com IA. A decisão completa entra
+  no mesmo PR: o aviso da síntese ganha uma variação sobre cada base da conversa com a equipe
+  (2026-12.1 sobre a 12.2, 2026-12.5 sobre a 12.3 e 2026-12.6 sobre a 12.4), cada uma liberando só
+  as áreas que o próprio texto mostra.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
