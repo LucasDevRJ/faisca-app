@@ -33,6 +33,9 @@ import { env } from '../../config/env.js';
 //   envio dos registros à OpenAI, o que fica guardado e como revogar.
 // - 2026-12.2: entra a conversa dentro do app entre profissional e equipe do Faísca (DEC-156), com
 //   área própria (teamSupport).
+// - 2026-12.1, 2026-12.5 e 2026-12.6: a síntese com IA sobre cada base da conversa com a equipe
+//   (DEC-158): 12.1 = 12.2 + síntese, 12.5 = 12.3 + síntese e 12.6 = 12.4 + síntese. Cada uma só
+//   libera as áreas que o próprio texto mostra.
 export const PRIVACY_VERSIONS = [
   '2026-10',
   '2026-10.2',
@@ -64,6 +67,10 @@ export const PRIVACY_VERSIONS = [
   '2026-12.3',
   '2026-12.4',
   '2026-12.1',
+  // Síntese com IA sobre cada base (DEC-158): 2026-12.1 = 12.2 + síntese, 2026-12.5 = 12.3 +
+  // síntese, 2026-12.6 = 12.4 + síntese. Viram a atual com AI_SYNTHESIS_ENABLED.
+  '2026-12.5',
+  '2026-12.6',
 ] as const;
 
 export type PrivacyVersion = (typeof PRIVACY_VERSIONS)[number];
@@ -93,17 +100,39 @@ export const ACTIVITY_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-11.15';
 export const TEAM_SUPPORT_PRIVACY_VERSION: PrivacyVersion = '2026-12.2';
 export const TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-12.3';
 export const TEAM_SUPPORT_ACTIVITY_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-12.4';
-// A 2026-12.1 (síntese com IA, DEC-152) é conhecida na API e vira a atual no PR das telas, com o texto.
+// Síntese com IA (DEC-152, DEC-158): uma variação sobre cada base, para o aceite nunca cobrir uma
+// área que o texto mostrado não cita. A 2026-12.1 é a menor e é a que a área aiSynthesis exige.
 export const AI_SYNTHESIS_PRIVACY_VERSION: PrivacyVersion = '2026-12.1';
+export const AI_SYNTHESIS_ACTION_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-12.5';
+export const AI_SYNTHESIS_ACTIVITY_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-12.6';
+const ACTIVITY_VIDEOS_SHOWN = env.HELP_ASSISTANT_ENABLED === 'true' || env.ACTIVITY_VIDEOS_ENABLED === 'true';
+const ACTION_VIDEOS_SHOWN = ACTIVITY_VIDEOS_SHOWN || env.ACTION_VIDEOS_ENABLED === 'true';
+// A versão sem a síntese: a atual enquanto ela está desligada. Com ela ligada, o aceite desta ainda é
+// gravado (um app que ainda mostra o texto anterior), sem liberar a síntese.
+export const BASE_PRIVACY_VERSION: PrivacyVersion = ACTIVITY_VIDEOS_SHOWN
+  ? TEAM_SUPPORT_ACTIVITY_VIDEOS_PRIVACY_VERSION
+  : ACTION_VIDEOS_SHOWN
+    ? TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION
+    : TEAM_SUPPORT_PRIVACY_VERSION;
 export const PRIVACY_VERSION: PrivacyVersion =
-  env.HELP_ASSISTANT_ENABLED === 'true' || env.ACTIVITY_VIDEOS_ENABLED === 'true'
-    ? TEAM_SUPPORT_ACTIVITY_VIDEOS_PRIVACY_VERSION
-    : env.ACTION_VIDEOS_ENABLED === 'true'
-      ? TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION
-      : TEAM_SUPPORT_PRIVACY_VERSION;
+  env.AI_SYNTHESIS_ENABLED !== 'true'
+    ? BASE_PRIVACY_VERSION
+    : ACTIVITY_VIDEOS_SHOWN
+      ? AI_SYNTHESIS_ACTIVITY_VIDEOS_PRIVACY_VERSION
+      : ACTION_VIDEOS_SHOWN
+        ? AI_SYNTHESIS_ACTION_VIDEOS_PRIVACY_VERSION
+        : AI_SYNTHESIS_PRIVACY_VERSION;
 
+// Em dia = posição igual ou depois da atual e todas as áreas da atual cobertas. A segunda parte vale
+// para as variações da síntese (DEC-158): a 2026-12.1 vem depois da 12.4 na lista, mas não cobre os
+// vídeos; com a síntese desligada e os vídeos ligados, a faixa precisa pedir o aceite da 12.4.
 export function privacyUpToDate(acceptedVersion: string | null): boolean {
-  return PRIVACY_VERSIONS.indexOf(acceptedVersion as PrivacyVersion) >= PRIVACY_VERSIONS.indexOf(PRIVACY_VERSION);
+  if (PRIVACY_VERSIONS.indexOf(acceptedVersion as PrivacyVersion) < PRIVACY_VERSIONS.indexOf(PRIVACY_VERSION)) {
+    return false;
+  }
+  return (Object.keys(PRIVACY_AREAS) as PrivacyArea[]).every(
+    (area) => !coversArea(PRIVACY_VERSION, area) || coversArea(acceptedVersion, area),
+  );
 }
 
 // Qual versão gravar no aceite (DEC-105). O app manda a versão que mostrou; o servidor só grava a que
@@ -125,6 +154,7 @@ export function versionToRecord(shownVersion: string | undefined, current: strin
     shown === '2026-11.12' ||
     shown === '2026-11.13' ||
     shown === PRIVACY_VERSION ||
+    shown === BASE_PRIVACY_VERSION ||
     (shown === '2026-11.16' && env.HELP_ASSISTANT_ENABLED === 'true') ||
     (shown === ACTIVITY_VIDEOS_PRIVACY_VERSION &&
       (env.ACTIVITY_VIDEOS_ENABLED === 'true' || env.HELP_ASSISTANT_ENABLED === 'true')) ||
@@ -133,6 +163,8 @@ export function versionToRecord(shownVersion: string | undefined, current: strin
         env.ACTIVITY_VIDEOS_ENABLED === 'true' ||
         env.HELP_ASSISTANT_ENABLED === 'true'))
   ) {
+    const joined = joinWithSynthesisVariant(current, shown);
+    if (joined) return joined;
     const kept = PRIVACY_VERSIONS.indexOf(current as PrivacyVersion);
     const displayed = PRIVACY_VERSIONS.indexOf(shown as PrivacyVersion);
     return PRIVACY_VERSIONS[Math.max(kept, displayed)]!;
@@ -190,14 +222,48 @@ export type PrivacyArea = keyof typeof PRIVACY_AREAS;
 // Compara pela posição na lista, e não como texto: '2026-10.10' viria antes de '2026-10.9'.
 // As variações da conversa com a equipe (2026-12.2 sem vídeos; 2026-12.3 só actionVideos) só
 // liberam as áreas efetivamente exibidas em /privacidade naquela versão (revisor-regras).
+// O mesmo vale para as variações da síntese (DEC-158): 2026-12.1 sem vídeos; 2026-12.5 só actionVideos.
+// As variações da síntese em ordem de vídeos: nenhum, só os da Ação, também os das atividades (DEC-158).
+const AI_SYNTHESIS_VARIANTS: readonly PrivacyVersion[] = [
+  AI_SYNTHESIS_PRIVACY_VERSION,
+  AI_SYNTHESIS_ACTION_VIDEOS_PRIVACY_VERSION,
+  AI_SYNTHESIS_ACTIVITY_VIDEOS_PRIVACY_VERSION,
+];
+const TEAM_SUPPORT_BASES: readonly PrivacyVersion[] = [
+  TEAM_SUPPORT_PRIVACY_VERSION,
+  TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION,
+  TEAM_SUPPORT_ACTIVITY_VIDEOS_PRIVACY_VERSION,
+];
+
+function videoLevel(version: string | null): 0 | 1 | 2 {
+  if (coversArea(version, 'activityVideos')) return 2;
+  return coversArea(version, 'actionVideos') ? 1 : 0;
+}
+
+// Quem tem uma variação da síntese e lê uma base da conversa com a equipe (ou outra variação) leu os
+// dois textos: grava a variação que junta a síntese com os vídeos de qualquer um deles. Sem isso, o
+// "mais novo da lista" manteria a 2026-12.1 depois do aceite da 12.4, e os vídeos não abririam nunca
+// (revisor-regras). Fora desse caso, devolve null e vale a regra de sempre.
+function joinWithSynthesisVariant(current: string | null, shown: string): PrivacyVersion | null {
+  const keptVariant = AI_SYNTHESIS_VARIANTS.includes(current as PrivacyVersion);
+  const shownVariant = AI_SYNTHESIS_VARIANTS.includes(shown as PrivacyVersion);
+  const shownBase = TEAM_SUPPORT_BASES.includes(shown as PrivacyVersion);
+  if (!keptVariant || (!shownVariant && !shownBase)) return null;
+  return AI_SYNTHESIS_VARIANTS[Math.max(videoLevel(current), videoLevel(shown))]!;
+}
+
 export function coversArea(acceptedVersion: string | null, area: PrivacyArea): boolean {
   if (
-    acceptedVersion === TEAM_SUPPORT_PRIVACY_VERSION &&
+    (acceptedVersion === TEAM_SUPPORT_PRIVACY_VERSION || acceptedVersion === AI_SYNTHESIS_PRIVACY_VERSION) &&
     (area === 'actionVideos' || area === 'activityVideos')
   ) {
     return false;
   }
-  if (acceptedVersion === TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION && area === 'activityVideos') {
+  if (
+    (acceptedVersion === TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION ||
+      acceptedVersion === AI_SYNTHESIS_ACTION_VIDEOS_PRIVACY_VERSION) &&
+    area === 'activityVideos'
+  ) {
     return false;
   }
   const accepted = PRIVACY_VERSIONS.indexOf(acceptedVersion as PrivacyVersion);
