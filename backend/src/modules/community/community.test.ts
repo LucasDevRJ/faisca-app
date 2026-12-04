@@ -97,9 +97,10 @@ describe('comunidade (Issue #220, DEC-113)', () => {
   });
 
   it('identifica a autoria pelo leitor autenticado, mesmo entre pessoas com o mesmo apelido', async () => {
+    const acceptedAt = new Date();
     await prisma.communityMembership.createMany({ data: [
-      { communityId, patientId, status: 'ACTIVE', displayName: 'Ipê' },
-      { communityId, patientId: otherPatientId, status: 'ACTIVE', displayName: 'Ipê' },
+      { communityId, patientId, status: 'ACTIVE', displayName: 'Ipê', acceptedRulesAt: acceptedAt, adultConfirmedAt: acceptedAt },
+      { communityId, patientId: otherPatientId, status: 'ACTIVE', displayName: 'Ipê', acceptedRulesAt: acceptedAt, adultConfirmedAt: acceptedAt },
     ] });
     const post = await prisma.communityPost.create({ data: {
       communityId, authorId: patientId, authorKind: 'PATIENT', authorDisplayName: 'Ipê', body: 'Publicação fictícia.', status: 'PUBLISHED',
