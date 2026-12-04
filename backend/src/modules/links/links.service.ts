@@ -61,7 +61,7 @@ export type LinkedPatient = { id: string; name: string; email: string; linkedAt:
 // Na lista de pacientes: quantos Pensamentos, Episódios e Ações a terapeuta ainda não leu
 // (DEC-057), só nas áreas cujo aviso ela aceitou.
 // readReceipts (DEC-117): se o paciente pediu para ver quando ela lê, e o que ela respondeu.
-// aiSynthesis (DEC-156): se a síntese com IA está liberada para ela ler; só com a funcionalidade
+// aiSynthesis (DEC-157): se a síntese com IA está liberada para ela ler; só com a funcionalidade
 // ligada e com psicóloga. A tela só pede a síntese com 'ON', sem 403 à toa (DEC-141).
 export type ListedPatient = LinkedPatient & {
   unreadCount: number;

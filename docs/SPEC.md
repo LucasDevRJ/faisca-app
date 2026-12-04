@@ -531,7 +531,7 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
     contagens dos números e a síntese de um registro editado não mudam. Sem a funcionalidade, sem
     consentimento, com a psiquiatra ou sem o aceite do paciente, o 403 de sempre; sem o aceite dela,
     `PRIVACY_CONSENT_REQUIRED`.
-  - lista de pacientes da psicóloga (`GET /links/patients`, DEC-156): com a funcionalidade ligada,
+  - lista de pacientes da psicóloga (`GET /links/patients`, DEC-157): com a funcionalidade ligada,
     cada vínculo com psicóloga traz `aiSynthesis: 'ON' | 'OFF'`. `ON` só com o consentimento do
     paciente e o aceite da 2026-12.1 pelas duas pessoas, as mesmas condições da leitura: a tela só
     pede a síntese com `ON`. Com a psiquiatra ou com a funcionalidade desligada, o campo não vem.
@@ -719,6 +719,14 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   "Novo" até abrir `/avisos-equipe`, onde lê os comunicados e marca o próprio "já vi" em
   `/therapist/team-notices`; o selo continua durante aquela visita e some na próxima, e editar um
   aviso não o faz voltar a ser "Novo". Sem nova versão do aviso de privacidade.
+- **Conversa com a equipe** (DEC-156, #183/#410): conversa privada dentro do app entre cada
+  profissional (psicóloga ou psiquiatra) e a equipe autorizada (`TEAM_SUPPORT_EMAILS` + 2FA ativo).
+  Exige aceite do aviso de privacidade `2026-12.2` (área `teamSupport`, bloqueando apenas essa
+  conversa). Cada profissional acessa apenas a própria conversa em `/therapist/team-conversation`
+  (mensagens de 1 a 2000 caracteres com assunto `SUGESTAO`, `PROBLEMA`, `DUVIDA` ou
+  `REVISAO_TEXTOS`, visto individual e exclusão em cascata); a equipe responde em
+  `/team/conversations` sem acesso a registros clínicos. Cada lado tem o próprio "visto" (sem recibo
+  de leitura exposto) e os avisos por e-mail e push são 100% neutros (Regra 3).
 
 ## Comunidade de apoio (DEC-113)
 - Uma psicóloga pode criar uma comunidade opcional. Só pacientes adultos com vínculo ativo de psicologia podem pedir entrada; a psicóloga aprova ou recusa. A pessoa confirma ter 18 anos ou mais e aceita as regras. A data de nascimento não é coletada.
@@ -738,10 +746,11 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   ao pedido do "Lido para o paciente", que grava só a preferência dela no vínculo (DEC-117), os avisos do
   mural dela (DEC-079), o formulário "Fale com a equipe" em Conta (`POST /profile/team-contact`,
   DEC-142, que só envia e-mail para o suporte sem guardar no banco), o "já vi" do mural da equipe
-  (`PUT /therapist/team-notices/seen`, DEC-155) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
+  (`PUT /therapist/team-notices/seen`, DEC-155), a conversa privada dela com a equipe
+  (`/therapist/team-conversation`, DEC-156, com aceite da área `teamSupport`) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
   publicado para esse grupo, mediante aceite específico de privacidade. As rotas da equipe em
-  `/team/notices` (DEC-155) exigem e-mail em `TEAM_SUPPORT_EMAILS` e 2FA ativo e não concedem acesso
-  a registros clínicos. A psicóloga pode moderar
+  `/team/notices` (DEC-155) e `/team/conversations` (DEC-156) exigem e-mail em `TEAM_SUPPORT_EMAILS`
+  e 2FA ativo e não concedem acesso a registros clínicos. A psicóloga pode moderar
   somente conteúdo de pacientes da própria comunidade, com 2FA ativo; conteúdo escrito por ela e
   denúncias correspondentes continuam com a plataforma. A moderação da plataforma exige e-mail
   autorizado e 2FA ativo. A moderação é isolada e não concede acesso a perfil ou registros clínicos
@@ -883,7 +892,14 @@ A IA seleciona identificadores de seções. O servidor monta a resposta somente 
 aprovados dessas seções, em texto simples, com links locais. Texto livre gerado pelo modelo é descartado.
 Os textos têm tom amigável, calmo e direto. Cada trecho responde a uma dúvida específica e começa
 pelo passo que a pessoa pode seguir. Busca e filtros ficam em um trecho próprio, assim como ligação
-entre registros. Em assuntos como privacidade e exclusão de conta, a orientação é gentil e objetiva.
+entre registros. Quando a pessoa pede um exemplo de registro preenchido (#404, #408), o chat pode mostrar
+o caso fictício da seção **Exemplos práticos** do guia, com fonte própria e os campos preenchidos. A
+fonte abre o exemplo correspondente, agrupado por assunto. Exemplos de uso das funções (#409)
+incluem uma situação fictícia, como usar a função e o resultado que aparece no Faísca, de acordo com
+o perfil, os aceites e as permissões da função. O provedor recebe os títulos e termos
+do catálogo para selecionar a fonte e o servidor monta a resposta com os campos aprovados. Pedidos de orientação ou
+interpretação de relatos pessoais seguem o encaminhamento à profissional. Em assuntos como
+privacidade e exclusão de conta, a orientação é gentil e objetiva.
 A Faísquinha fala em primeira pessoa, num tom acolhedor e breve (DEC-150): cada resposta com fonte
 começa pela frase fixa "Achei isto no guia:". A IA também escolhe um motivo numa lista fixa, e sem
 fonte o servidor mostra a frase aprovada desse motivo: dúvida do app sem resposta no guia orienta o

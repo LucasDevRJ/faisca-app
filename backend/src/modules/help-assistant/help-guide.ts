@@ -1,6 +1,9 @@
+import { RECORD_EXAMPLES } from './record-examples.js';
+import { FEATURE_EXAMPLES } from './feature-examples.js';
+
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-03.2';
-export const HELP_GUIDE = [
+export const HELP_GUIDE_VERSION = '2026-12-03.5';
+export const HELP_REFERENCE_GUIDE = [
   { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
   { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
   { id: 'funcionalidades', title: 'O que posso fazer no app?', text: 'Para registrar, use Atividades, Pensamentos, Tensão, Ação, Tarefas, Sono e humor ou Meus Planos. Para organizar o que quer conversar na consulta, veja a agenda, busque e ligue registros ou monte a pauta da próxima sessão. Profissionais vinculadas podem acompanhar as áreas compartilhadas. As duas pessoas também podem trocar mensagens com vínculo ativo e os aceites em dia.' },
@@ -23,6 +26,17 @@ export const HELP_GUIDE = [
   { id: 'perguntas', title: 'Perguntas frequentes', text: 'Esqueci minha senha fica na tela Entrar e envia instruções por e-mail. Para dúvidas sobre a conta, contate suporte@minhafaisca.com.br. Para orientação clínica, converse com sua profissional.' },
 ] as const;
 
+export const HELP_EXAMPLES = [...RECORD_EXAMPLES, ...FEATURE_EXAMPLES];
+
+export const HELP_GUIDE = [
+  ...HELP_REFERENCE_GUIDE,
+  ...HELP_EXAMPLES.map(({ id, title, fields }) => ({
+    id,
+    title,
+    text: [title.startsWith('Exemplo fictício') ? title : `Exemplo fictício · ${title}`, ...fields.map(([label, value]) => `${label} — ${value}`)].join('\n\n'),
+  })),
+];
+
 // Frases fixas da Faísquinha em volta dos trechos (DEC-150): tom acolhedor e breve, sem
 // texto livre do modelo. Mudou aqui, mude também os testes e a SPEC "Ajuda com IA".
 export const HELP_ANSWER_INTRO = 'Achei isto no guia:';
@@ -36,4 +50,4 @@ export const HELP_NO_SOURCE = {
 } as const;
 
 // A conferência do guia deve acompanhar mudanças na página pública.
-export const HELP_PAGE_FINGERPRINT = '3b1c27e542b7de582c8777085ae077ca456cfb275ce89ed99374981f7d1b8179';
+export const HELP_PAGE_FINGERPRINT = 'fe20657dba3d188ec07c2af629b93415354aa9bed0365478e68d9f06cf01278e';

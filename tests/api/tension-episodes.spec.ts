@@ -52,6 +52,7 @@ test('aceite por área, registro da paciente e leitura só pela terapeuta vincul
     medications: false,
     readReceipts: false,
     messages: false,
+    teamSupport: false,
   });
   expect((await patient.get('/thought-records', { params })).status()).toBe(200);
   const blocked = await patient.post('/tension-episodes', { data: episode });

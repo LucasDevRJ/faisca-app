@@ -426,7 +426,7 @@ describe('o que apaga as sínteses', () => {
   });
 });
 
-// DEC-156: a lista de pacientes diz à psicóloga se a síntese está liberada, para a tela só pedir a
+// DEC-157: a lista de pacientes diz à psicóloga se a síntese está liberada, para a tela só pedir a
 // síntese quando a leitura responde 200 (sem 403 que contam no alerta da DEC-141).
 describe('autorização (regra 1): a síntese na lista de pacientes', () => {
   async function listed(email = PSYCHOLOGIST, appToUse = app) {

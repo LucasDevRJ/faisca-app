@@ -27,13 +27,15 @@
   avisos do mural dela (`POST`/`PATCH`/`DELETE /therapist/notices`, DEC-079), com sessão e perfil
   de terapeuta: só gravam o próprio aviso (`TherapistNotice`), sem dado de paciente, o formulário
   "Fale com a equipe" (`POST /profile/team-contact`, DEC-142), que só envia e-mail para o suporte
-  sem gravar no banco, e o "já vi" do mural da equipe (`PUT /therapist/team-notices/seen`, DEC-155),
-  que grava apenas `TeamNoticeSeen` da própria profissional. As rotas `/team/notices` exigem e-mail
-  em `TEAM_SUPPORT_EMAILS` e 2FA ativo e nunca acessam dados clínicos. A exceção em
+  sem gravar no banco, o "já vi" do mural da equipe (`PUT /therapist/team-notices/seen`, DEC-155),
+  que grava apenas `TeamNoticeSeen` da própria profissional, e a conversa privada dela com a equipe
+  (`/therapist/team-conversation`, DEC-156, com aceite da área `teamSupport`), que grava apenas a
+  própria `TeamConversation`/`TeamMessage`. As rotas `/team/notices` e `/team/conversations` exigem
+  e-mail em `TEAM_SUPPORT_EMAILS` e 2FA ativo e nunca acessam dados clínicos. A exceção em
   `/therapist/patients` só cria um `Plan` sob o paciente e não permite editar planos existentes ou
   criar registros. Além das exceções descritas aqui, nada fora de
   `/therapist/patients/...` devolve dado de paciente além de nome, e-mail, o número de não lidos, o estado do pedido do
-  "Lido" (DEC-117), se a síntese com IA está liberada para a psicóloga ler (`aiSynthesis`, DEC-156) e
+  "Lido" (DEC-117), se a síntese com IA está liberada para a psicóloga ler (`aiSynthesis`, DEC-157) e
   a versão da foto (só se ela existe e quando mudou, DEC-061) dos vinculados (`GET /links/patients`).
   A foto em si fica em `/therapist/patients/:patientId/avatar`.
 - Rotas de paciente usam sempre o id do usuário autenticado. Nunca aceite `patientId` vindo do

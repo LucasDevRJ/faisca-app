@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createOpenAiHelpProvider } from './help-provider.js';
-import { HELP_GUIDE, HELP_PAGE_FINGERPRINT } from './help-guide.js';
+import { HELP_GUIDE, HELP_PAGE_FINGERPRINT, HELP_REFERENCE_GUIDE } from './help-guide.js';
 
 const completed = (text: string) => Response.json({ status: 'completed', output: [{ content: [{ type: 'output_text', text }] }] });
 describe('integração limitada ao guia', () => {
@@ -20,7 +20,9 @@ describe('integração limitada ao guia', () => {
     expect(body.previous_response_id).toBeUndefined();
     const schema = body.text.format.schema;
     expect(schema.required).toEqual(['sources', 'reason']);
-    expect(schema.properties.sources.items.enum).toEqual(expect.arrayContaining(['o-que-e', 'entre-consultas', 'funcionalidades']));
+    expect(schema.properties.sources.items.enum).toEqual(expect.arrayContaining(['o-que-e', 'entre-consultas', 'funcionalidades', 'exemplo-pensamento', 'exemplo-uso-ligar-registros']));
+    expect(body.instructions).toContain('Catálogo de exemplos:');
+    expect(body.instructions).not.toContain('A ligação aparece nos dois registros.');
     expect(body.instructions).toContain('Perguntas sobre como o aplicativo ajuda a organizar o acompanhamento para a terapia são dúvidas sobre o app.');
     expect(body.instructions).toContain('saudacao para cumprimentos e perguntas sobre a própria Faísquinha');
     expect(schema.properties.reason.enum).toEqual(['guia', 'sem-guia', 'clinico', 'fora-do-app', 'saudacao', 'agradecimento']);
@@ -40,6 +42,12 @@ describe('integração limitada ao guia', () => {
   it('todas as fontes levam a seções existentes do guia público', () => {
     const page = readFileSync('../frontend/src/pages/how-it-works-page.tsx', 'utf8');
     expect(createHash('sha256').update(page.replace(/\r\n/g, '\n')).digest('hex')).toBe(HELP_PAGE_FINGERPRINT);
-    for (const section of HELP_GUIDE) expect(page).toContain(`id="${section.id}"`);
+    for (const section of HELP_REFERENCE_GUIDE) expect(page).toContain(`id="${section.id}"`);
+    expect(new Set(HELP_GUIDE.map(({ id }) => id)).size).toBe(HELP_GUIDE.length);
+  });
+  it.each(['record-examples', 'feature-examples'])('mantém %s igual no site e nas respostas da Faísquinha', (catalog) => {
+    const api = readFileSync(`src/modules/help-assistant/${catalog}.ts`, 'utf8').replace(/\r\n/g, '\n');
+    const site = readFileSync(`../frontend/src/features/help-assistant/${catalog}.ts`, 'utf8').replace(/\r\n/g, '\n');
+    expect(site).toBe(api);
   });
 });

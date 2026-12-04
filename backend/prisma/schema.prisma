@@ -139,6 +139,9 @@ model User {
   // Mural da equipe do Faísca (DEC-155): avisos publicados pela equipe e os que esta profissional já viu.
   teamNoticesAuthored       TeamNotice[]          @relation("TeamNoticeAuthor")
   teamNoticesSeen           TeamNoticeSeen[]      @relation("TeamNoticeSeenTherapist")
+  // Conversa privada com a equipe do Faísca (DEC-156): uma conversa por profissional.
+  teamConversation          TeamConversation?     @relation("TeamConversationTherapist")
+  teamMessagesSent          TeamMessage[]         @relation("TeamMessageSender")
 
   // Lembretes e notificações (DEC-004, DEC-006, DEC-089): configuração, inscrições de Web Push e
   // registro de envio para idempotência.
@@ -970,6 +973,54 @@ model TeamNoticeSeen {
 
   @@id([noticeId, therapistId])
   @@index([therapistId])
+}
+
+// Conversa dentro do app entre uma profissional (psicóloga ou psiquiatra) e a equipe do Faísca
+// (DEC-156, #183/#410). Uma conversa por profissional; nunca contém nem dá acesso a registros
+// clínicos de pacientes. Excluir a conversa ou a conta apaga as mensagens em cascata.
+enum TeamMessageSenderRole {
+  THERAPIST
+  TEAM
+}
+
+enum TeamMessageTopic {
+  SUGESTAO
+  PROBLEMA
+  DUVIDA
+  REVISAO_TEXTOS
+}
+
+model TeamConversation {
+  id              String    @id @default(uuid()) @db.Uuid
+  therapistId     String    @unique @db.Uuid
+  // "Visto" separado para cada lado (sem recibo de leitura exposto à outra parte, DEC-127/DEC-156).
+  therapistSeenAt DateTime?
+  teamSeenAt      DateTime?
+  createdAt       DateTime  @default(now())
+  // Atualizado explicitamente só quando há nova mensagem (nunca em "visto", para não vazar leitura).
+  updatedAt       DateTime  @default(now())
+
+  therapist User          @relation("TeamConversationTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
+  messages  TeamMessage[]
+
+  @@index([updatedAt])
+}
+
+model TeamMessage {
+  id             String                @id @default(uuid()) @db.Uuid
+  conversationId String                @db.Uuid
+  senderRole     TeamMessageSenderRole
+  // Opcional caso a conta da equipe que respondeu seja excluída depois; a mensagem continua no histórico.
+  senderId       String?               @db.Uuid
+  topic          TeamMessageTopic
+  // Texto de 1 a 2000 caracteres (CHECK na migration).
+  body           String
+  createdAt      DateTime              @default(now())
+
+  conversation TeamConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?            @relation("TeamMessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt, id])
 }
 
 // Comunidade opcional de apoio de uma psicóloga. Excluir a conta da psicóloga apaga a comunidade e
