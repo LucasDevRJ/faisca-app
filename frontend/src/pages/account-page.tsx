@@ -98,10 +98,10 @@ export function AccountPage() {
       {/* Tipo de profissional e conselho (DEC-099): só para quem acompanha pacientes. */}
       {user.profiles.therapist && <ProfessionalSection />}
 
-      {/* Canal direto com a equipe do Faísca (#332, DEC-142): só para quem acompanha pacientes. */}
-      {user.profiles.therapist && <TeamContactSection email={user.email} />}
+      {/* Canal direto com a equipe do Faísca (#183, DEC-142, DEC-156): só para quem acompanha pacientes. */}
+      {user.profiles.therapist && <TeamContactSection />}
 
-      {/* Área da equipe (#400, DEC-155): só para contas autorizadas em TEAM_SUPPORT_EMAILS com 2FA ativo. */}
+      {/* Área da equipe (#400/#410, DEC-155/DEC-156): só para contas autorizadas em TEAM_SUPPORT_EMAILS com 2FA ativo. */}
       {user.isTeamSupport && (
         <section
           aria-labelledby="team-area-title"
@@ -110,10 +110,15 @@ export function AccountPage() {
           <h2 id="team-area-title" className="text-2xl font-semibold">
             Área da equipe
           </h2>
-          <p className="text-muted">Comunicados gerais para psicólogas e psiquiatras no Faísca.</p>
-          <Link to="/equipe/avisos" className={buttonClasses('secondary', 'self-start')}>
-            Abrir mural da equipe
-          </Link>
+          <p className="text-muted">Comunicados gerais e conversas com psicólogas e psiquiatras no Faísca.</p>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/equipe/avisos" className={buttonClasses('secondary', 'py-2 text-center')}>
+              Abrir mural da equipe
+            </Link>
+            <Link to="/equipe/conversas" className={buttonClasses('secondary', 'py-2 text-center')}>
+              Conversas com profissionais
+            </Link>
+          </div>
         </section>
       )}
 

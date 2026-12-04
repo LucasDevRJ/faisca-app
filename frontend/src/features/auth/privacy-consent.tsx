@@ -29,6 +29,7 @@ const AREA_NAME: Record<PrivacyArea, string> = {
   medications: 'os Remédios e o que sinto',
   readReceipts: 'a opção de ver quando a profissional lê os registros',
   messages: 'as Mensagens',
+  teamSupport: 'a conversa com a equipe',
 };
 
 // O mesmo aceite (DEC-039, DEC-042), com o texto de quem o faz e da área bloqueada: o paciente
@@ -43,6 +44,16 @@ const CONSENT_TEXT: Record<PrivacyArea, { patient: ConsentCopy; therapist: Conse
     therapist: {
       intro: 'Para trocar mensagens com seus pacientes, leia o que mudou e confirme.',
       scope: 'inclusive com o armazenamento e o compartilhamento das mensagens privadas com meus pacientes vinculados.',
+    },
+  },
+  teamSupport: {
+    patient: {
+      intro: 'Para conversar com a equipe do Faísca dentro do app, leia o que mudou e confirme.',
+      scope: 'inclusive com o armazenamento das mensagens trocadas com a equipe do Faísca, sem dados de pacientes.',
+    },
+    therapist: {
+      intro: 'Para conversar com a equipe do Faísca dentro do app, leia o que mudou e confirme.',
+      scope: 'inclusive com o armazenamento das mensagens trocadas com a equipe do Faísca, sem dados de pacientes.',
     },
   },
   thoughtRecords: {
@@ -331,11 +342,15 @@ export function PrivacyUpdateBanner({ gatedArea }: { gatedArea?: PrivacyArea }) 
   // O que falta liberar vem da API, e não da lista deste app (achado do revisor-seguranca, DEC-105):
   // um app desatualizado não conhece a área nova e mostraria o aceite de uma versão sem área nova,
   // com um texto que não é o da versão atual.
-  const missing = Object.entries(user.privacyAreas)
+  const allMissing = Object.entries(user.privacyAreas)
     .filter(([area]) => area !== 'actionVideos' || import.meta.env.VITE_ACTION_VIDEOS_ENABLED === 'true')
     .filter(([area]) => area !== 'activityVideos' || import.meta.env.VITE_ACTIVITY_VIDEOS_ENABLED === 'true')
     .filter(([, allowed]) => !allowed)
     .map(([area]) => area);
+  const missing = allMissing.filter((area) => area !== 'teamSupport' || user.profiles.therapist);
+  // Se falta apenas a área exclusiva de profissionais (conversa com a equipe) e a conta é só de
+  // paciente, não exibe faixa nem o formulário de versão sem área nova (revisor-telas).
+  if (allMissing.length > 0 && missing.length === 0) return null;
   if (missing.some((area) => !(area in AREA_NAME))) {
     return (
       <Alert>

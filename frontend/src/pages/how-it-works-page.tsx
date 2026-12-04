@@ -302,7 +302,7 @@ export function HowItWorksPage() {
           <li><strong>Para ler:</strong> reúne registros que ainda não foram marcados como lidos ou que mudaram depois da leitura. Para a psicóloga, as prioridades do paciente aparecem no topo, entre os registros que ela pode ver. Marcar como lido mantém o registro na pauta até o ciclo virar.</li>
           <li><strong>Mural:</strong> permite publicar avisos gerais para pacientes vinculados.</li>
           <li><strong>Avisos da equipe:</strong> comunicados gerais da equipe do Faísca sobre o aplicativo aparecem em um cartão discreto no topo de Meus pacientes; a equipe não vê quem leu.</li>
-          <li><strong>Fale com a equipe:</strong> em Conta, permite enviar sugestões, relatar problemas, tirar dúvidas ou sugerir revisão de textos para a equipe do Faísca, sem incluir dados de pacientes.</li>
+          <li><strong>Fale com a equipe:</strong> em Conta, abre a conversa privada dentro do app com a equipe do Faísca (ou use <a href="mailto:suporte@minhafaisca.com.br" className={`${linkClass} break-all`}>suporte@minhafaisca.com.br</a>) para enviar sugestões, relatar problemas, tirar dúvidas ou sugerir revisão de textos, sem incluir dados de pacientes. Você pode baixar cópia em texto ou apagar a conversa quando quiser.</li>
         </ul>
         <p>O Faísca não envia à profissional o texto de cada registro por e-mail ou push.</p>
       </Section>

@@ -109,7 +109,13 @@ export function AppLayout() {
           <NavLink
             to="/pacientes"
             className={({ isActive }) =>
-              navLinkClass({ isActive: isActive || pathname === '/mural' || pathname === '/avisos-equipe' })
+              navLinkClass({
+                isActive:
+                  isActive ||
+                  pathname === '/mural' ||
+                  pathname === '/avisos-equipe' ||
+                  pathname === '/conversa-equipe',
+              })
             }
           >
             Meus pacientes

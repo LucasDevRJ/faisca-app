@@ -42,6 +42,8 @@ export type SessionUser = {
     // Ver quando a profissional leu (DEC-117, DEC-118).
     readReceipts: boolean;
     messages: boolean;
+    // Conversa dentro do app entre profissional e equipe do Faísca (DEC-156).
+    teamSupport?: boolean;
   };
   // Novidade que a pessoa ainda não viu, para o card de Novidades; null quando não há (DEC-054).
   pendingAnnouncement: string | null;
