@@ -119,7 +119,7 @@ function moderatorChangeMessage(reviewer: 'PLATFORM' | 'THERAPIST') {
     : 'A revisão das publicações e dos comentários passou para a equipe da plataforma.';
 }
 
-async function feedFor(communityId: string) {
+async function feedFor(communityId: string, viewerId: string) {
   const [posts, events] = await Promise.all([
     prisma.communityPost.findMany({
       where: { communityId, status: { in: ['PUBLISHED', 'DELETED'] } },
@@ -140,7 +140,11 @@ async function feedFor(communityId: string) {
   return {
     posts: posts.map(({ comments, ...post }) => ({
       ...toPublicPost(post),
-      comments: comments.map(toPublicComment),
+      isOwn: post.status === 'PUBLISHED' && post.authorId === viewerId,
+      comments: comments.map((comment) => ({
+        ...toPublicComment(comment),
+        isOwn: comment.status === 'PUBLISHED' && comment.authorId === viewerId,
+      })),
     })),
     events: events.map((event) => ({ id: event.id, body: event.body, createdAt: event.createdAt.toISOString() })),
   };
@@ -176,7 +180,7 @@ export function createCommunityService() {
 
       const active = membership.status === 'ACTIVE';
       const [feed, posts, comments] = await Promise.all([
-        active ? feedFor(community.id) : Promise.resolve(null),
+        active ? feedFor(community.id, patientId) : Promise.resolve(null),
         prisma.communityPost.findMany({ where: { communityId: community.id, authorId: patientId, status: { in: ['PENDING', 'REJECTED', 'PUBLISHED', 'HIDDEN'] } }, orderBy: { createdAt: 'desc' }, take: 50 }),
         prisma.communityComment.findMany({ where: { post: { communityId: community.id }, authorId: patientId, status: { in: ['PENDING', 'REJECTED', 'PUBLISHED', 'HIDDEN'] } }, orderBy: { createdAt: 'desc' }, take: 50 }),
       ]);
@@ -399,7 +403,7 @@ export function createCommunityService() {
     async therapistFeed(therapistId: string) {
       const community = await ownerCommunity(therapistId);
       if (!community) throw notFound();
-      return feedFor(community.id);
+      return feedFor(community.id, therapistId);
     },
 
     async createCommunity(therapistId: string) {
