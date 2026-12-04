@@ -42,6 +42,20 @@
   --color-swatch-areia: var(--faisca-swatch-areia);
   --color-swatch-alto-contraste: var(--faisca-swatch-alto-contraste);
 
+  /* Cores das figuras da comunidade, independentes da paleta da conta (DEC-161). */
+  --color-figure-salvia: light-dark(#e4eee0, #29463b);
+  --color-figure-salvia-ink: light-dark(#3a6047, #bbdbc5);
+  --color-figure-lavanda: light-dark(#eee6f8, #443753);
+  --color-figure-lavanda-ink: light-dark(#66497f, #dcc6f4);
+  --color-figure-oceano: light-dark(#e1eef6, #234455);
+  --color-figure-oceano-ink: light-dark(#315c74, #baddf2);
+  --color-figure-areia: light-dark(#f5e6d8, #503a2f);
+  --color-figure-areia-ink: light-dark(#80503a, #f3ceb1);
+  --color-figure-pessego: light-dark(#f8e6e8, #5b3841);
+  --color-figure-pessego-ink: light-dark(#863f57, #fac4d1);
+  --color-figure-ambar: light-dark(#f5edd2, #4e4528);
+  --color-figure-ambar-ink: light-dark(#6e5b24, #f2de9d);
+
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-heading: 'Nunito Variable', system-ui, sans-serif;
 

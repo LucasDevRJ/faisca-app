@@ -212,7 +212,7 @@ export function PrivacyPage() {
               do aplicativo. As cópias de segurança seguem o prazo indicado abaixo.
             </li>
             <li>No mural: os avisos que a terapeuta escreve e, para você, quais avisos já viu.</li>
-            <li>Na Comunidade, se decidir participar: o apelido escolhido, sua confirmação de que tem 18 anos ou mais, o aceite das regras, se quer avisar o grupo quando entrar e as publicações, comentários e denúncias que fizer. Não guardamos sua data de nascimento.</li>
+            <li>Na Comunidade, se decidir participar: o apelido escolhido, o código da figura do catálogo se você a personalizar, sua confirmação de que tem 18 anos ou mais, o aceite das regras, se quer avisar o grupo quando entrar e as publicações, comentários e denúncias que fizer. Não guardamos sua data de nascimento.</li>
             <li>
               Nos lembretes: o canal escolhido (e-mail ou notificação no aparelho), os horários de manhã, de noite e
               de silêncio, a data até quando os lembretes estão pausados e, se você ativar a notificação no aparelho,
@@ -293,7 +293,7 @@ export function PrivacyPage() {
               leu. Se você é terapeuta, os avisos que publica aparecem para todos os pacientes vinculados, que não
               veem uns aos outros.
             </li>
-            <li>Na comunidade da sua psicóloga, os membros veem as publicações e os comentários aprovados e o apelido que cada pessoa escolheu. A psicóloga responsável e a pessoa moderadora também leem esse conteúdo para cuidar do grupo; a moderação não dá acesso aos seus registros clínicos. A comunidade é opcional e só para maiores de 18 anos. O acesso fica suspenso quando o vínculo termina; se a psicóloga excluir a conta, a comunidade e todos os conteúdos são apagados.</li>
+            <li>Na comunidade da sua psicóloga, os membros veem as publicações e os comentários aprovados, o apelido escolhido e a figura do catálogo de cada pessoa. A figura vale só nessa comunidade. A psicóloga responsável e a pessoa moderadora também leem o conteúdo para cuidar do grupo; a moderação não dá acesso aos seus registros clínicos. A comunidade é opcional e só para maiores de 18 anos. O acesso fica suspenso quando o vínculo termina; se a psicóloga excluir a conta, a comunidade e todos os conteúdos são apagados.</li>
             <li>
               Se você é profissional e usa a conversa com a equipe do Faísca, apenas você e contas autorizadas da equipe
               com verificação em duas etapas ativa veem essas mensagens. Esse acesso é separado e não dá acesso aos
@@ -368,7 +368,8 @@ export function PrivacyPage() {
         <Section title="Mudanças">
           <p>
             Se este aviso mudar, avisamos no app antes. Quando a mudança envolver dados novos, pedimos o seu
-            aceite de novo antes de você usar a parte nova.
+            aceite de novo antes de você usar a parte nova. A autorização para guardar e exibir a sua figura da
+            Comunidade é dada no próprio seletor, ao confirmar a escolha opcional.
           </p>
         </Section>
       </article>

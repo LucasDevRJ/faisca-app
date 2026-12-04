@@ -254,8 +254,9 @@ e aceites de privacidade; o termo não é guardado no histórico nem enviado pel
 A entrada depende de aprovação; cada pessoa escolhe um apelido e pode optar por uma mensagem de
 boas-vindas no feed. Publicações e comentários passam por revisão humana antes de aparecer. A
 comunidade não dá acesso aos registros clínicos. No feed, o selo **Você** identifica publicações e
-comentários próprios. Em **Seu conteúdo**, o paciente pode voltar à publicação do comentário pelo
-link abaixo dele, enquanto estiver disponível.
+comentários próprios. A pessoa pode escolher uma figura e uma cor do catálogo para aparecer junto
+ao apelido na comunidade. Em **Seu conteúdo**, o paciente pode voltar à publicação do comentário
+pelo link abaixo dele, enquanto estiver disponível.
 
 **Em desenvolvimento — Revisão pela psicóloga na comunidade (#251):** se quiser, a psicóloga poderá
 revisar conteúdo de pacientes da própria comunidade, com verificação em duas etapas ativa. A equipe
