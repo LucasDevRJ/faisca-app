@@ -196,7 +196,7 @@ Na prática clínica tradicional:
   datadas e pode ser acessado com a conta aberta ou pelo link público.
 - **Faísquinha (#346):** quem está logado pode tirar dúvidas sobre o uso do Faísca pelo botão **Ajuda com IA**
   nas telas do app, inclusive no guia **Como funciona**. Os atalhos da conversa ajudam a conhecer o aplicativo,
-  entender para que ele serve e descobrir suas funções (#401). Quem pede um exemplo pode ver um registro fictício
+  entender para que ele serve e descobrir suas funções (#401), em cinco temas com três perguntas cada: conhecer o app, registrar, consultas e profissional, organizar e conta e celular. Quem pede um exemplo pode ver um registro fictício
   preenchido ou uma demonstração de uso de uma função no chat e abrir o mesmo exemplo no guia (#404, #408, #409).
   O assistente usa trechos do guia e mostra links
   para as fontes, num tom acolhedor e breve; perguntas sobre o tratamento são encaminhadas à profissional.

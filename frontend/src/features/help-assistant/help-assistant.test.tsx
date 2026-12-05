@@ -49,12 +49,21 @@ describe('ajuda sobre o aplicativo', () => {
     const input = screen.getByRole('textbox');
     expect(send).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Limpar conversa' })).not.toBeInTheDocument();
-    const introduction = screen.getByRole('group', { name: 'Conhecer o Faísca' });
-    const help = screen.getByRole('group', { name: 'Dúvidas de uso' });
-    for (const [group, questions] of [
-      [introduction, ['O que é o Faísca?', 'Como o Faísca me ajuda na terapia?', 'O que posso fazer no app?']],
-      [help, ['Como funciona o ciclo da consulta?', 'Como fica um registro de Tensão preenchido?', 'Como ligo dois registros?']],
+    const themes = screen.getByRole('group', { name: 'Sobre o que é a sua dúvida?' });
+    expect(within(themes).getByRole('button', { name: 'Conhecer o Faísca' })).toHaveAttribute('aria-pressed', 'true');
+    for (const [theme, questions] of [
+      ['Conhecer o Faísca', ['O que é o Faísca?', 'Como o Faísca me ajuda na terapia?', 'O que posso fazer no app?']],
+      ['Registrar', ['Como registro um pensamento?', 'Como planejo uma atividade?', 'Como fica um registro de Tensão preenchido?']],
+      ['Consultas e profissional', ['Como funciona o ciclo da consulta?', 'Como marco um assunto para a próxima sessão?', 'Como escolho o que minha profissional vê?']],
+      ['Conta e celular', ['Como instalo no celular?', 'Esqueci minha senha', 'Como ativo a verificação em duas etapas?']],
+      ['Organizar', ['Como busco um registro antigo?', 'Como uso Meus Planos?', 'Como ligo dois registros?']],
     ] as const) {
+      await user.click(within(themes).getByRole('button', { name: theme }));
+      expect(within(themes).getByRole('button', { name: theme })).toHaveAttribute('aria-pressed', 'true');
+      const group = screen.getByRole('group', { name: theme });
+      expect(within(group).getAllByRole('button')).toHaveLength(3);
+      expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1);
+      if (theme !== 'Organizar') expect(screen.queryByRole('button', { name: 'Como ligo dois registros?' })).not.toBeInTheDocument();
       for (const question of questions) {
         await user.click(within(group).getByRole('button', { name: question }));
         expect(input).toHaveValue(question);
@@ -64,8 +73,8 @@ describe('ajuda sobre o aplicativo', () => {
     expect(received).toHaveLength(0);
     await user.click(send);
     expect(await screen.findByText('Use Ligar a outro registro.')).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Conhecer o Faísca' })).not.toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Dúvidas de uso' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Sobre o que é a sua dúvida?' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Organizar' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Fontes da resposta' })).toHaveTextContent('Ligar registros');
     expect(send).toBeDisabled();
     await user.type(input, 'Como ligar novamente?');
@@ -100,9 +109,12 @@ describe('ajuda sobre o aplicativo', () => {
     await user.type(screen.getByRole('textbox', { name: 'Sua dúvida sobre o aplicativo' }), 'Como usar?');
     await user.click(screen.getByRole('button', { name: 'Autorizar e enviar' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Por hoje, foram as 10 perguntas. Amanhã a gente continua! Enquanto isso, o guia Como funciona fica aberto para você.'));
+    await user.click(screen.getByRole('button', { name: 'Conta e celular' }));
+    expect(screen.getByRole('button', { name: 'Esqueci minha senha' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Limpar conversa' }));
     expect(screen.getByRole('log')).not.toHaveTextContent('Como usar?');
-    expect(screen.getByRole('group', { name: 'Conhecer o Faísca' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Esqueci minha senha' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conhecer o Faísca' })).toHaveAttribute('aria-pressed', 'true');
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(screen.getByRole('heading', { name: 'Vínculo e privacidade' })).toBeInTheDocument();
   });
