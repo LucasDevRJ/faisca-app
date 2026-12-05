@@ -50,6 +50,32 @@ describe('/conta: preferências', () => {
   });
 });
 
+describe('/conta: revisão da comunidade', () => {
+  it('abre a fila da plataforma pelo atalho de uma conta autorizada', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...fakeUser, isCommunityModerator: true } })),
+      http.get('*/api/community/moderation', () => HttpResponse.json({ posts: [], comments: [], reports: [] })),
+    );
+    const { router } = renderRoute('/conta');
+    const nav = await screen.findByRole('navigation', { name: 'Preferências da conta' });
+    within(nav).getByRole('link', { name: 'Revisão da comunidade' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(router.state.location.pathname).toBe('/comunidade/moderacao');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Revisão da comunidade' })).toHaveFocus();
+    expect(await screen.findByText('Nenhuma publicação pendente.')).toBeInTheDocument();
+  });
+
+  it.each([false, undefined])('oculta o atalho sem indicação de acesso na sessão (%s)', async (isCommunityModerator) => {
+    server.use(http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...fakeUser, isCommunityModerator } })));
+    renderRoute('/conta');
+
+    const nav = await screen.findByRole('navigation', { name: 'Preferências da conta' });
+    expect(within(nav).queryByRole('link', { name: 'Revisão da comunidade' })).not.toBeInTheDocument();
+  });
+});
+
 describe('/conta: compartilhar o Faísca', () => {
   const guideUrl = 'https://minhafaisca.com.br/como-funciona';
 

@@ -61,6 +61,8 @@ export type SessionUser = {
   tipsDisabled?: boolean;
   // Conta autorizada da equipe com 2FA ativo para o mural da equipe (DEC-155).
   isTeamSupport?: boolean;
+  // Conta autorizada com 2FA ativo para a revisão da plataforma (DEC-113).
+  isCommunityModerator?: boolean;
 };
 
 export type SignupInput = {
