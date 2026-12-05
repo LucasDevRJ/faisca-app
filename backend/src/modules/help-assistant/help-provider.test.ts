@@ -16,7 +16,7 @@ describe('integração limitada ao guia', () => {
     expect(url).toBe('https://api.openai.com/v1/responses');
     const body = JSON.parse(options.body as string);
     expect(body.store).toBe(false);
-    expect(body.max_output_tokens).toBe(300);
+    expect(body.max_output_tokens).toBe(1000);
     expect(body.input).toEqual([{ role: 'user', content: 'Como liberar uma área?' }]);
     expect(body.tools).toBeUndefined();
     expect(body.previous_response_id).toBeUndefined();

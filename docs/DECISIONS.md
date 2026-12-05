@@ -3662,6 +3662,9 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   ambígua, os links ficam no lugar chamado "Fontes da resposta" pelo leitor de tela. A avaliação
   local custa uma chamada por frase e depende da chave da ajuda no ambiente de quem roda. Os textos
   continuam iguais com a Linguagem direta (DEC-150).
+  O teto de resposta do modelo passou de 300 para 1000 tokens: com 300, perguntas vagas como
+  "Como edito?" voltavam incompletas, porque o raciocínio do modelo gastava o teto. Na avaliação
+  local de 05/12/2026, com o modelo de produção, a IA acertou as 22 frases.
 
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.

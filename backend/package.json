@@ -26,6 +26,7 @@
     "media:worker": "tsx --env-file-if-exists=.env scripts/action-video-worker.ts",
     "media:backup": "tsx scripts/action-video-backup.ts",
     "db:seed-dev": "tsx --env-file-if-exists=.env scripts/seed-dev.ts",
+    "help:eval": "tsx --env-file-if-exists=.env scripts/help-intent-eval.ts",
     "2fa:disable": "tsx --env-file-if-exists=.env scripts/disable-two-factor.ts",
     "postinstall": "prisma generate"
   },
