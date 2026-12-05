@@ -10,6 +10,7 @@ import type { PushSender } from '../../lib/web-push.js';
 import { newPatientReminderSettings } from '../reminders/reminders.service.js';
 import type { LinksService } from '../links/links.service.js';
 import { toAccessibilitySettings, type AccessibilitySettings } from '../profile/profile.service.js';
+import { isCommunityModeratorAccount } from '../../middlewares/require-community-moderator.js';
 import { isTeamSupportAccount } from '../../middlewares/require-team-support.js';
 import {
   accountDeletedEmail,
@@ -59,6 +60,8 @@ export type PublicUser = {
   tipsDisabled: boolean;
   // Equipe autorizada com 2FA ativo para mural da equipe e suporte (DEC-155); nunca dá acesso clínico.
   isTeamSupport: boolean;
+  // Permissão da própria conta para mostrar o atalho da fila (DEC-113).
+  isCommunityModerator: boolean;
 };
 
 export function toPublicUser(
@@ -104,6 +107,7 @@ export function toPublicUser(
     announcementEmails: user.announcementEmailsEnabled,
     tipsDisabled: user.tipsDisabled,
     isTeamSupport: isTeamSupportAccount(user),
+    isCommunityModerator: isCommunityModeratorAccount(user),
   };
 }
 
