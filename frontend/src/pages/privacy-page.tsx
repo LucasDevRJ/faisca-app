@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
+import { AI_TEXT_REVIEW_ENABLED } from '../features/ai-text-review/ai-text-review-api';
 import { AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
 
 // Aviso de privacidade (SPEC, "Privacidade"; DEC-036). Pública: abre com ou sem sessão, pelo
@@ -69,7 +70,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function PrivacyPage() {
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash !== '#ajuda-ia' && hash !== '#sintese-ia') return;
+    if (hash !== '#ajuda-ia' && hash !== '#sintese-ia' && hash !== '#ia-registros') return;
     // Seção longa: o foco sozinho rola até o fim dela; o título precisa ficar no topo da tela.
     const section = document.getElementById(hash.slice(1));
     section?.focus({ preventScroll: true });
@@ -252,6 +253,13 @@ export function PrivacyPage() {
           <p>A IA devolve uma síntese para a psicóloga: o que mais aparece, o que mudou, o que parece ajudar, hipóteses para ela avaliar e perguntas para a sessão, cada item ligado aos registros de onde veio. A síntese nunca traz diagnóstico, tratamento ou medicação, não identifica situações de crise e não substitui a avaliação da psicóloga. Só a psicóloga do vínculo lê; a psiquiatra não vê.</p>
           <p>No Faísca ficam as 4 sínteses mais recentes de cada vínculo, com o período e os números calculados dos seus registros. Desligar a síntese, tirar uma área liberada, encerrar o vínculo ou excluir a conta apaga as sínteses na hora, e um registro que você apagar sai também da síntese. As cópias de segurança seguem o prazo de até 5 semanas.</p>
           <p>A OpenAI não usa dados da API para treinamento por padrão, e o envio usa armazenamento de respostas desativado. Conforme a configuração contratada, os dados podem ficar retidos por até 30 dias só para monitoramento de abuso. Leia as <a href="https://developers.openai.com/api/docs/guides/your-data" className={linkClass} target="_blank" rel="noreferrer">condições de tratamento da OpenAI</a>.</p>
+        </section>}
+        {AI_TEXT_REVIEW_ENABLED && <section id="ia-registros" tabIndex={-1} className="flex scroll-mt-6 flex-col gap-2">
+          <h2 className="text-xl font-semibold">Revisão leve com IA nos seus textos</h2>
+          <p>É opcional e funciona apenas quando você pede, durante a escrita de relatos longos ainda abertos. Antes de cada envio, você confirma explicitamente que deseja enviar somente aquele trecho à API da OpenAI, com processamento que pode ocorrer nos <strong>Estados Unidos</strong>. Nenhum nome, e-mail ou identificador da sua conta vai junto (o texto que você digitou vai como está, inclusive nomes que você citar).</p>
+          <p>A revisão corrige apenas ortografia, digitação, acentuação, abreviações comuns, pontuação e quebras de parágrafo, sem mudar suas palavras nem suavizar emoções. O servidor confere a sugestão antes de mostrá-la e você sempre decide se aplica, mantém seu texto ou desfaz antes de salvar. Textos com termos de crise (autolesão, suicídio ou morte) não são enviados à IA e ficam exatamente como você escreveu. O pensamento automático do Registro de Pensamentos e o “Sobre mim” ficam de fora.</p>
+          <p>O Faísca não guarda no banco o texto enviado nem a sugestão da IA. Guardamos apenas a contagem diária por conta e o comprovante do aceite para aplicar o limite diário; contagens com mais de 30 dias são removidas na próxima utilização e tudo é apagado junto com a conta.</p>
+          <p>A OpenAI não usa dados da API para treinamento por padrão, e o envio usa armazenamento de respostas desativado. Conforme a configuração contratada, os dados podem ficar retidos por até 30 dias só para monitoramento de abuso. Leia as <a href="https://developers.openai.com/api/docs/guides/your-data" className={linkClass} target="_blank" rel="noreferrer">condições de tratamento da OpenAI</a>. Sem usar a revisão, todos os formulários continuam funcionando normalmente.</p>
         </section>}
         <Section title="Para quê">
           <p>

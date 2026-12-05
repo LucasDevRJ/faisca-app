@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/actions/action-video-api';
 import { AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
+import { AI_TEXT_REVIEW_ENABLED } from '../features/ai-text-review/ai-text-review-api';
 import { useSession } from '../features/auth/use-session';
 import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
 import { GuideExamples } from '../features/help-assistant/guide-examples';
@@ -387,6 +388,11 @@ export function HowItWorksPage() {
         <h3 className="text-lg font-semibold">iPhone</h3>
         <p>Toque no microfone do teclado. Se não aparecer, vá a <strong>Ajustes → Geral → Teclado</strong> e ative <strong>Ditado</strong>.</p>
         <p>Diga “vírgula” ou “ponto final” para pontuar e revise o texto antes de salvar. O ditado do teclado só envia texto ao Faísca; gravações de áudio para a profissional são outra funcionalidade.</p>
+        {AI_TEXT_REVIEW_ENABLED && (
+          <p>
+            Nos campos de relato longo ainda abertos (como observações, situação, tarefas e respostas de planos), você também pode usar o botão opcional de <strong>revisão leve com IA</strong> para corrigir apenas ortografia, pontuação e parágrafos sem trocar suas palavras. Você confere os trechos destacados antes de aplicar e pode desfazer antes de salvar; o pensamento automático do RPD fica de fora.
+          </p>
+        )}
         <p>Na dúvida, converse com a sua psicóloga.</p>
       </Section>
 

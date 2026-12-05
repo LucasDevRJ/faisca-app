@@ -25,7 +25,7 @@ export function TaskForm({ task, pending, error, onCancel, onSubmit }: Common & 
   }
   return <DialogForm onSubmit={submit} error={apiError?.message ?? null}>
     <TextField label="Título" hint="Opcional, até 120 caracteres." value={title} onChange={(e) => setTitle(e.target.value)} error={invalid && title.trim().length > 120 ? 'Use até 120 caracteres.' : apiError?.fields?.title} />
-    <TextAreaField label="O que ficou combinado?" value={description} onChange={(e) => setDescription(e.target.value)} limit={5000} rows={5} error={invalid && (!description.trim() || description.trim().length > 5000) ? 'Escreva de 1 a 5.000 caracteres.' : apiError?.fields?.description} />
+    <TextAreaField label="O que ficou combinado?" value={description} onChange={(e) => setDescription(e.target.value)} limit={5000} rows={5} error={invalid && (!description.trim() || description.trim().length > 5000) ? 'Escreva de 1 a 5.000 caracteres.' : apiError?.fields?.description} lightReview={{ field: 'TASK_DESCRIPTION', onApply: setDescription }} />
     <label className="flex flex-col gap-1.5 font-medium">Combinada com
       <select className={`min-h-11 ${fieldClasses}`} value={agreedLinkId} onChange={(e) => setLink(e.target.value)}>
         <option value="">Não informar</option>
@@ -67,7 +67,7 @@ export function TaskResponseForm({ task, pending, error, onCancel, onSubmit }: C
         <span>{value === 'RESPONDIDA' ? 'Responder' : RESPONSE_LABELS[value]}</span>
       </label>)}
     </fieldset>
-    <TextAreaField label={responseLabel} hint={status === 'RESPONDIDA' ? undefined : 'Opcional.'} value={text} onChange={(e) => setText(e.target.value)} rows={8} limit={10000} error={invalid && ((status === 'RESPONDIDA' && !text.trim()) || text.trim().length > 10000) ? 'Escreva sua resposta em até 10.000 caracteres.' : apiError?.fields?.responseText} />
+    <TextAreaField label={responseLabel} hint={status === 'RESPONDIDA' ? undefined : 'Opcional.'} value={text} onChange={(e) => setText(e.target.value)} rows={8} limit={10000} error={invalid && ((status === 'RESPONDIDA' && !text.trim()) || text.trim().length > 10000) ? 'Escreva sua resposta em até 10.000 caracteres.' : apiError?.fields?.responseText} lightReview={{ field: 'TASK_RESPONSE', onApply: setText }} />
     <p className="text-sm text-muted">Você pode editar a resposta até a próxima consulta. Sem consulta marcada, não há prazo.</p>
     <DialogActions submitLabel="Salvar resposta" pending={pending} onCancel={onCancel} />
   </DialogForm>;
