@@ -18,6 +18,7 @@ import { useMedications } from '../features/medications/use-medications';
 import { daysInRange } from '../features/therapist/period';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
 import { dayRecordAnchorId } from '../features/record-links/record-links-format';
+import { RecordShareButton } from '../features/record-shares/record-share-button';
 
 // "Sono e humor" (DEC-107, DEC-108): o gráfico do período e os dias. Registrar e editar vale para os
 // últimos 7 dias; os mais antigos ficam só para ver. O período segue o ciclo ou a semana (DEC-050).
@@ -160,19 +161,28 @@ export function SleepMoodPage() {
                         <p className="text-muted">Sem registro.</p>
                       )}
                     </div>
-                    {editable && (
-                      <Button
-                        variant={checkIn ? 'secondary' : 'primary'}
-                        className="self-start sm:self-auto"
-                        onClick={() => {
-                          setNotice('');
-                          setEditing({ date: day, checkIn });
-                        }}
-                      >
-                        {checkIn ? 'Editar' : 'Registrar'}
-                        <span className="sr-only"> {formatDayHeading(day)}</span>
-                      </Button>
-                    )}
+                    <div className="flex flex-wrap items-start gap-2 sm:justify-end">
+                      {editable && (
+                        <Button
+                          variant={checkIn ? 'secondary' : 'primary'}
+                          onClick={() => {
+                            setNotice('');
+                            setEditing({ date: day, checkIn });
+                          }}
+                        >
+                          {checkIn ? 'Editar' : 'Registrar'}
+                          <span className="sr-only"> {formatDayHeading(day)}</span>
+                        </Button>
+                      )}
+                      {checkIn?.id && (
+                        <>
+                          {[checkIn.bedTime, checkIn.wakeTime, checkIn.sleepQuality, checkIn.mood, checkIn.moodWord].some((value) => value !== null) && (
+                            <RecordShareButton recordType="SLEEP_MOOD" recordId={checkIn.id} label="Compartilhar sono e humor" />
+                          )}
+                          {checkIn.medication !== null && <RecordShareButton recordType="MEDICATION" recordId={checkIn.id} label="Compartilhar remédio do dia" />}
+                        </>
+                      )}
+                    </div>
                   </li>
                 );
               })}

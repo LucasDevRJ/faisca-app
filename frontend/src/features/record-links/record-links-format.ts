@@ -1,5 +1,5 @@
 import { startOfWeek } from '../activities/week';
-import type { LinkedRecordType, RecordSummary } from './record-links-api';
+import type { LinkedRecordType, RecordLocation } from './record-links-api';
 
 // Nome de cada tipo de registro nas ligações.
 export const TYPE_LABEL: Record<LinkedRecordType, string> = {
@@ -27,7 +27,7 @@ const THERAPIST_TAB: Partial<Record<LinkedRecordType, string>> = {
   PLAN_ENTRY: 'planos', TASK: 'tarefas', SLEEP_MOOD: 'sono-humor', MEDICATION: 'sono-humor',
 };
 
-export function recordLinkHref(record: RecordSummary, patientId?: string): string {
+export function recordLinkHref(record: RecordLocation, patientId?: string): string {
   const anchor = record.type === 'SLEEP_MOOD' || record.type === 'MEDICATION'
     ? dayRecordAnchorId(record.date)
     : recordAnchorId(record.id);

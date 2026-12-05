@@ -7,6 +7,7 @@ import { createRecordLink, deleteRecordLink, fetchRecordLinks, type LinkedRecord
 import { formatRecordDate, formatShortRecordDate, measureChips, recordLinkHref, TYPE_LABEL } from './record-links-format';
 import { RecordLinkPicker } from './record-link-picker';
 import { RecordTypeIcon } from './record-type-icon';
+import { RecordShareButton } from '../record-shares/record-share-button';
 
 // Relações são metadados do paciente: a profissional recebe somente a versão filtrada pelo servidor.
 export function RecordLinksPanel({ type, id, date, repetitionHref, patientId, readOnly = false }: { type: LinkedRecordType; id: string; date?: string; repetitionHref?: string; patientId?: string; readOnly?: boolean }) {
@@ -46,7 +47,7 @@ export function RecordLinksPanel({ type, id, date, repetitionHref, patientId, re
     catch { setError('Não foi possível remover a ligação.'); }
     finally { setBusy(false); }
   }
-  return <section aria-label="Registros ligados" className="flex flex-col gap-2 border-t border-border pt-3">
+  const panel = <section aria-label="Registros ligados" className="flex flex-col gap-2 border-t border-border pt-3">
     {/* O contador dá a noção de quantas ligações há, sem cobrança: é só um número (29/11/2026). */}
     <h5 className="font-medium">
       Registros relacionados{links.length > 0 && <span className="font-normal text-muted"> · {links.length}</span>}
@@ -110,4 +111,10 @@ export function RecordLinksPanel({ type, id, date, repetitionHref, patientId, re
       : <Button ref={openButton} variant="secondary" className="self-start" disabled={busy} onClick={() => { setError(''); setEditing(true); }}>Ligar a outro registro</Button>)}
     {(error || linksQuery.isError) && <p role="alert" className="text-sm text-attention-text">{error || 'Não foi possível carregar as ligações.'}</p>}
   </section>;
+  return readOnly ? panel : (
+    <>
+      <RecordShareButton recordType={type} recordId={id} />
+      {panel}
+    </>
+  );
 }

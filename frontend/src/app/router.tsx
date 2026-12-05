@@ -43,6 +43,7 @@ import { EditTensionEpisodePage, NewTensionEpisodePage } from '../pages/tension-
 import { TensionPage } from '../pages/tension-page';
 import { ResetPasswordPage } from '../pages/reset-password-page';
 import { SignupPage } from '../pages/signup-page';
+import { SharedRecordPage } from '../pages/shared-record-page';
 import { AppLayout } from './app-layout';
 import { PatientTabsLayout } from './patient-tabs-layout';
 
@@ -60,6 +61,7 @@ export const routes = [
           {
             element: <AppLayout />,
             children: [
+              { path: 'r/:id', element: <SharedRecordPage /> },
               { path: 'conta', element: <AccountPage /> },
               { path: 'conta/personalizacao', element: <AccountSettingsPage section="personalizacao" /> },
               { path: 'conta/acessibilidade', element: <AccountSettingsPage section="acessibilidade" /> },

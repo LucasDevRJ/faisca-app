@@ -28,7 +28,7 @@ export type CheckInInput = {
   medication: MedicationTaken | null;
 };
 
-export type CheckInsResponse = { checkIns: CheckIn[]; tracksMedication: boolean };
+export type CheckInsResponse = { checkIns: (CheckIn & { id: string })[]; tracksMedication: boolean };
 
 // O front nunca manda o id: a API usa a sessão.
 export async function fetchCheckIns({ from, to }: DateRange): Promise<CheckInsResponse> {
