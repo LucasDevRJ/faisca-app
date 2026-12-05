@@ -6,7 +6,7 @@ import type { Mailer } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
 import type { PushSender } from '../../lib/web-push.js';
 import { coversArea } from '../auth/privacy.js';
-import { ACCESS, delegate, summary } from '../record-links/record-access.js';
+import { ACCESS, canReadLinkedRecordType as typeSharedInLink, delegate, hasBoxContent, summary } from '../record-links/record-access.js';
 import type { LinkedRecordType } from '../record-links/record-links.schema.js';
 import type { MessageInput, MessagePreferences } from './messages.schema.js';
 
@@ -52,23 +52,6 @@ async function requireConversation(tx: Prisma.TransactionClient, linkId: string,
 
 type ConversationLink = Awaited<ReturnType<typeof requireConversation>>;
 type PublicRecord = { type: LinkedRecordType; id: string; date: string; title: string; parentId?: string } | { unavailable: true };
-
-// "Sobre um registro" (DEC-128): a profissional só vê o tipo de registro com a área liberada neste
-// vínculo e os aceites dos dois (regra 1, DEC-097).
-function typeSharedInLink(link: ConversationLink, type: LinkedRecordType) {
-  const access = ACCESS[type];
-  return link.sharedAreas.includes(access.shared) && (!access.privacy
-    || (coversArea(link.patient.privacyVersion, access.privacy) && coversArea(link.therapist.privacyVersion, access.privacy)));
-}
-
-// Sono e humor e Remédio do dia estão na mesma linha (dailyCheckIn): o dia só conta como registro da
-// caixa que tem dado dela, para a mensagem não revelar um remédio com só "Sono e humor" liberada
-// (revisor-seguranca).
-function hasBoxContent(type: LinkedRecordType, row: Record<string, unknown>) {
-  if (type === 'MEDICATION') return row.medication != null;
-  if (type === 'SLEEP_MOOD') return ['bedTime', 'wakeTime', 'sleepQuality', 'mood', 'moodWord'].some((field) => row[field] != null);
-  return true;
-}
 
 async function findPatientRecords(link: ConversationLink, type: LinkedRecordType, ids: string[]) {
   const rows = await delegate(type).findMany({

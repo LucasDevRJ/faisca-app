@@ -18,6 +18,7 @@ import { avatarVersion } from '../profile/profile.service.js';
 import { coversArea } from '../auth/privacy.js';
 import { SYNTHESIS_AREAS } from '../ai-synthesis/ai-synthesis.config.js';
 import { deleteLinkSyntheses } from '../ai-synthesis/ai-synthesis.service.js';
+import { lockRecordLinksForPatient } from '../record-links/record-links.cleanup.js';
 
 const MINUTE_MS = 60 * 1000;
 const CODE_TTL_MS = 24 * 60 * MINUTE_MS;
@@ -354,11 +355,15 @@ export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false) {
       // Desfazer o vínculo zera o consentimento da síntese com IA e apaga as sínteses dele (DEC-152).
       const id = linkId;
       return prisma.$transaction(async (tx) => {
+        await lockRecordLinksForPatient(tx, patientId);
         const { count } = await tx.therapistLink.updateMany({
           where: { id, patientId, revokedAt: null },
           data: { revokedAt: new Date(), aiSynthesisConsentAt: null },
         });
-        if (count > 0) await deleteLinkSyntheses(tx, id);
+        if (count > 0) {
+          await deleteLinkSyntheses(tx, id);
+          await tx.recordShare.deleteMany({ where: { linkId: id } });
+        }
         return count > 0;
       });
     },

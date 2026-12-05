@@ -245,6 +245,11 @@ Na prática clínica tradicional:
 
 ## 5. Em breve — Roadmap (NUNCA divulgar como já existente)
 
+**Em desenvolvimento — Compartilhar um registro com a profissional (#226):** a pessoa poderá
+enviar pelo WhatsApp ou por outro aplicativo uma mensagem neutra com um link do Faísca. Só a
+profissional escolhida poderá abrir o registro, depois de entrar, enquanto o vínculo e as
+permissões estiverem ativos. A mensagem não leva o conteúdo do registro.
+
 **Em desenvolvimento — Vídeos e GIFs nas Atividades (#331):** um anexo opcional por atividade,
 com acesso controlado pelas permissões de Atividades e de vídeo e GIF. O GIF toca sob demanda.
 

@@ -648,6 +648,7 @@ enum CommunityReportStatus {
 model TherapistLink {
   messages                PrivateMessage[]
   agreedTasks             HomeworkTask[]
+  recordShares            RecordShare[]
   id                      String           @id @default(uuid()) @db.Uuid
   patientId               String           @db.Uuid
   therapistId             String           @db.Uuid
@@ -1503,6 +1504,19 @@ model RecordLink {
   @@unique([userId, sourceType, sourceId, targetType, targetId, kind])
   @@index([userId, sourceType, sourceId])
   @@index([userId, targetType, targetId])
+}
+
+// Referência opaca vinculada a uma profissional; o acesso é conferido a cada abertura (DEC-163).
+model RecordShare {
+  id         String           @id @default(uuid()) @db.Uuid
+  linkId     String           @db.Uuid
+  recordType LinkedRecordType
+  recordId   String           @db.Uuid
+
+  link TherapistLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@unique([linkId, recordType, recordId])
+  @@index([recordType, recordId])
 }
 
 // Pauta da próxima sessão (DEC-153). Só referências, removidas em cascata com a conta ou registro.
