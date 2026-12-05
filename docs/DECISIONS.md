@@ -3703,6 +3703,22 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   Linguagem direta) e gatilhos simples baseados em idade da conta, contagem de registros e tela
   visitada. Dicas mais contextuais e o som opcional ficam para etapas futuras.
 
+## DEC-165 — Atalhos da Faísquinha por tema (05/12/2026)
+
+- **Decisão:** os atalhos da Faísquinha (DEC-149) passam de dois grupos fixos para **cinco temas** — Conhecer o
+  Faísca, Registrar, Consultas e profissional, Organizar e Conta e celular —, escolhidos em "Sobre o que é a sua
+  dúvida?". Cada tema mostra três perguntas inteiras, todas com resposta numa seção do guia público. O tema
+  aberto no começo é Conhecer o Faísca, os temas continuam disponíveis depois da primeira pergunta e Limpar
+  conversa volta ao primeiro tema. O botão
+  do tema indica a escolha com `aria-pressed` e um ✓ além da cor; o grupo de perguntas leva o nome do tema, e
+  os atalhos ficam fora do anúncio da conversa para o leitor de tela.
+- **Motivo:** o usuário pediu mais quebra-gelos e escolheu, entre duas prévias, a opção por temas: cabem 15
+  perguntas sem deixar o painel alto, e a conversa não começa lá embaixo no celular. Mais temas cabem depois
+  sem mudar o desenho.
+- **Limite conhecido:** as perguntas são as mesmas para paciente e profissional; atalhos próprios da
+  profissional ficam para depois. Tocar num atalho só preenche o campo: o envio continua exigindo o
+  **Autorizar e enviar** (DEC-149) e conta na cota diária.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

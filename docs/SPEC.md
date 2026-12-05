@@ -982,10 +982,14 @@ O painel mostra as perguntas e respostas em balões, com o campo de digitação 
 enviar** fixos abaixo da conversa. No computador, o painel ocupa a lateral direita de cima a baixo; no
 celular, sobe da base. O aviso de envio à OpenAI fica visível junto do campo,
 antes do envio. O limite diário não aparece no painel (DEC-151): só a mensagem de quando ele é atingido. Os atalhos aparecem na conversa, abaixo da boas-vindas, com a pergunta inteira, e
-preenchem o campo para revisão. Na abertura, **Conhecer o Faísca** oferece perguntas sobre o que é a
+preenchem o campo para revisão. Eles ficam em cinco temas (DEC-165), escolhidos em **Sobre o que é a sua
+dúvida?**; cada tema mostra três perguntas, para o painel não empurrar a conversa para baixo no celular, e
+continua disponível depois da primeira pergunta. **Conhecer o Faísca** (aberto no começo) pergunta o que é a
 plataforma, como ela ajuda a organizar o acompanhamento entre consultas e o que dá para fazer no app
-(#401, DEC-154). **Dúvidas de uso** oferece atalhos para ligar registros, entender o ciclo da consulta
-e ver um exemplo de registro de Tensão preenchido. Essas perguntas também podem ser feitas com outras
+(#401, DEC-154). **Registrar** ensina a registrar um pensamento, planejar uma atividade e ver um registro de
+Tensão preenchido; **Consultas e profissional**, o ciclo da consulta, a pauta da próxima sessão e o que a
+profissional vê; **Organizar**, ligar e buscar registros e usar Meus Planos; **Conta e celular**, instalar no
+celular, recuperar a senha e ativar a verificação em duas etapas. Essas perguntas também podem ser feitas com outras
 palavras, e as respostas citam fontes do guia público. Perguntas sobre a assistente continuam recebendo sua apresentação.
 A confirmação acontece ao acionar o botão de envio de cada pergunta. A conversa fica na memória do painel e é descartada ao
 limpá-lo, fechá-lo ou trocar de conta. Mensagens anteriores ficam visíveis no painel e cada envio leva

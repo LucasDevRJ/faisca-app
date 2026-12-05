@@ -64,22 +64,15 @@ function HelpAssistantPanel() {
 }
 
 // Atalhos com a pergunta inteira: a pessoa vê o que vai para o campo antes de tocar (DEC-149).
-const suggestionGroups = [
-  {
-    title: 'Conhecer o Faísca',
-    questions: ['O que é o Faísca?', 'Como o Faísca me ajuda na terapia?', 'O que posso fazer no app?'],
-    initialOnly: true,
-  },
-  {
-    title: 'Dúvidas de uso',
-    questions: [
-      'Como ligo dois registros?',
-      'Como funciona o ciclo da consulta?',
-      'Como fica um registro de Tensão preenchido?',
-    ],
-    initialOnly: false,
-  },
-];
+// Por tema, três de cada vez, para o painel não empurrar a conversa para baixo no celular (DEC-165).
+// Cada pergunta tem resposta numa seção do guia público.
+const suggestionThemes = [
+  { title: 'Conhecer o Faísca', questions: ['O que é o Faísca?', 'Como o Faísca me ajuda na terapia?', 'O que posso fazer no app?'] },
+  { title: 'Registrar', questions: ['Como registro um pensamento?', 'Como planejo uma atividade?', 'Como fica um registro de Tensão preenchido?'] },
+  { title: 'Consultas e profissional', questions: ['Como funciona o ciclo da consulta?', 'Como marco um assunto para a próxima sessão?', 'Como escolho o que minha profissional vê?'] },
+  { title: 'Organizar', questions: ['Como ligo dois registros?', 'Como busco um registro antigo?', 'Como uso Meus Planos?'] },
+  { title: 'Conta e celular', questions: ['Como instalo no celular?', 'Esqueci minha senha', 'Como ativo a verificação em duas etapas?'] },
+] as const;
 
 type Turn = { question: string; reply?: { answer: HelpAnswer } | { error: string } };
 
@@ -88,6 +81,8 @@ const assistantBubble = 'w-fit max-w-[92%] rounded-xl rounded-bl-sm border borde
 function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
   const [question, setQuestion] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [themeTitle, setThemeTitle] = useState<string>(suggestionThemes[0].title);
+  const theme = suggestionThemes.find(({ title }) => title === themeTitle) ?? suggestionThemes[0];
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const sending = useRef(false);
@@ -123,24 +118,38 @@ function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={log} role="log" aria-label="Conversa com a Faísquinha" className="min-h-24 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-bg px-4 py-4 sm:px-5">
-        <div className="space-y-2">
+        {/* Boas-vindas e atalhos ficam fora do anúncio da conversa: trocar de tema não é mensagem nova. */}
+        <div className="space-y-2" aria-live="off">
           <p className={`${assistantBubble} text-sm`}>
             Oi! Eu sou a Faísquinha. Posso explicar o que é o Faísca, para que ele serve e o que dá para fazer no app.
             Também tiro dúvidas sobre como usar as funções, com base no guia. Para dúvidas sobre seu tratamento, converse com sua profissional.
           </p>
-          {suggestionGroups.filter(({ initialOnly }) => !initialOnly || turns.length === 0).map(({ title, questions }) => (
-            <fieldset key={title} className="min-w-0">
-              <legend className="mb-1.5 text-sm font-medium">{title}</legend>
-              <div className="flex flex-wrap gap-2">
-                {questions.map((suggested) => (
-                  <Button key={suggested} variant="secondary" className="max-w-full rounded-2xl! border-field-border px-3! text-left text-sm whitespace-normal" disabled={mutation.isPending} onClick={() => {
-                    setQuestion(suggested);
-                    input.current?.focus();
-                  }}>{suggested}</Button>
-                ))}
-              </div>
-            </fieldset>
-          ))}
+          <fieldset className="min-w-0">
+            <legend className="mb-1.5 text-sm font-medium">Sobre o que é a sua dúvida?</legend>
+            <div className="flex flex-wrap gap-2">
+              {suggestionThemes.map(({ title }) => (
+                <button
+                  key={title}
+                  type="button"
+                  aria-pressed={title === theme.title}
+                  onClick={() => setThemeTitle(title)}
+                  className={`min-h-11 rounded-2xl border px-3 text-sm ${title === theme.title ? 'border-primary bg-primary/15 font-medium text-text' : 'border-field-border text-muted hover:bg-surface'}`}
+                >
+                  {/* Marca além da cor, para quem não distingue o realce. */}
+                  {title === theme.title && <span aria-hidden="true">✓ </span>}
+                  {title}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div role="group" aria-label={theme.title} className="flex flex-wrap gap-2">
+            {theme.questions.map((suggested) => (
+              <Button key={suggested} variant="secondary" className="max-w-full rounded-2xl! border-field-border px-3! text-left text-sm whitespace-normal" disabled={mutation.isPending} onClick={() => {
+                setQuestion(suggested);
+                input.current?.focus();
+              }}>{suggested}</Button>
+            ))}
+          </div>
         </div>
         {turns.map(({ question: sent, reply }, index) => (
           <div key={index} className="space-y-2">
@@ -206,6 +215,7 @@ function HelpAssistantChat({ onFollowSource }: { onFollowSource: () => void }) {
             <Button variant="ghost" className="px-2! text-sm hover:bg-bg" disabled={mutation.isPending} onClick={() => {
               setTurns([]);
               setQuestion('');
+              setThemeTitle(suggestionThemes[0].title);
               input.current?.focus();
             }}>Limpar conversa</Button>
           )}

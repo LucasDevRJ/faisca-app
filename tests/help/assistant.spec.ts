@@ -17,6 +17,9 @@ for (const [name, account, path] of [
       await open.click();
       const send = panel.getByRole('button', { name: 'Autorizar e enviar' });
       await expect(send).toBeDisabled();
+      // Os atalhos ficam por tema (DEC-165): ligar registros está em Organizar.
+      await panel.getByRole('button', { name: 'Organizar' }).click();
+      await expect(panel.getByRole('button', { name: 'Organizar' })).toHaveAttribute('aria-pressed', 'true');
       await panel.getByRole('button', { name: 'Como ligo dois registros?' }).click();
       await expect(question).toHaveValue('Como ligo dois registros?');
       await send.click();
