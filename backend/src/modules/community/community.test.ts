@@ -219,12 +219,17 @@ describe('comunidade (Issue #220, DEC-113)', () => {
     expect((await patient.get('/community')).body.myContent[0].body).toContain('experiência fictícia');
 
     const noFactor = await login(NO_2FA_MODERATOR);
-    await prisma.user.update({ where: { email: NO_2FA_MODERATOR }, data: { twoFactorEmail: false } });
-    expect((await noFactor.get('/community/moderation')).status).toBe(403);
+    expect((await noFactor.get('/auth/me').expect(200)).body.user.isCommunityModerator).toBe(false);
+    await noFactor.get('/community/moderation').expect(403);
+
+    await prisma.user.update({ where: { id: patientId }, data: { twoFactorEmail: true } });
+    expect((await patient.get('/auth/me').expect(200)).body.user.isCommunityModerator).toBe(false);
+    await patient.get('/community/moderation').expect(403);
 
     const moderator = await login(MODERATOR);
     await prisma.user.update({ where: { email: MODERATOR }, data: { twoFactorEmail: true } });
-    const queue = await moderator.get('/community/moderation');
+    expect((await moderator.get('/auth/me').expect(200)).body.user.isCommunityModerator).toBe(true);
+    const queue = await moderator.get('/community/moderation').expect(200);
     expect(queue.body.posts).toEqual([expect.objectContaining({ id: created.body.post.id, authorDisplayName: 'Sol', body: 'Uma experiência fictícia que quero compartilhar.' })]);
     expect(queue.body.posts[0]).not.toHaveProperty('authorId');
     expect((await moderator.get(`/therapist/patients/${patientId}`)).status).toBe(403);
@@ -235,6 +240,14 @@ describe('comunidade (Issue #220, DEC-113)', () => {
     expect(feed.posts[0]).toMatchObject({ authorDisplayName: 'Sol', body: 'Uma experiência fictícia que quero compartilhar.' });
     expect(JSON.stringify(feed)).not.toContain(PATIENT);
     expect(JSON.stringify(feed)).not.toContain(patientId);
+
+    await prisma.user.update({ where: { email: MODERATOR }, data: { twoFactorEmail: false, totpEnabledAt: new Date() } });
+    expect((await moderator.get('/auth/me').expect(200)).body.user.isCommunityModerator).toBe(true);
+    await moderator.get('/community/moderation').expect(200);
+
+    await prisma.user.update({ where: { email: MODERATOR }, data: { totpEnabledAt: null } });
+    expect((await moderator.get('/auth/me').expect(200)).body.user.isCommunityModerator).toBe(false);
+    await moderator.get('/community/moderation').expect(403);
   });
 
   it('edição volta à fila, denúncia permite ocultação e conteúdo removido não aparece no feed', async () => {
