@@ -57,6 +57,8 @@ export type SessionUser = {
   loginAlert?: boolean;
   // Avisos de novidades importantes por e-mail (DEC-119); separado dos avisos de conta.
   announcementEmails?: boolean;
+  // Dicas discretas de recursos do app desligadas em Conta (DEC-163, issue #153).
+  tipsDisabled?: boolean;
   // Conta autorizada da equipe com 2FA ativo para o mural da equipe (DEC-155).
   isTeamSupport?: boolean;
 };

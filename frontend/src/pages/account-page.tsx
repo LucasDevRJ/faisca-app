@@ -17,7 +17,7 @@ import { TeamContactSection } from '../features/profile/team-contact-section';
 const settings: ReadonlyArray<{ path: string; title: string; description: string; patientExtra?: string }> = [
   { path: 'personalizacao', title: 'Personalização', description: 'Paleta e cor de destaque', patientExtra: 'organização do início' },
   { path: 'acessibilidade', title: 'Acessibilidade', description: 'Leitura, linguagem, movimento, sons e formulários' },
-  { path: 'notificacoes', title: 'Notificações', description: 'Novidades por e-mail e avisos de mensagens', patientExtra: 'lembretes' },
+  { path: 'notificacoes', title: 'Notificações', description: 'Novidades por e-mail, dicas e avisos de mensagens', patientExtra: 'lembretes' },
 ];
 
 const profileInfo = {

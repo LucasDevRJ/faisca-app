@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { Button } from '../components/ui/button';
 import { AnnouncementCard } from '../features/announcements/announcement-card';
+import { TipCard } from '../features/tips/tip-card';
 import { useLogout, useSession } from '../features/auth/use-session';
 import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
 import { fetchUnread } from '../features/messages/messages-api';
@@ -126,6 +127,8 @@ export function AppLayout() {
       <main className="flex flex-col gap-6 sm:gap-8">
         {/* Novidade do app, uma vez, até o "Entendi" (DEC-055). */}
         <AnnouncementCard />
+        {/* Dica discreta de recurso, no máximo uma por dia e só sem Novidade/privacidade pendente (DEC-163). */}
+        <TipCard />
         <Outlet />
       </main>
 
