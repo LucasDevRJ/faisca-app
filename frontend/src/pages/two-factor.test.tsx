@@ -37,6 +37,7 @@ describe('/conta: verificação em duas etapas', () => {
     const sent: unknown[] = [];
     let current = status();
     server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...fakeUser, isCommunityModerator: current.emailEnabled } })),
       http.get('*/api/auth/2fa', () => HttpResponse.json(current)),
       http.post('*/api/auth/2fa/setup', async ({ request }) => {
         sent.push(await request.json());
@@ -51,6 +52,7 @@ describe('/conta: verificação em duas etapas', () => {
     renderRoute('/conta');
 
     const card = await twoFactorCard();
+    expect(screen.queryByRole('link', { name: 'Revisão da comunidade' })).not.toBeInTheDocument();
     expect(card).toHaveTextContent('mesmo que a senha vaze, ninguém entra sem o código');
     expect(await within(card).findByText('Desligada')).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'Ativar' }));
@@ -85,6 +87,7 @@ describe('/conta: verificação em duas etapas', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(within(card).getByRole('status')).toHaveTextContent('Pronto, a verificação em duas etapas está ligada.');
     expect(await within(card).findByText('Ligada: código por e-mail')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Revisão da comunidade' })).toBeInTheDocument();
     expect(sent).toEqual([
       { password: PASSWORD, method: 'EMAIL' },
       { method: 'EMAIL', otp: '482913' },
@@ -187,6 +190,7 @@ describe('/conta: verificação em duas etapas', () => {
     const sent: unknown[] = [];
     let current = status({ emailEnabled: true, recoveryCodesLeft: 10 });
     server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...fakeUser, isCommunityModerator: current.emailEnabled } })),
       http.get('*/api/auth/2fa', () => HttpResponse.json(current)),
       http.post('*/api/auth/2fa/email-code', () => HttpResponse.json({ emailHint: 'an•••@faisca.test' })),
       http.post('*/api/auth/2fa/disable', async ({ request }) => {
@@ -198,6 +202,7 @@ describe('/conta: verificação em duas etapas', () => {
     renderRoute('/conta');
 
     const card = await twoFactorCard();
+    expect(screen.getByRole('link', { name: 'Revisão da comunidade' })).toBeInTheDocument();
     await user.click(await within(card).findByRole('button', { name: 'Desligar' }));
     const dialog = await screen.findByRole('dialog', { name: 'Desligar a verificação em duas etapas?' });
     expect(dialog).toHaveAccessibleDescription(
@@ -212,6 +217,7 @@ describe('/conta: verificação em duas etapas', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(within(card).getByRole('status')).toHaveTextContent('Pronto, a verificação em duas etapas foi desligada.');
     expect(await within(card).findByText('Desligada')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Revisão da comunidade' })).not.toBeInTheDocument();
     expect(sent).toEqual([{ password: PASSWORD, via: 'EMAIL', otp: '482913' }]);
   });
 

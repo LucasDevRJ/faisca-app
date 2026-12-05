@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
@@ -18,21 +18,26 @@ const reportReasons: Record<string, string> = {
 };
 
 export function CommunityModerationPage() {
+  const heading = useRef<HTMLHeadingElement>(null);
   const [pendingDecision, setPendingDecision] = useState<{ kind: 'posts' | 'comments'; id: string; decision: 'REJECT' | 'HIDE' } | null>(null);
   const [message, setMessage] = useState('');
   const [feedback, setFeedback] = useState('');
   const { data: session } = useSession();
-  const queue = useCommunityModeration(Boolean(session?.privacyAreas.community));
+  const consented = Boolean(session?.privacyAreas.community);
+  const queue = useCommunityModeration(consented);
   const moderate = useModerateCommunityContent();
   const review = useReviewCommunityReport();
   const error = queue.error ?? moderate.error ?? review.error;
-  if (session && !session.privacyAreas.community) return <PrivacyConsentGate area="community" audience="moderator" />;
+  useEffect(() => {
+    if (consented) heading.current?.focus();
+  }, [consented]);
+  if (session && !consented) return <PrivacyConsentGate area="community" audience="moderator" />;
   function decide(kind: 'posts' | 'comments', id: string, decision: 'APPROVE' | 'REJECT' | 'HIDE' | 'KEEP') {
     if (decision === 'REJECT' || decision === 'HIDE') { setPendingDecision({ kind, id, decision }); setMessage(''); return; }
     moderate.mutate({ kind, id, decision }, { onSuccess: () => setFeedback('Revisão salva.') });
   }
   return <>
-    <section className="flex flex-col gap-2"><Link to="/" className="min-h-11 self-start py-2 font-medium text-primary-text underline underline-offset-4">‹ Início</Link><h1 className="text-3xl font-bold sm:text-4xl">Revisão da comunidade</h1><p className="text-muted">Esta área mostra apenas publicações, comentários e denúncias da comunidade. Não dá acesso a registros clínicos.</p></section>
+    <section className="flex flex-col gap-2"><Link to="/" className="min-h-11 self-start py-2 font-medium text-primary-text underline underline-offset-4">‹ Início</Link><h1 ref={heading} tabIndex={-1} className="text-3xl font-bold sm:text-4xl">Revisão da comunidade</h1><p className="text-muted">Esta área mostra apenas publicações, comentários e denúncias da comunidade. Não dá acesso a registros clínicos.</p></section>
     {error && <Alert tone="attention">{getApiError(error).message}</Alert>}
     <p role="status" className="text-primary-text empty:hidden">{feedback}</p>
     {queue.isPending && <p className="text-muted">Carregando…</p>}

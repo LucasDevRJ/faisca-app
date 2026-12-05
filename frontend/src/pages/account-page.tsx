@@ -20,6 +20,8 @@ const settings: ReadonlyArray<{ path: string; title: string; description: string
   { path: 'notificacoes', title: 'Notificações', description: 'Novidades por e-mail, dicas e avisos de mensagens', patientExtra: 'lembretes' },
 ];
 
+const accountLinkClasses = 'flex min-h-11 gap-1 rounded-lg border border-border bg-surface px-4 py-3 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
 const profileInfo = {
   patient: {
     label: 'Registrar minhas atividades',
@@ -64,7 +66,7 @@ export function AccountPage() {
                 to={`/conta/${path}`}
                 aria-labelledby={`account-${path}`}
                 aria-describedby={`account-${path}-description`}
-                className="flex min-h-11 flex-col gap-1 rounded-lg border border-border bg-surface px-4 py-3 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className={`${accountLinkClasses} flex-col`}
               >
                 <span id={`account-${path}`} className="font-semibold text-primary-text">{title}</span>
                 <span id={`account-${path}-description`} className="text-sm text-muted">
@@ -73,6 +75,13 @@ export function AccountPage() {
               </Link>
             </li>
           ))}
+          {user.isCommunityModerator && (
+            <li>
+              <Link to="/comunidade/moderacao" className={`${accountLinkClasses} items-center justify-between font-semibold text-primary-text`}>
+                Revisão da comunidade <span aria-hidden="true">›</span>
+              </Link>
+            </li>
+          )}
         </ul>
       </nav>
 

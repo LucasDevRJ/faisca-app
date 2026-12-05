@@ -20,12 +20,17 @@ export function useTwoFactorStatus() {
 // gasto, ou outro aparelho pode ter mudado alguma coisa. gcTime 0: a senha, o segredo do app e os
 // códigos de recuperação não ficam guardados na memória do app depois que a janela fecha (achado do
 // revisor-seguranca).
-function useTwoFactorMutation<TInput, TOutput>(mutationFn: (input: TInput) => Promise<TOutput>) {
+function useTwoFactorMutation<TInput, TOutput>(mutationFn: (input: TInput) => Promise<TOutput>, refreshSession = false) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
     gcTime: 0,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: TWO_FACTOR_QUERY_KEY }),
+    onSettled: async () => {
+      const refreshes = [queryClient.invalidateQueries({ queryKey: TWO_FACTOR_QUERY_KEY })];
+      // Algumas áreas de equipe aparecem conforme o 2FA da conta.
+      if (refreshSession) refreshes.push(queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY, exact: true }));
+      await Promise.all(refreshes);
+    },
   });
 }
 
@@ -34,7 +39,7 @@ export function useStartTwoFactorSetup() {
 }
 
 export function useConfirmTwoFactorSetup() {
-  return useTwoFactorMutation(confirmTwoFactorSetup);
+  return useTwoFactorMutation(confirmTwoFactorSetup, true);
 }
 
 export function useRegenerateRecoveryCodes() {
@@ -42,7 +47,7 @@ export function useRegenerateRecoveryCodes() {
 }
 
 export function useDisableTwoFactor() {
-  return useTwoFactorMutation(disableTwoFactor);
+  return useTwoFactorMutation(disableTwoFactor, true);
 }
 
 export function useSendActionEmailCode() {
