@@ -60,5 +60,10 @@
   },
   "allowScripts": {
     "msw": false
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^14.0.7"
+    }
   }
 }
