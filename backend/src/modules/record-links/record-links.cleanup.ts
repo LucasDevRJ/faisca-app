@@ -25,4 +25,5 @@ export async function removeRecordLinks(tx: Prisma.TransactionClient, userId: st
   await tx.recordLink.deleteMany({ where: { userId, OR: [
     { sourceType: type, sourceId: id }, { targetType: type, targetId: id },
   ] } });
+  await tx.recordShare.deleteMany({ where: { recordType: type, recordId: id, link: { patientId: userId } } });
 }
