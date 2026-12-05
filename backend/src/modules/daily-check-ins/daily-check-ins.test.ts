@@ -94,7 +94,7 @@ describe('paciente: registrar o dia', () => {
 
     const list = await agent.get(`/daily-check-ins?${range()}`);
     expect(list.status).toBe(200);
-    expect(list.body).toEqual({ checkIns: [expect.objectContaining({ date: today, mood: 4 })], tracksMedication: false });
+    expect(list.body).toEqual({ checkIns: [expect.objectContaining({ id: expect.any(String), date: today, mood: 4 })], tracksMedication: false });
     expect(list.body.checkIns[0]).not.toHaveProperty('userId');
   });
 
@@ -216,6 +216,7 @@ describe('profissional: só leitura, só as caixas liberadas', () => {
     expect(res.body.checkIns).toEqual([
       expect.objectContaining({ date: today, sleepMinutes: 450, mood: 7, moodWord: 'tranquilo', medication: null, editable: false }),
     ]);
+    expect(res.body.checkIns[0]).not.toHaveProperty('id');
   });
 
   it('só com Remédio: vê o remédio, sem sono, humor nem a palavra do dia', async () => {

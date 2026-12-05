@@ -3666,7 +3666,13 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   "Como edito?" voltavam incompletas, porque o raciocínio do modelo gastava o teto. Na avaliação
   local de 05/12/2026, com o modelo de produção, a IA acertou as 22 frases.
 
-## DEC-163 — Dicas discretas de recursos do app (#153) (05/12/2026)
+## DEC-163 — Link privado para compartilhar um registro (#226) (05/12/2026)
+
+- **Decisão:** o paciente escolhe uma profissional com vínculo ativo e acesso à área. A API guarda um identificador aleatório por registro e vínculo, sem copiar o conteúdo. O aparelho recebe apenas a mensagem neutra e o link `/r/:id`. Ao abrir, a pessoa entra no Faísca e a API confere a destinatária, o vínculo, a área, os aceites que se aplicam e a existência do registro. Só então devolve a localização para abrir o registro na tela habitual. Apagar o registro ou desfazer o vínculo remove a referência. Limpar uma caixa de Sono e humor ou Remédio do dia remove o link daquela caixa.
+- **Motivo:** dar à profissional um caminho direto para o registro, usando o canal que vocês já usam e mantendo as permissões do Faísca.
+- **Limite conhecido:** o menu de envio depende do aparelho. Também dá para copiar a mensagem e o link. O Faísca não envia mensagens nem confirma entrega. Uma pessoa com o link encaminhado não ganha acesso. Na visão da psiquiatra, o período continua terminando até hoje (DEC-099). A API entra primeiro, seguida pelas telas (DEC-056).
+
+## DEC-164 — Dicas discretas de recursos do app (#153) (05/12/2026)
 
 - **Decisão:** entregar em dois PRs (API + migration antes das telas, DEC-056) um sistema de **dicas
   discretas** que apresentam recursos pouco descobertos do Faísca (cores, acessibilidade, instalar no

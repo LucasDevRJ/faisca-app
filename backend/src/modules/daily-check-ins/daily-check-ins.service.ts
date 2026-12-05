@@ -9,7 +9,8 @@ import {
   todayInAppZone,
 } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
-import { removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { hasBoxContent } from '../record-links/record-access.js';
+import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
 import { CHECK_IN_WINDOW_DAYS, type CheckInInput } from './daily-check-ins.schema.js';
 
 // Sono, humor e remédio (DEC-107). Um registro por dia; a noite pertence ao dia em que a pessoa
@@ -58,14 +59,15 @@ function toPublicCheckIn(row: DailyCheckIn, today: string) {
 }
 
 export type PublicCheckIn = ReturnType<typeof toPublicCheckIn>;
+type OwnedCheckIn = PublicCheckIn & { id: string };
 
 // Na profissional: o sono e o humor só com a área Sono e humor, e o remédio só com a área Remédio
 // (DEC-107). Um dia que fica vazio para ela sai da lista, e nada aparece como editável.
-export function checkInsForProfessional(checkIns: PublicCheckIn[], sharedAreas: SharedArea[]): PublicCheckIn[] {
+export function checkInsForProfessional(checkIns: OwnedCheckIn[], sharedAreas: SharedArea[]): PublicCheckIn[] {
   const sleepMood = sharedAreas.includes('SLEEP_MOOD');
   const medication = sharedAreas.includes('MEDICATION');
   return checkIns
-    .map((checkIn) => ({
+    .map(({ id: _id, ...checkIn }) => ({
       ...checkIn,
       ...(!sleepMood && {
         bedTime: null,
@@ -103,7 +105,7 @@ export function createDailyCheckInsService() {
       orderBy: { checkInDate: 'asc' },
     });
     const today = todayInAppZone();
-    return rows.map((row) => toPublicCheckIn(row, today));
+    return rows.map((row) => ({ id: row.id, ...toPublicCheckIn(row, today) }));
   }
 
   // PUT do dia inteiro: cria ou troca o registro daquele dia.
@@ -118,12 +120,20 @@ export function createDailyCheckInsService() {
       medication: input.medication ?? null,
     };
     const checkInDate = dateOnlyToDate(date);
-    const upsert = () =>
-      prisma.dailyCheckIn.upsert({
+    const upsert = () => prisma.$transaction(async (tx) => {
+      // Limpar uma caixa apaga seu link mesmo se a outra caixa mantiver o dia no banco.
+      await lockRecordLinksForPatient(tx, userId);
+      const saved = await tx.dailyCheckIn.upsert({
         where: { userId_checkInDate: { userId, checkInDate } },
         create: { userId, checkInDate, ...data },
         update: data,
       });
+      const cleared = (['SLEEP_MOOD', 'MEDICATION'] as const).filter((type) => !hasBoxContent(type, saved));
+      if (cleared.length > 0) {
+        await tx.recordShare.deleteMany({ where: { recordType: { in: cleared }, recordId: saved.id, link: { patientId: userId } } });
+      }
+      return saved;
+    });
     let row: DailyCheckIn;
     try {
       row = await upsert();
@@ -139,6 +149,7 @@ export function createDailyCheckInsService() {
   async function remove(userId: string, date: string) {
     assertEditable(date);
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       const row = await tx.dailyCheckIn.findFirst({ where: { userId, checkInDate: dateOnlyToDate(date) }, select: { id: true } });
       if (!row) throw new AppError(404, 'CHECK_IN_NOT_FOUND', 'Não há registro neste dia.');
       await tx.dailyCheckIn.delete({ where: { id: row.id } });

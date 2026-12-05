@@ -862,6 +862,15 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - Links para âncoras levam o foco à seção correspondente, para navegação por teclado e leitores de
   tela.
 
+## Compartilhar um registro com a profissional (DEC-163, #226)
+
+- Em um registro próprio, **Compartilhar registro** permite escolher a psicóloga ou a psiquiatra vinculada. A lista indica quando a área está fechada ou falta aceite. O botão não muda permissões.
+- A pessoa pode abrir o menu do aparelho ou copiar `Você recebeu um link do Faísca.` e o endereço `/r/:id`. A mensagem não leva título, conteúdo, tipo ou identidade. `:id` é uma referência aleatória que pertence ao par registro e vínculo, sem cópia do registro.
+- `GET /record-shares/recipients` e `POST /record-shares` exigem perfil de paciente e registro próprio. O POST confere a profissional escolhida, o vínculo ativo, a área e os aceites aplicáveis e reutiliza a mesma referência para o mesmo par.
+- `GET /record-shares/:id` exige sessão com perfil de profissional. Confere a destinatária exata, o vínculo ainda ativo, a área compartilhada, os aceites aplicáveis e se o registro ainda existe. Quando permitido, devolve somente a localização necessária para abrir o registro na tela habitual, que aplica suas próprias permissões. Em caso de recusa, a tela mostra apenas que o link está indisponível. Sono e humor e Remédio do dia são conferidos separadamente.
+- Os tipos são Atividade, Pensamento, Tensão, Ação, Tarefa, Plano, Registro de plano, Sono e humor e Remédio do dia.
+- A psiquiatra só recebe links para registros até hoje, dentro do período de leitura das suas telas (DEC-099).
+
 ## Compartilhar o Faísca (DEC-134)
 - Em Conta, pacientes e profissionais podem enviar um convite para conhecer o Faísca. O botão
   **Compartilhar** abre o menu do aparelho quando disponível. **Copiar convite** copia a mensagem e
@@ -902,7 +911,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   em que a novidade entrou no ar e estava inscrito nessa data. Novidades anteriores à ativação do
   recurso não geram e-mails retroativos. O texto é fixo, breve e neutro, sem registros, dados de
   saúde ou rastreamento de abertura; falha no envio não afeta o card nem o histórico dentro do app.
-- **Dicas discretas de recursos do app (DEC-163, #153):** cartão discreto no topo das telas (nunca
+- **Dicas discretas de recursos do app (DEC-164, #153):** cartão discreto no topo das telas (nunca
   modal, nunca no meio de um formulário) que apresenta recursos do Faísca no momento certo, com
   frase curta, **"Saiba mais"** (levando ao trecho certo de *Como funciona* ou de Conta) e
   **"Entendi"**. Mostra no máximo uma dica por dia (fuso `America/Sao_Paulo`), separada por perfil
