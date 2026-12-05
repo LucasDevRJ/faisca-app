@@ -48,6 +48,7 @@ import { createRecordSearchRoutes } from './modules/record-search/record-search.
 import { createSessionPrioritiesRoutes } from './modules/session-priorities/session-priorities.routes.js';
 import { createCommunityRoutes } from './modules/community/community.routes.js';
 import { createMessagesRoutes } from './modules/messages/messages.routes.js';
+import { createTipsRoutes } from './modules/tips/tips.routes.js';
 
 export type AppDependencies = {
   helpProvider?: HelpProvider;
@@ -65,6 +66,8 @@ export type AppDependencies = {
   securityAlerts?: SecurityAlerts;
   // Síntese com IA (DEC-152): o consentimento e a leitura só valem com a funcionalidade ligada.
   aiSynthesisEnabled?: boolean;
+  // Relógio opcional para testes da regra "uma dica por dia" (DEC-163).
+  tipsClock?: () => Date;
 };
 
 // O app fica separado do server.ts para os testes usarem o Supertest sem abrir porta.
@@ -83,6 +86,7 @@ export function createApp({
     : undefined,
   securityAlerts,
   aiSynthesisEnabled = env.AI_SYNTHESIS_ENABLED === 'true',
+  tipsClock,
 }: AppDependencies = {}) {
   const app = express();
   const actionVideos = actionVideoStorage ? createActionVideosService(actionVideoStorage) : undefined;
@@ -122,6 +126,8 @@ export function createApp({
   // Revisão leve opcional com IA nos textos do paciente (DEC-160), começa desligada.
   app.use(createAiTextReviewRoutes(textReviewProvider, textReviewLimits));
   app.use(createAuthRoutes(mailer, runAfterResponse, pushSender));
+  // Dicas discretas de recursos do app (DEC-163, issue #153).
+  app.use(createTipsRoutes(tipsClock));
   app.use(createActivitiesRoutes(activityVideos));
   app.use(createAppointmentsRoutes());
   app.use(createThoughtRecordsRoutes());

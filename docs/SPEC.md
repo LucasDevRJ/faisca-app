@@ -911,6 +911,13 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   em que a novidade entrou no ar e estava inscrito nessa data. Novidades anteriores à ativação do
   recurso não geram e-mails retroativos. O texto é fixo, breve e neutro, sem registros, dados de
   saúde ou rastreamento de abertura; falha no envio não afeta o card nem o histórico dentro do app.
+- **Dicas discretas de recursos do app (DEC-164, #153):** cartão discreto no topo das telas (nunca
+  modal, nunca no meio de um formulário) que apresenta recursos do Faísca no momento certo, com
+  frase curta, **"Saiba mais"** (levando ao trecho certo de *Como funciona* ou de Conta) e
+  **"Entendi"**. Mostra no máximo uma dica por dia (fuso `America/Sao_Paulo`), separada por perfil
+  (paciente e profissional), respeitando a prioridade `aviso de privacidade > Novidades > dica`. O
+  que já foi visto fica salvo na conta no servidor (vale em todos os aparelhos), e a pessoa pode
+  desligar em **Conta → Notificações** ("Não mostrar mais dicas").
 
 ## Fora do escopo (por ora)
 - Exportação CSV/PDF

@@ -55,6 +55,8 @@ export type PublicUser = {
   loginAlert: boolean;
   // Avisos de novidades importantes por e-mail (DEC-119).
   announcementEmails: boolean;
+  // Dicas discretas de recursos do app desligadas em Conta (DEC-163, issue #153).
+  tipsDisabled: boolean;
   // Equipe autorizada com 2FA ativo para mural da equipe e suporte (DEC-155); nunca dá acesso clínico.
   isTeamSupport: boolean;
 };
@@ -79,6 +81,7 @@ export function toPublicUser(
     | 'livelyMotion'
     | 'loginAlertEnabled'
     | 'announcementEmailsEnabled'
+    | 'tipsDisabled'
     | 'twoFactorEmail'
     | 'totpEnabledAt'
   >,
@@ -99,6 +102,7 @@ export function toPublicUser(
     accessibility: toAccessibilitySettings(user),
     loginAlert: user.loginAlertEnabled,
     announcementEmails: user.announcementEmailsEnabled,
+    tipsDisabled: user.tipsDisabled,
     isTeamSupport: isTeamSupportAccount(user),
   };
 }
