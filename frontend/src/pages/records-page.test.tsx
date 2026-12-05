@@ -178,7 +178,7 @@ describe('RecordsPage: ações por estado', () => {
         wantBefore: 3,
         ...(status === 'CONCLUIDA' ? { pleasure: 7, achievement: 8 } : {}),
         observation: 'Choveu um pouco.',
-        // Fora do prazo das fotos (DEC-104): ainda é possível marcar para a sessão e ligar registros.
+        // Fora do prazo das fotos (DEC-104), ações que não modificam a atividade continuam disponíveis.
         photosOpen: false,
       }),
     ]);
@@ -187,6 +187,7 @@ describe('RecordsPage: ações por estado', () => {
     const card = await findCard('Registro final');
     expect(within(card).getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Quero conversar na próxima sessão',
+      'Compartilhar registro',
       'Ligar a outro registro',
     ]);
     expect(within(card).getByText('Choveu um pouco.')).toBeInTheDocument();
