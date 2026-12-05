@@ -40,7 +40,7 @@ export const HELP_GUIDE = [
 // Frases fixas da Faísquinha em volta dos trechos (DEC-150): tom acolhedor e breve, sem
 // texto livre do modelo. Mudou aqui, mude também os testes e a SPEC "Ajuda com IA".
 export const HELP_ANSWER_INTRO = 'Achei isto no guia:';
-// Cumprimento ou agradecimento junto de outra intenção (DEC-161): uma abertura curta antes da resposta.
+// Cumprimento ou agradecimento junto de outra intenção (DEC-162): uma abertura curta antes da resposta.
 export const HELP_GUIDE_INTRO = {
   nenhum: HELP_ANSWER_INTRO,
   saudacao: `Oi! ${HELP_ANSWER_INTRO}`,
@@ -54,18 +54,18 @@ export const HELP_NO_SOURCE = {
   saudacao: 'Oi! Eu sou a Faísquinha, a assistente de IA do Faísca. Posso explicar o que é o app, para que serve e o que dá para fazer nele. Também tiro dúvidas de uso com base no guia. O que você quer saber?',
   agradecimento: 'Que bom que ajudou! Se aparecer outra dúvida sobre o app, é só perguntar.',
 } as const;
-// Mensagem ambígua (DEC-161): com seções possíveis, elas aparecem como links logo abaixo.
+// Mensagem ambígua (DEC-162): com seções possíveis, elas aparecem como links logo abaixo.
 export const HELP_AMBIGUOUS = {
   comOpcoes: 'Não tenho certeza do que você quis dizer. Pode ser um destes assuntos do guia? Se não for, me conta com outras palavras o que você quer fazer no app.',
   semOpcoes: 'Não entendi bem a sua dúvida. Me conta o que você quer fazer no app, por exemplo: registrar um pensamento, ligar registros ou liberar uma área para a sua profissional.',
 } as const;
-// Assunto fora do app, pelo tema (DEC-161). Desabafo e pedido de orientação continuam no motivo clínico.
+// Assunto fora do app, pelo tema (DEC-162). Desabafo e pedido de orientação continuam no motivo clínico.
 export const HELP_OFF_TOPIC = {
   'outro-app': 'Sobre outros aplicativos eu não sei responder: eu ajudo só com o uso do Faísca. Se tiver uma dúvida sobre o app, pode me contar.',
   tarefa: 'Eu não escrevo textos nem faço tarefas fora do app: eu ajudo só com o uso do Faísca. Se quiser, explico onde anotar algo no app.',
   geral: 'Esse assunto não é sobre o Faísca, então eu não sei responder. Eu ajudo só com o uso do app.',
 } as const;
 
-// A conferência do guia deve acompanhar mudanças na página pública. O texto da síntese com IA na página
-// só aparece com a flag; ele entra no guia no PR que ligar a funcionalidade (DEC-158).
-export const HELP_PAGE_FINGERPRINT = '83a7383065cab0360913c7d7685dea9016b222086fe0cbbf9bd2857c014bed71';
+// A conferência do guia deve acompanhar mudanças na página pública. O texto da síntese com IA e da
+// revisão leve na página só aparece com a flag; entra no guia no PR que ligar a funcionalidade (DEC-158, DEC-160).
+export const HELP_PAGE_FINGERPRINT = '9d01436aca7e85ac7eda07e52e4f85b796849fb8af3389e5ef2f0ce0fbba87fe';

@@ -235,6 +235,7 @@ export function ActionForm({ today, initial, editing, submitLabel, pending, apiE
             onChange={(e) => setObservation(e.target.value)}
             error={fieldError('observation')}
             limit={OBSERVATION_MAX}
+            lightReview={{ field: 'ACTION_OBSERVATION', onApply: setObservation }}
           />
         </>
       )}

@@ -760,6 +760,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - Membros ativos veem o histórico completo de publicações e comentários aprovados, inclusive conteúdos anteriores à entrada. Ao sair, deixam de ver e participar, mas podem pedir entrada novamente; ao voltar, veem o histórico. O fim do vínculo suspende o acesso imediatamente. Nenhum conteúdo comunitário dá acesso a registros clínicos. A lista ainda não tem paginação.
 - Publicações e comentários ficam pendentes até revisão humana. A pessoa autora pode editar (o conteúdo volta à fila) e apagar seus próprios itens; o texto apagado vira uma indicação genérica para preservar respostas. Membros podem denunciar conteúdo. A pessoa autora recebe em privado o motivo de uma rejeição/ocultação.
 - O feed autenticado informa `isOwn` em publicações e comentários (DEC-159). O valor é verdadeiro só para conteúdo publicado da própria conta, a partir da sessão. Itens apagados mantêm a indicação genérica e o feed não inclui identificadores adicionais de autoria.
+- A API da Comunidade aceita `avatarKey` opcional no ingresso (DEC-161). Para alterar a própria escolha, `PUT /community/avatar` e `PUT /therapist/community/avatar` exigem o código do catálogo ou `null` para voltar ao padrão. O paciente precisa de participação e vínculo ativos para alterar depois da entrada. A psicóloga só altera a própria figura na comunidade que administra. As rotas exigem o aceite de Comunidade. O feed devolve apenas o código do catálogo junto a conteúdo publicado de pessoa com participação e vínculo ativos ou da psicóloga responsável; conteúdo apagado e ausência de escolha recebem `null`. As rotas de estado devolvem a escolha da própria pessoa. O código é específico da comunidade e a foto da conta fica no perfil.
 - O selo **Você** identifica publicações e comentários próprios no feed do paciente e da psicóloga. Em **Seu conteúdo**, o comentário mostra um link com trecho curto da publicação se ela estiver publicada e visível no feed da sessão. Nos demais casos, aparece **Publicação indisponível.** (DEC-159)
 - A psicóloga responsável vê e publica conteúdo na comunidade, gerencia convites e pedidos e não ganha acesso aos registros do paciente. Ela pode, se quiser, ativar a revisão das publicações e comentários escritos por pacientes da própria comunidade. A opção começa desligada, exige verificação em duas etapas e pode ser desligada a qualquer momento. Ela não revisa o próprio conteúdo: denúncias e conteúdos escritos por ela continuam na fila da plataforma. A plataforma permanece como retaguarda e revisa quando a opção está desligada ou o 2FA da psicóloga não está ativo.
 - Antes do pedido de entrada, a pessoa vê quem revisará o conteúdo e aceita essa regra. Mudanças de revisor são registradas no feed para membros ativos; se o 2FA mudar, a troca efetiva também é avisada quando um membro abrir a comunidade. A escolha não amplia o acesso da psicóloga aos registros clínicos. (DEC-122)
@@ -936,7 +937,7 @@ que a ajuda é só sobre o Faísca. Cumprimentos e perguntas sobre a própria Fa
 apresentação que diz que ela é uma assistente de IA, e agradecimentos recebem uma resposta curta
 (DEC-151). O assistente opera sem ferramentas e sem consultas a registros pessoais.
 
-A IA interpreta a intenção da mensagem antes da resposta (#366, DEC-161), sempre escolhendo em listas
+A IA interpreta a intenção da mensagem antes da resposta (#366, DEC-162), sempre escolhendo em listas
 fixas, e o servidor continua montando o texto só com frases aprovadas:
 - **intenções combinadas:** um cumprimento ou agradecimento junto de outra intenção vira uma abertura
   curta ("Oi!" ou "De nada!") antes da resposta. Com fonte, a resposta começa por "Oi! Achei isto no
@@ -973,3 +974,35 @@ limpá-lo, fechá-lo ou trocar de conta. Mensagens anteriores ficam visíveis no
 somente a pergunta atual. Links de fonte fecham o painel e levam à seção do guia. No provedor, a requisição
 usa `store: false`, com retenção de monitoramento sujeita ao contrato e à configuração confirmados
 antes da ativação. O aviso `2026-11.16` explica esse processamento e preserva os avisos anteriores.
+
+### Revisão leve opcional com IA (#422, DEC-160)
+
+Quando habilitada, oferece ao paciente apoio opcional de **revisão estritamente leve** durante a
+digitação ou edição de relatos longos ainda abertos: corrige apenas erros óbvios de ortografia e
+digitação, acentuação, abreviações comuns em português, pontuação básica e quebra de parágrafos,
+sem alterar palavras por sinônimos, suavizar emoções ou mudar números.
+
+- **Campos elegíveis (6 grupos):** observações de **Atividades** e **Ação**; **Situação**,
+  **Comportamento**, **Consequência** e **Explicação alternativa** do RPD; **Situação**,
+  **Comportamento** e **Consequência** de **Episódios de tensão**; **O que ficou combinado** e
+  **Resposta** de **Tarefas**; e respostas de **Meus Planos**. O **Pensamento automático** do RPD
+  (frase literal da TCC) e o **"Sobre mim"** ficam explicitamente de fora.
+- **Autorização e imutabilidade (regras 1 e 2):** apenas contas com perfil de paciente acessam
+  `GET /ai-text-review/csrf` e `POST /ai-text-review/review` (conta só de terapeuta recebe `403`).
+  A rota nunca lê nem altera registros no banco; a revisão ocorre sobre o rascunho no formulário e
+  o paciente decide se aplica ou descarta antes de salvar.
+- **CSRF e consentimento:** exige token CSRF vinculado à sessão (`faisca_text_review_csrf` +
+  `X-CSRF-Token`), aceite explícito (`accepted: true`) e versão `ai-own-records-2026-12-04`. O banco
+  guarda apenas contagem diária, versão e horário do aceite em `AiTextReviewUsage` (limpeza após
+  30 dias e exclusão em cascata com a conta) e contagem mensal global em
+  `AiTextReviewMonthlyUsage`, nunca o texto original nem a sugestão.
+- **Filtro local de crise e conferência no servidor:** textos com termos de autolesão, suicídio ou
+  morte (lista compartilhada com a DEC-152) não são enviados ao provedor e não consomem cota
+  (`200 SKIPPED_SENSITIVE`). Toda sugestão do provedor passa por conferência determinística de
+  caracteres, termos clínicos novos, preservação exata de números e alinhamento estrito de palavras
+  na mesma ordem; se falhar, é descartada (`200 REJECTED`).
+- **Cotas e ativação:** começa desligada (`AI_TEXT_REVIEW_ENABLED=false` e
+  `AI_TEXT_REVIEW_RETENTION_CONFIRMED=false`), com rate limit de 5 requisições por minuto por conta,
+  cota diária configurável (padrão 15, fuso de São Paulo) e teto mensal global (padrão 1000).
+  As telas (painel embutido abaixo do campo com destaque das alterações e botão Desfazer) entram no
+  PR de frontend (DEC-056).

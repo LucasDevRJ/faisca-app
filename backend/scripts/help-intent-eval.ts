@@ -1,4 +1,4 @@
-// Avaliação local das intenções da Faísquinha (DEC-161), com frases novas e fictícias que nunca entram
+// Avaliação local das intenções da Faísquinha (DEC-162), com frases novas e fictícias que nunca entram
 // nas instruções da IA (HELP_INTENT_EVAL). Chama a OpenAI de verdade, com a chave e o modelo da ajuda,
 // uma vez por frase, e mostra onde a escolha da IA diferiu da esperada. Não usa o banco.
 //

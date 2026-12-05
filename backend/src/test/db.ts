@@ -7,6 +7,8 @@ import { PRIVACY_VERSION } from '../modules/auth/auth.service.js';
 // Apaga os dados entre testes. deleteMany em vez de TRUNCATE: o faisca_app só tem DML.
 export async function resetDatabase() {
   await prisma.helpAssistantUsage.deleteMany();
+  await prisma.aiTextReviewUsage.deleteMany();
+  await prisma.aiTextReviewMonthlyUsage.deleteMany();
   await prisma.aiSynthesis.deleteMany();
   await prisma.aiSynthesisUsage.deleteMany();
   await prisma.recordLink.deleteMany();

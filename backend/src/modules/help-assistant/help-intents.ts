@@ -1,6 +1,6 @@
 import type { HELP_OFF_TOPICS, HELP_REASONS, HELP_SOCIAL } from './help-assistant.schema.js';
 
-// Intenções da Faísquinha (DEC-161), configuráveis pela equipe por PR. Só mensagens fictícias.
+// Intenções da Faísquinha (DEC-162), configuráveis pela equipe por PR. Só mensagens fictícias.
 // - HELP_INTENT_EXAMPLES entram nas instruções da IA, como exemplos do que escolher.
 // - HELP_INTENT_EVAL nunca entram nas instruções: servem para avaliar frases novas, inclusive com
 //   intenções combinadas, no script local `scripts/help-intent-eval.ts`.

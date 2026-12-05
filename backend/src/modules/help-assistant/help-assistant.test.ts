@@ -184,7 +184,7 @@ describe('cota persistente e resposta conferida', () => {
     expect(result.answer).toMatch(/^Achei isto no guia:\n\nAbra Conta/);
     expect(result.sources).toEqual([{ title: 'Vínculo e privacidade', href: '/como-funciona#vinculo' }]);
   });
-  describe('intenção da mensagem (DEC-161)', () => {
+  describe('intenção da mensagem (DEC-162)', () => {
     let userId: string;
     beforeEach(async () => {
       userId = (await createConfirmedUser({ email: 'ajuda-intencao@faisca.test' })).id;

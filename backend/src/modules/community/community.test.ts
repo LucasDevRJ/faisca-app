@@ -41,12 +41,13 @@ async function login(email: string) {
   return agent;
 }
 
-async function join(patient: ReturnType<typeof request.agent>, displayName = 'Sol') {
+async function join(patient: ReturnType<typeof request.agent>, displayName = 'Sol', avatarKey?: string | null) {
   return patient.post('/community/join').send({
     displayName,
     adultConfirmed: true,
     rulesAccepted: true,
     announceOnJoin: true,
+    avatarKey,
   });
 }
 
@@ -60,6 +61,8 @@ async function approve(patient = PATIENT) {
 describe('comunidade (Issue #220, DEC-113)', () => {
   it('protege a entrada por perfil, vínculo psicológico ativo, aceite de privacidade e maioridade', async () => {
     expect((await request(app).get('/community')).status).toBe(401);
+    await request(app).put('/community/avatar').send({ avatarKey: null }).expect(401);
+    await request(app).put('/therapist/community/avatar').send({ avatarKey: null }).expect(401);
     const patient = await login(PATIENT);
     expect((await patient.get('/community')).body).toMatchObject({ available: true, community: { id: communityId }, membership: null });
     expect((await patient.post('/community/join').send({ displayName: 'Sol', adultConfirmed: false, rulesAccepted: true, announceOnJoin: false })).status).toBe(400);
@@ -68,11 +71,15 @@ describe('comunidade (Issue #220, DEC-113)', () => {
     await createTestLink({ patientId: oldConsent.id, therapistId });
     const oldPatient = await login('aviso-antigo-comunidade@faisca.test');
     expect((await oldPatient.get('/community')).status).toBe(403);
+    await oldPatient.put('/community/avatar').send({ avatarKey: 'folha:salvia' }).expect(403);
 
     const therapist = await login(THERAPIST);
     expect((await therapist.post('/community/join').send({})).status).toBe(403);
+    await therapist.put('/community/avatar').send({ avatarKey: null }).expect(403);
+    await patient.put('/therapist/community/avatar').send({ avatarKey: null }).expect(403);
     const psychiatrist = await login(PSYCHIATRIST);
     expect((await psychiatrist.post('/therapist/community')).status).toBe(403);
+    await psychiatrist.put('/therapist/community/avatar').send({ avatarKey: null }).expect(403);
 
     const unlinked = await createConfirmedUser({ email: 'sem-vinculo-comunidade@faisca.test' });
     const unlinkedPatient = await login('sem-vinculo-comunidade@faisca.test');
@@ -96,11 +103,43 @@ describe('comunidade (Issue #220, DEC-113)', () => {
     expect(state.body.feed.events).toEqual([expect.objectContaining({ body: 'Sol chegou à comunidade.' })]);
   });
 
-  it('identifica a autoria pelo leitor autenticado, mesmo entre pessoas com o mesmo apelido', async () => {
+  it('aceita apenas figuras do catálogo e limita alterações à participação ativa da própria pessoa', async () => {
+    const patient = await login(PATIENT);
+    const therapist = await login(THERAPIST);
+    await patient.put('/community/avatar').send({ avatarKey: 'broto:salvia' }).expect(403);
+    expect((await join(patient, 'Ipê', 'broto:outra-cor')).status).toBe(400);
+    expect((await join(patient, 'Ipê', 'broto:salvia')).status).toBe(201);
+    expect((await patient.get('/community').expect(200)).body.membership).toMatchObject({ status: 'REQUESTED', avatarKey: 'broto:salvia' });
+    await patient.put('/community/avatar').send({ avatarKey: 'lua:oceano' }).expect(403);
+    await approve();
+
+    await patient.put('/community/avatar').send({}).expect(400);
+    await patient.put('/community/avatar').send({ patientId: otherPatientId, avatarKey: 'lua:oceano' }).expect(400);
+    await patient.put('/community/avatar').send({ avatarKey: 'https://example.test/foto' }).expect(400);
+    const membership = { communityId_patientId: { communityId, patientId } };
+    await expect(prisma.communityMembership.update({ where: membership, data: { avatarKey: 'foto:oceano' } })).rejects.toThrow('CommunityMembership_avatarKey_check');
+    await patient.put('/community/avatar').send({ avatarKey: 'passaro:lavanda' }).expect(204);
+    expect((await patient.get('/community').expect(200)).body.membership.avatarKey).toBe('passaro:lavanda');
+    await patient.put('/community/avatar').send({ avatarKey: null }).expect(204);
+    expect((await patient.get('/community').expect(200)).body.membership.avatarKey).toBeNull();
+    expect(await prisma.communityMembership.findUnique({ where: { communityId_patientId: { communityId, patientId: otherPatientId } } })).toBeNull();
+    await patient.post('/community/leave').expect(204);
+    await patient.put('/community/avatar').send({ avatarKey: 'lua:oceano' }).expect(403);
+    expect((await patient.get('/community').expect(200)).body.feed).toBeNull();
+
+    await createConfirmedUser({ email: OTHER_THERAPIST, patient: false, therapist: true });
+    const otherTherapist = await login(OTHER_THERAPIST);
+    await otherTherapist.put('/therapist/community/avatar').send({ avatarKey: 'lua:oceano' }).expect(403);
+    await therapist.put('/therapist/community/avatar').send({ communityId, avatarKey: 'lua:oceano' }).expect(400);
+    await therapist.put('/therapist/community/avatar').send({ avatarKey: 'lua:oceano' }).expect(204);
+    expect((await therapist.get('/therapist/community').expect(200)).body.community.avatarKey).toBe('lua:oceano');
+  });
+
+  it('identifica a autoria e as figuras mesmo entre pessoas com o mesmo apelido', async () => {
     const acceptedAt = new Date();
     await prisma.communityMembership.createMany({ data: [
-      { communityId, patientId, status: 'ACTIVE', displayName: 'Ipê', acceptedRulesAt: acceptedAt, adultConfirmedAt: acceptedAt },
-      { communityId, patientId: otherPatientId, status: 'ACTIVE', displayName: 'Ipê', acceptedRulesAt: acceptedAt, adultConfirmedAt: acceptedAt },
+      { communityId, patientId, status: 'ACTIVE', displayName: 'Ipê', acceptedRulesAt: acceptedAt, adultConfirmedAt: acceptedAt, avatarKey: 'flor:pessego' },
+      { communityId, patientId: otherPatientId, status: 'ACTIVE', displayName: 'Ipê', acceptedRulesAt: acceptedAt, adultConfirmedAt: acceptedAt, avatarKey: 'peixe:oceano' },
     ] });
     const post = await prisma.communityPost.create({ data: {
       communityId, authorId: patientId, authorKind: 'PATIENT', authorDisplayName: 'Ipê', body: 'Publicação fictícia.', status: 'PUBLISHED',
@@ -115,14 +154,15 @@ describe('comunidade (Issue #220, DEC-113)', () => {
     const patient = await login(PATIENT);
     const other = await login(OTHER_PATIENT);
     const therapist = await login(THERAPIST);
+    await therapist.put('/therapist/community/avatar').send({ avatarKey: 'sol:ambar' }).expect(204);
 
     const ownFeed = (await patient.get('/community').expect(200)).body.feed;
     expect(ownFeed.posts).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: post.id, isOwn: true, comments: expect.arrayContaining([
-        expect.objectContaining({ status: 'PUBLISHED', isOwn: false }),
-        expect.objectContaining({ status: 'DELETED', isOwn: false }),
+      expect.objectContaining({ id: post.id, isOwn: true, avatarKey: 'flor:pessego', comments: expect.arrayContaining([
+        expect.objectContaining({ status: 'PUBLISHED', isOwn: false, avatarKey: 'peixe:oceano' }),
+        expect.objectContaining({ status: 'DELETED', isOwn: false, avatarKey: null }),
       ]) }),
-      expect.objectContaining({ id: therapistPost.id, isOwn: false }),
+      expect.objectContaining({ id: therapistPost.id, isOwn: false, avatarKey: 'sol:ambar' }),
     ]));
     const otherFeed = (await other.get('/community').expect(200)).body.feed;
     expect(otherFeed.posts).toEqual(expect.arrayContaining([
@@ -132,18 +172,23 @@ describe('comunidade (Issue #220, DEC-113)', () => {
     ]));
     const therapistFeed = (await therapist.get('/therapist/community/feed').expect(200)).body;
     expect(therapistFeed.posts).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: therapistPost.id, isOwn: true }),
+      expect.objectContaining({ id: therapistPost.id, isOwn: true, avatarKey: 'sol:ambar' }),
       expect.objectContaining({ id: post.id, isOwn: false }),
     ]));
     for (const feed of [ownFeed, otherFeed, therapistFeed]) {
       expect(JSON.stringify(feed)).not.toMatch(/authorId|patientId|@faisca\.test/);
     }
+    await patient.put('/community/avatar').send({ avatarKey: 'montanha:areia' }).expect(204);
+    expect((await other.get('/community').expect(200)).body.feed.posts).toContainEqual(expect.objectContaining({ id: post.id, avatarKey: 'montanha:areia' }));
     await request(app).get('/community').expect(401);
     await patient.delete(`/community/posts/${post.id}`).expect(204);
     expect((await patient.get('/community').expect(200)).body.feed.posts).toContainEqual(expect.objectContaining({
-      id: post.id, status: 'DELETED', authorDisplayName: 'Pessoa da comunidade', isOwn: false,
+      id: post.id, status: 'DELETED', authorDisplayName: 'Pessoa da comunidade', isOwn: false, avatarKey: null,
     }));
-    await other.post('/community/leave').expect(204);
+    await prisma.therapistLink.updateMany({ where: { patientId: otherPatientId, therapistId }, data: { revokedAt: new Date() } });
+    await other.put('/community/avatar').send({ avatarKey: 'peixe:lavanda' }).expect(403);
+    expect((await therapist.get('/therapist/community/feed').expect(200)).body.posts.find((item: { id: string }) => item.id === post.id)?.comments)
+      .toContainEqual(expect.objectContaining({ status: 'PUBLISHED', avatarKey: null }));
     expect((await other.get('/community').expect(200)).body.feed).toBeNull();
     await prisma.therapistLink.updateMany({ where: { patientId, therapistId }, data: { revokedAt: new Date() } });
     expect((await patient.get('/community').expect(200)).body.feed).toBeNull();

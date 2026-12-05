@@ -22,6 +22,7 @@ enum AnnouncementEmailStatus {
 
 model User {
   helpAssistantUsage          HelpAssistantUsage[]
+  aiTextReviewUsage           AiTextReviewUsage[]
   messageEmailEnabled         Boolean              @default(true)
   messagePushEnabled          Boolean              @default(true)
   // Profissional (DEC-128): aceita mensagens "Sobre um registro". Começa ligado.
@@ -166,6 +167,28 @@ model HelpAssistantUsage {
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day])
+}
+
+// Revisão leve com IA dos textos do paciente (DEC-160). Guarda só a contagem diária e o
+// comprovante do aceite explícito; nunca o texto enviado nem a sugestão. Linhas com mais de
+// 30 dias são removidas no próximo uso, e tudo sai em cascata com a conta.
+model AiTextReviewUsage {
+  userId         String   @db.Uuid
+  day            DateTime @db.Date
+  count          Int      @default(0)
+  consentVersion String
+  consentedAt    DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
+
+// Teto mensal global de chamadas ao provedor da revisão leve (DEC-160), reservado antes da chamada.
+model AiTextReviewMonthlyUsage {
+  // Mês no fuso de São Paulo, como "2026-12".
+  month     String   @id
+  calls     Int      @default(0)
+  updatedAt DateTime @updatedAt
 }
 
 // Foto de perfil (DEC-061): guardada já reduzida (256×256, WebP) e sem metadados, como a
@@ -1032,6 +1055,8 @@ model Community {
   announcedModerator         CommunityModerator @default(PLATFORM)
   // A escolha da psicóloga é opcional; sem ela, a equipe da plataforma revisa (DEC-122).
   therapistModerationEnabled Boolean            @default(false)
+  // Figura da psicóloga nesta comunidade. Ausência usa a figura padrão (DEC-161).
+  therapistAvatarKey         String?            @db.VarChar(24)
   createdAt                  DateTime           @default(now())
 
   therapist   User                  @relation("CommunityOwner", fields: [therapistId], references: [id], onDelete: Cascade)
@@ -1054,6 +1079,8 @@ model CommunityMembership {
   patientId        String                    @db.Uuid
   status           CommunityMembershipStatus @default(REQUESTED)
   displayName      String?
+  // Código do catálogo da comunidade, separado da foto da conta (DEC-161).
+  avatarKey        String?                   @db.VarChar(24)
   acceptedRulesAt  DateTime?
   adultConfirmedAt DateTime?
   announceOnJoin   Boolean                   @default(false)

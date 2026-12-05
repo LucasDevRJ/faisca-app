@@ -36,7 +36,7 @@ describe('integração limitada ao guia', () => {
     expect(body.instructions).toContain('saudacao para cumprimentos e perguntas sobre a própria Faísquinha');
     expect(schema.properties.reason.enum).toEqual(['guia', 'ambigua', 'sem-guia', 'clinico', 'fora-do-app', 'saudacao', 'agradecimento']);
   });
-  it('mantém os exemplos de intenção coerentes com o guia e separados da avaliação (DEC-161)', () => {
+  it('mantém os exemplos de intenção coerentes com o guia e separados da avaliação (DEC-162)', () => {
     const ids = new Set(HELP_GUIDE.map(({ id }) => id));
     const all = [...HELP_INTENT_EXAMPLES, ...HELP_INTENT_EVAL];
     for (const intent of all) {

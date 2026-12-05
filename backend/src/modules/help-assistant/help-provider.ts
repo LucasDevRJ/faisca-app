@@ -6,7 +6,7 @@ import { HELP_INTENT_EXAMPLES } from './help-intents.js';
 export type HelpProvider = (question: string) => Promise<HelpAnswer>;
 const unavailable = () => new AppError(503, 'HELP_UNAVAILABLE', 'Não consegui consultar o guia agora. Tente de novo daqui a pouco ou abra o guia Como funciona.');
 const exampleIndex = HELP_EXAMPLES.map(({ id, title, aliases }) => ({ id, title, aliases }));
-// Mensagens fictícias com a escolha esperada (DEC-161); a lista de avaliação nunca entra aqui.
+// Mensagens fictícias com a escolha esperada (DEC-162); a lista de avaliação nunca entra aqui.
 const intentExamples = HELP_INTENT_EXAMPLES.map(({ message, reason, social, topic, sources }) => ({
   mensagem: message, reason, social, topic: topic ?? 'geral', sources: sources ?? [],
 }));

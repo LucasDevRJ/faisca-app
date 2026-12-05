@@ -13,7 +13,7 @@ import {
 import { helpAnswerSchema, type HelpQuestion } from './help-assistant.schema.js';
 import type { HelpProvider } from './help-provider.js';
 
-// Na mensagem ambígua, no máximo três assuntos possíveis viram links (DEC-161).
+// Na mensagem ambígua, no máximo três assuntos possíveis viram links (DEC-162).
 const MAX_AMBIGUOUS_OPTIONS = 3;
 
 export function createHelpAssistantService(provider: HelpProvider) {
@@ -54,7 +54,7 @@ type Section = (typeof HELP_GUIDE)[number];
 
 // Exibir só orientações aprovadas do guia impede que texto livre do modelo introduza passos
 // inventados ou recomendações clínicas mesmo quando ele aponta uma fonte válida. A IA só escolhe
-// motivo, abertura e tema, e cada um leva a uma frase aprovada (DEC-150, DEC-151 e DEC-161).
+// motivo, abertura e tema, e cada um leva a uma frase aprovada (DEC-150, DEC-151 e DEC-162).
 function composeAnswer({ reason, social, topic }: HelpAnswerResult, sections: Section[]): string {
   // Ambígua: as seções possíveis aparecem só como links, sem os trechos.
   if (reason === 'ambigua') {

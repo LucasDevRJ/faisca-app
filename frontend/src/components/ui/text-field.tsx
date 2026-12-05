@@ -1,4 +1,6 @@
 import { useId, useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import type { ReviewableField } from '../../features/ai-text-review/ai-text-review-api';
+import { TextLightReview } from '../../features/ai-text-review/text-light-review';
 import { FieldError } from './field-error';
 import { fieldClasses } from './field-styles';
 
@@ -65,6 +67,11 @@ type TextAreaFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'
   // Limite com contador, no lugar do maxLength: o maxLength corta em silêncio o texto colado,
   // e assim a pessoa vê que passou e decide o que tirar (DEC-053). Quem barra é a validação.
   limit?: number;
+  // Revisão leve opcional com IA (DEC-160), habilitada só nos relatos longos elegíveis.
+  lightReview?: {
+    field: ReviewableField;
+    onApply: (nextValue: string) => void;
+  };
 };
 
 // O contador só aparece perto do limite, para não pesar no formulário.
@@ -72,7 +79,7 @@ const COUNTER_FROM = 0.8;
 const countFormat = new Intl.NumberFormat('pt-BR');
 
 // Mesmo padrão do TextField, para textos mais longos (ex.: observação).
-export function TextAreaField({ label, hint, error, limit, className = '', ...props }: TextAreaFieldProps) {
+export function TextAreaField({ label, hint, error, limit, lightReview, className = '', ...props }: TextAreaFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -91,6 +98,7 @@ export function TextAreaField({ label, hint, error, limit, className = '', ...pr
       <textarea
         id={id}
         rows={3}
+        autoCapitalize={props.autoCapitalize ?? (lightReview ? 'sentences' : undefined)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={`py-2 ${fieldClasses}`}
@@ -108,6 +116,15 @@ export function TextAreaField({ label, hint, error, limit, className = '', ...pr
         </p>
       )}
       {error && <FieldError id={errorId}>{error}</FieldError>}
+      {lightReview && (
+        <TextLightReview
+          field={lightReview.field}
+          fieldLabel={label}
+          value={typeof props.value === 'string' ? props.value : ''}
+          limit={limit}
+          onApply={lightReview.onApply}
+        />
+      )}
     </div>
   );
 }
