@@ -294,6 +294,10 @@ export function HowItWorksPage() {
           <p>Se você é paciente, procure <strong>Registros relacionados</strong> no cartão e toque em <strong>Ligar a outro registro</strong>. Escolha o registro que quer ligar. Para desfazer a ligação, toque em <strong>Desligar</strong>.</p>
           <p><strong>Quem vê:</strong> a busca é privada. A profissional só vê uma ligação quando as duas áreas estão liberadas para ela.</p>
         </RecordGuide>
+        <RecordGuide id="compartilhar-registro" title="Compartilhar um registro com a profissional">
+          <p>No cartão de um registro seu, toque em <strong>Compartilhar registro</strong> e escolha a profissional que já tem acesso à área. Abra o menu de envio do aparelho para usar WhatsApp ou outro app, ou copie a mensagem e o link para colar onde quiser.</p>
+          <p><strong>Quem vê:</strong> a mensagem contém apenas um link do Faísca. Só a profissional escolhida pode abrir o registro depois de entrar, enquanto o vínculo e o acesso à área estiverem ativos.</p>
+        </RecordGuide>
       </Section>
 
       <Section id="mensagens" title="Mensagens privadas">

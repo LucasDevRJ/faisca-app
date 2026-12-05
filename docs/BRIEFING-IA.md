@@ -131,6 +131,12 @@ Na prática clínica tradicional:
   - "Tive esse pensamento de novo" e "Isso aconteceu de novo" criam uma nova ocorrência sem mexer na anterior e mostram a evolução da crença, das emoções e da tensão.
   - A psicóloga só vê a ligação quando as duas áreas estão liberadas para ela.
 
+- **Compartilhar um registro com a profissional (#226):** no cartão, o paciente escolhe a psicóloga
+  ou a psiquiatra vinculada que já tem acesso à área. O menu do aparelho permite enviar pelo
+  WhatsApp ou por outro aplicativo disponível. Também dá para copiar a mensagem neutra e o link.
+  Só a profissional escolhida abre o registro depois de entrar no Faísca, enquanto o vínculo e as
+  permissões estiverem ativos.
+
 - **Lembretes de manhã e de noite:**
   - Por e-mail ou como notificação no aparelho (Web Push), quando há atividades ou ações planejadas, sempre com **texto 100% neutro** (nunca mostram o que a pessoa escreveu), horário de silêncio e opção de pausar.
 
@@ -244,11 +250,6 @@ Na prática clínica tradicional:
 ---
 
 ## 5. Em breve — Roadmap (NUNCA divulgar como já existente)
-
-**Em desenvolvimento — Compartilhar um registro com a profissional (#226):** a pessoa poderá
-enviar pelo WhatsApp ou por outro aplicativo uma mensagem neutra com um link do Faísca. Só a
-profissional escolhida poderá abrir o registro, depois de entrar, enquanto o vínculo e as
-permissões estiverem ativos. A mensagem não leva o conteúdo do registro.
 
 **Em desenvolvimento — Vídeos e GIFs nas Atividades (#331):** um anexo opcional por atividade,
 com acesso controlado pelas permissões de Atividades e de vídeo e GIF. O GIF toca sob demanda.

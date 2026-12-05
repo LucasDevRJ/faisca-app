@@ -38,6 +38,10 @@
   "Lido" (DEC-117), se a síntese com IA está liberada para a psicóloga ler (`aiSynthesis`, DEC-157) e
   a versão da foto (só se ela existe e quando mudou, DEC-061) dos vinculados (`GET /links/patients`).
   A foto em si fica em `/therapist/patients/:patientId/avatar`.
+- Links privados (DEC-163) usam `GET /record-shares/:id` para encontrar o destino antes de saber
+  o `patientId`. A referência só resolve para a profissional escolhida pelo paciente. O servidor
+  confere o vínculo exato e ativo, a área liberada, os aceites aplicáveis dos dois e a existência do
+  registro. A resposta contém apenas os dados necessários para abrir a tela protegida do registro.
 - Rotas de paciente usam sempre o id do usuário autenticado. Nunca aceite `patientId` vindo do
   body ou da query nessas rotas.
 - Comunidade (DEC-113/122) usa prefixos próprios, fora de `/therapist/patients`: a psicóloga só lê ou

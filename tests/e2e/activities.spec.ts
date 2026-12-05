@@ -43,12 +43,13 @@ test('planejar, contar como foi e ver a atividade feita na semana', async ({ pag
   await complete.getByRole('button', { name: 'Salvar' }).click();
   await expect(complete).toBeHidden();
 
-  // Atividade finalizada: só ficam as ações de foto, pauta e ligação.
+  // Atividade finalizada: ficam as ações que não mudam o registro.
   await expect(card.getByText('Feita', { exact: true }).first()).toBeVisible();
   await expect(card.getByText('Foi melhor do que eu esperava.')).toBeVisible();
-  await expect(card.getByRole('button')).toHaveCount(3);
+  await expect(card.getByRole('button')).toHaveCount(4);
   await expect(card.getByRole('button', { name: 'Adicionar fotos' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Quero conversar na próxima sessão' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Compartilhar registro' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Ligar a outro registro' })).toBeVisible();
   await expect(page.getByText('Como foram as atividades feitas')).toBeVisible();
 
@@ -71,8 +72,9 @@ test('registrar, no dia de hoje, algo que não aconteceu', async ({ page }, test
 
   const card = page.getByRole('article', { name, exact: true });
   await expect(card.getByText('Não aconteceu', { exact: true }).first()).toBeVisible();
-  await expect(card.getByRole('button')).toHaveCount(2);
+  await expect(card.getByRole('button')).toHaveCount(3);
   await expect(card.getByRole('button', { name: 'Quero conversar na próxima sessão' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Compartilhar registro' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Ligar a outro registro' })).toBeVisible();
 });
 

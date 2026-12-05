@@ -78,5 +78,6 @@ describe('RecordLinksPanel: um cartão por ligação', () => {
     expect(await within(panel).findAllByRole('listitem')).toHaveLength(2);
     expect(within(panel).queryByRole('button', { name: /Desligar/ })).toBeNull();
     expect(within(panel).queryByRole('button', { name: 'Ligar a outro registro' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Compartilhar registro' })).toBeNull();
   });
 });
