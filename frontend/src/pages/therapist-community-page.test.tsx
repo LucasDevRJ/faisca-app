@@ -9,16 +9,23 @@ const therapistSession = { ...fakeUser, profiles: { patient: false, therapist: t
 
 describe('/comunidade-psicologa', () => {
   it('identifica o conteúdo escrito pela própria psicóloga no feed', async () => {
+    const user = userEvent.setup();
+    let avatarKey: string | null = null;
     const timestamp = '2026-12-04T12:00:00.000Z';
     const fields = { authorDisplayName: 'Sol', status: 'PUBLISHED', moderationMessage: null, createdAt: timestamp, updatedAt: timestamp };
     const ownPost = { ...fields, id: 'publicacao-psicologa', authorKind: 'THERAPIST', body: 'Uma publicação minha.', isOwn: true };
     const patientPost = { ...fields, id: 'publicacao-paciente', authorKind: 'PATIENT', body: 'Uma publicação da paciente.', isOwn: false };
     server.use(
       http.get('*/api/auth/me', () => HttpResponse.json({ user: therapistSession })),
-      http.get('*/api/therapist/community', () => HttpResponse.json({ community: { id: 'comunidade-ficticia', moderationEnabled: false }, twoFactorEnabled: false, requests: [], invitations: [], members: [] })),
+      http.get('*/api/therapist/community', () => HttpResponse.json({ community: { id: 'comunidade-ficticia', moderationEnabled: false, avatarKey }, twoFactorEnabled: false, requests: [], invitations: [], members: [] })),
+      http.put('*/api/therapist/community/avatar', async ({ request }) => {
+        const body = await request.json() as { avatarKey: string | null };
+        avatarKey = body.avatarKey;
+        return new HttpResponse(null, { status: 204 });
+      }),
       http.get('*/api/therapist/community/feed', () => HttpResponse.json({
-        posts: [ownPost, { ...patientPost, comments: [
-          { ...fields, id: 'comentario-psicologa', postId: patientPost.id, authorKind: 'THERAPIST', body: 'Um comentário meu.', isOwn: true },
+        posts: [{ ...ownPost, avatarKey }, { ...patientPost, comments: [
+          { ...fields, id: 'comentario-psicologa', postId: patientPost.id, authorKind: 'THERAPIST', body: 'Um comentário meu.', isOwn: true, avatarKey },
           { ...fields, id: 'comentario-paciente', postId: patientPost.id, authorKind: 'PATIENT', body: 'Um comentário da paciente.', isOwn: false },
         ] }],
         events: [],
@@ -32,6 +39,15 @@ describe('/comunidade-psicologa', () => {
     const comment = screen.getByText('Um comentário meu.').parentElement!;
     expect(within(comment).getByText('Você', { exact: true })).toBeInTheDocument();
     expect(screen.getAllByText('Você', { exact: true })).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'Alterar figura' }));
+    await user.click(screen.getByRole('button', { name: 'Sol' }));
+    await user.click(screen.getByRole('button', { name: 'Âmbar' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar figura' }));
+    expect(await screen.findByText('Figura salva.')).toBeInTheDocument();
+    expect(avatarKey).toBe('sol:ambar');
+    expect(post.querySelector('[data-community-figure="sol:ambar"]')).toBeInTheDocument();
+    expect(comment.querySelector('[data-community-figure="sol:ambar"]')).toBeInTheDocument();
   });
 
   it('mostra que o 2FA é necessário para ativar a revisão própria', async () => {

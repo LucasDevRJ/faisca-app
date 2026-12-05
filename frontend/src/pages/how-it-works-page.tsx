@@ -326,6 +326,11 @@ export function HowItWorksPage() {
           participa escolhe um apelido; os outros membros não veem o nome nem o e-mail da conta.
         </p>
         <p>
+          Se quiser, toque em <strong>Escolher figura</strong> no pedido de entrada. A figura do catálogo aparece ao
+          lado do seu apelido. Depois de entrar, use <strong>Alterar figura</strong> para trocar a figura, mudar a cor
+          ou voltar ao padrão. A escolha vale só na comunidade.
+        </p>
+        <p>
           Publicações e comentários passam por revisão humana antes de aparecer. A comunidade não dá acesso aos seus
           registros clínicos. A revisão pode ser feita pela plataforma ou, se a psicóloga ativar essa opção com a
           verificação em duas etapas, por ela. Conteúdo escrito pela própria psicóloga continua com a plataforma.

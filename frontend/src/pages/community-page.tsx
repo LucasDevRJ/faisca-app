@@ -8,8 +8,10 @@ import { getApiError } from '../features/auth/auth-api';
 import { PrivacyConsentGate } from '../features/auth/privacy-consent';
 import { useSession } from '../features/auth/use-session';
 import { formatDate } from '../features/links/link-format';
-import { usePatientCommunity, useJoinCommunity, useLeaveCommunity, useCreateCommunityPost, useCreateCommunityComment, useReportCommunityContent, useDeleteCommunityPost, useDeleteCommunityComment, useEditCommunityPost, useEditCommunityComment } from '../features/community/use-community';
-import { CommunityOwnBadge } from '../features/community/community-own-badge';
+import { usePatientCommunity, useJoinCommunity, useLeaveCommunity, useCreateCommunityPost, useCreateCommunityComment, useReportCommunityContent, useDeleteCommunityPost, useDeleteCommunityComment, useEditCommunityPost, useEditCommunityComment, useSetPatientCommunityAvatar } from '../features/community/use-community';
+import { CommunityFeedAuthor } from '../features/community/community-figure';
+import { CommunityFigureField } from '../features/community/community-figure-field';
+import type { CommunityAvatarKey } from '../features/community/community-figures';
 import { recordTitlePreview } from '../features/record-links/record-links-format';
 
 const postLimit = 2000;
@@ -19,6 +21,7 @@ export function CommunityPage() {
   const { data: user } = useSession();
   const state = usePatientCommunity(Boolean(user?.privacyAreas.community));
   const join = useJoinCommunity();
+  const setAvatar = useSetPatientCommunityAvatar();
   const leave = useLeaveCommunity();
   const create = useCreateCommunityPost();
   const comment = useCreateCommunityComment();
@@ -28,6 +31,7 @@ export function CommunityPage() {
   const editPost = useEditCommunityPost();
   const editComment = useEditCommunityComment();
   const [displayName, setDisplayName] = useState('');
+  const [joinAvatar, setJoinAvatar] = useState<CommunityAvatarKey | null | undefined>(undefined);
   const [adult, setAdult] = useState(false);
   const [rules, setRules] = useState(false);
   const [announce, setAnnounce] = useState(false);
@@ -45,7 +49,12 @@ export function CommunityPage() {
 
   function handleJoin(event: FormEvent) {
     event.preventDefault();
-    join.mutate({ displayName: displayName.trim(), adultConfirmed: true, rulesAccepted: true, announceOnJoin: announce }, { onSuccess: () => setFeedback('Pedido enviado. A psicóloga precisa aprovar sua entrada.') });
+    join.mutate({ displayName: displayName.trim(), adultConfirmed: true, rulesAccepted: true, announceOnJoin: announce, avatarKey: joinAvatar }, {
+      onSuccess: () => {
+        setJoinAvatar(undefined);
+        setFeedback('Pedido enviado. A psicóloga precisa aprovar sua entrada.');
+      },
+    });
   }
   function handlePost(event: FormEvent) {
     event.preventDefault();
@@ -90,6 +99,12 @@ export function CommunityPage() {
       <p className="text-muted">Você pode escolher um apelido. Seu nome e e-mail da conta não aparecem para os outros pacientes. Pessoas da comunidade podem ler o histórico aprovado, inclusive publicações anteriores à sua entrada.</p>
       <form onSubmit={handleJoin} className="flex flex-col gap-4">
         <TextField label="Apelido na comunidade" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} required />
+        <CommunityFigureField
+          joining
+          nickname={displayName.trim()}
+          value={joinAvatar === undefined ? membership?.avatarKey : joinAvatar}
+          onSave={setJoinAvatar}
+        />
         <label className="flex min-h-11 items-start gap-3"><input type="checkbox" checked={adult} onChange={(event) => setAdult(event.target.checked)} className="mt-1 size-5 accent-primary" /><span>Confirmo que tenho 18 anos ou mais.</span></label>
         <div className="rounded-lg border border-border p-4"><h3 className="font-semibold">Regras da comunidade</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-muted"><li>Respeite os limites e a privacidade das outras pessoas.</li><li>Não publique dados que identifiquem você ou outra pessoa.</li><li>Compartilhe sua experiência sem orientar, diagnosticar ou substituir a conversa com profissionais.</li><li>{moderationReviewText} A equipe da plataforma continua disponível como apoio.</li></ul></div>
         <label className="flex min-h-11 items-start gap-3"><input type="checkbox" checked={rules} onChange={(event) => setRules(event.target.checked)} className="mt-1 size-5 accent-primary" /><span>Li e aceito as regras da comunidade.</span></label>
@@ -98,6 +113,7 @@ export function CommunityPage() {
       </form>
     </section>}
     {state.data?.membership?.status === 'ACTIVE' && <>
+      <CommunityFigureField value={membership?.avatarKey} nickname={membership?.displayName} onSave={setAvatar.mutateAsync} />
       <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-6">
         <h2 className="text-xl font-semibold">Escrever para a comunidade</h2>
         <p className="text-muted">{moderationReviewText} Evite informações que identifiquem você ou outras pessoas.</p>
@@ -110,12 +126,12 @@ export function CommunityPage() {
         {state.data.feed?.events.map((event) => <p key={event.id} className="rounded-lg border border-border bg-surface p-4 text-muted">{event.body} <span className="text-sm">· {formatDate(event.createdAt)}</span></p>)}
         {feedPosts.map((post) => <article key={post.id} id={postAnchor(post.id)} tabIndex={-1} className="flex scroll-mt-6 flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6">
           <header className="flex flex-wrap justify-between gap-2">
-            <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">{post.authorDisplayName}{post.authorKind === 'THERAPIST' ? ' · Psicóloga' : ''}<CommunityOwnBadge isOwn={post.isOwn} /></p>
+            <CommunityFeedAuthor name={`${post.authorDisplayName}${post.authorKind === 'THERAPIST' ? ' · Psicóloga' : ''}`} avatarKey={post.avatarKey} deleted={post.status === 'DELETED'} isOwn={post.isOwn} />
             <time className="text-sm text-muted">{formatDate(post.createdAt)}</time>
           </header>
           {post.status === 'DELETED' ? <p className="text-muted">{post.body}</p> : <p className="whitespace-pre-wrap break-words">{post.body}</p>}
           {post.comments?.map((item) => <div key={item.id} className="ml-2 border-l-2 border-border pl-3">
-            <p className="text-sm font-semibold [overflow-wrap:anywhere]">{item.authorDisplayName}<CommunityOwnBadge isOwn={item.isOwn} /></p>
+            <CommunityFeedAuthor name={item.authorDisplayName} avatarKey={item.avatarKey} deleted={item.status === 'DELETED'} isOwn={item.isOwn} />
             <p className="whitespace-pre-wrap break-words">{item.body}</p>
             <button type="button" className="min-h-11 text-sm text-primary-text underline" onClick={() => handleReport({ commentId: item.id })}>Denunciar comentário</button>
           </div>)}

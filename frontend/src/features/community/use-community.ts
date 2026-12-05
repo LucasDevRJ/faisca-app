@@ -18,6 +18,7 @@ function useCommunityMutation<TInput, TOutput = unknown>(mutationFn: (input: TIn
 }
 
 export const useJoinCommunity = () => useCommunityMutation(community.joinCommunity);
+export const useSetPatientCommunityAvatar = () => useCommunityMutation(community.setPatientCommunityAvatar);
 export const useLeaveCommunity = () => useCommunityMutation(community.leaveCommunity);
 export const useCreateCommunityPost = () => useCommunityMutation(community.createCommunityPost);
 export const useEditCommunityPost = () => useCommunityMutation(({ id, body }: { id: string; body: string }) => community.editCommunityPost(id, body));
@@ -27,6 +28,7 @@ export const useDeleteCommunityComment = () => useCommunityMutation(community.de
 export const useCreateCommunityComment = () => useCommunityMutation(({ postId, body }: { postId: string; body: string }) => community.createCommunityComment(postId, body));
 export const useReportCommunityContent = () => useCommunityMutation(community.reportCommunityContent);
 export const useCreateTherapistCommunity = () => useCommunityMutation(community.createTherapistCommunity);
+export const useSetTherapistCommunityAvatar = () => useCommunityMutation(community.setTherapistCommunityAvatar);
 export const useInviteToCommunity = () => useCommunityMutation(community.inviteToCommunity);
 export const useDecideCommunityRequest = () => useCommunityMutation(({ id, decision }: { id: string; decision: 'APPROVE' | 'REJECT' }) => community.decideCommunityRequest(id, decision));
 export const useCreateTherapistPost = () => useCommunityMutation(community.createTherapistPost);
