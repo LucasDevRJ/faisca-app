@@ -3625,6 +3625,12 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Motivo:** apoiar pacientes que travam na escrita ou usam ditado por voz sem distorcer o conteúdo clínico da TCC nem pressionar por "escrever bem". A conferência determinística no servidor, o filtro local de crise e as travas de custo/retenção espelham o rigor da DEC-145 e da DEC-152, e a entrega em dois PRs mantém o deploy seguro (DEC-056).
 - **Limite conhecido:** conferir ordem das palavras não prova 100% que uma vírgula não mudou o sentido (*"Não quero ir"* vs *"Não, quero ir"*): por isso a tela (PR 2) sempre exige revisão antes/depois com destaque das alterações, escolha explícita e botão **Desfazer** até salvar. `store: false` não equivale a retenção zero na OpenAI: a ativação em produção depende de validação clínica com a psicóloga (exemplos fictícios), contrato/retenção confirmados e revisão jurídica já previstos na DEC-152.
 
+## DEC-161 — Figuras padronizadas da Comunidade (#250)
+
+- **Decisão:** a pessoa pode escolher uma figura do catálogo do Faísca e uma cor. A escolha é opcional no pedido de entrada e pode ser trocada ou removida depois. A psicóloga também pode escolher a própria figura na comunidade que administra. A escolha fica na participação ou na comunidade, na forma de um código, com `null` para a figura padrão. O feed usa a escolha atual ao lado do apelido em publicações e comentários aprovados. A figura do paciente aparece enquanto a participação e o vínculo com a psicóloga estiverem ativos. Conteúdo apagado mantém a apresentação genérica. Só a própria pessoa pode alterar sua figura; são exigidos os aceites da Comunidade e a permissão para participar ou administrar. A seleção fica restrita ao catálogo e descrita no aviso existente como preferência visual facultativa, dentro da mesma área da Comunidade.
+- **Motivo:** personalizar a participação mantendo o apelido como identidade do grupo. As figuras seguem o visual do Faísca e a preferência serve só para a Comunidade.
+- **Limite conhecido:** o catálogo é compartilhado e pode haver figuras iguais. A figura é decorativa; o apelido e o selo **Você** continuam indicando autoria. A API e a migração aditiva são publicadas antes do seletor (DEC-056).
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

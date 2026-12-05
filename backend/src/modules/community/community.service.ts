@@ -1,8 +1,9 @@
 import { AppError } from '../../errors/app-error.js';
-import type { CommunityComment, CommunityPost, CommunityReport } from '../../generated/prisma/client.js';
+import type { Community, CommunityComment, CommunityPost, CommunityReport } from '../../generated/prisma/client.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import type {
+  CommunityAvatarKey,
   CommunityBodyInput,
   CommunityCommentInput,
   CommunityJoinInput,
@@ -119,8 +120,9 @@ function moderatorChangeMessage(reviewer: 'PLATFORM' | 'THERAPIST') {
     : 'A revisão das publicações e dos comentários passou para a equipe da plataforma.';
 }
 
-async function feedFor(communityId: string, viewerId: string) {
-  const [posts, events] = await Promise.all([
+async function feedFor(community: Pick<Community, 'id' | 'therapistId' | 'therapistAvatarKey'>, viewerId: string) {
+  const { id: communityId, therapistId, therapistAvatarKey } = community;
+  const [posts, events, membersWithAvatars] = await Promise.all([
     prisma.communityPost.findMany({
       where: { communityId, status: { in: ['PUBLISHED', 'DELETED'] } },
       orderBy: { createdAt: 'desc' },
@@ -136,14 +138,32 @@ async function feedFor(communityId: string, viewerId: string) {
       orderBy: { createdAt: 'desc' },
       select: { id: true, body: true, createdAt: true },
     }),
+    prisma.communityMembership.findMany({
+      where: {
+        communityId,
+        status: 'ACTIVE',
+        avatarKey: { not: null },
+        patient: { linksAsPatient: { some: { therapistId, kind: 'PSICOLOGIA', revokedAt: null } } },
+      },
+      select: { patientId: true, avatarKey: true },
+    }),
   ]);
+  const avatars = new Map(membersWithAvatars.map(({ patientId, avatarKey }) => [patientId, avatarKey]));
+  function avatarFor(item: Pick<CommunityPost, 'status' | 'authorKind' | 'authorId'>) {
+    if (item.status !== 'PUBLISHED') return null;
+    if (item.authorKind === 'THERAPIST') return item.authorId === therapistId ? therapistAvatarKey : null;
+    return avatars.get(item.authorId) ?? null;
+  }
+
   return {
     posts: posts.map(({ comments, ...post }) => ({
       ...toPublicPost(post),
       isOwn: post.status === 'PUBLISHED' && post.authorId === viewerId,
+      avatarKey: avatarFor(post),
       comments: comments.map((comment) => ({
         ...toPublicComment(comment),
         isOwn: comment.status === 'PUBLISHED' && comment.authorId === viewerId,
+        avatarKey: avatarFor(comment),
       })),
     })),
     events: events.map((event) => ({ id: event.id, body: event.body, createdAt: event.createdAt.toISOString() })),
@@ -180,7 +200,7 @@ export function createCommunityService() {
 
       const active = membership.status === 'ACTIVE';
       const [feed, posts, comments] = await Promise.all([
-        active ? feedFor(community.id, patientId) : Promise.resolve(null),
+        active ? feedFor(community, patientId) : Promise.resolve(null),
         prisma.communityPost.findMany({ where: { communityId: community.id, authorId: patientId, status: { in: ['PENDING', 'REJECTED', 'PUBLISHED', 'HIDDEN'] } }, orderBy: { createdAt: 'desc' }, take: 50 }),
         prisma.communityComment.findMany({ where: { post: { communityId: community.id }, authorId: patientId, status: { in: ['PENDING', 'REJECTED', 'PUBLISHED', 'HIDDEN'] } }, orderBy: { createdAt: 'desc' }, take: 50 }),
       ]);
@@ -191,6 +211,7 @@ export function createCommunityService() {
           id: membership.id,
           status: membership.status,
           displayName: membership.displayName,
+          avatarKey: membership.avatarKey,
           announceOnJoin: membership.announceOnJoin,
           canSeeHistoryBeforeJoining: true,
         },
@@ -215,6 +236,7 @@ export function createCommunityService() {
       const now = new Date();
       const data = {
         displayName: input.displayName,
+        ...(input.avatarKey !== undefined ? { avatarKey: input.avatarKey } : {}),
         acceptedRulesAt: now,
         adultConfirmedAt: now,
         announceOnJoin: input.announceOnJoin,
@@ -229,6 +251,21 @@ export function createCommunityService() {
       if (invited) await addJoinEvent(community.id, membership);
       logger.info({ communityId: community.id, membershipId: membership.id, patientId }, invited ? 'Entrada na comunidade aceita' : 'Pedido de entrada enviado');
       return { status: membership.status };
+    },
+
+    async setPatientAvatar(patientId: string, avatarKey: CommunityAvatarKey) {
+      const community = await patientCommunity(patientId);
+      if (!community) throw forbidden();
+      const { count } = await prisma.communityMembership.updateMany({
+        where: {
+          communityId: community.id,
+          patientId,
+          status: 'ACTIVE',
+          patient: { linksAsPatient: { some: { therapistId: community.therapistId, kind: 'PSICOLOGIA', revokedAt: null } } },
+        },
+        data: { avatarKey },
+      });
+      if (count === 0) throw forbidden();
     },
 
     async leave(patientId: string) {
@@ -392,7 +429,7 @@ export function createCommunityService() {
         requestedAt: membership.requestedAt?.toISOString() ?? null,
       }));
       return {
-        community: { id: community.id, moderationEnabled: community.therapistModerationEnabled },
+        community: { id: community.id, moderationEnabled: community.therapistModerationEnabled, avatarKey: community.therapistAvatarKey },
         twoFactorEnabled,
         requests: mapped.filter((item) => item.status === 'REQUESTED'),
         invitations: mapped.filter((item) => item.status === 'INVITED'),
@@ -403,7 +440,15 @@ export function createCommunityService() {
     async therapistFeed(therapistId: string) {
       const community = await ownerCommunity(therapistId);
       if (!community) throw notFound();
-      return feedFor(community.id, therapistId);
+      return feedFor(community, therapistId);
+    },
+
+    async setTherapistAvatar(therapistId: string, avatarKey: CommunityAvatarKey) {
+      const { count } = await prisma.community.updateMany({
+        where: { therapistId, therapist: { hasTherapistProfile: true, professionalKind: 'PSICOLOGIA' } },
+        data: { therapistAvatarKey: avatarKey },
+      });
+      if (count === 0) throw forbidden();
     },
 
     async createCommunity(therapistId: string) {

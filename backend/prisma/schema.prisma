@@ -1055,6 +1055,8 @@ model Community {
   announcedModerator         CommunityModerator @default(PLATFORM)
   // A escolha da psicóloga é opcional; sem ela, a equipe da plataforma revisa (DEC-122).
   therapistModerationEnabled Boolean            @default(false)
+  // Figura da psicóloga nesta comunidade. Ausência usa a figura padrão (DEC-161).
+  therapistAvatarKey         String?            @db.VarChar(24)
   createdAt                  DateTime           @default(now())
 
   therapist   User                  @relation("CommunityOwner", fields: [therapistId], references: [id], onDelete: Cascade)
@@ -1077,6 +1079,8 @@ model CommunityMembership {
   patientId        String                    @db.Uuid
   status           CommunityMembershipStatus @default(REQUESTED)
   displayName      String?
+  // Código do catálogo da comunidade, separado da foto da conta (DEC-161).
+  avatarKey        String?                   @db.VarChar(24)
   acceptedRulesAt  DateTime?
   adultConfirmedAt DateTime?
   announceOnJoin   Boolean                   @default(false)

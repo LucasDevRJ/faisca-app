@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import { getAuthUser } from '../../middlewares/require-auth.js';
 import {
+  communityAvatarSchema,
   communityBodySchema,
   communityCommentSchema,
   communityIdSchema,
@@ -20,6 +21,11 @@ export function createCommunityController(service: CommunityService) {
   const patientState: RequestHandler = async (req, res) => res.json(await service.patientState(getAuthUser(req).id));
   const joinOrRequest: RequestHandler = async (req, res) => {
     res.status(201).json(await service.joinOrRequest(getAuthUser(req).id, communityJoinSchema.parse(req.body)));
+  };
+  const setPatientAvatar: RequestHandler = async (req, res) => {
+    const { avatarKey } = communityAvatarSchema.parse(req.body);
+    await service.setPatientAvatar(getAuthUser(req).id, avatarKey);
+    res.status(204).end();
   };
   const leave: RequestHandler = async (req, res) => {
     await service.leave(getAuthUser(req).id);
@@ -66,6 +72,11 @@ export function createCommunityController(service: CommunityService) {
   };
   const therapistState: RequestHandler = async (req, res) => res.json(await service.therapistState(getAuthUser(req).id));
   const therapistFeed: RequestHandler = async (req, res) => res.json(await service.therapistFeed(getAuthUser(req).id));
+  const setTherapistAvatar: RequestHandler = async (req, res) => {
+    const { avatarKey } = communityAvatarSchema.parse(req.body);
+    await service.setTherapistAvatar(getAuthUser(req).id, avatarKey);
+    res.status(204).end();
+  };
   const createCommunity: RequestHandler = async (req, res) => {
     res.status(201).json(await service.createCommunity(getAuthUser(req).id));
   };
@@ -105,9 +116,9 @@ export function createCommunityController(service: CommunityService) {
   };
 
   return {
-    patientState, joinOrRequest, leave, createPatientPost, createTherapistPost,
+    patientState, joinOrRequest, setPatientAvatar, leave, createPatientPost, createTherapistPost,
     createPatientComment, createTherapistComment, editPost, editComment, deletePost,
-    deleteComment, report, therapistState, therapistFeed, createCommunity, invite,
+    deleteComment, report, therapistState, therapistFeed, setTherapistAvatar, createCommunity, invite,
     decideMembership, moderationQueue, moderatePost, moderateComment, reviewReport,
     setTherapistModeration, therapistModerationQueue, moderateTherapistPost,
     moderateTherapistComment, reviewTherapistReport,
