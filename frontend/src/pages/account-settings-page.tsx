@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { buttonClasses } from '../components/ui/button-styles';
 import { AnnouncementEmailSetting } from '../features/announcements/announcement-email-setting';
+import { TipsPreferenceSetting } from '../features/tips/tips-preference-setting';
 import { useSession } from '../features/auth/use-session';
 import { HomeLayoutSettings } from '../features/home-layout/home-layout';
 import { HomeShortcutSettings } from '../features/home-shortcuts/home-shortcuts';
@@ -54,6 +55,7 @@ export function AccountSettingsPage({ section }: { section: keyof typeof account
       {section === 'notificacoes' && (
         <>
           <AnnouncementEmailSetting />
+          <TipsPreferenceSetting />
           <Link to="/mensagens/avisos" className={buttonClasses('secondary', 'self-start')}>
             Configurar avisos de mensagens
           </Link>

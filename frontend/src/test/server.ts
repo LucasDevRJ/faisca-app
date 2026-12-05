@@ -218,6 +218,15 @@ export const handlers = [
   http.get('*/api/therapist/patients/:patientId/medications', () => HttpResponse.json({ medications: [], symptoms: [] })),
   // Mensagens (DEC-127): sem mensagem nova e "visto" aceito, por padrão.
   http.get('*/api/messages/unread', () => HttpResponse.json({ unread: false })),
+  // Dicas discretas (DEC-163): sem dica pendente por padrão para não interferir nos outros testes.
+  http.get('*/api/tips', () =>
+    HttpResponse.json({
+      disabled: false,
+      seenToday: true,
+      seenTips: [],
+      signals: { accountAgeDays: 0, patientRecordsCount: 0, hasAboutMe: false, has2fa: false },
+    }),
+  ),
   http.put('*/api/messages/:linkId/seen', () => new HttpResponse(null, { status: 204 })),
   http.get('*/api/record-links', () => HttpResponse.json({ links: [] })),
   http.get('*/api/record-links/candidates', () => HttpResponse.json({ records: [] })),
