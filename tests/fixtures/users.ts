@@ -2,6 +2,8 @@
 export const SEED_PASSWORD = 'senha-ficticia-123';
 
 export const users = {
+  recordSharePatient: { email: 'compartilhamento-paciente@faisca.test', password: SEED_PASSWORD },
+  recordShareTherapist: { email: 'compartilhamento-psicologa@faisca.test', password: SEED_PASSWORD },
   priorityPatient: { email: 'pauta-tela-paciente@faisca.test', password: SEED_PASSWORD },
   priorityTherapist: { email: 'pauta-tela-psicologa@faisca.test', password: SEED_PASSWORD },
   helpPatient: { email: 'ajuda-tela@faisca.test', password: SEED_PASSWORD },

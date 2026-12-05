@@ -2,7 +2,7 @@ import { RECORD_EXAMPLES } from './record-examples.js';
 import { FEATURE_EXAMPLES } from './feature-examples.js';
 
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-04.2';
+export const HELP_GUIDE_VERSION = '2026-12-05.1';
 export const HELP_REFERENCE_GUIDE = [
   { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
   { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
@@ -19,6 +19,7 @@ export const HELP_REFERENCE_GUIDE = [
   { id: 'tarefas', title: 'Tarefas', text: 'Use Tarefas para anotar o que ficou combinado na consulta e escrever sua resposta. Sua profissional pode acompanhar o que você compartilhar. Se quiser editar a resposta, confira o prazo mostrado na tela.' },
   { id: 'buscar-registros', title: 'Buscar e filtrar registros', text: 'Abra Buscar nos registros. Você pode combinar texto, tipo, período, emoção e intensidade mínima. Se deixar todos os tipos desmarcados, a busca considera os tipos disponíveis.' },
   { id: 'ligar-registros', title: 'Ligar registros', text: 'Se você é paciente, abra o registro e procure Registros relacionados. Toque em Ligar a outro registro e escolha qual você quer ligar. Para abrir o registro ligado, toque no link. Se mudar de ideia, é só tocar em Desligar. A profissional pode abrir o registro ligado se tiver acesso às duas áreas.' },
+  { id: 'compartilhar-registro', title: 'Compartilhar um registro com a profissional', text: 'No cartão do seu registro, toque em Compartilhar registro. Escolha a psicóloga ou a psiquiatra que já tem acesso à área. Use Abrir menu de envio para compartilhar pelo WhatsApp ou outro aplicativo disponível no aparelho ou use Copiar mensagem e link. A mensagem só leva um link do Faísca. Para abrir o registro, a profissional escolhida precisa entrar na própria conta e continuar com acesso à área e vínculo ativo.' },
   { id: 'mensagens', title: 'Mensagens privadas', text: 'Abra Mensagens para conversar por texto com sua profissional enquanto o vínculo estiver ativo e vocês tiverem aceitado o aviso da área. Combine com ela os horários de contato. Em uma urgência, procure atendimento de urgência.' },
   { id: 'comunidade', title: 'Comunidade', text: 'Se quiser participar e tiver 18 anos ou mais, escolha um apelido ou pseudônimo ao pedir entrada na comunidade da sua psicóloga. Você pode selecionar uma figura e uma cor em Escolher figura. Depois de entrar, use Alterar figura para trocar ou voltar ao padrão. Ela aparece junto do apelido no feed e vale só na comunidade. Você pode ler postagens anteriores. Publicações e comentários passam por revisão humana. O selo Você identifica o que você escreveu. Em Seu conteúdo, o link abaixo do comentário abre a publicação, se estiver disponível. Você pode sair e pedir para voltar.' },
   { id: 'instalar', title: 'Instalar no celular', text: 'Dá para instalar o Faísca pelo navegador. No iPhone, abra o app no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. No iPhone, você precisa dessa instalação para receber notificações push. Para consultar os registros, tenha uma conexão com a internet.' },
@@ -68,4 +69,4 @@ export const HELP_OFF_TOPIC = {
 
 // A conferência do guia deve acompanhar mudanças na página pública. O texto da síntese com IA e da
 // revisão leve na página só aparece com a flag; entra no guia no PR que ligar a funcionalidade (DEC-158, DEC-160).
-export const HELP_PAGE_FINGERPRINT = 'f71efc2de6f0748331c596f68c2c00b3ccaece7d2d7929d630b05756553990da';
+export const HELP_PAGE_FINGERPRINT = '045e871aeb57e2c0e26d645d1d27eb2811014bbab7f623f55a59c0100c50a27d';
