@@ -227,6 +227,7 @@ export function CreateActivityDialog({
             limit={OBSERVATION_MAX}
             onChange={(e) => setObservation(e.target.value)}
             error={fieldError('observation')}
+            lightReview={{ field: 'ACTIVITY_OBSERVATION', onApply: setObservation }}
           />
         )}
 
@@ -432,6 +433,7 @@ export function CompleteActivityDialog({
           limit={OBSERVATION_MAX}
           onChange={(e) => setObservation(e.target.value)}
           error={fieldError('observation')}
+          lightReview={{ field: 'ACTIVITY_OBSERVATION', onApply: setObservation }}
         />
         <DialogActions submitLabel="Salvar" pending={complete.isPending} onCancel={onClose} />
       </DialogForm>
@@ -479,6 +481,7 @@ export function NotDoneDialog({
           limit={OBSERVATION_MAX}
           onChange={(e) => setObservation(e.target.value)}
           error={error ?? submitError.apiErrors.observation}
+          lightReview={{ field: 'ACTIVITY_OBSERVATION', onApply: setObservation }}
         />
         <DialogActions submitLabel="Salvar" pending={notDone.isPending} onCancel={onClose} />
       </DialogForm>

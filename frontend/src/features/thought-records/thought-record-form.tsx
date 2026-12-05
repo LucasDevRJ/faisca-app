@@ -176,6 +176,12 @@ export function ThoughtRecordForm({
 
   const fieldError = (key: string) => errors[key] ?? apiError?.fields[key];
 
+  const reviewFieldByKey = {
+    situation: 'THOUGHT_SITUATION',
+    behavior: 'THOUGHT_BEHAVIOR',
+    consequence: 'THOUGHT_CONSEQUENCE',
+  } as const;
+
   const textArea = (key: TextKey) => (
     <TextAreaField
       label={FIELD_TEXT[key].label}
@@ -188,6 +194,15 @@ export function ThoughtRecordForm({
       limit={TEXT_MAX}
       onChange={(e) => setTexts((current) => ({ ...current, [key]: e.target.value }))}
       error={fieldError(key)}
+      // Pensamento automático fica explicitamente fora da revisão com IA (DEC-160).
+      lightReview={
+        key === 'automaticThought'
+          ? undefined
+          : {
+              field: reviewFieldByKey[key],
+              onApply: (nextValue) => setTexts((current) => ({ ...current, [key]: nextValue })),
+            }
+      }
     />
   );
 
