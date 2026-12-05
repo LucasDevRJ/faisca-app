@@ -3666,6 +3666,37 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   "Como edito?" voltavam incompletas, porque o raciocínio do modelo gastava o teto. Na avaliação
   local de 05/12/2026, com o modelo de produção, a IA acertou as 22 frases.
 
+## DEC-163 — Dicas discretas de recursos do app (#153) (05/12/2026)
+
+- **Decisão:** entregar em dois PRs (API + migration antes das telas, DEC-056) um sistema de **dicas
+  discretas** que apresentam recursos pouco descobertos do Faísca (cores, acessibilidade, instalar no
+  celular, busca nos registros, ditado, Sobre mim, 2FA e fluxo da profissional):
+  - **formato e prioridade:** cartão discreto no fluxo da página (não modal), no mesmo espaço do card
+    de Novidades, mas **nunca** junto com ele nem com a faixa do aviso de privacidade. Prioridade:
+    `aviso de privacidade > Novidades > dica`. Nunca aparece no meio de um formulário ou diálogo
+    aberto;
+  - **no máximo uma dica por dia (fuso America/Sao_Paulo):** a tabela `SeenTip` (`userId`, `tipId`,
+    `seenAt`, única por `(userId, tipId)`, `ON DELETE CASCADE`) guarda na conta quais dicas já foram
+    vistas, para valer em todos os aparelhos; `seenAt` no fuso `America/Sao_Paulo` garante o limite de
+    uma por dia;
+  - **preferência em Conta:** `User.tipsDisabled` (padrão `false`), exposto no `/auth/me` e alterado em
+    `PUT /tips/preference` (`{ disabled }`), controla a opção **"Não mostrar mais dicas"** em Conta →
+    Notificações;
+  - **rotas e isolamento (regra 1, contexto C):** `GET /tips`, `POST /tips/seen` e `PUT /tips/preference`
+    exigem `requireAuth` e operam apenas na própria conta (`req.user.id`), sem expor textos clínicos.
+    `GET /tips` devolve `disabled`, `seenToday`, `seenTips` e sinais agregados mínimos da própria conta
+    (`accountAgeDays`, `patientRecordsCount`, `hasAboutMe`, `has2fa`). `POST /tips/seen` valida o
+    `tipId` contra o catálogo e contra o perfil da conta (`TODOS`, `PACIENTE` ou `TERAPEUTA`), é
+    idempotente e devolve `400 TIP_NOT_FOR_PROFILE` para dica de outro perfil;
+  - **som no cartão:** fica fora desta entrega (etapa posterior, opcional e desligado por padrão).
+- **Motivo:** muitos recursos do Faísca ficam em Conta ou passam despercebidos no uso diário. Um
+  cartão discreto, limitado a uma vez por dia e sempre fora de formulários, ajuda na descoberta sem
+  interromper quem abre o app num momento sensível. Guardar na conta garante consistência entre
+  aparelhos e evita repetir dicas já dispensadas.
+- **Limite conhecido:** o catálogo inicial tem 7 dicas com textos no front (incluindo versão em
+  Linguagem direta) e gatilhos simples baseados em idade da conta, contagem de registros e tela
+  visitada. Dicas mais contextuais e o som opcional ficam para etapas futuras.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

@@ -82,6 +82,8 @@ model User {
   // Avisos de novidades importantes por e-mail (DEC-119), separados dos avisos de conta.
   announcementEmailsEnabled   Boolean              @default(true)
   announcementEmailsEnabledAt DateTime?            @default(now())
+  // Dicas discretas de recursos do app (DEC-163, issue #153): a pessoa pode desligar em Conta.
+  tipsDisabled                Boolean              @default(false)
   // Já entrou alguma vez? O primeiro login de todos não gera aviso de acesso novo (DEC-091).
   hasLoggedIn                 Boolean              @default(false)
   // Verificação em duas etapas (DEC-092). Código por e-mail ligado?
@@ -110,6 +112,7 @@ model User {
   planEntries       PlanEntry[]
   recordLinks       RecordLink[]
   sessionPriorities SessionPriority[]
+  seenTips          SeenTip[]
 
   // Vínculo (DEC-015, DEC-031): o mesmo usuário pode estar dos dois lados, em vínculos diferentes.
   linksAsPatient            TherapistLink[]       @relation("LinkPatient")
@@ -1533,4 +1536,19 @@ model SessionPriority {
   @@index([planEntryId])
   @@index([taskId])
   @@index([activityId])
+}
+
+// Dicas de recursos do app já vistas pela pessoa (DEC-163, issue #153).
+// Fica no banco para valer em todos os aparelhos; `seenAt` também garante no máximo uma dica por dia
+// (fuso America/Sao_Paulo). Sai em cascata quando a conta é excluída.
+model SeenTip {
+  id     String   @id @default(uuid()) @db.Uuid
+  userId String   @db.Uuid
+  tipId  String
+  seenAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tipId])
+  @@index([userId, seenAt])
 }
