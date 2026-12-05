@@ -162,7 +162,8 @@ describe('cota persistente e resposta conferida', () => {
   });
   it.each([
     ['clinico', 'Isso é para conversar com a sua profissional'],
-    ['fora-do-app', 'eu ajudo só com o uso do Faísca'],
+    ['fora-do-app', 'Esse assunto não é sobre o Faísca, então eu não sei responder.'],
+    ['ambigua', 'Não entendi bem a sua dúvida. Me conta o que você quer fazer no app'],
     ['sem-guia', 'suporte@minhafaisca.com.br'],
     ['guia', 'suporte@minhafaisca.com.br'],
     ['saudacao', 'Eu sou a Faísquinha, a assistente de IA do Faísca.'],
@@ -183,6 +184,78 @@ describe('cota persistente e resposta conferida', () => {
     expect(result.answer).toMatch(/^Achei isto no guia:\n\nAbra Conta/);
     expect(result.sources).toEqual([{ title: 'Vínculo e privacidade', href: '/como-funciona#vinculo' }]);
   });
+  describe('intenção da mensagem (DEC-162)', () => {
+    let userId: string;
+    beforeEach(async () => {
+      userId = (await createConfirmedUser({ email: 'ajuda-intencao@faisca.test' })).id;
+    });
+    const ask = (answer: Record<string, unknown>) =>
+      createHelpAssistantService(async () => answer as never).ask(userId, input);
+
+    it.each([
+      ['saudacao', /^Oi! Achei isto no guia:\n\nSe você é paciente/],
+      ['agradecimento', /^De nada! Sobre a sua dúvida, achei isto no guia:\n\nSe você é paciente/],
+      ['nenhum', /^Achei isto no guia:\n\nSe você é paciente/],
+    ] as const)('com abertura %s e dúvida do guia, responde às duas coisas', async (social, expected) => {
+      const result = await ask({ sources: ['ligar-registros'], reason: 'guia', social });
+      expect(result.answer).toMatch(expected);
+      expect(result.sources).toEqual([{ title: 'Ligar registros', href: '/como-funciona#ligar-registros' }]);
+    });
+
+    it('na mensagem ambígua, mostra só a pergunta de volta e até três assuntos como links, sem os trechos', async () => {
+      const result = await ask({ sources: ['seguranca', 'ligar-registros', 'atividades', 'vinculo'], reason: 'ambigua', social: 'saudacao' });
+      expect(result.answer).toBe('Oi! Não tenho certeza do que você quis dizer. Pode ser um destes assuntos do guia? Se não for, me conta com outras palavras o que você quer fazer no app.');
+      expect(result.sources.map(({ href }) => href)).toEqual([
+        '/como-funciona#seguranca', '/como-funciona#ligar-registros', '/como-funciona#atividades',
+      ]);
+      expect(result.answer).not.toContain('Achei isto no guia');
+    });
+
+    it('na mensagem ambígua sem pista, pede o que a pessoa quer fazer', async () => {
+      const result = await ask({ sources: [], reason: 'ambigua', social: 'nenhum' });
+      expect(result.answer).toBe('Não entendi bem a sua dúvida. Me conta o que você quer fazer no app, por exemplo: registrar um pensamento, ligar registros ou liberar uma área para a sua profissional.');
+      expect(result.sources).toEqual([]);
+    });
+
+    it.each([
+      ['outro-app', 'Sobre outros aplicativos eu não sei responder: eu ajudo só com o uso do Faísca. Se tiver uma dúvida sobre o app, pode me contar.'],
+      ['tarefa', 'Eu não escrevo textos nem faço tarefas fora do app: eu ajudo só com o uso do Faísca. Se quiser, explico onde anotar algo no app.'],
+      ['geral', 'Esse assunto não é sobre o Faísca, então eu não sei responder. Eu ajudo só com o uso do app.'],
+    ] as const)('fora do app com tema %s, explica o limite pelo tema', async (topic, expected) => {
+      const result = await ask({ sources: [], reason: 'fora-do-app', social: 'nenhum', topic });
+      expect(result.answer).toBe(expected);
+    });
+
+    it('o tema só vale para assunto fora do app', async () => {
+      const result = await ask({ sources: [], reason: 'sem-guia', social: 'nenhum', topic: 'tarefa' });
+      expect(result.answer).toContain('suporte@minhafaisca.com.br');
+      expect(result.answer).not.toContain('tarefas');
+    });
+
+    it('cumprimento junto de pedido clínico abre com "Oi!" e mantém o encaminhamento à profissional, sem fonte', async () => {
+      const result = await ask({ sources: ['exemplo-pensamento'], reason: 'clinico', social: 'saudacao' });
+      expect(result.answer).toBe('Oi! Isso é para conversar com a sua profissional, que conhece o seu caso. Aqui eu ajudo com o uso do app.');
+      expect(result.sources).toEqual([]);
+    });
+
+    it('agradecimento junto de assunto fora do app abre com "De nada!"', async () => {
+      const result = await ask({ sources: [], reason: 'fora-do-app', social: 'agradecimento', topic: 'tarefa' });
+      expect(result.answer).toMatch(/^De nada! Eu não escrevo textos/);
+    });
+
+    it('só cumprimento ou só agradecimento não repete a abertura', async () => {
+      expect((await ask({ sources: [], reason: 'saudacao', social: 'saudacao' })).answer).toMatch(/^Oi! Eu sou a Faísquinha/);
+      expect((await ask({ sources: [], reason: 'agradecimento', social: 'agradecimento' })).answer).toBe(
+        'Que bom que ajudou! Se aparecer outra dúvida sobre o app, é só perguntar.',
+      );
+    });
+
+    it('recusa abertura ou tema fora da lista fixa', async () => {
+      await expect(ask({ sources: [], reason: 'fora-do-app', social: 'texto livre' })).rejects.toThrow();
+      await expect(ask({ sources: [], reason: 'fora-do-app', topic: 'texto livre' })).rejects.toThrow();
+    });
+  });
+
   it('recusa motivo fora da lista fixa', async () => {
     const { user } = await login();
     const service = createHelpAssistantService(async () => ({ sources: [], reason: 'texto livre' } as never));
