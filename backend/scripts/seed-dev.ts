@@ -329,6 +329,9 @@ await prisma.$transaction(async (tx) => {
       actionDate: dateOnlyToDate(addDays(today, offset)),
     })),
   });
+  // Gaveta de frases (DEC-168): duas frases de acolhimento guardadas, só pelo código.
+  await tx.favoritePhrase.deleteMany({ where: { userId: patient.id } });
+  await tx.favoritePhrase.createMany({ data: [{ userId: patient.id, phraseId: 'f07' }, { userId: patient.id, phraseId: 'f28' }] });
   // Agenda (DEC-045): toda semana às 14:00, desde 3 semanas atrás, com uma sessão desmarcada, uma
   // remarcada e uma consulta antiga, de antes da agenda, sem hora. As exceções saem em cascata.
   await tx.appointmentSchedule.deleteMany({ where: { userId: patient.id } });

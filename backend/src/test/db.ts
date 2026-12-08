@@ -52,6 +52,7 @@ export async function resetDatabase() {
   await prisma.pushSubscription.deleteMany();
   await prisma.reminderSettings.deleteMany();
   await prisma.seenTip.deleteMany();
+  await prisma.favoritePhrase.deleteMany();
   await prisma.userAvatar.deleteMany();
   await prisma.user.deleteMany();
   await prisma.deletedAccount.deleteMany();
