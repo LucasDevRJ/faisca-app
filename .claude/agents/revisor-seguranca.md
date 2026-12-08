@@ -31,8 +31,10 @@ DEC-061/064 imagens); não aponte o que uma DEC já decidiu, a não ser que o c�
 ## O que conferir
 1. **Autorização e acesso a dado de outra pessoa (IDOR):** cada rota com id na URL confere o dono
    no service; ids de usuário só da sessão (`getAuthUser`), nunca do corpo, da query ou da URL em
-   rota de paciente; rota de terapeuta só sob o prefixo de `therapist.routes.ts` (só GET, vínculo
-   ativo); recurso filho conferido contra o pai (ex.: foto contra a ação e o dono).
+   rota de paciente; registros da conta do paciente sob o prefixo de `therapist.routes.ts`, com
+   vínculo ativo e leitura, salvo exceções documentadas. Em `/practice` (DEC-168), confira perfil,
+   convite, 2FA e aceite atual por requisição, com exceção do aceite nas rotas do próprio aviso.
+   A dona de qualquer recurso do Consultório vem da sessão, inclusive ao consultar recurso filho.
 2. **Sessão e login:** cookie `httpOnly`, `secure` em produção, `sameSite`, expiração e
    `sessionVersion` (troca de senha derruba sessões); senha com hash forte; links de confirmação e
    de nova senha de uso único, com prazo e guardados como hash; respostas que não revelam se um

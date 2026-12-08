@@ -41,7 +41,12 @@ no diff, não o que se pretendia fazer. Responda em pt-BR.
      privada dela com a equipe em `/therapist/team-conversation` (DEC-156, com aceite da área
      `teamSupport`). As rotas `/team/notices` e `/team/conversations` exigem `TEAM_SUPPORT_EMAILS`
      e 2FA ativo e nunca acessam dados clínicos.
-     Qualquer outra escrita da terapeuta, ou uma marca que altere o registro, é problema.
+   - Consultório (DEC-168): confira sessão, perfil de psicóloga ou psiquiatra, convite em
+     `PRACTICE_ACCESS_EMAILS`, 2FA e aceite atual em `/practice`. Só as rotas de ler e aceitar o
+     aviso passam antes do aceite. A dona vem da sessão e deve ser conferida em cada recurso,
+     também entre duas convidadas. Ler registros vinculados exige as verificações de vínculo,
+     área e aceite das rotas do paciente em contexto profissional.
+   - Qualquer escrita fora das permissões previstas para a terapeuta é problema.
    - Toda rota nova com dado de paciente tem teste de caso permitido **e** negado.
    - Resposta sem `userId`, `passwordHash`, hashes ou tokens.
 2. **Registros finais imutáveis:** editar ou excluir atividade CONCLUIDA ou NAO_REALIZADA → 409.

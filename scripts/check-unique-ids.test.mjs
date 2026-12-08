@@ -6,10 +6,11 @@ import { check, decNumbers, duplicates, listItems } from './check-unique-ids.mjs
 const privacy = (items) => `export const PRIVACY_VERSIONS = [\n${items.map((i) => `  '${i}',`).join('\n')}\n] as const;`;
 const announcements = (items) => `export const ANNOUNCEMENTS = [\n${items.map((i) => `  '${i}',`).join('\n')}\n] as const;`;
 
-function files({ decisions, versions = ['2026-10'], news = ['2026-10-lido'] }) {
+function files({ decisions, versions = ['2026-10'], practiceVersions = ['2026-12.7'], news = ['2026-10-lido'] }) {
   const map = {
     'docs/DECISIONS.md': decisions,
     'backend/src/modules/auth/privacy.ts': privacy(versions),
+    'backend/src/modules/practice/practice-privacy.ts': privacy(practiceVersions).replace('PRIVACY_VERSIONS', 'PRACTICE_PRIVACY_VERSIONS'),
     'backend/src/modules/auth/announcements.ts': announcements(news),
   };
   return (path) => map[path];
@@ -32,6 +33,12 @@ test('listItems lê os itens da lista certa', () => {
 
 test('sem repetição, nenhum problema', () => {
   assert.deepEqual(check(files({ decisions: '## DEC-086 — A\n## DEC-087 — B' })), []);
+});
+
+test('versão repetida entre os avisos geral e do Consultório: acusa', () => {
+  assert.deepEqual(check(files({ decisions: '## DEC-168 — Consultório', versions: ['2026-12.7'] })), [
+    'Versão do aviso de privacidade repetida: 2026-12.7',
+  ]);
 });
 
 test('duas DEC-087 (dois agentes no mesmo número): acusa', () => {

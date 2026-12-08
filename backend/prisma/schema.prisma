@@ -158,6 +158,9 @@ model User {
 
   // Foto de perfil (DEC-061), opcional.
   avatar UserAvatar?
+
+  // Aceites do aviso específico do Consultório (DEC-168).
+  practicePrivacyAcceptances PracticePrivacyAcceptance[]
 }
 
 // Só contagem diária e comprovante do aceite. Perguntas e respostas ficam fora do banco.
@@ -1000,6 +1003,17 @@ model TeamNoticeSeen {
 
   @@id([noticeId, therapistId])
   @@index([therapistId])
+}
+
+// Aceite do aviso do Consultório por profissional e versão (DEC-168).
+model PracticePrivacyAcceptance {
+  professionalId String   @db.Uuid
+  version        String
+  acceptedAt     DateTime @default(now())
+
+  professional User @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@id([professionalId, version])
 }
 
 // Conversa dentro do app entre uma profissional (psicóloga ou psiquiatra) e a equipe do Faísca
