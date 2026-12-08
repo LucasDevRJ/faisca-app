@@ -65,6 +65,10 @@ Na prática clínica tradicional:
 - **Cartões do início:** em Conta → Personalização, o paciente pode ordenar ou esconder Avisos, Consultas e Sono e
   humor de hoje, e começar Meus registros com o gráfico de atividades recolhido. Pode restaurar
   o padrão. A organização fica neste navegador, separada por conta.
+- **Frases de acolhimento:** Meus registros mostra uma frase por dia, sobre presença, gentileza consigo e amor
+  pela vida, e uma frase curta aparece ao concluir uma atividade ou avaliar uma Ação. São 30 frases fixas,
+  escritas para o Faísca, sem IA e sem olhar os registros. Dá para desligar no próprio cartão ou em Conta →
+  Personalização.
 - **Pauta da próxima sessão:** nos cartões com **Quero conversar na próxima sessão**, o paciente pode marcar
   vários registros e retirar marcas da pauta atual. A lista fica em **Meus registros** e vai para o histórico quando
   o ciclo vira. Sem consulta marcada, a pauta permanece aberta.

@@ -283,6 +283,16 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   e Sono e humor de hoje em **Meus registros**. Pode começar com o gráfico de atividades recolhido
   e restaurar a organização padrão. A escolha fica no navegador, separada por conta.
 
+## Frases de acolhimento (DEC-167)
+- O paciente vê em **Meus registros**, no cartão **Para hoje**, uma frase de acolhimento por dia: a mesma o dia todo e
+  diferente da do dia anterior, de uma lista fixa de 30 frases aprovadas (sem IA, sem autor famoso). A escolha usa só a
+  data, nunca humor nem registros.
+- Ao concluir uma atividade ou avaliar uma Ação, junto do ✓ (DEC-135), aparece uma frase curta, sorteada entre as
+  frases de acolhimento, gentileza e esperança. Nada de "parabéns", pontos ou contador.
+- Com **Linguagem direta** (DEC-076), só aparecem as frases sem figura de linguagem.
+- "Não mostrar frases", no próprio cartão, e **Conta → Personalização → Frases de acolhimento** desligam as duas. A
+  escolha fica neste navegador, separada por conta, e começa ligada.
+
 ## Ação
 Ações que a pessoa escolhe fazer no ciclo, de três tipos, independentes das atividades (DEC-051).
 - **Tipo** (obrigatório, um só): **Prazer** (algo que se gosta de fazer), **Conexão** (aproximar-se

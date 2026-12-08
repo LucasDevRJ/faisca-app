@@ -1,0 +1,100 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { renderRoute } from '../../test/render';
+import { fakeUser, loggedIn, server } from '../../test/server';
+import { todayInAppZone } from '../activities/week';
+import { dailyPhrase, phrases, readPhrasesEnabled, savePhrase, savePhrasesEnabled } from './phrases';
+
+afterEach(() => localStorage.clear());
+
+describe('lista de frases (DEC-167)', () => {
+  it('tem as 30 frases aprovadas, sem repetição', () => {
+    expect(phrases).toHaveLength(30);
+    expect(new Set(phrases.map((phrase) => phrase.text)).size).toBe(30);
+  });
+
+  it('não traz cobrança, celebração nem palavras que podem ferir quem está mal', () => {
+    const forbidden =
+      /parab[ée]ns|supere|levant|seja forte|morte|morrer|suic|desist|tudo passa|tudo vai passar|melhor|deveria|culpa|obrigad|prazo/i;
+    for (const { text } of phrases) expect(text).not.toMatch(forbidden);
+  });
+
+  it('a frase do dia é a mesma o dia todo e muda no dia seguinte', () => {
+    expect(dailyPhrase('2026-12-08', false)).toBe(dailyPhrase('2026-12-08', false));
+    expect(dailyPhrase('2026-12-09', false)).not.toBe(dailyPhrase('2026-12-08', false));
+    // Trinta dias depois, o ciclo recomeça: todas aparecem antes de repetir.
+    const month = Array.from({ length: 30 }, (_, day) => dailyPhrase(`2026-01-${String(day + 1).padStart(2, '0')}`, false));
+    expect(new Set(month).size).toBe(30);
+  });
+
+  it('com Linguagem direta, só aparecem as frases literais', () => {
+    const literal = phrases.filter((phrase) => phrase.literal).map((phrase) => phrase.text);
+    expect(literal.length).toBeGreaterThan(3);
+    for (let day = 1; day <= 28; day++) {
+      expect(literal).toContain(dailyPhrase(`2026-02-${String(day).padStart(2, '0')}`, true));
+    }
+    expect(literal).toContain(savePhrase(true, () => 0.99));
+  });
+
+  it('ao salvar, sorteia só entre acolhimento, gentileza e esperança', () => {
+    const allowed = phrases
+      .filter((phrase) => ['acolhimento', 'gentileza', 'esperanca'].includes(phrase.group))
+      .map((phrase) => phrase.text);
+    for (const value of [0, 0.25, 0.5, 0.75, 0.999]) expect(allowed).toContain(savePhrase(false, () => value));
+  });
+
+  it('a preferência começa ligada e é guardada por conta, neste aparelho', () => {
+    expect(readPhrasesEnabled('paciente-ficticio')).toBe(true);
+    savePhrasesEnabled('paciente-ficticio', false);
+    expect(readPhrasesEnabled('paciente-ficticio')).toBe(false);
+    expect(readPhrasesEnabled('outra-conta')).toBe(true);
+    savePhrasesEnabled('paciente-ficticio', true);
+    expect(readPhrasesEnabled('paciente-ficticio')).toBe(true);
+  });
+});
+
+describe('telas das frases (DEC-167)', () => {
+  beforeEach(() => {
+    server.use(loggedIn);
+  });
+
+  it('o início mostra a frase do dia, e "Não mostrar frases" esconde e diz onde ligar de novo', async () => {
+    const user = userEvent.setup();
+    renderRoute('/registros');
+
+    const card = await screen.findByRole('region', { name: 'Para hoje' });
+    expect(within(card).getByText(dailyPhrase(todayInAppZone(), false))).toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: 'Não mostrar frases' }));
+    expect(screen.queryByRole('region', { name: 'Para hoje' })).not.toBeInTheDocument();
+    const notice = screen.getByText(/as frases não aparecem mais/);
+    expect(notice).toHaveFocus();
+    expect(within(notice).getByRole('link', { name: 'Conta › Personalização' })).toHaveAttribute(
+      'href',
+      '/conta/personalizacao#frases',
+    );
+    expect(readPhrasesEnabled(fakeUser.id)).toBe(false);
+  });
+
+  it('desligada, o início não mostra a frase', async () => {
+    savePhrasesEnabled(fakeUser.id, false);
+    renderRoute('/registros');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Para hoje' })).not.toBeInTheDocument();
+  });
+
+  it('em Conta › Personalização, o interruptor liga e desliga as frases', async () => {
+    const user = userEvent.setup();
+    renderRoute('/conta/personalizacao');
+
+    const toggle = await screen.findByRole('checkbox', { name: 'Mostrar frases de acolhimento' });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(readPhrasesEnabled(fakeUser.id)).toBe(false);
+    await waitFor(() => expect(screen.getByText('Pronto, as frases não aparecem mais.')).toBeInTheDocument());
+    await user.click(toggle);
+    expect(readPhrasesEnabled(fakeUser.id)).toBe(true);
+    expect(screen.getByText('Pronto, as frases voltaram a aparecer.')).toBeInTheDocument();
+  });
+});
