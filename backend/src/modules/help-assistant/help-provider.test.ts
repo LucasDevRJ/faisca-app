@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
+import { env } from '../../config/env.js';
 import { createOpenAiHelpProvider } from './help-provider.js';
-import { HELP_GUIDE, HELP_PAGE_FINGERPRINT, HELP_REFERENCE_GUIDE } from './help-guide.js';
+import { activeHelpGuide, HELP_AI_SYNTHESIS_SECTION, HELP_GUIDE, HELP_PAGE_FINGERPRINT, HELP_REFERENCE_GUIDE } from './help-guide.js';
 import { HELP_OFF_TOPICS, HELP_REASONS, HELP_SOCIAL, helpAnswerSchema } from './help-assistant.schema.js';
 import { HELP_INTENT_EVAL, HELP_INTENT_EXAMPLES } from './help-intents.js';
 
@@ -69,8 +70,31 @@ describe('integração limitada ao guia', () => {
   it('todas as fontes levam a seções existentes do guia público', () => {
     const page = readFileSync('../frontend/src/pages/how-it-works-page.tsx', 'utf8');
     expect(createHash('sha256').update(page.replace(/\r\n/g, '\n')).digest('hex')).toBe(HELP_PAGE_FINGERPRINT);
-    for (const section of HELP_REFERENCE_GUIDE) expect(page).toContain(`id="${section.id}"`);
-    expect(new Set(HELP_GUIDE.map(({ id }) => id)).size).toBe(HELP_GUIDE.length);
+    for (const section of [...HELP_REFERENCE_GUIDE, HELP_AI_SYNTHESIS_SECTION]) {
+      expect(page).toContain(`id="${section.id}"`);
+    }
+    expect(new Set(activeHelpGuide(true).map(({ id }) => id)).size).toBe(HELP_GUIDE.length + 1);
+  });
+
+  it('seção da síntese com IA só entra no guia da Faísquinha com AI_SYNTHESIS_ENABLED ligada (DEC-166)', async () => {
+    const previous = env.AI_SYNTHESIS_ENABLED;
+    try {
+      env.AI_SYNTHESIS_ENABLED = 'false';
+      const offFetcher = vi.fn(async () => completed(JSON.stringify({ sources: [], reason: 'sem-guia', social: 'nenhum', topic: 'geral' })));
+      await createOpenAiHelpProvider('chave-ficticia', 'modelo-ficticio', offFetcher)('Como funciona a síntese?');
+      const offBody = JSON.parse((offFetcher.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+      expect(offBody.text.format.schema.properties.sources.items.enum).not.toContain('sintese-ia');
+      expect(offBody.instructions).not.toContain('"id":"sintese-ia"');
+
+      env.AI_SYNTHESIS_ENABLED = 'true';
+      const onFetcher = vi.fn(async () => completed(JSON.stringify({ sources: ['sintese-ia'], reason: 'guia', social: 'nenhum', topic: 'geral' })));
+      await createOpenAiHelpProvider('chave-ficticia', 'modelo-ficticio', onFetcher)('Como funciona a síntese?');
+      const onBody = JSON.parse((onFetcher.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+      expect(onBody.text.format.schema.properties.sources.items.enum).toContain('sintese-ia');
+      expect(onBody.instructions).toContain('"id":"sintese-ia"');
+    } finally {
+      env.AI_SYNTHESIS_ENABLED = previous;
+    }
   });
   it.each(['record-examples', 'feature-examples'])('mantém %s igual no site e nas respostas da Faísquinha', (catalog) => {
     const api = readFileSync(`src/modules/help-assistant/${catalog}.ts`, 'utf8').replace(/\r\n/g, '\n');

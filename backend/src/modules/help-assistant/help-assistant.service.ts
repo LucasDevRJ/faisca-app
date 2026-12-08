@@ -2,13 +2,14 @@ import { prisma } from '../../lib/prisma.js';
 import { dateOnlyToDate, todayInAppZone } from '../../lib/dates.js';
 import { AppError } from '../../errors/app-error.js';
 import {
+  activeHelpGuide,
   HELP_AMBIGUOUS,
-  HELP_GUIDE,
   HELP_GUIDE_INTRO,
   HELP_GUIDE_VERSION,
   HELP_NO_SOURCE,
   HELP_OFF_TOPIC,
   HELP_SOCIAL_OPENING,
+  type HelpGuideSection,
 } from './help-guide.js';
 import { helpAnswerSchema, type HelpQuestion } from './help-assistant.schema.js';
 import type { HelpProvider } from './help-provider.js';
@@ -36,9 +37,10 @@ export function createHelpAssistantService(provider: HelpProvider) {
       });
       const result = helpAnswerSchema.parse(await provider(input.question));
       const sourceIds = result.reason === 'clinico' ? [] : [...new Set(result.sources)];
+      const guide = activeHelpGuide();
       // Confere todos os ids recebidos antes de cortar as opções da dúvida ambígua (DEC-150).
       const checked = sourceIds.map((id) => {
-        const section = HELP_GUIDE.find((item) => item.id === id);
+        const section = guide.find((item) => item.id === id);
         if (!section) throw new AppError(503, 'HELP_INVALID_SOURCE', 'Não consegui conferir essa resposta no guia. Tente perguntar de outro jeito ou abra o guia Como funciona.');
         return section;
       });
@@ -50,7 +52,7 @@ export function createHelpAssistantService(provider: HelpProvider) {
 }
 
 type HelpAnswerResult = ReturnType<typeof helpAnswerSchema.parse>;
-type Section = (typeof HELP_GUIDE)[number];
+type Section = HelpGuideSection;
 
 // Exibir só orientações aprovadas do guia impede que texto livre do modelo introduza passos
 // inventados ou recomendações clínicas mesmo quando ele aponta uma fonte válida. A IA só escolhe

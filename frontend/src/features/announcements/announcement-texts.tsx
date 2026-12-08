@@ -1,25 +1,50 @@
 import type { ReactNode } from 'react';
+import { AI_SYNTHESIS_SHOWN } from '../auth/privacy-version';
 
-// Textos das novidades do app (DEC-054, DEC-055, DEC-060), por id. A API só diz qual novidade a
-// pessoa ainda não viu; o card e a página "O que há de novo" leem daqui. Um id que o front não
-// conhece não mostra nada.
+// Textos das novidades do app (DEC-054, DEC-055, DEC-060, DEC-166), por id. A API só diz qual
+// novidade a pessoa ainda não viu; o card e a página "O que há de novo" leem daqui. Um id que o
+// front não conhece não mostra nada.
 export type AnnouncementText = {
   title: string;
   // Emoji ao lado do título, escondido do leitor de tela (senão ele lê "brilhos" no nome da região).
   icon?: string;
   // Dia em que a novidade entrou no ar (AAAA-MM-DD), mostrado na página "O que há de novo".
   date: string;
-  // Texto para quem usa como paciente e para quem atende como terapeuta. Quem tem os dois perfis
-  // vê os dois; sem texto para nenhum perfil da pessoa, a novidade não é para ela.
+  // Texto para quem usa como paciente, como terapeuta (psicóloga ou psiquiatra) ou só como
+  // psicóloga (DEC-166). Sem texto para nenhum perfil da pessoa, a novidade não é para ela.
   patient?: ReactNode;
   therapist?: ReactNode;
+  psychologist?: ReactNode;
+  // Quando false, a novidade fica oculta (atrás de flag desligada no app, DEC-166).
+  enabled?: boolean;
   // Atalho para a parte nova, no perfil de paciente.
   link?: { to: string; label: string };
 };
 
 export type Profiles = { patient: boolean; therapist: boolean };
+export type ProfessionalKind = 'PSICOLOGIA' | 'PSIQUIATRIA' | null | undefined;
 
 export const ANNOUNCEMENT_TEXTS: Record<string, AnnouncementText> = {
+  // Síntese do período com IA (DEC-152, DEC-158, DEC-166): só para psicólogas e só com a flag ligada.
+  '2026-12-sintese-ia': {
+    title: 'Síntese do período com IA',
+    icon: '✨',
+    date: '2026-12-08',
+    enabled: AI_SYNTHESIS_SHOWN,
+    psychologist: (
+      <>
+        <p>
+          Quando um paciente liberar a opção em Conta e vocês dois aceitarem o aviso de privacidade, uma IA prepara uma
+          síntese das últimas semanas antes da consulta — cruzando as áreas já liberadas, com links para os registros de
+          origem.
+        </p>
+        <p>
+          Ela traz hipóteses marcadas como hipóteses e perguntas para a sessão, sem diagnóstico, tratamento ou avaliação
+          de crise. Você vê o cartão na página do paciente; se não houver base suficiente no período, nada é gerado.
+        </p>
+      </>
+    ),
+  },
   // Destacar uma atividade (DEC-147). Diz que as outras continuam visíveis, para ninguém achar que só
   // as destacadas chegam à profissional.
   '2026-11-destacar-atividade': {
@@ -280,16 +305,25 @@ export const ANNOUNCEMENT_TEXTS: Record<string, AnnouncementText> = {
   },
 };
 
-// A novidade tem texto para algum perfil da pessoa?
-export function isFor(text: AnnouncementText, profiles: Profiles): boolean {
-  return Boolean((profiles.patient && text.patient) || (profiles.therapist && text.therapist));
+// A novidade está ativa e tem texto para algum perfil da pessoa?
+export function isFor(text: AnnouncementText, profiles: Profiles, professionalKind?: ProfessionalKind): boolean {
+  if (text.enabled === false) return false;
+  const isPsychologist = profiles.therapist && professionalKind === 'PSICOLOGIA';
+  return Boolean(
+    (profiles.patient && text.patient) ||
+      (profiles.therapist && text.therapist) ||
+      (isPsychologist && text.psychologist),
+  );
 }
 
 // As novidades da pessoa, da mais nova para a mais antiga. No mesmo dia, a que entrou depois na
 // lista vem primeiro.
-export function announcementsFor(profiles: Profiles): [string, AnnouncementText][] {
+export function announcementsFor(
+  profiles: Profiles,
+  professionalKind?: ProfessionalKind,
+): [string, AnnouncementText][] {
   return Object.entries(ANNOUNCEMENT_TEXTS)
-    .filter(([, text]) => isFor(text, profiles))
+    .filter(([, text]) => isFor(text, profiles, professionalKind))
     .reverse()
     .sort(([, a], [, b]) => b.date.localeCompare(a.date));
 }

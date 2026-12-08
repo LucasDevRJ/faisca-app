@@ -2,7 +2,7 @@ import { useEffect, useId } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Button } from '../components/ui/button';
 import { buttonClasses } from '../components/ui/button-styles';
-import { announcementsFor, type AnnouncementText } from '../features/announcements/announcement-texts';
+import { announcementsFor, type AnnouncementText, type ProfessionalKind } from '../features/announcements/announcement-texts';
 import { useMarkAnnouncementSeen, useSession } from '../features/auth/use-session';
 
 const longDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -21,7 +21,7 @@ export function AnnouncementsPage() {
   }, [hash]);
 
   if (!user) return null;
-  const list = announcementsFor(user.profiles);
+  const list = announcementsFor(user.profiles, user.professionalKind);
 
   return (
     <>
@@ -41,7 +41,13 @@ export function AnnouncementsPage() {
         <ol className="flex flex-col gap-4">
           {list.map(([id, text]) => (
             <li key={id}>
-              <Entry id={id} text={text} isNew={user.pendingAnnouncement === id} profiles={user.profiles} />
+              <Entry
+                id={id}
+                text={text}
+                isNew={user.pendingAnnouncement === id}
+                profiles={user.profiles}
+                professionalKind={user.professionalKind}
+              />
             </li>
           ))}
         </ol>
@@ -55,11 +61,13 @@ type EntryProps = {
   text: AnnouncementText;
   isNew: boolean;
   profiles: { patient: boolean; therapist: boolean };
+  professionalKind?: ProfessionalKind;
 };
 
-function Entry({ id, text, isNew, profiles }: EntryProps) {
+function Entry({ id, text, isNew, profiles, professionalKind }: EntryProps) {
   const titleId = useId();
   const markSeen = useMarkAnnouncementSeen();
+  const isPsychologist = profiles.therapist && professionalKind === 'PSICOLOGIA';
 
   return (
     <article
@@ -89,6 +97,7 @@ function Entry({ id, text, isNew, profiles }: EntryProps) {
       <div className="flex flex-col gap-2">
         {profiles.patient && text.patient}
         {profiles.therapist && text.therapist}
+        {isPsychologist && text.psychologist}
       </div>
       {markSeen.isError && (
         <p role="alert" className="text-sm text-accent-text">

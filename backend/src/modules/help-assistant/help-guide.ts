@@ -1,8 +1,9 @@
+import { env } from '../../config/env.js';
 import { RECORD_EXAMPLES } from './record-examples.js';
 import { FEATURE_EXAMPLES } from './feature-examples.js';
 
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-05.1';
+export const HELP_GUIDE_VERSION = '2026-12-08.1';
 export const HELP_REFERENCE_GUIDE = [
   { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
   { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
@@ -27,6 +28,12 @@ export const HELP_REFERENCE_GUIDE = [
   { id: 'perguntas', title: 'Perguntas frequentes', text: 'Esqueci minha senha fica na tela Entrar e envia instruções por e-mail. Para dúvidas sobre a conta, contate suporte@minhafaisca.com.br. Para orientação clínica, converse com sua profissional.' },
 ] as const;
 
+export const HELP_AI_SYNTHESIS_SECTION = {
+  id: 'sintese-ia',
+  title: 'Síntese do período com IA',
+  text: 'A Síntese do período com IA é opcional e aparece só para a psicóloga, na página do paciente, quando os dois aceitam o aviso de privacidade e o paciente liga a opção em Conta, no cartão da psicóloga. O servidor prepara a síntese antes das consultas usando apenas as áreas já liberadas, com links para os registros de origem. Ela não traz diagnóstico, tratamento nem remédios, não identifica situações de crise e não substitui a avaliação da psicóloga. A psiquiatra não vê. Desligar a opção em Conta apaga as sínteses na hora.',
+} as const;
+
 export const HELP_EXAMPLES = [...RECORD_EXAMPLES, ...FEATURE_EXAMPLES];
 
 export const HELP_GUIDE = [
@@ -37,6 +44,17 @@ export const HELP_GUIDE = [
     text: [title.startsWith('Exemplo fictício') ? title : `Exemplo fictício · ${title}`, ...fields.map(([label, value]) => `${label} — ${value}`)].join('\n\n'),
   })),
 ];
+
+export type HelpGuideSection = { readonly id: string; readonly title: string; readonly text: string };
+
+// A seção da síntese com IA só entra no guia ativo quando AI_SYNTHESIS_ENABLED está ligada (DEC-166).
+export function activeReferenceGuide(aiSynthesisEnabled = env.AI_SYNTHESIS_ENABLED === 'true'): readonly HelpGuideSection[] {
+  return aiSynthesisEnabled ? [...HELP_REFERENCE_GUIDE, HELP_AI_SYNTHESIS_SECTION] : HELP_REFERENCE_GUIDE;
+}
+
+export function activeHelpGuide(aiSynthesisEnabled = env.AI_SYNTHESIS_ENABLED === 'true'): readonly HelpGuideSection[] {
+  return aiSynthesisEnabled ? [...HELP_GUIDE, HELP_AI_SYNTHESIS_SECTION] : HELP_GUIDE;
+}
 
 // Frases fixas da Faísquinha em volta dos trechos (DEC-150): tom acolhedor e breve, sem
 // texto livre do modelo. Mudou aqui, mude também os testes e a SPEC "Ajuda com IA".
@@ -67,6 +85,7 @@ export const HELP_OFF_TOPIC = {
   geral: 'Esse assunto não é sobre o Faísca, então eu não sei responder. Eu ajudo só com o uso do app.',
 } as const;
 
-// A conferência do guia deve acompanhar mudanças na página pública. O texto da síntese com IA e da
-// revisão leve na página só aparece com a flag; entra no guia no PR que ligar a funcionalidade (DEC-158, DEC-160).
-export const HELP_PAGE_FINGERPRINT = '045e871aeb57e2c0e26d645d1d27eb2811014bbab7f623f55a59c0100c50a27d';
+// A conferência do guia deve acompanhar mudanças na página pública. A seção da síntese com IA só
+// entra no guia ativo quando AI_SYNTHESIS_ENABLED está ligada (DEC-158, DEC-166); o texto da revisão
+// leve entra no PR que ligar a funcionalidade (DEC-160).
+export const HELP_PAGE_FINGERPRINT = 'b5cbfa0e3c41eb18d9f0b6e9c7086595ba6f260a4d7e9fc9b549b2cbbfdda9c2';

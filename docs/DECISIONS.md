@@ -3719,6 +3719,35 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   profissional ficam para depois. Tocar num atalho só preenche o campo: o envio continua exigindo o
   **Autorizar e enviar** (DEC-149) e conta na cota diária.
 
+## DEC-166 — Novidade da síntese só para psicólogas, guia da Faísquinha atrás da flag e avaliação fictícia (#384) (08/12/2026)
+
+- **Decisão:** fechar o código da #384 deixando a Novidade e a seção do guia da Faísquinha prontas no
+  repositório, ambas **condicionadas às flags** (`AI_SYNTHESIS_ENABLED` na API e
+  `VITE_AI_SYNTHESIS_ENABLED` no app), sem expor nada enquanto a funcionalidade continuar desligada:
+  - **novo público `PSICOLOGA` nas novidades:** além de `TODOS`, `PACIENTE` e `TERAPEUTA`, o sistema
+    de novidades passa a distinguir `PSICOLOGA` (`hasTherapistProfile && professionalKind === 'PSICOLOGIA'`).
+    A novidade `2026-12-sintese-ia` usa esse público (no front, campo `psychologist` + `enabled: AI_SYNTHESIS_SHOWN`),
+    de modo que pacientes e psiquiatras nunca a veem;
+  - **novidade condicionada à flag:** com `AI_SYNTHESIS_ENABLED=false`, `2026-12-sintese-ia` não entra
+    em `pendingAnnouncement` nem em `currentAnnouncement()`. Assim, contas novas criadas antes do
+    lançamento nascem na novidade anterior (`2026-11-destacar-atividade`) e verão `2026-12-sintese-ia`
+    quando a flag for ligada;
+  - **guia da Faísquinha atrás da flag:** a seção `sintese-ia` (com âncora `#sintese-ia` em Como
+    funciona) só entra no guia ativo, no schema JSON enviado à OpenAI e na conferência de fontes
+    quando `AI_SYNTHESIS_ENABLED` está ligada;
+  - **script local de avaliação (`npm run synthesis:eval`):** envia uma massa 100% fictícia em memória
+    (múltiplas áreas em 6 semanas, um caso controlado com tema sensível e um caso de injeção de
+    instrução) ao provedor da OpenAI com `store: false`, passa o retorno pela `validateSynthesis` real
+    do servidor e imprime relatório de aprovação, tokens, protocolo de crise e textos aprovados.
+- **Motivo:** manter o código da Fase 1 da #384 completo e sem dívida técnica, sem obrigar o gasto
+  imediato com revisão jurídica ou contrato de retenção zero antes de haver demanda real. Quando o
+  responsável decidir ligar as flags na ordem do `DEPLOY.md`, a Novidade e a Faísquinha entram juntas
+  automaticamente, sem precisar de outro PR de código.
+- **Limite conhecido:** o script `synthesis:eval` depende de uma chave da OpenAI no `.env` local
+  (`AI_SYNTHESIS_OPENAI_API_KEY` ou `OPENAI_API_KEY`) e não roda no CI. A ativação em produção
+  continua condicionada aos pré-requisitos da DEC-152 (qualidade com dados fictícios, contrato/retenção
+  com a OpenAI e opinião de direito digital).
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
