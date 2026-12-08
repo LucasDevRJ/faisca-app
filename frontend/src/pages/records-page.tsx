@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { HomeShortcuts } from '../features/home-shortcuts/home-shortcuts';
+import { DailyPhraseCard } from '../features/phrases/phrase-components';
 import { readHomeLayout } from '../features/home-layout/home-layout-storage';
 import { Alert } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
@@ -62,6 +63,9 @@ export function RecordsPage() {
           Buscar nos registros
         </Link>
       </section>
+
+      {/* Frase do dia (DEC-167), antes dos atalhos: um respiro na chegada. */}
+      {user && <DailyPhraseCard key={`phrase:${user.id}`} userId={user.id} />}
 
       {user && <HomeShortcuts key={user.id} userId={user.id} />}
 

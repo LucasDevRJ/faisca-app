@@ -4,7 +4,8 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Activity } from '../features/activities/activities-api';
 import { renderRoute } from '../test/render';
-import { apiError, fakeActivity, fakeThoughtRecord, loggedIn, server } from '../test/server';
+import { apiError, fakeActivity, fakeThoughtRecord, fakeUser, loggedIn, server } from '../test/server';
+import { phrases, savePhrasesEnabled } from '../features/phrases/phrases';
 
 // "Hoje" fixo: quinta, 24/09/2026, 15h em São Paulo. Só o relógio é simulado; os timers
 // continuam reais para o MSW e o userEvent.
@@ -421,9 +422,25 @@ describe('RecordsPage: transições', () => {
     // Sem confete nem parabéns: o retorno é só o ✓ e a frase neutra.
     expect(screen.queryByText(/parabéns/i)).not.toBeInTheDocument();
 
+    // Frase de acolhimento ao salvar (DEC-167): uma só, do grupo de acolhimento, gentileza ou esperança.
+    const allowed = phrases.filter((phrase) => ['acolhimento', 'gentileza', 'esperanca'].includes(phrase.group));
+    expect(allowed.filter((phrase) => card.parentElement!.textContent!.includes(phrase.text))).toHaveLength(1);
+
     // Abrir outra ação no cartão tira o retorno.
     await user.click(within(card).getByRole('button', { name: /excluir/i }));
     expect(checkOf(card)).toBeNull();
+  });
+
+  it('com as frases desligadas, salvar não mostra frase (DEC-167)', async () => {
+    savePhrasesEnabled(fakeUser.id, false);
+    try {
+      await completeCaminhada();
+      const card = await findCard('Caminhada');
+      expect(await screen.findByText('Registro guardado.')).toBeInTheDocument();
+      expect(phrases.some((phrase) => card.parentElement!.textContent!.includes(phrase.text))).toBe(false);
+    } finally {
+      localStorage.clear();
+    }
   });
 
   it('com "Menos movimento", a marcação do ✓ já é a do estado final (o CSS só zera a duração)', async () => {

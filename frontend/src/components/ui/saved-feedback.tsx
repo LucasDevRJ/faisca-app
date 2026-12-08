@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { useSession } from '../../features/auth/use-session';
+import { SavePhrase } from '../../features/phrases/phrase-components';
 import { SaveSoundOffer } from '../../features/sounds/save-sound-offer';
 
 // Retorno calmo ao concluir uma atividade ou avaliar uma Ação (issue #93): o cartão assenta e um ✓
@@ -7,6 +9,7 @@ import { SaveSoundOffer } from '../../features/sounds/save-sound-offer';
 // "Menos movimento" (sistema ou conta), as regras globais do index.css zeram a duração e o estado
 // final aparece direto. Só no contexto do paciente: a tela da psicóloga não usa este envoltório.
 export function SavedFeedback({ saved, children }: { saved: boolean; children: ReactNode }) {
+  const { data: user } = useSession();
   return (
     <div className={saved ? 'saved-settle relative' : 'relative'}>
       {children}
@@ -28,6 +31,8 @@ export function SavedFeedback({ saved, children }: { saved: boolean; children: R
           </svg>
         </span>
       )}
+      {/* Frase de acolhimento ao salvar, se a pessoa não as desligou (DEC-167). */}
+      {saved && user && <SavePhrase userId={user.id} />}
       {/* Convite da primeira vez para o som ao salvar (DEC-135). */}
       {saved && <SaveSoundOffer />}
       {/* Região viva sempre montada, para o leitor de tela anunciar quando o texto chega. */}

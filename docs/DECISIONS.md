@@ -3719,6 +3719,32 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   profissional ficam para depois. Tocar num atalho só preenche o campo: o envio continua exigindo o
   **Autorizar e enviar** (DEC-149) e conta na cota diária.
 
+## DEC-167 — Frases de acolhimento no início e ao salvar (08/12/2026)
+
+- **Decisão:** o paciente passa a ver **frases de acolhimento**, voltadas à literatura, ao amor pela vida e à
+  gentileza consigo:
+  - **de onde vêm:** uma lista fixa de 30 frases escritas para o Faísca e aprovadas uma a uma pelo usuário, em seis
+    grupos (presença, acolhimento, amor pela vida, reflexão, gentileza e esperança). Sem IA, sem autor famoso
+    (direito autoral e frases atribuídas errado) e sem nada que possa ferir quem está mal: ordens ("supere"),
+    promessas de que tudo passa, comparação, produtividade, morte ou sofrimento em tom poético. Um teste barra
+    essas palavras na lista;
+  - **no início:** em Meus registros, o cartão **Para hoje**, com uma frase por dia, escolhida só pela data no fuso
+    do app: a mesma o dia todo, diferente da de ontem, e todas aparecem antes de repetir;
+  - **ao salvar:** junto do ✓ ao concluir uma atividade ou avaliar uma Ação (DEC-135), uma frase curta sorteada
+    entre acolhimento, gentileza e esperança. Substitui a proposta da #301 (frase ao salvar);
+  - **Linguagem direta** (DEC-076): só as frases marcadas como literais;
+  - **leitor de tela:** ao salvar, continua ouvindo só "Registro guardado."; a frase fica fora da região viva,
+    para ter menos ruído (escolha do usuário);
+  - **desligar:** "Não mostrar frases" no cartão ou **Conta → Personalização → Frases de acolhimento**. A escolha
+    fica no aparelho, por conta, como o som ao salvar, e começa ligada;
+  - **privacidade:** a escolha da frase nunca olha humor, notas ou registros, e nada vai para a API.
+- **Motivo:** o usuário pediu frases que toquem e façam refletir, sem gatilho. Uma lista curada passa pelo olhar
+  dele antes de entrar, não custa nada, não envia dado a terceiros e não muda nenhuma regra inviolável.
+- **Limite conhecido:** só o paciente vê; a profissional não tem frases por ora. Ao salvar, a frase aparece só onde
+  já existe o ✓ (atividade concluída e Ação avaliada); Pensamentos, Tensão e os demais ganham junto com a #300. Guardar
+  frases favoritas numa "gaveta de frases" pessoal fica para uma segunda etapa, porque exige guardar dado por
+  pessoa no banco.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
