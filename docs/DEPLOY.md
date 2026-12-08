@@ -626,7 +626,11 @@ Sem variável de ambiente ou serviço novo. O backup existente inclui a tabela n
   síntese: 2026-12.6 com os vídeos das atividades, 12.5 só com os da Ação, 12.1 sem vídeos), depois
   o front com a mesma flag. Até o front novo entrar, o aceite grava a base sem a síntese
   (DEC-158). Confira no `/health` e no site que as duas versões são iguais (skill `deploy-checklist`).
-- No mesmo PR que ligar: a Novidade só para a psicóloga e o guia da ajuda com IA (DEC-158).
+- A Novidade (`2026-12-sintese-ia`, só para psicólogas) e a seção `sintese-ia` do guia da Faísquinha
+  já ficam prontas atrás das mesmas flags (DEC-166) e entram automaticamente quando elas forem ligadas.
+- Para o teste de qualidade local com dados fictícios antes de ligar: `npm run synthesis:eval` dentro
+  de `backend/` (usa `AI_SYNTHESIS_OPENAI_API_KEY` ou `OPENAI_API_KEY` e `AI_SYNTHESIS_MODEL` do `.env`,
+  sem tocar no banco).
 - **Para desligar:** na ordem inversa, primeiro o front (Vercel, sem `VITE_AI_SYNTHESIS_ENABLED`) e
   depois a API. Com a API desligada e o front ainda ligado, o app manda a variação com a síntese, a
   API a recusa (409) e o cadastro e os aceites param até o front novo entrar. As sínteses guardadas

@@ -315,7 +315,7 @@ export function HowItWorksPage() {
           <li><strong>Ciclo da consulta:</strong> para a psicóloga, organiza o período entre sessões quando a agenda está liberada.</li>
           <li><strong>Para ler:</strong> reúne registros que ainda não foram marcados como lidos ou que mudaram depois da leitura. Para a psicóloga, as prioridades do paciente aparecem no topo, entre os registros que ela pode ver. Marcar como lido mantém o registro na pauta até o ciclo virar.</li>
           {AI_SYNTHESIS_SHOWN && (
-            <li><strong>Síntese do período:</strong> só para a psicóloga, quando ela e o paciente aceitam o aviso de privacidade e o paciente liga a opção em Conta. Aparece na página do paciente depois da madrugada de segunda-feira, se houver consulta marcada, com links para os registros de origem. Não traz diagnóstico nem fala de remédios, não identifica situações de crise e não substitui a sua avaliação.</li>
+            <li id="sintese-ia"><strong>Síntese do período:</strong> só para a psicóloga, quando ela e o paciente aceitam o aviso de privacidade e o paciente liga a opção em Conta. Aparece na página do paciente depois da madrugada de segunda-feira, se houver consulta marcada, com links para os registros de origem. Não traz diagnóstico nem fala de remédios, não identifica situações de crise e não substitui a sua avaliação.</li>
           )}
           <li><strong>Mural:</strong> permite publicar avisos gerais para pacientes vinculados.</li>
           <li><strong>Avisos da equipe:</strong> comunicados gerais da equipe do Faísca sobre o aplicativo aparecem em um cartão discreto no topo de Meus pacientes; a equipe não vê quem leu.</li>

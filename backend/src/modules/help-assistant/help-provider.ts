@@ -1,5 +1,5 @@
 import { AppError } from '../../errors/app-error.js';
-import { HELP_EXAMPLES, HELP_GUIDE, HELP_GUIDE_VERSION, HELP_REFERENCE_GUIDE } from './help-guide.js';
+import { activeHelpGuide, activeReferenceGuide, HELP_EXAMPLES, HELP_GUIDE_VERSION } from './help-guide.js';
 import { HELP_OFF_TOPICS, HELP_REASONS, HELP_SOCIAL, helpAnswerSchema, type HelpAnswer } from './help-assistant.schema.js';
 import { HELP_INTENT_EXAMPLES } from './help-intents.js';
 
@@ -15,6 +15,8 @@ const intentExamples = HELP_INTENT_EXAMPLES.map(({ message, reason, social, topi
 export function createOpenAiHelpProvider(apiKey: string, model: string, fetcher: typeof fetch = fetch): HelpProvider {
   return async (question) => {
     try {
+      const referenceGuide = activeReferenceGuide();
+      const guide = activeHelpGuide();
       const response = await fetcher('https://api.openai.com/v1/responses', {
         method: 'POST',
         signal: AbortSignal.timeout(20_000),
@@ -29,14 +31,14 @@ Para pedidos clínicos, interpretação de relatos pessoais, assuntos fora do ap
 Em reason, use guia quando houver sources que respondem à pergunta; ambigua quando a mensagem parece ser sobre o app, mas não dá para saber o que a pessoa quer fazer (por exemplo, "como apago?" ou "não funciona"): em sources, coloque até três seções que podem ser o assunto, ou nenhuma se não houver pista; clinico para pedidos de orientação sobre sintomas, remédios ou tratamento, ou de interpretação de relatos pessoais; fora-do-app para assuntos sem relação com o Faísca; saudacao para cumprimentos e perguntas sobre a própria Faísquinha, como "Quem é você?", "O que você faz?" ou "Você é uma pessoa?"; agradecimento para agradecimentos e elogios à ajuda; sem-guia para dúvidas sobre o Faísca sem resposta no guia. Perguntas sobre como o aplicativo ajuda a organizar o acompanhamento para a terapia são dúvidas sobre o app. Desabafos e relatos de como a pessoa está se sentindo são clinico, e não fora-do-app. O motivo só escolhe uma frase fixa já aprovada.
 Em social, use saudacao ou agradecimento quando a mensagem trouxer um cumprimento ou um agradecimento junto de outra intenção; use nenhum quando não houver, ou quando a mensagem for só cumprimento ou só agradecimento, porque aí o reason já é saudacao ou agradecimento.
 Em topic, quando reason for fora-do-app, use outro-app para perguntas sobre outros aplicativos, sites ou serviços; tarefa para pedidos de escrever, traduzir, calcular ou fazer algo fora do Faísca; geral para os demais assuntos. Nos outros motivos, use geral. Social e topic só escolhem frases fixas já aprovadas.
-Guia: ${JSON.stringify(HELP_REFERENCE_GUIDE)}
+Guia: ${JSON.stringify(referenceGuide)}
 Catálogo de exemplos: ${JSON.stringify(exampleIndex)}
 Exemplos de classificação, com mensagens fictícias: ${JSON.stringify(intentExamples)}`,
           input: [{ role: 'user', content: question }],
           text: { format: { type: 'json_schema', name: 'help_answer', strict: true, schema: {
             type: 'object', additionalProperties: false,
             properties: {
-              sources: { type: 'array', items: { type: 'string', enum: HELP_GUIDE.map((s) => s.id) } },
+              sources: { type: 'array', items: { type: 'string', enum: guide.map((s) => s.id) } },
               reason: { type: 'string', enum: HELP_REASONS },
               social: { type: 'string', enum: HELP_SOCIAL },
               topic: { type: 'string', enum: HELP_OFF_TOPICS },

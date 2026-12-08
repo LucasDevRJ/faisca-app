@@ -15,7 +15,7 @@ export function AnnouncementCard() {
   const text = id ? ANNOUNCEMENT_TEXTS[id] : undefined;
   // Na página "O que há de novo", a novidade pendente já aparece lá, com o "Entendi".
   if (pathname === '/novidades') return null;
-  if (!user || !id || !text || !isFor(text, user.profiles)) return null;
+  if (!user || !id || !text || !isFor(text, user.profiles, user.professionalKind)) return null;
   return <Card user={user} id={id} text={text} />;
 }
 
@@ -24,6 +24,7 @@ function Card({ user, id, text }: { user: SessionUser; id: string; text: Announc
   const markSeen = useMarkAnnouncementSeen();
   const navigate = useNavigate();
   const { patient, therapist } = user.profiles;
+  const isPsychologist = therapist && user.professionalKind === 'PSICOLOGIA';
 
   return (
     <section
@@ -43,6 +44,7 @@ function Card({ user, id, text }: { user: SessionUser; id: string; text: Announc
       <div className="flex flex-col gap-2">
         {patient && text.patient}
         {therapist && text.therapist}
+        {isPsychologist && text.psychologist}
       </div>
       {markSeen.isError && (
         <p role="alert" className="text-sm text-accent-text">

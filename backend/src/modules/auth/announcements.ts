@@ -1,3 +1,5 @@
+import { env } from '../../config/env.js';
+
 // Card de Novidades (DEC-054): avisa uma melhoria do app uma vez, até a pessoa tocar em "Entendi".
 // Os textos ficam no front; a API só diz qual novidade a pessoa ainda não viu. Para anunciar outra
 // melhoria, acrescente o id no fim da lista, com o público, e o texto no front.
@@ -19,6 +21,8 @@
 //   e a profissional fica sabendo pelo aviso do pedido.
 // - 2026-11-destacar-atividade: destacar uma atividade para a profissional (DEC-147), só para paciente:
 //   é ele quem destaca, e a profissional vê a etiqueta na própria atividade.
+// - 2026-12-sintese-ia: Síntese do período com IA (DEC-152, DEC-166), só para psicóloga e só com
+//   AI_SYNTHESIS_ENABLED ligada.
 export const ANNOUNCEMENTS = [
   '2026-10-explicacao-alternativa',
   '2026-10-lido',
@@ -36,13 +40,14 @@ export const ANNOUNCEMENTS = [
   '2026-11-novidades-email',
   '2026-11-lido-paciente',
   '2026-11-destacar-atividade',
+  '2026-12-sintese-ia',
 ] as const;
 
 export type Announcement = (typeof ANNOUNCEMENTS)[number];
 
-// Para quem é cada novidade (DEC-058): uma melhoria só da terapeuta não pode esconder, de quem é só
-// paciente, uma novidade anterior que ela ainda não viu.
-type Audience = 'TODOS' | 'TERAPEUTA' | 'PACIENTE';
+// Para quem é cada novidade (DEC-058, DEC-166): uma melhoria só da terapeuta (ou só da psicóloga)
+// não pode esconder, de quem é só paciente ou psiquiatra, uma novidade anterior ainda não vista.
+export type Audience = 'TODOS' | 'TERAPEUTA' | 'PSICOLOGA' | 'PACIENTE';
 const AUDIENCE: Record<Announcement, Audience> = {
   '2026-10-explicacao-alternativa': 'TODOS',
   '2026-10-lido': 'TERAPEUTA',
@@ -60,6 +65,7 @@ const AUDIENCE: Record<Announcement, Audience> = {
   '2026-11-novidades-email': 'TODOS',
   '2026-11-lido-paciente': 'PACIENTE',
   '2026-11-destacar-atividade': 'PACIENTE',
+  '2026-12-sintese-ia': 'PSICOLOGA',
 };
 
 // Só novidades importantes recebem e-mail. Correções pequenas e mudanças internas continuam
@@ -72,28 +78,55 @@ export const EMAIL_ANNOUNCEMENTS = {
   },
 } as const satisfies Partial<Record<Announcement, { subject: string; title: string; summary: string }>>;
 
-export type Profiles = { patient: boolean; therapist: boolean };
+export type Profiles = {
+  patient: boolean;
+  therapist: boolean;
+  professionalKind?: 'PSICOLOGIA' | 'PSIQUIATRIA' | null;
+};
+
+export type AnnouncementFlags = { aiSynthesisEnabled?: boolean };
 
 export function announcementAudience(announcement: Announcement): Audience {
   return AUDIENCE[announcement];
 }
 
-// A mais nova de todas: conta nova nasce com ela vista, porque já conhece o app como ele está.
-export const CURRENT_ANNOUNCEMENT: Announcement = ANNOUNCEMENTS[ANNOUNCEMENTS.length - 1]!;
+function isEnabled(announcement: Announcement, flags?: AnnouncementFlags): boolean {
+  if (announcement === '2026-12-sintese-ia') {
+    return flags?.aiSynthesisEnabled ?? env.AI_SYNTHESIS_ENABLED === 'true';
+  }
+  return true;
+}
+
+// A mais nova disponível com as flags atuais: conta nova nasce com ela vista, porque já conhece o
+// app como ele está; uma novidade atrás de flag desligada fica de fora até a flag ligar (DEC-166).
+export function currentAnnouncement(flags?: AnnouncementFlags): Announcement {
+  for (let i = ANNOUNCEMENTS.length - 1; i >= 0; i--) {
+    const announcement = ANNOUNCEMENTS[i]!;
+    if (isEnabled(announcement, flags)) return announcement;
+  }
+  return ANNOUNCEMENTS[0];
+}
+
+export const CURRENT_ANNOUNCEMENT: Announcement = currentAnnouncement();
 
 function isFor(announcement: Announcement, profiles: Profiles): boolean {
   const audience = AUDIENCE[announcement];
   if (audience === 'PACIENTE') return profiles.patient;
+  if (audience === 'PSICOLOGA') return profiles.therapist && profiles.professionalKind === 'PSICOLOGIA';
   return audience === 'TODOS' || profiles.therapist;
 }
 
 // A novidade mais recente que vale para o perfil da pessoa e que veio depois da última que ela
 // viu. Só uma aparece: quem não viu uma antiga não precisa mais dela.
-export function pendingAnnouncement(seen: string | null, profiles: Profiles): Announcement | null {
+export function pendingAnnouncement(
+  seen: string | null,
+  profiles: Profiles,
+  flags?: AnnouncementFlags,
+): Announcement | null {
   const seenIndex = ANNOUNCEMENTS.indexOf(seen as Announcement);
   for (let i = ANNOUNCEMENTS.length - 1; i > seenIndex; i--) {
     const announcement = ANNOUNCEMENTS[i]!;
-    if (isFor(announcement, profiles)) return announcement;
+    if (isEnabled(announcement, flags) && isFor(announcement, profiles)) return announcement;
   }
   return null;
 }

@@ -31,13 +31,19 @@ afterEach(() => {
   delete ANNOUNCEMENT_TEXTS[THERAPIST_ONLY];
 });
 
-function session(profiles: { patient: boolean; therapist: boolean }, pendingAnnouncement: string | null = null) {
+function session(
+  profiles: { patient: boolean; therapist: boolean },
+  pendingAnnouncement: string | null = null,
+  professionalKind: 'PSICOLOGIA' | 'PSIQUIATRIA' | null = profiles.therapist ? 'PSICOLOGIA' : null,
+) {
   const seen: unknown[] = [];
   server.use(
-    http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...fakeUser, profiles, pendingAnnouncement } })),
+    http.get('*/api/auth/me', () =>
+      HttpResponse.json({ user: { ...fakeUser, profiles, professionalKind, pendingAnnouncement } }),
+    ),
     http.post('*/api/auth/announcement-seen', async ({ request }) => {
       seen.push(await request.json());
-      return HttpResponse.json({ user: { ...fakeUser, profiles, pendingAnnouncement: null } });
+      return HttpResponse.json({ user: { ...fakeUser, profiles, professionalKind, pendingAnnouncement: null } });
     }),
   );
   return seen;
@@ -131,6 +137,43 @@ describe('página "O que há de novo"', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'));
     expect(new URLSearchParams(router.state.location.search).get('next')).toBe(`/novidades#${ALTERNATIVE}`);
+  });
+
+  it('novidade da síntese com IA (DEC-166): oculta com a flag desligada e só para psicólogas quando ligada', async () => {
+    const synthesis = ANNOUNCEMENT_TEXTS['2026-12-sintese-ia']!;
+    const originalEnabled = synthesis.enabled;
+    try {
+      // Flag desligada: nem a psicóloga vê, mesmo que venha como pendente.
+      synthesis.enabled = false;
+      session(therapistOnly, '2026-12-sintese-ia', 'PSICOLOGIA');
+      const offView = renderRoute('/novidades');
+      await screen.findByRole('article', { name: 'Novidade fictícia da terapeuta' });
+      expect(screen.queryByRole('article', { name: 'Síntese do período com IA' })).not.toBeInTheDocument();
+      offView.unmount();
+
+      // Flag ligada: psicóloga vê em /novidades e no card; psiquiatra e paciente não veem.
+      synthesis.enabled = true;
+      session(therapistOnly, '2026-12-sintese-ia', 'PSICOLOGIA');
+      const psyView = renderRoute('/novidades');
+      const entry = await screen.findByRole('article', { name: 'Síntese do período com IA' });
+      expect(within(entry).getByText('Nova')).toBeInTheDocument();
+      expect(within(entry).getByText(/hipóteses marcadas como hipóteses/)).toBeInTheDocument();
+      psyView.unmount();
+
+      session(therapistOnly, '2026-12-sintese-ia', 'PSIQUIATRIA');
+      const mdView = renderRoute('/novidades');
+      await screen.findByRole('article', { name: 'Novidade fictícia da terapeuta' });
+      expect(screen.queryByRole('article', { name: 'Síntese do período com IA' })).not.toBeInTheDocument();
+      mdView.unmount();
+
+      session(patientOnly, '2026-12-sintese-ia', null);
+      const patientView = renderRoute('/novidades');
+      await screen.findByRole('article', { name: 'Novidade fictícia mais nova' });
+      expect(screen.queryByRole('article', { name: 'Síntese do período com IA' })).not.toBeInTheDocument();
+      patientView.unmount();
+    } finally {
+      synthesis.enabled = originalEnabled;
+    }
   });
 });
 
