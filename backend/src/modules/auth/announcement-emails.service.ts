@@ -3,7 +3,7 @@ import { logger } from '../../lib/logger.js';
 import type { Mailer } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
 import { announcementEmail } from './auth.emails.js';
-import { announcementAudience, EMAIL_ANNOUNCEMENTS, type Announcement } from './announcements.js';
+import { announcementAudience, EMAIL_ANNOUNCEMENTS, type Announcement, type Audience } from './announcements.js';
 
 const RETRY_MS = 5 * 60 * 1000;
 const LOCK_MS = 10 * 60 * 1000;
@@ -14,8 +14,9 @@ const INTERVAL_MS = 5 * 60 * 1000;
 type EmailCampaign = { subject: string; title: string; summary: string };
 type EmailCampaigns = Partial<Record<Announcement, EmailCampaign>>;
 
-function roleFilter(audience: 'TODOS' | 'PACIENTE' | 'TERAPEUTA'): Prisma.UserWhereInput {
+function roleFilter(audience: Audience): Prisma.UserWhereInput {
   if (audience === 'PACIENTE') return { hasPatientProfile: true };
+  if (audience === 'PSICOLOGA') return { hasTherapistProfile: true, professionalKind: 'PSICOLOGIA' };
   if (audience === 'TERAPEUTA') return { hasTherapistProfile: true };
   return { OR: [{ hasPatientProfile: true }, { hasTherapistProfile: true }] };
 }
@@ -97,7 +98,12 @@ export function createAnnouncementEmailsService(
         !row.user.announcementEmailsEnabledAt ||
         row.user.announcementEmailsEnabledAt > row.announcement.publishedAt ||
         row.user.createdAt >= row.announcement.publishedAt ||
-        !isAudienceEligible(announcementAudience(row.announcementId as Announcement), row.user.hasPatientProfile, row.user.hasTherapistProfile)
+        !isAudienceEligible(
+          announcementAudience(row.announcementId as Announcement),
+          row.user.hasPatientProfile,
+          row.user.hasTherapistProfile,
+          row.user.professionalKind,
+        )
       ) {
         await prisma.announcementEmailDelivery.updateMany({
           where: { id: row.id, status: { in: ['PENDING', 'SENDING'] } },
@@ -135,7 +141,12 @@ export function createAnnouncementEmailsService(
         !latest.user.announcementEmailsEnabledAt ||
         latest.user.announcementEmailsEnabledAt > latest.announcement.publishedAt ||
         latest.user.createdAt >= latest.announcement.publishedAt ||
-        !isAudienceEligible(announcementAudience(latest.announcementId as Announcement), latest.user.hasPatientProfile, latest.user.hasTherapistProfile)
+        !isAudienceEligible(
+          announcementAudience(latest.announcementId as Announcement),
+          latest.user.hasPatientProfile,
+          latest.user.hasTherapistProfile,
+          latest.user.professionalKind,
+        )
       ) {
         await prisma.announcementEmailDelivery.update({
           where: { id: row.id },
@@ -217,8 +228,14 @@ export function scheduleAnnouncementEmailsJob(service: AnnouncementEmailsService
   return () => clearInterval(timer);
 }
 
-function isAudienceEligible(audience: 'TODOS' | 'PACIENTE' | 'TERAPEUTA', patient: boolean, therapist: boolean): boolean {
+function isAudienceEligible(
+  audience: Audience,
+  patient: boolean,
+  therapist: boolean,
+  professionalKind?: 'PSICOLOGIA' | 'PSIQUIATRIA' | null,
+): boolean {
   if (audience === 'PACIENTE') return patient;
+  if (audience === 'PSICOLOGA') return therapist && professionalKind === 'PSICOLOGIA';
   if (audience === 'TERAPEUTA') return therapist;
   return patient || therapist;
 }

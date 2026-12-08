@@ -562,8 +562,10 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
     sem erro (o paciente desligou depois de a lista carregar);
   - os números do período (os do Resumo) não aparecem no cartão: o Resumo do período, logo abaixo,
     já os mostra.
-  - **Divulgação:** a Privacidade e a página Como funciona (vínculo e profissionais) citam a síntese
-    só com a flag. A Novidade e o guia da ajuda com IA ficam para o PR que ligar a funcionalidade.
+  - **Divulgação:** a Privacidade, a página Como funciona (vínculo e profissionais, âncora `#sintese-ia`),
+    a Novidade `2026-12-sintese-ia` (só para psicólogas, público `PSICOLOGA`) e a seção `sintese-ia`
+    do guia da Faísquinha só ficam ativas com as flags ligadas (DEC-158, DEC-166). Com as flags
+    desligadas, nada aparece para quem usa.
 
 ## Tela de registros: ciclo ou semana (paciente e terapeuta)
 - A tela abre no **ciclo da consulta** atual, com o título "Consulta de dd/mm", o período, quantos

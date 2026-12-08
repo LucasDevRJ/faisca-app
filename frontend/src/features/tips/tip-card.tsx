@@ -16,7 +16,7 @@ function hasVisibleAnnouncement(user: SessionUser, pathname: string): boolean {
   const id = user.pendingAnnouncement;
   if (!id) return false;
   const text = ANNOUNCEMENT_TEXTS[id];
-  return Boolean(text && isFor(text, user.profiles));
+  return Boolean(text && isFor(text, user.profiles, user.professionalKind));
 }
 
 function isStandaloneDisplayMode(): boolean {

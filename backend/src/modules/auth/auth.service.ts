@@ -23,7 +23,7 @@ import {
   passwordResetEmail,
 } from './auth.emails.js';
 import type { AddProfileInput, ChangePasswordInput, LoginInput, ResetPasswordInput, SignupInput } from './auth.schema.js';
-import { CURRENT_ANNOUNCEMENT, pendingAnnouncement, type Announcement } from './announcements.js';
+import { currentAnnouncement, pendingAnnouncement, type Announcement } from './announcements.js';
 import { PRIVACY_VERSION, privacyAreas, privacyUpToDate, versionToRecord, type PrivacyVersion } from './privacy.js';
 
 // A versão atual do aviso e as áreas que dependem dele ficam em ./privacy.ts (DEC-042).
@@ -100,6 +100,7 @@ export function toPublicUser(
     pendingAnnouncement: pendingAnnouncement(user.seenAnnouncement, {
       patient: user.hasPatientProfile,
       therapist: user.hasTherapistProfile,
+      professionalKind: user.professionalKind,
     }),
     palette: user.palette ?? 'SALVIA',
     accessibility: toAccessibilitySettings(user),
@@ -315,7 +316,7 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
             privacyAcceptedAt: new Date(),
             privacyVersion: input.privacyVersion,
             // Conta nova já conhece o app como ele está: a novidade atual não é novidade para ela.
-            seenAnnouncement: CURRENT_ANNOUNCEMENT,
+            seenAnnouncement: currentAnnouncement(),
           },
         });
       } catch (err) {
@@ -528,6 +529,7 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
       const pending = pendingAnnouncement(user.seenAnnouncement, {
         patient: user.hasPatientProfile,
         therapist: user.hasTherapistProfile,
+        professionalKind: user.professionalKind,
       });
       // Só a novidade que está aparecendo para a pessoa: uma aba antiga, com outra, não esconde a atual.
       if (announcement !== pending) {

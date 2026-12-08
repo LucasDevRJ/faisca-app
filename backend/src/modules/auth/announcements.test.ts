@@ -1,11 +1,12 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { env } from '../../config/env.js';
 import { createApp } from '../../app.js';
 import { runInline } from '../../lib/background.js';
 import { prisma } from '../../lib/prisma.js';
 import { createConfirmedUser, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
-import { CURRENT_ANNOUNCEMENT, pendingAnnouncement } from './announcements.js';
+import { CURRENT_ANNOUNCEMENT, currentAnnouncement, pendingAnnouncement } from './announcements.js';
 
 // Card de Novidades (DEC-054). Dados fictícios (regra 5 do AGENTS.md).
 const PASSWORD = 'senha-ficticia-123';
@@ -44,6 +45,7 @@ const MEDICATIONS = '2026-11-remedios';
 const EMAIL_UPDATES = '2026-11-novidades-email';
 const READ_RECEIPTS = '2026-11-lido-paciente';
 const HIGHLIGHT = '2026-11-destacar-atividade';
+const AI_SYNTHESIS = '2026-12-sintese-ia';
 
 describe('card de Novidades (DEC-054, DEC-058)', () => {
   it('a paciente vê a novidade que é para ela até tocar em "Entendi"; fica no banco', async () => {
@@ -123,5 +125,55 @@ describe('card de Novidades (DEC-054, DEC-058)', () => {
     expect(pendingAnnouncement(READ_RECEIPTS, therapist)).toBeNull();
     expect(pendingAnnouncement(HIGHLIGHT, both)).toBeNull();
     expect(pendingAnnouncement('desconhecida', patient)).toBe(HIGHLIGHT);
+  });
+
+  it('novidade da síntese com IA (DEC-166): só aparece com a flag ligada e só para psicóloga', async () => {
+    const psychologist = { patient: false, therapist: true, professionalKind: 'PSICOLOGIA' as const };
+    const psychiatrist = { patient: false, therapist: true, professionalKind: 'PSIQUIATRIA' as const };
+    const patient = { patient: true, therapist: false, professionalKind: null };
+
+    // Com a flag desligada, ninguém vê e conta nova continua nascendo na novidade anterior.
+    expect(currentAnnouncement({ aiSynthesisEnabled: false })).toBe(HIGHLIGHT);
+    expect(pendingAnnouncement(EMAIL_UPDATES, psychologist, { aiSynthesisEnabled: false })).toBeNull();
+    expect(pendingAnnouncement(null, psychologist, { aiSynthesisEnabled: false })).toBe(EMAIL_UPDATES);
+
+    // Com a flag ligada, só psicóloga vê; psiquiatra e paciente ficam com a última para elas.
+    expect(currentAnnouncement({ aiSynthesisEnabled: true })).toBe(AI_SYNTHESIS);
+    expect(pendingAnnouncement(EMAIL_UPDATES, psychologist, { aiSynthesisEnabled: true })).toBe(AI_SYNTHESIS);
+    expect(pendingAnnouncement(HIGHLIGHT, psychologist, { aiSynthesisEnabled: true })).toBe(AI_SYNTHESIS);
+    expect(pendingAnnouncement(AI_SYNTHESIS, psychologist, { aiSynthesisEnabled: true })).toBeNull();
+    expect(pendingAnnouncement(EMAIL_UPDATES, psychiatrist, { aiSynthesisEnabled: true })).toBeNull();
+    expect(pendingAnnouncement(null, psychiatrist, { aiSynthesisEnabled: true })).toBe(EMAIL_UPDATES);
+    expect(pendingAnnouncement(HIGHLIGHT, patient, { aiSynthesisEnabled: true })).toBeNull();
+
+    // Fluxo HTTP completo com a flag ligada: psicóloga vê e confirma; psiquiatra não vê nem pode confirmar.
+    await createConfirmedUser({
+      email: 'psicologa@faisca.test',
+      patient: false,
+      therapist: true,
+      professionalKind: 'PSICOLOGIA',
+    });
+    await createConfirmedUser({
+      email: 'psiquiatra@faisca.test',
+      patient: false,
+      therapist: true,
+      professionalKind: 'PSIQUIATRIA',
+    });
+
+    const previous = env.AI_SYNTHESIS_ENABLED;
+    env.AI_SYNTHESIS_ENABLED = 'true';
+    try {
+      const psyAgent = await loginAgent('psicologa@faisca.test');
+      expect((await psyAgent.get('/auth/me')).body.user.pendingAnnouncement).toBe(AI_SYNTHESIS);
+      const seen = await psyAgent.post('/auth/announcement-seen').send({ announcement: AI_SYNTHESIS });
+      expect(seen.status).toBe(200);
+      expect(seen.body.user.pendingAnnouncement).toBeNull();
+
+      const mdAgent = await loginAgent('psiquiatra@faisca.test');
+      expect((await mdAgent.get('/auth/me')).body.user.pendingAnnouncement).toBe(EMAIL_UPDATES);
+      expect((await mdAgent.post('/auth/announcement-seen').send({ announcement: AI_SYNTHESIS })).status).toBe(400);
+    } finally {
+      env.AI_SYNTHESIS_ENABLED = previous;
+    }
   });
 });
