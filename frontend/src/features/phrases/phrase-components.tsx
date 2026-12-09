@@ -35,14 +35,15 @@ export function DailyPhraseCard({ userId }: { userId: string }) {
   const phrase = dailyPhrase(todayInAppZone(), directLanguage);
 
   return (
-    // Estilo de citação (DEC-167): aspas grandes ao fundo, só decorativas, e um traço pêssego.
+    // Estilo de citação (DEC-167): aspas grandes ao fundo, só decorativas, no canto direito para não
+    // passar atrás do rótulo pequeno (contraste), e um traço pêssego.
     <section
       aria-labelledby="daily-phrase-title"
       className="relative flex flex-col gap-3 overflow-hidden rounded-lg bg-primary/15 p-4"
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-5 left-2 font-heading text-8xl leading-none text-primary-text opacity-25 select-none"
+        className="pointer-events-none absolute -top-4 right-3 font-heading text-8xl leading-none text-primary-text opacity-15 select-none"
       >
         &ldquo;
       </span>
