@@ -228,5 +228,7 @@ describe('Minhas frases em Conta › Personalização', () => {
     expect(
       await within(section).findByText(/no cartão Para hoje, em Meus registros ou em Meus pacientes\./),
     ).toBeInTheDocument();
+    // Com perfil de paciente, o interruptor continua falando da frase ao salvar.
+    expect(screen.getByText(/frase curta ao salvar/)).toBeInTheDocument();
   });
 });

@@ -28,6 +28,21 @@ describe('lista de frases (DEC-167)', () => {
     expect(patientSeen.size).toBe(30);
     expect([...patientSeen].some((id) => phraseById(id)!.group === 'quemCuida')).toBe(false);
     expect(professionalSeen.size).toBe(40);
+    // Com Linguagem direta: a profissional recebe só as literais, inclusive as de quem cuida, e o paciente
+    // continua sem elas.
+    for (let day = 0; day < 40; day += 1) {
+      const date = new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10);
+      expect(phraseById(dailyPhrase(date, true, 'professional').id)!.literal).toBe(true);
+      expect(phraseById(dailyPhrase(date, true).id)!.group).not.toBe('quemCuida');
+    }
+    const directProfessional = new Set(
+      Array.from({ length: 40 }, (_, day) =>
+        dailyPhrase(new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10), true, 'professional').id,
+      ),
+    );
+    expect([...directProfessional].filter((id) => phraseById(id)!.group === 'quemCuida').sort()).toEqual([
+      'f31', 'f32', 'f33', 'f35', 'f40',
+    ]);
     // Ao salvar, só para o paciente: nunca uma frase de quem cuida.
     for (const value of [0, 0.3, 0.6, 0.999]) {
       expect(phrases.find((phrase) => phrase.text === savePhrase(false, () => value))!.group).not.toBe('quemCuida');
