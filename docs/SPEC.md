@@ -299,7 +299,8 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
 - **Gaveta de frases (DEC-168):** no cartão "Para hoje", **Guardar frase** guarda a frase na conta (tocar de novo
   tira). As guardadas ficam em **Conta › Personalização › Minhas frases**, da mais recente à mais antiga, com
   "Tirar da gaveta". Só a própria pessoa vê; sem contador. A API guarda só o código da frase
-  (`GET`/`PUT`/`DELETE /phrases/favorites`, só para o paciente).
+  (`GET`/`PUT`/`DELETE /phrases/favorites`). Desde a DEC-171, vale para qualquer perfil: cada conta tem
+  uma gaveta só, a da própria conta, e ninguém lê a gaveta de outra pessoa.
 
 ## Ação
 Ações que a pessoa escolhe fazer no ciclo, de três tipos, independentes das atividades (DEC-051).
@@ -804,7 +805,8 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   mural dela (DEC-079), o formulário "Fale com a equipe" em Conta (`POST /profile/team-contact`,
   DEC-142, que só envia e-mail para o suporte sem guardar no banco), o "já vi" do mural da equipe
   (`PUT /therapist/team-notices/seen`, DEC-155), a conversa privada dela com a equipe
-  (`/therapist/team-conversation`, DEC-156, com aceite da área `teamSupport`) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
+  (`/therapist/team-conversation`, DEC-156, com aceite da área `teamSupport`), a gaveta de frases da
+  própria conta (`GET`/`PUT`/`DELETE /phrases/favorites`, DEC-171, só o código da frase) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
   publicado para esse grupo, mediante aceite específico de privacidade. As rotas da equipe em
   `/team/notices` (DEC-155) e `/team/conversations` (DEC-156) exigem e-mail em `TEAM_SUPPORT_EMAILS`
   e 2FA ativo e não concedem acesso a registros clínicos. A psicóloga pode moderar
@@ -814,9 +816,33 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   (DEC-122).
   O canal privado de Mensagens (DEC-125) tem rotas próprias para leitura e envio pelas duas pessoas
   do vínculo ativo com aceite da área, sem tocar em registros clínicos.
+- No Consultório (DEC-170), a psicóloga ou psiquiatra convidada acessa e altera apenas os dados
+  que mantém no próprio Consultório. As verificações de acesso às áreas da conta do paciente
+  continuam as mesmas.
 - No papel de paciente: acesso somente aos próprios dados.
 - Qualquer outro caso retorna **403**: outro método, paciente sem vínculo, vínculo revogado, área não liberada ou dado de outra pessoa.
 - Tudo isso é garantido no backend, nunca só na interface.
+
+## Consultório profissional (DEC-170)
+
+- O piloto do Consultório é para contas com perfil de psicóloga ou psiquiatra, e-mail convidado em
+  `PRACTICE_ACCESS_EMAILS` e verificação em duas etapas ativa. A lista vazia fecha o piloto. A API
+  confere a sessão, o perfil, o convite e a verificação em duas etapas a cada requisição de `/practice`.
+- `GET /practice/privacy` apresenta o aviso específico, versão `2026-12.7`, e informa se a conta
+  aceitou essa versão. `PUT /practice/privacy` registra o aceite explícito da versão mostrada.
+  Repetir o aceite preserva a data original. O comprovante é individual e inclui conta, versão e
+  data. A exclusão da conta remove esse comprovante. O aceite geral do Faísca continua separado.
+- `GET /practice/access` só libera o acesso após o aceite da versão atual. Nesta etapa, o
+  Consultório tem apenas a base de acesso e privacidade. Fichas, agenda, anotações e pagamentos
+  serão entregues em etapas seguintes, com leitura e escrita limitadas à profissional dona de
+  cada Consultório. Pacientes com ou sem conta podem ter ficha mantida pela profissional.
+- Quando uma ficha for ligada a um vínculo, consultar registros da conta do paciente continuará a
+  exigir vínculo ativo, área liberada e aceites aplicáveis. O fim do vínculo retira essa leitura
+  e preserva a ficha criada pela profissional.
+- No aviso do Consultório, a profissional é a controladora dos dados de seus pacientes nessa área
+  e o Faísca atua como operador. Revisar com assessoria jurídica o contrato de operador, os prazos
+  de guarda, a devolução e a exclusão de conteúdo na saída e a verificação de CRP/CRM (DEC-016)
+  antes de tratar dados de pacientes no Consultório.
 
 ## Mensagens privadas (DEC-125)
 - Em **Mensagens**, paciente e psicóloga ou psiquiatra veem as conversas dos seus vínculos ativos.

@@ -62,7 +62,9 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    (`PUT /therapist/team-notices/seen`, DEC-155, que grava apenas o próprio `TeamNoticeSeen` sem
    tocar em dados de pacientes), a conversa privada dela com a equipe
    (`/therapist/team-conversation`, DEC-156, que exige aceite da área `teamSupport` e grava apenas
-   na própria `TeamConversation`/`TeamMessage` sem tocar em dados de pacientes) e **somente a
+   na própria `TeamConversation`/`TeamMessage` sem tocar em dados de pacientes), a gaveta de frases
+   da própria conta (`GET`/`PUT`/`DELETE /phrases/favorites`, DEC-171, que grava apenas o próprio
+   `FavoritePhrase`, só o código da frase, sem tocar em dados de pacientes) e **somente a
    psicóloga** criando um plano para o paciente (`POST /therapist/patients/:patientId/plans`, DEC-102).
    As rotas da equipe (`/team/notices`, DEC-155, e `/team/conversations`, DEC-156) exigem e-mail em
    `TEAM_SUPPORT_EMAILS` e 2FA ativo, operam apenas no mural e nas conversas da equipe e nunca
@@ -86,6 +88,13 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    paciente; a API devolve à profissional o resumo dele (tipo, data e começo do título) só com a área
    liberada no vínculo e os aceites dos dois, conferidos a cada leitura. A profissional não aponta
    registro novo: só responde sobre o que o paciente apontou.
+   O Consultório (DEC-170) usa `/practice`, com sessão, perfil de psicóloga ou psiquiatra, e-mail em
+   `PRACTICE_ACCESS_EMAILS`, 2FA ativo e aceite do aviso próprio. As rotas do aviso exigem tudo até
+   o 2FA, para permitir o primeiro aceite. A profissional lê e altera apenas os dados que guardou
+   no próprio Consultório, inclusive sobre pessoas sem conta. A identidade da dona vem da sessão.
+   Quando houver ficha ligada a um vínculo, os registros da conta do paciente continuam nas rotas
+   já autorizadas, com vínculo ativo, área liberada e aceites aplicáveis. O fim do vínculo preserva
+   a ficha própria e revoga o acesso aos registros da conta do paciente.
    No contexto de paciente, só os próprios dados.
    Toda rota nova com dado de paciente precisa de teste de autorização (caso permitido e negado).
 2. **Registros finais são imutáveis.** Editar ou excluir atividade CONCLUIDA ou NAO_REALIZADA retorna 409.

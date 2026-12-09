@@ -21,7 +21,13 @@ em caso de dúvida, eles prevalecem sobre esta skill.
     (DEC-102), com vínculo, PLANS liberada e aceites de privacidade de ambos; sem edição de plano ou
     criação de registro pela terapeuta.
   - **C. Sem dado de paciente**: conta, vínculo, health. Justifique por que não há dado de paciente.
-- Terapeuta escrevendo dado de paciente só existe na criação estreita de plano da DEC-102. As demais
+  - **D. Consultório da profissional** (DEC-170): `/practice`, fora de `/therapist/patients`.
+    Exige sessão, perfil de psicóloga ou psiquiatra, e-mail convidado em `PRACTICE_ACCESS_EMAILS`,
+    2FA ativo e aceite da versão atual do aviso do Consultório. As rotas para ler e aceitar o aviso
+    exigem as mesmas verificações até o 2FA. Use a sessão para determinar a dona de cada recurso e
+    teste tanto o acesso dela quanto a recusa a outra profissional, ainda que convidada. Registros
+    na conta do paciente continuam no contexto B e seguem as regras atuais de leitura.
+- Escrever na conta do paciente só existe na criação estreita de plano da DEC-102. As demais
   escritas permitidas são os POSTs que criam o vínculo (DEC-031), as marcas de leitura dela em
   `/therapist/read-marks` (DEC-057, `src/modules/read-marks/`), que não tocam no registro, a resposta
   dela ao pedido do paciente para ver essas marcas em `/therapist/read-receipts` (DEC-117,
@@ -31,7 +37,8 @@ em caso de dúvida, eles prevalecem sobre esta skill.
   que só envia e-mail ao suporte sem gravar no banco, o "já vi" do mural da equipe em
   `PUT /therapist/team-notices/seen` (DEC-155, `src/modules/team-notices/`) e a conversa privada
   dela com a equipe em `/therapist/team-conversation` (DEC-156, `src/modules/team-conversations/`,
-  com aceite da área `teamSupport`). As rotas da equipe em `/team/notices` e `/team/conversations`
+  com aceite da área `teamSupport`) e a gaveta de frases da própria conta em `GET`/`PUT`/`DELETE /phrases/favorites`
+  (DEC-171, `src/modules/favorite-phrases/`), que só grava o próprio `FavoritePhrase`. As rotas da equipe em `/team/notices` e `/team/conversations`
   exigem `TEAM_SUPPORT_EMAILS` e 2FA ativo, sem acesso a registros clínicos.
   Qualquer outra escrita exige decisão explícita e alteração desta regra.
 - Exceção isolada da Comunidade (DEC-113): rotas fora de `/therapist/patients` podem acessar ou

@@ -79,6 +79,7 @@ const envSchema = z.object({
   COMMUNITY_MODERATOR_EMAILS: z.string().default(''),
   // Issue #183 / #400 / DEC-155: contas da equipe autorizadas ao mural da equipe e suporte; exige 2FA.
   TEAM_SUPPORT_EMAILS: z.string().default(''),
+  PRACTICE_ACCESS_EMAILS: z.string().default(''),
   // Issue #332 / DEC-142: destino das mensagens do formulário "Fale com a equipe" (Zoho Mail, DEC-093).
   SUPPORT_EMAIL: z.email().default('suporte@minhafaisca.com.br'),
   ACTION_VIDEOS_ENABLED: z.enum(['true', 'false']).default('false'),
