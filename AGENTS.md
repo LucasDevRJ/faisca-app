@@ -62,7 +62,9 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    (`PUT /therapist/team-notices/seen`, DEC-155, que grava apenas o próprio `TeamNoticeSeen` sem
    tocar em dados de pacientes), a conversa privada dela com a equipe
    (`/therapist/team-conversation`, DEC-156, que exige aceite da área `teamSupport` e grava apenas
-   na própria `TeamConversation`/`TeamMessage` sem tocar em dados de pacientes) e **somente a
+   na própria `TeamConversation`/`TeamMessage` sem tocar em dados de pacientes), a gaveta de frases
+   da própria conta (`GET`/`PUT`/`DELETE /phrases/favorites`, DEC-171, que grava apenas o próprio
+   `FavoritePhrase`, só o código da frase, sem tocar em dados de pacientes) e **somente a
    psicóloga** criando um plano para o paciente (`POST /therapist/patients/:patientId/plans`, DEC-102).
    As rotas da equipe (`/team/notices`, DEC-155, e `/team/conversations`, DEC-156) exigem e-mail em
    `TEAM_SUPPORT_EMAILS` e 2FA ativo, operam apenas no mural e nas conversas da equipe e nunca

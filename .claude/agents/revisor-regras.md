@@ -37,9 +37,10 @@ no diff, não o que se pretendia fazer. Responda em pt-BR.
      resposta dela ao pedido do paciente para ver essas marcas em `/therapist/read-receipts/:patientId`
      (DEC-117), os avisos do mural dela em `/therapist/notices` (DEC-079), o contato dela com a
      equipe em `POST /profile/team-contact` (DEC-142), que só envia e-mail ao suporte sem gravar no
-     banco, o "já vi" do mural da equipe em `PUT /therapist/team-notices/seen` (DEC-155) e a conversa
+     banco, o "já vi" do mural da equipe em `PUT /therapist/team-notices/seen` (DEC-155), a conversa
      privada dela com a equipe em `/therapist/team-conversation` (DEC-156, com aceite da área
-     `teamSupport`). As rotas `/team/notices` e `/team/conversations` exigem `TEAM_SUPPORT_EMAILS`
+     `teamSupport`) e a gaveta de frases da própria conta em `GET`/`PUT`/`DELETE /phrases/favorites` (DEC-171), que só
+     grava o próprio `FavoritePhrase`. As rotas `/team/notices` e `/team/conversations` exigem `TEAM_SUPPORT_EMAILS`
      e 2FA ativo e nunca acessam dados clínicos.
    - Consultório (DEC-170): confira sessão, perfil de psicóloga ou psiquiatra, convite em
      `PRACTICE_ACCESS_EMAILS`, 2FA e aceite atual em `/practice`. Só as rotas de ler e aceitar o

@@ -3845,6 +3845,33 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   o Faísca como operador desses dados, conforme as instruções da profissional.
   A migration do aceite cita a numeração do rascunho, anterior à renumeração desta decisão.
 
+## DEC-171 — Frases de acolhimento e gaveta também para as profissionais (09/12/2026)
+
+- **Decisão:** as frases de acolhimento (DEC-167) e a gaveta de frases (DEC-168) passam a valer também para as
+  profissionais (psicólogas e psiquiatras):
+  - **API:** `GET`, `PUT` e `DELETE /phrases/favorites` aceitam **qualquer perfil** (antes, só paciente;
+    a conta só de profissional recebia 403). Continua sempre a gaveta **da própria conta**: o id sai da
+    sessão, não há parâmetro de outra pessoa, e nem o vínculo ativo abre a gaveta do paciente para a
+    profissional ou a dela para o paciente. Conta com os dois perfis tem uma gaveta só;
+  - **exceção na regra 1:** é uma escrita do lado da profissional que grava apenas o próprio
+    `FavoritePhrase` (só o código da frase), sem tocar em dado de paciente, como o "já vi" do mural da
+    equipe (DEC-155). Entrou no AGENTS.md, no `backend/CLAUDE.md`, no `revisor-regras` e na skill
+    `nova-rota-api`;
+  - **substitui, na DEC-168,** o 403 para conta só de profissional, o "a profissional nunca vê a gaveta de
+    ninguém" (agora: só a própria) e o "sem exceção nova na regra 1";
+  - **frases novas:** um grupo **"cuidar de quem cuida"**, com 10 frases (`f31` a `f40`), aprovadas pelo
+    usuário, que aparecem **só na tela da profissional**, junto das 30 de antes. Não citam pacientes nem
+    casos e não cobram desempenho. O paciente continua só com as 30;
+  - **telas** (segundo PR, depois da API no ar, DEC-056): o cartão "Para hoje", com o mesmo estilo de
+    citação, em **Meus pacientes**; o interruptor "Frases de acolhimento" e **Minhas frases** em
+    Conta › Personalização. **Sem** a frase ao salvar para a profissional, porque as telas dela quase não
+    têm o retorno de "salvo" com ✓.
+- **Motivo:** o usuário pediu as frases também para as profissionais, com um grupo pensado para quem cuida.
+  O código da frase não é dado de saúde nem de paciente, então o aviso de privacidade não muda (DEC-055).
+- **Limite conhecido:** quem tem os dois perfis pode ver frases do dia diferentes em cada tela, porque as
+  listas têm tamanhos diferentes (30 e 40). A escolha de mostrar ou não as frases continua no navegador,
+  uma por conta, e vale para as duas telas.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

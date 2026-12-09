@@ -37,7 +37,8 @@ em caso de dúvida, eles prevalecem sobre esta skill.
   que só envia e-mail ao suporte sem gravar no banco, o "já vi" do mural da equipe em
   `PUT /therapist/team-notices/seen` (DEC-155, `src/modules/team-notices/`) e a conversa privada
   dela com a equipe em `/therapist/team-conversation` (DEC-156, `src/modules/team-conversations/`,
-  com aceite da área `teamSupport`). As rotas da equipe em `/team/notices` e `/team/conversations`
+  com aceite da área `teamSupport`) e a gaveta de frases da própria conta em `GET`/`PUT`/`DELETE /phrases/favorites`
+  (DEC-171, `src/modules/favorite-phrases/`), que só grava o próprio `FavoritePhrase`. As rotas da equipe em `/team/notices` e `/team/conversations`
   exigem `TEAM_SUPPORT_EMAILS` e 2FA ativo, sem acesso a registros clínicos.
   Qualquer outra escrita exige decisão explícita e alteração desta regra.
 - Exceção isolada da Comunidade (DEC-113): rotas fora de `/therapist/patients` podem acessar ou

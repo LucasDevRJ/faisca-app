@@ -295,7 +295,8 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
 - **Gaveta de frases (DEC-168):** no cartão "Para hoje", **Guardar frase** guarda a frase na conta (tocar de novo
   tira). As guardadas ficam em **Conta › Personalização › Minhas frases**, da mais recente à mais antiga, com
   "Tirar da gaveta". Só a própria pessoa vê; sem contador. A API guarda só o código da frase
-  (`GET`/`PUT`/`DELETE /phrases/favorites`, só para o paciente).
+  (`GET`/`PUT`/`DELETE /phrases/favorites`). Desde a DEC-171, vale para qualquer perfil: cada conta tem
+  uma gaveta só, a da própria conta, e ninguém lê a gaveta de outra pessoa.
 
 ## Ação
 Ações que a pessoa escolhe fazer no ciclo, de três tipos, independentes das atividades (DEC-051).
@@ -800,7 +801,8 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   mural dela (DEC-079), o formulário "Fale com a equipe" em Conta (`POST /profile/team-contact`,
   DEC-142, que só envia e-mail para o suporte sem guardar no banco), o "já vi" do mural da equipe
   (`PUT /therapist/team-notices/seen`, DEC-155), a conversa privada dela com a equipe
-  (`/therapist/team-conversation`, DEC-156, com aceite da área `teamSupport`) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
+  (`/therapist/team-conversation`, DEC-156, com aceite da área `teamSupport`), a gaveta de frases da
+  própria conta (`GET`/`PUT`/`DELETE /phrases/favorites`, DEC-171, só o código da frase) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
   publicado para esse grupo, mediante aceite específico de privacidade. As rotas da equipe em
   `/team/notices` (DEC-155) e `/team/conversations` (DEC-156) exigem e-mail em `TEAM_SUPPORT_EMAILS`
   e 2FA ativo e não concedem acesso a registros clínicos. A psicóloga pode moderar

@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { runInline } from '../../lib/background.js';
 import { prisma } from '../../lib/prisma.js';
-import { createConfirmedUser, resetDatabase } from '../../test/db.js';
+import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
 
-// Gaveta de frases (DEC-168). Dados fictícios (regra 5).
+// Gaveta de frases (DEC-168; para qualquer perfil desde a DEC-171). Dados fictícios (regra 5).
 const PASSWORD = 'senha-ficticia-123';
 const PATIENT = 'paciente@faisca.test';
 const OTHER_PATIENT = 'outro@faisca.test';
@@ -37,17 +37,49 @@ describe('autorização (regra 1)', () => {
     expect(await prisma.favoritePhrase.count()).toBe(0);
   });
 
-  it('conta só de profissional recebe 403 e nada é gravado', async () => {
+  it('conta só de profissional guarda e tira na própria gaveta (DEC-171)', async () => {
     const therapist = await loginAgent(THERAPIST);
-    for (const res of [
-      await therapist.get('/phrases/favorites'),
-      await therapist.put('/phrases/favorites/f01'),
-      await therapist.delete('/phrases/favorites/f01'),
-    ]) {
-      expect(res.status).toBe(403);
-      expect(res.body.error.code).toBe('PATIENT_PROFILE_REQUIRED');
-    }
-    expect(await prisma.favoritePhrase.count()).toBe(0);
+    expect((await therapist.get('/phrases/favorites')).body).toEqual({ phraseIds: [] });
+    expect((await therapist.put('/phrases/favorites/f31')).body).toEqual({ phraseIds: ['f31'] });
+    expect((await therapist.get('/phrases/favorites')).body).toEqual({ phraseIds: ['f31'] });
+    expect((await therapist.delete('/phrases/favorites/f31')).body).toEqual({ phraseIds: [] });
+
+    const owner = await prisma.user.findUniqueOrThrow({ where: { email: THERAPIST } });
+    await therapist.put('/phrases/favorites/f32');
+    expect(await prisma.favoritePhrase.findMany({ select: { userId: true, phraseId: true } })).toEqual([
+      { userId: owner.id, phraseId: 'f32' },
+    ]);
+  });
+
+  it('profissional vinculada não vê nem altera a gaveta do paciente, e o paciente não vê a dela', async () => {
+    const patient = await loginAgent(PATIENT);
+    const therapist = await loginAgent(THERAPIST);
+    const patientUser = await prisma.user.findUniqueOrThrow({ where: { email: PATIENT } });
+    const therapistUser = await prisma.user.findUniqueOrThrow({ where: { email: THERAPIST } });
+    // Vínculo ativo com todas as áreas liberadas: nem assim a gaveta do paciente fica visível.
+    await createTestLink({ patientId: patientUser.id, therapistId: therapistUser.id });
+    await patient.put('/phrases/favorites/f07');
+    await therapist.put('/phrases/favorites/f33');
+
+    // Cada uma lê só a própria gaveta, mesmo com o vínculo ativo.
+    expect((await therapist.get('/phrases/favorites')).body).toEqual({ phraseIds: ['f33'] });
+    expect((await patient.get('/phrases/favorites')).body).toEqual({ phraseIds: ['f07'] });
+    // Tirar a frase que só o paciente guardou não mexe na gaveta dele.
+    expect((await therapist.delete('/phrases/favorites/f07')).body).toEqual({ phraseIds: ['f33'] });
+    expect((await patient.get('/phrases/favorites')).body).toEqual({ phraseIds: ['f07'] });
+    // Nem pelo corpo dá para apontar a conta do paciente.
+    expect((await therapist.put('/phrases/favorites/f01').send({ patientId: patientUser.id })).status).toBe(400);
+    expect((await therapist.delete('/phrases/favorites/f07').send({ patientId: patientUser.id })).status).toBe(400);
+    expect((await patient.get('/phrases/favorites')).body).toEqual({ phraseIds: ['f07'] });
+  });
+
+  it('conta com os dois perfis tem uma gaveta só', async () => {
+    await createConfirmedUser({ email: 'dois-perfis@faisca.test', patient: true, therapist: true });
+    const both = await loginAgent('dois-perfis@faisca.test');
+    await both.put('/phrases/favorites/f07');
+    await both.put('/phrases/favorites/f31');
+    expect((await both.get('/phrases/favorites')).body).toEqual({ phraseIds: ['f31', 'f07'] });
+    expect(await prisma.favoritePhrase.count()).toBe(2);
   });
 
   it('cada paciente lê e altera só a própria gaveta', async () => {
