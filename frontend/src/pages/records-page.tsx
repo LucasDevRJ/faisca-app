@@ -33,6 +33,7 @@ import { cycleQuery } from '../features/cycle/use-cycle';
 import { usePeriod, type Period } from '../features/cycle/use-period';
 import { daysInRange } from '../features/therapist/period';
 import { MyPeriodSummaryCard } from '../features/summary/period-summary-card';
+import { PatientAiSynthesisCard } from '../features/ai-synthesis/patient-ai-synthesis-card';
 import { AREA_TITLE, summaryLinkClass, type SummaryArea } from '../features/summary/summary-format';
 import { SavedFeedback } from '../components/ui/saved-feedback';
 import { playSaveFeedback } from '../features/sounds/save-sound';
@@ -160,6 +161,8 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
         />
 
         <MyPeriodSummaryCard range={period} link={(area) => <AreaLink area={area} search={search} />} />
+
+        <PatientAiSynthesisCard />
 
         <OwnSessionPriorities sessionDate={!period.isCurrent ? period.cycle?.session?.date : undefined} />
 
