@@ -108,7 +108,7 @@ describe('autorização (regra 1): consentimento do paciente', () => {
     const agent = await loginAgent(PATIENT);
     const res = await agent.put(consentPath(psychologistLinkId)).send({ consent: true });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ aiSynthesis: 'ON' });
+    expect(res.body).toEqual({ aiSynthesis: 'ON', aiSynthesisPatientVisible: false });
     expect(await consentOf()).not.toBeNull();
 
     const status = await agent.get('/link');
@@ -145,7 +145,7 @@ describe('autorização (regra 1): consentimento do paciente', () => {
     const agent = await loginAgent(PATIENT);
     const res = await agent.put(consentPath(psychologistLinkId)).send({ consent: false });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ aiSynthesis: 'OFF' });
+    expect(res.body).toEqual({ aiSynthesis: 'OFF', aiSynthesisPatientVisible: false });
     expect(await consentOf()).toBeNull();
     expect(await countSyntheses()).toBe(0);
   });
@@ -466,7 +466,7 @@ describe('autorização (regra 1): a síntese na lista de pacientes', () => {
 
   it('paciente sem o aceite da versão que cita a síntese: OFF', async () => {
     await consent();
-    await setVersion(PATIENT, OLD_VERSION);
+    await prisma.user.update({ where: { email: PATIENT }, data: { privacyVersion: OLD_VERSION } });
     await expectListMatchesRead('OFF');
   });
 
@@ -514,5 +514,143 @@ describe('autorização (regra 1): a síntese na lista de pacientes', () => {
 
   it('conta só de paciente: 403 ao listar', async () => {
     expect((await (await loginAgent(PATIENT)).get('/links/patients')).status).toBe(403);
+  });
+});
+
+describe('síntese curta opcional para o paciente (Fase 2, DEC-169)', () => {
+  const FULL_CONTENT = {
+    sections: [
+      { key: 'MAIS_APARECE', items: [{ kind: 'TEMA', text: 'Tema fictício recorrente.', sources: [] }] },
+      { key: 'MUDOU', items: [{ kind: 'TENDENCIA', text: 'Tendência fictícia de melhora.', sources: [] }] },
+      { key: 'AJUDA', items: [{ kind: 'EXPLICACAO_ALTERNATIVA', text: 'Explicação alternativa ajudou.', sources: [] }] },
+      { key: 'HIPOTESES', items: [{ kind: 'HIPOTESE', text: 'Talvez uma hipótese clínica.', sources: [] }] },
+      { key: 'PERGUNTAS', items: [{ kind: 'PERGUNTA', text: 'Pergunta para a sessão?', sources: [] }] },
+      { key: 'NAO_DA_PARA_CONCLUIR', items: [{ kind: 'LIMITE', text: 'Limite fictício.', sources: [] }] },
+    ],
+    sensitive: [{ area: 'THOUGHT_RECORDS', id: '00000000-0000-4000-8000-000000000001', date: '2026-11-10' }],
+  };
+
+  async function seedFull(linkId = psychologistLinkId, status: 'PRONTA' | 'BASE_INSUFICIENTE' | 'FALHOU' | 'GERANDO' = 'PRONTA', content: object = FULL_CONTENT) {
+    return prisma.aiSynthesis.create({
+      data: {
+        linkId,
+        periodFrom: dateOnlyToDate('2026-10-01'),
+        periodTo: dateOnlyToDate('2026-11-26'),
+        status,
+        generatedAt: new Date('2026-11-26T06:00:00Z'),
+        base: { from: '2026-10-01', to: '2026-11-26', records: 24, weeks: 5, areas: ['ACTIVITIES'] },
+        metrics: { sleepMood: { current: { avgMood: 7 } } },
+        ...(status === 'PRONTA' ? { content } : {}),
+      },
+    });
+  }
+
+  it('exige sessão (401) e perfil de paciente (403 para conta só de terapeuta)', async () => {
+    expect((await request(app).get('/ai-synthesis')).status).toBe(401);
+    const psy = await loginAgent(PSYCHOLOGIST);
+    expect((await psy.get('/ai-synthesis')).status).toBe(403);
+  });
+
+  it('por padrão não mostra ao paciente; ao ligar patientVisible, devolve só MAIS_APARECE, MUDOU e AJUDA', async () => {
+    await consent();
+    await seedFull();
+    const patient = await loginAgent(PATIENT);
+
+    // Padrão: desligado para o paciente.
+    expect((await patient.get('/ai-synthesis')).body).toEqual({ syntheses: [] });
+
+    // Liga patientVisible no vínculo.
+    const on = await patient.put(consentPath(psychologistLinkId)).send({ consent: true, patientVisible: true });
+    expect(on.status).toBe(200);
+    expect(on.body).toEqual({ aiSynthesis: 'ON', aiSynthesisPatientVisible: true });
+
+    const linksRes = await patient.get('/link');
+    expect(linksRes.body.links[0]).toMatchObject({ aiSynthesis: 'ON', aiSynthesisPatientVisible: true });
+
+    const res = await patient.get('/ai-synthesis');
+    expect(res.status).toBe(200);
+    expect(res.body.syntheses).toHaveLength(1);
+    const [item] = res.body.syntheses;
+    expect(item.content.sections.map((s: { key: string }) => s.key)).toEqual(['MAIS_APARECE', 'MUDOU', 'AJUDA']);
+    expect(item.content).not.toHaveProperty('sensitive');
+    expect(item).not.toHaveProperty('metrics');
+  });
+
+  it('isolamento (regra 1): outro paciente não vê as sínteses deste paciente', async () => {
+    await consent();
+    await prisma.therapistLink.update({ where: { id: psychologistLinkId }, data: { aiSynthesisPatientVisible: true } });
+    await seedFull();
+
+    const other = await loginAgent(OTHER_PATIENT);
+    const res = await other.get('/ai-synthesis');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ syntheses: [] });
+  });
+
+  it('esconde BASE_INSUFICIENTE, FALHOU, GERANDO e síntese sem itens nas 3 seções do paciente', async () => {
+    await consent();
+    await prisma.therapistLink.update({ where: { id: psychologistLinkId }, data: { aiSynthesisPatientVisible: true } });
+    await seedFull(psychologistLinkId, 'BASE_INSUFICIENTE');
+    await prisma.aiSynthesis.create({
+      data: {
+        linkId: psychologistLinkId,
+        periodFrom: dateOnlyToDate('2026-09-01'),
+        periodTo: dateOnlyToDate('2026-10-26'),
+        status: 'FALHOU',
+      },
+    });
+    await prisma.aiSynthesis.create({
+      data: {
+        linkId: psychologistLinkId,
+        periodFrom: dateOnlyToDate('2026-08-01'),
+        periodTo: dateOnlyToDate('2026-09-26'),
+        status: 'PRONTA',
+        generatedAt: new Date('2026-09-26T06:00:00Z'),
+        base: { from: '2026-08-01', to: '2026-09-26', records: 24, weeks: 5, areas: ['ACTIVITIES'] },
+        content: {
+          sections: [{ key: 'HIPOTESES', items: [{ kind: 'HIPOTESE', text: 'Só hipótese.', sources: [] }] }],
+          sensitive: [],
+        },
+      },
+    });
+
+    const patient = await loginAgent(PATIENT);
+    expect((await patient.get('/ai-synthesis')).body).toEqual({ syntheses: [] });
+  });
+
+  it('desligar patientVisible esconde do paciente sem apagar da psicóloga; desligar consent apaga e zera a flag', async () => {
+    await consent();
+    await prisma.therapistLink.update({ where: { id: psychologistLinkId }, data: { aiSynthesisPatientVisible: true } });
+    await seedFull();
+    const patient = await loginAgent(PATIENT);
+
+    // Desliga só para o paciente: psicóloga continua vendo.
+    const hide = await patient.put(consentPath(psychologistLinkId)).send({ consent: true, patientVisible: false });
+    expect(hide.status).toBe(200);
+    expect(hide.body).toEqual({ aiSynthesis: 'ON', aiSynthesisPatientVisible: false });
+    expect((await patient.get('/ai-synthesis')).body).toEqual({ syntheses: [] });
+    const psy = await loginAgent(PSYCHOLOGIST);
+    expect((await psy.get(readPath())).body.syntheses).toHaveLength(1);
+
+    // Liga de novo, depois revoga consent: zera patientVisible e apaga sínteses.
+    await patient.put(consentPath(psychologistLinkId)).send({ consent: true, patientVisible: true });
+    const off = await patient.put(consentPath(psychologistLinkId)).send({ consent: false });
+    expect(off.status).toBe(200);
+    expect(off.body).toEqual({ aiSynthesis: 'OFF', aiSynthesisPatientVisible: false });
+    expect(await prisma.aiSynthesis.count({ where: { linkId: psychologistLinkId } })).toBe(0);
+  });
+
+  it('funcionalidade desligada ou sem aceite do aviso: devolve lista vazia', async () => {
+    await consent();
+    await prisma.therapistLink.update({ where: { id: psychologistLinkId }, data: { aiSynthesisPatientVisible: true } });
+    await seedFull();
+
+    const off = createApp({ mailer: new FakeMailer(), aiSynthesisEnabled: false });
+    const patientOff = await loginAgent(PATIENT, off);
+    expect((await patientOff.get('/ai-synthesis')).body).toEqual({ syntheses: [] });
+
+    await prisma.user.update({ where: { email: PATIENT }, data: { privacyVersion: OLD_VERSION } });
+    const patientOld = await loginAgent(PATIENT);
+    expect((await patientOld.get('/ai-synthesis')).body).toEqual({ syntheses: [] });
   });
 });

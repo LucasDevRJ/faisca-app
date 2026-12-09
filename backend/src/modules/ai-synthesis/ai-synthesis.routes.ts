@@ -12,5 +12,6 @@ export function createAiSynthesisRoutes(enabled: boolean) {
   const controller = createAiSynthesisController(createAiSynthesisService(enabled));
   const router = Router();
   router.put('/link/:linkId/ai-synthesis', requireAuth, requirePatient, createRecordWriteLimit(), controller.setConsent);
+  router.get('/ai-synthesis', requireAuth, requirePatient, controller.listForPatient);
   return router;
 }

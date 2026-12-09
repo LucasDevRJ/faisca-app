@@ -42,9 +42,10 @@ export type PatientLink = {
   // avatarVersion: se a profissional tem foto e quando mudou (DEC-061); a imagem vem de
   // /link/:linkId/avatar. O conselho (CRP ou CRM) é opcional.
   therapist: { name: string; email: string; avatarVersion: string | null; councilNumber: string | null };
-  // Síntese com IA (DEC-152): o consentimento deste vínculo. Só aparece com a funcionalidade ligada e
-  // com psicóloga; com a psiquiatra, o campo não vem.
+  // Síntese com IA (DEC-152, DEC-169): o consentimento deste vínculo e se o paciente quer ver a
+  // versão curta. Só aparecem com a funcionalidade ligada e com psicóloga; com a psiquiatra, não vêm.
   aiSynthesis?: 'ON' | 'OFF';
+  aiSynthesisPatientVisible?: boolean;
 };
 
 export type PatientLinkStatus = {
@@ -200,7 +201,11 @@ function toPatientLink(link: LinkWithTherapist, aiSynthesisEnabled: boolean): Pa
       avatarVersion: avatarVersion(link.therapist.avatar),
       councilNumber: link.therapist.councilNumber,
     },
-    ...(aiSynthesisEnabled && link.kind === 'PSICOLOGIA' && { aiSynthesis: link.aiSynthesisConsentAt ? 'ON' : 'OFF' }),
+    ...(aiSynthesisEnabled &&
+      link.kind === 'PSICOLOGIA' && {
+        aiSynthesis: link.aiSynthesisConsentAt ? 'ON' : 'OFF',
+        aiSynthesisPatientVisible: Boolean(link.aiSynthesisConsentAt && link.aiSynthesisPatientVisible),
+      }),
   };
 }
 
@@ -358,7 +363,7 @@ export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false) {
         await lockRecordLinksForPatient(tx, patientId);
         const { count } = await tx.therapistLink.updateMany({
           where: { id, patientId, revokedAt: null },
-          data: { revokedAt: new Date(), aiSynthesisConsentAt: null },
+          data: { revokedAt: new Date(), aiSynthesisConsentAt: null, aiSynthesisPatientVisible: false },
         });
         if (count > 0) {
           await deleteLinkSyntheses(tx, id);

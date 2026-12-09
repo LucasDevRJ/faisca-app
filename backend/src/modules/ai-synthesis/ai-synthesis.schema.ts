@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import type { SynthesisArea } from './ai-synthesis.config.js';
 
-// Consentimento do paciente para a síntese com IA, por vínculo (DEC-152).
-export const consentBodySchema = z.strictObject({ consent: z.boolean() });
+// Consentimento do paciente para a síntese com IA, por vínculo (DEC-152, DEC-169).
+export const consentBodySchema = z.strictObject({
+  consent: z.boolean(),
+  patientVisible: z.boolean().optional(),
+});
 
 // As seis seções, na ordem em que aparecem.
 export const SECTIONS = [
@@ -61,6 +64,13 @@ export type SynthesisContent = {
   sections: { key: Section; items: SynthesisItem[] }[];
   // Registros que falam de autolesão, suicídio ou morte: a tela mostra uma frase fixa e neutra.
   sensitive: SourceRef[];
+};
+// Versão curta para o paciente (Fase 2 da #108, DEC-169): apenas seções descritivas, nunca
+// hipóteses, perguntas, limites nem bloco de temas sensíveis.
+export const PATIENT_SECTIONS = ['MAIS_APARECE', 'MUDOU', 'AJUDA'] as const;
+export type PatientSection = (typeof PATIENT_SECTIONS)[number];
+export type PatientSynthesisContent = {
+  sections: { key: PatientSection; items: SynthesisItem[] }[];
 };
 // A base que aparece no topo.
 export type SynthesisBase = {

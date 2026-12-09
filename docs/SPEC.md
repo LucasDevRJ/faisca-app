@@ -534,11 +534,17 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   - Se isso acontecer durante a geração, nada é gravado: antes de gravar, o servidor trava o vínculo e
     confere tudo de novo.
 - **Rotas:**
-  - paciente: `PUT /link/:linkId/ai-synthesis` com `{ consent }`, só no próprio vínculo (de outra
-    pessoa ou desfeito, 404). Ligar exige a funcionalidade no ar, psicóloga e o aceite da área
-    (2026-12.1, 12.5 ou 12.6, DEC-158);
-    desligar vale sempre. `GET /link` traz `aiSynthesis: 'ON' | 'OFF'` nos vínculos com psicóloga,
-    só com a funcionalidade ligada.
+  - paciente: `PUT /link/:linkId/ai-synthesis` com `{ consent, patientVisible? }`, só no próprio vínculo
+    (de outra pessoa ou desfeito, 404). Ligar exige a funcionalidade no ar, psicóloga e o aceite da área
+    (2026-12.1, 12.5 ou 12.6, DEC-158); desligar vale sempre, zera `patientVisible` e apaga as sínteses.
+    `GET /link` traz `aiSynthesis: 'ON' | 'OFF'` e `aiSynthesisPatientVisible: boolean` nos vínculos com
+    psicóloga, só com a funcionalidade ligada.
+  - paciente (leitura curta, Fase 2 da #108, DEC-169): `GET /ai-synthesis` (sempre pelo usuário da
+    sessão). Com a funcionalidade ligada, aceite da área e vínculo ativo com psicóloga em que
+    `aiSynthesisConsentAt` e `aiSynthesisPatientVisible` estão ligados, devolve apenas sínteses `PRONTA`
+    filtradas no servidor para `MAIS_APARECE`, `MUDOU` e `AJUDA` (sem `HIPOTESES`, `PERGUNTAS`,
+    `NAO_DA_PARA_CONCLUIR`, `sensitive` nem `metrics`), removendo itens de registros apagados e omitindo
+    sínteses sem achados nessas 3 seções. Sem esses requisitos, devolve lista vazia.
   - psicóloga: `GET /therapist/patients/:patientId/ai-synthesis`, no prefixo só de leitura. Traz as
     sínteses que não estão gerando, da mais recente para a mais antiga, e esconde a que usou uma área
     que não está mais liberada. Também tira o item que cita um registro que o paciente apagou, a
