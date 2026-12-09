@@ -9,9 +9,44 @@ import { dailyPhrase, phraseById, phrases, readPhrasesEnabled, savePhrase, saveP
 afterEach(() => localStorage.clear());
 
 describe('lista de frases (DEC-167)', () => {
-  it('tem as 30 frases aprovadas, sem repetição', () => {
-    expect(phrases).toHaveLength(30);
-    expect(new Set(phrases.map((phrase) => phrase.text)).size).toBe(30);
+  it('tem as 40 frases aprovadas (30 + 10 de quem cuida), sem repetição', () => {
+    expect(phrases).toHaveLength(40);
+    expect(new Set(phrases.map((phrase) => phrase.text)).size).toBe(40);
+    expect(phrases.filter((phrase) => phrase.group === 'quemCuida').map((phrase) => phrase.id)).toEqual([
+      'f31', 'f32', 'f33', 'f34', 'f35', 'f36', 'f37', 'f38', 'f39', 'f40',
+    ]);
+  });
+
+  it('o paciente nunca recebe as frases de quem cuida; a profissional passa pelas 40 (DEC-171)', () => {
+    const patientSeen = new Set<string>();
+    const professionalSeen = new Set<string>();
+    for (let day = 0; day < 40; day += 1) {
+      const date = new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10);
+      patientSeen.add(dailyPhrase(date, false).id);
+      professionalSeen.add(dailyPhrase(date, false, 'professional').id);
+    }
+    expect(patientSeen.size).toBe(30);
+    expect([...patientSeen].some((id) => phraseById(id)!.group === 'quemCuida')).toBe(false);
+    expect(professionalSeen.size).toBe(40);
+    // Com Linguagem direta: a profissional recebe só as literais, inclusive as de quem cuida, e o paciente
+    // continua sem elas.
+    for (let day = 0; day < 40; day += 1) {
+      const date = new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10);
+      expect(phraseById(dailyPhrase(date, true, 'professional').id)!.literal).toBe(true);
+      expect(phraseById(dailyPhrase(date, true).id)!.group).not.toBe('quemCuida');
+    }
+    const directProfessional = new Set(
+      Array.from({ length: 40 }, (_, day) =>
+        dailyPhrase(new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10), true, 'professional').id,
+      ),
+    );
+    expect([...directProfessional].filter((id) => phraseById(id)!.group === 'quemCuida').sort()).toEqual([
+      'f31', 'f32', 'f33', 'f35', 'f40',
+    ]);
+    // Ao salvar, só para o paciente: nunca uma frase de quem cuida.
+    for (const value of [0, 0.3, 0.6, 0.999]) {
+      expect(phrases.find((phrase) => phrase.text === savePhrase(false, () => value))!.group).not.toBe('quemCuida');
+    }
   });
 
   it('cada frase tem um código fixo e único no formato que a API aceita (DEC-168)', () => {

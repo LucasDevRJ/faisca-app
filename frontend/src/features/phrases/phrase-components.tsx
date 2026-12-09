@@ -5,12 +5,21 @@ import { choiceCardClasses } from '../../components/ui/field-styles';
 import { todayInAppZone } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
 import { useAccessibility } from '../profile/use-profile';
-import { dailyPhrase, phraseById, readPhrasesEnabled, savePhrase, savePhrasesEnabled } from './phrases';
+import { useSession } from '../auth/use-session';
+import {
+  dailyPhrase,
+  phraseById,
+  readPhrasesEnabled,
+  savePhrase,
+  savePhrasesEnabled,
+  type PhraseAudience,
+} from './phrases';
 import { useFavoritePhrases, useToggleFavoritePhrase } from './use-favorite-phrases';
 
-// Frase do dia no início do paciente (DEC-167). Um respiro, e não uma resposta ao que a pessoa
-// registrou: não olha humor nem registros. Some na hora ao tocar em "Não mostrar frases".
-export function DailyPhraseCard({ userId }: { userId: string }) {
+// Frase do dia no início do paciente (DEC-167) e da profissional (DEC-171). Um respiro, e não uma
+// resposta ao que a pessoa registrou: não olha humor, registros nem pacientes. Some na hora ao tocar
+// em "Não mostrar frases".
+export function DailyPhraseCard({ userId, audience = 'patient' }: { userId: string; audience?: PhraseAudience }) {
   const { directLanguage } = useAccessibility();
   const [enabled, setEnabled] = useState(() => readPhrasesEnabled(userId));
   const [hidden, setHidden] = useState(false);
@@ -32,7 +41,7 @@ export function DailyPhraseCard({ userId }: { userId: string }) {
     );
   }
   if (!enabled) return null;
-  const phrase = dailyPhrase(todayInAppZone(), directLanguage);
+  const phrase = dailyPhrase(todayInAppZone(), directLanguage, audience);
 
   return (
     // Estilo de citação (DEC-167): aspas grandes ao fundo, só decorativas, no canto direito para não
@@ -71,18 +80,24 @@ export function DailyPhraseCard({ userId }: { userId: string }) {
   );
 }
 
+// Onde fica o cartão Para hoje para esta conta (DEC-171): Meus registros, Meus pacientes ou os dois.
+function cardPlace(profiles: { patient: boolean; therapist: boolean } | undefined) {
+  if (profiles?.patient && profiles.therapist) return 'em Meus registros ou em Meus pacientes';
+  return profiles?.therapist ? 'em Meus pacientes' : 'em Meus registros';
+}
+
 // Textos da gaveta. Com Linguagem direta (DEC-076), sem a metáfora da gaveta nem "tocar você".
-function drawerTexts(directLanguage: boolean) {
+function drawerTexts(directLanguage: boolean, place: string) {
   return directLanguage
     ? {
         remove: 'Remover das minhas frases',
         removed: 'Frase removida das minhas frases.',
-        empty: 'Para guardar uma frase, use o botão Guardar frase no cartão Para hoje, em Meus registros.',
+        empty: `Para guardar uma frase, use o botão Guardar frase no cartão Para hoje, ${place}.`,
       }
     : {
         remove: 'Tirar da gaveta',
         removed: 'Frase tirada da gaveta.',
-        empty: 'Quando uma frase fizer sentido para você, use Guardar frase no cartão Para hoje, em Meus registros.',
+        empty: `Quando uma frase fizer sentido para você, use Guardar frase no cartão Para hoje, ${place}.`,
       };
 }
 
@@ -97,7 +112,7 @@ function HeartIcon({ filled }: { filled: boolean }) {
 // Guardar a frase do dia na gaveta (DEC-168). Botão de alternar: o nome fica o mesmo e o
 // aria-pressed diz se ela já está guardada; o coração cheio repete isso para quem vê.
 function SaveToDrawerButton({ phraseId }: { phraseId: string }) {
-  const texts = drawerTexts(useAccessibility().directLanguage);
+  const texts = drawerTexts(useAccessibility().directLanguage, '');
   const favorites = useFavoritePhrases();
   const toggle = useToggleFavoritePhrase();
   const [status, setStatus] = useState('');
@@ -157,8 +172,9 @@ export function SavePhrase({ userId }: { userId: string }) {
   );
 }
 
-// Interruptor em Conta → Personalização. Só deste aparelho, como o som ao salvar.
-export function PhrasesSetting({ userId }: { userId: string }) {
+// Interruptor em Conta → Personalização. Só deste aparelho, como o som ao salvar. A frase ao salvar
+// só existe nas telas do paciente (DEC-171): a profissional só tem a frase do dia.
+export function PhrasesSetting({ userId, withSavePhrase = true }: { userId: string; withSavePhrase?: boolean }) {
   const [enabled, setEnabled] = useState(() => readPhrasesEnabled(userId));
   const [status, setStatus] = useState('');
   const [failed, setFailed] = useState(false);
@@ -192,8 +208,8 @@ export function PhrasesSetting({ userId }: { userId: string }) {
             Mostrar frases de acolhimento
           </span>
           <span id="phrases-setting-hint" className="text-sm text-muted">
-            Uma frase por dia no início e uma frase curta ao salvar. A escolha não usa seus registros. Vale só neste
-            aparelho.
+            {withSavePhrase ? 'Uma frase por dia no início e uma frase curta ao salvar.' : 'Uma frase por dia no início.'} A
+            escolha não usa seus registros. Vale só neste aparelho.
           </span>
         </span>
       </label>
@@ -208,7 +224,8 @@ export function PhrasesSetting({ userId }: { userId: string }) {
 // Gaveta de frases em Conta › Personalização (DEC-168): só a própria pessoa vê, sem contador.
 // Código que saiu da lista de frases some sem erro.
 export function FavoritePhrasesSection() {
-  const texts = drawerTexts(useAccessibility().directLanguage);
+  const { data: user } = useSession();
+  const texts = drawerTexts(useAccessibility().directLanguage, cardPlace(user?.profiles));
   const favorites = useFavoritePhrases();
   const toggle = useToggleFavoritePhrase();
   const [status, setStatus] = useState('');
