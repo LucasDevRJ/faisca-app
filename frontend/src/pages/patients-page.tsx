@@ -100,11 +100,11 @@ export function PatientsPage() {
       <PrivacyUpdateBanner />
       <TeamNoticesCard />
       <TeamConversationUnreadCard />
-      {/* Frase do dia da profissional (DEC-171): não olha pacientes nem registros. */}
-      {session && <DailyPhraseCard key={`phrase:${session.id}`} userId={session.id} audience="professional" />}
       {patients.data && <ToReadTotal patients={patients.data} />}
       {/* Pedidos para ver quando ela lê (DEC-118), um por paciente, até ela responder. */}
       {patients.data && <PendingReadReceiptsRequests patients={patients.data} />}
+      {/* Frase do dia da profissional (DEC-171), depois do que pede ação: não olha pacientes nem registros. */}
+      {session && <DailyPhraseCard key={`phrase:${session.id}`} userId={session.id} audience="professional" />}
 
       <RedeemCodeForm />
 

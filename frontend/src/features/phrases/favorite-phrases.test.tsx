@@ -106,7 +106,31 @@ describe('cartão Para hoje da profissional em Meus pacientes (DEC-171)', () => 
     expect(writes).toEqual([`PUT ${today.id}`]);
   });
 
-  it('"Não mostrar frases" esconde o cartão e aponta para Conta', async () => {
+  it('fica depois do que pede ação (para ler), antes do código de vínculo', async () => {
+    server.use(
+      http.get('*/api/links/patients', () =>
+        HttpResponse.json({
+          patients: [
+            {
+              id: '00000000-0000-4000-8000-00000000000a',
+              name: 'Paula Fictícia',
+              email: 'paula@faisca.test',
+              linkedAt: '2026-09-28T15:00:00.000Z',
+              avatarVersion: null,
+              unreadCount: 3,
+            },
+          ],
+        }),
+      ),
+    );
+    renderRoute('/pacientes');
+    const toRead = await screen.findByRole('region', { name: '3 registros para ler' });
+    const card = await screen.findByRole('region', { name: 'Para hoje' });
+    // DOCUMENT_POSITION_FOLLOWING: o cartão vem depois do total "para ler".
+    expect(toRead.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+    it('"Não mostrar frases" esconde o cartão e aponta para Conta', async () => {
     const user = userEvent.setup();
     renderRoute('/pacientes');
     const card = await screen.findByRole('region', { name: 'Para hoje' });
