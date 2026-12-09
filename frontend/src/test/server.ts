@@ -227,6 +227,8 @@ export const handlers = [
       signals: { accountAgeDays: 0, patientRecordsCount: 0, hasAboutMe: false, has2fa: false },
     }),
   ),
+  // Gaveta de frases (DEC-168): vazia, por padrão.
+  http.get('*/api/phrases/favorites', () => HttpResponse.json({ phraseIds: [] })),
   http.put('*/api/messages/:linkId/seen', () => new HttpResponse(null, { status: 204 })),
   http.get('*/api/record-links', () => HttpResponse.json({ links: [] })),
   http.get('*/api/record-links/candidates', () => HttpResponse.json({ records: [] })),
