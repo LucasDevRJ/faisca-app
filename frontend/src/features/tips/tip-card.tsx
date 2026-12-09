@@ -75,17 +75,25 @@ export function TipCard() {
   });
   if (!tip) return null;
 
-  return <Card tip={tip} />;
+  return <Card key={tip.id} tip={tip} />;
 }
 
 function Card({ tip }: { tip: TipDefinition }) {
   const titleId = useId();
+  const panelId = useId();
+  const [expanded, setExpanded] = useState(false);
   const markSeen = useMarkTipSeen();
   const navigate = useNavigate();
   const { directLanguage } = useAccessibility();
 
   const title = directLanguage ? tip.directTitle : tip.title;
   const body = directLanguage ? tip.directBody : tip.body;
+  const steps = directLanguage ? tip.directSteps : tip.steps;
+  const learnMoreLabel = tip.learnMoreLabel ?? 'Ver guia completo';
+
+  const markSeenAndGo = (to: string) => {
+    markSeen.mutate(tip.id, { onSuccess: () => navigate(to) });
+  };
 
   return (
     <section
@@ -112,12 +120,52 @@ function Card({ tip }: { tip: TipDefinition }) {
         </Button>
         <Button
           variant="secondary"
-          disabled={markSeen.isPending}
-          onClick={() => markSeen.mutate(tip.id, { onSuccess: () => navigate(tip.learnMoreTo) })}
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => setExpanded((prev) => !prev)}
         >
-          Saiba mais
+          {expanded ? 'Ocultar passos' : tip.toggleLabel}
+          <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
         </Button>
       </div>
+      {expanded && (
+        <div id={panelId} className="flex flex-col gap-3 border-t border-border pt-3">
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-text">
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <div className="flex flex-wrap items-center gap-3">
+            {tip.action ? (
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={markSeen.isPending}
+                  onClick={() => markSeenAndGo(tip.action!.to)}
+                >
+                  {tip.action.label}
+                </Button>
+                <button
+                  type="button"
+                  disabled={markSeen.isPending}
+                  onClick={() => markSeenAndGo(tip.learnMoreTo)}
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-primary-text underline underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {learnMoreLabel}
+                </button>
+              </>
+            ) : (
+              <Button
+                variant="secondary"
+                disabled={markSeen.isPending}
+                onClick={() => markSeenAndGo(tip.learnMoreTo)}
+              >
+                {learnMoreLabel}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
