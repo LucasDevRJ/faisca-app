@@ -3795,10 +3795,37 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** o app ainda não tem "baixar meus dados" (#88); quando tiver, a gaveta entra no arquivo.
   Uma frase ao salvar só pode ser guardada quando aparecer no cartão do dia (as 30 passam por ele em 30 dias).
 
+## DEC-169 — Versão curta opcional da Síntese do período para o paciente (Fase 2 da #108, #464) (08/12/2026)
+
+- **Decisão:** rever o ponto da DEC-152 em que o paciente dependeria da liberação manual da psicóloga para
+  ver a síntese. Agora o próprio paciente decide, por vínculo com psicóloga, se quer ver uma **versão
+  curta e acolhedora** da síntese já gerada:
+  - **preferência no vínculo:** coluna `TherapistLink.aiSynthesisPatientVisible` (`false` por padrão),
+    exposta em `GET /link` (só com `AI_SYNTHESIS_ENABLED` e vínculo `PSICOLOGIA`) e alterada em
+    `PUT /link/:linkId/ai-synthesis` (`{ consent, patientVisible? }`). Desligar `consent` ou desfazer o
+    vínculo apaga as sínteses e volta `aiSynthesisPatientVisible` para `false`;
+  - **leitura do paciente (`GET /ai-synthesis`):** contexto de paciente (sempre `req.user.id`, sem
+    parâmetro de outro usuário e **sem nova exceção à regra 1**). Exige `AI_SYNTHESIS_ENABLED`, aceite da
+    área `aiSynthesis` e vínculo ativo `PSICOLOGIA` com `aiSynthesisConsentAt` e
+    `aiSynthesisPatientVisible = true`. Devolve **apenas** sínteses `PRONTA`, filtradas no servidor para
+    as 3 seções descritivas (`MAIS_APARECE`, `MUDOU` e `AJUDA`), sem itens de registros apagados, sem
+    `HIPOTESES`, `PERGUNTAS`, `NAO_DA_PARA_CONCLUIR`, `sensitive` nem `metrics`. Sínteses sem achados
+    nessas 3 seções (ou em `BASE_INSUFICIENTE`/`FALHOU`/`GERANDO`) não aparecem, para evitar qualquer
+    cobrança ao paciente;
+  - **entrega em dois PRs (DEC-056):** PR 1 traz a migration, a API e os testes; PR 2 traz a opção em
+    Conta (`AiSynthesisSetting`), o cartão recolhido por padrão em Meus registros e a atualização da
+    página Como funciona.
+- **Motivo:** permitir que o paciente acompanhe o próprio caminho se assim desejar, com custo zero extra
+  de OpenAI (reaproveita a síntese já gerada pelo job do vínculo), sem enviar dados novos ao provedor (não
+  exige nova versão do aviso de privacidade) e sem abrir exceção de escrita para a psicóloga na regra 1.
+- **Limite conhecido:** depende de vínculo ativo com psicóloga e da síntese já habilitada nele; pacientes
+  sem psicóloga vinculada (ou só com psiquiatra) não geram síntese própria nesta fase. A síntese para a
+  psiquiatra continua adiada.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
-- **Síntese com IA para o paciente e para a psiquiatra:** Fase 2 da #108, depois da DEC-152.
+- **Síntese com IA para a psiquiatra:** etapa posterior da #108, depois da DEC-152 e da DEC-169.
 
 ## Em aberto
 - **CSP (Content-Security-Policy) no front:** adiada na DEC-037.

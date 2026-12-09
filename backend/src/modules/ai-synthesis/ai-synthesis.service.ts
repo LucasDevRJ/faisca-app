@@ -6,7 +6,14 @@ import type { PatientLinkAccess } from '../../middlewares/require-patient-access
 import { coversArea } from '../auth/privacy.js';
 import { KEEP_PER_LINK, SYNTHESIS_AREAS, SYNTHESIS_PRIVACY, type SynthesisArea } from './ai-synthesis.config.js';
 import { existingCheckInDates, existingSourceKeys, sourceKey } from './ai-synthesis.records.js';
-import type { SourceRef, SynthesisBase, SynthesisContent } from './ai-synthesis.schema.js';
+import {
+  PATIENT_SECTIONS,
+  type PatientSection,
+  type PatientSynthesisContent,
+  type SourceRef,
+  type SynthesisBase,
+  type SynthesisContent,
+} from './ai-synthesis.schema.js';
 
 // Síntese do período com IA (DEC-152). O paciente consente por vínculo; a psicóloga só lê, e quem
 // gera é o job do servidor (ai-synthesis.job.ts). A regra 1 não ganha exceção nova.
@@ -97,6 +104,27 @@ export type PublicSynthesis = {
   content: SynthesisContent | null;
 };
 
+// Versão curta para o paciente (DEC-169): só sínteses PRONTA com achados nas seções descritivas.
+export type PatientPublicSynthesis = {
+  id: string;
+  linkId: string;
+  periodFrom: string;
+  periodTo: string;
+  generatedAt: string | null;
+  base: SynthesisBase | null;
+  content: PatientSynthesisContent;
+};
+
+const PATIENT_SECTION_SET = new Set<string>(PATIENT_SECTIONS);
+
+function toPatientContent(content: SynthesisContent): PatientSynthesisContent {
+  return {
+    sections: content.sections
+      .filter((section) => PATIENT_SECTION_SET.has(section.key))
+      .map((section) => ({ key: section.key as PatientSection, items: section.items })),
+  };
+}
+
 function linkNotFound() {
   return new AppError(404, 'LINK_NOT_FOUND', 'Vínculo não encontrado.');
 }
@@ -111,19 +139,28 @@ export function createAiSynthesisService(enabled: boolean) {
     // ——— Contexto de paciente (sempre o id da sessão) ———
 
     // Ligar exige a funcionalidade no ar, uma psicóloga no vínculo e o aceite do aviso que cita a
-    // síntese. Desligar vale sempre e apaga as sínteses do vínculo na hora.
-    async setConsent(patientId: string, privacyVersion: string | null, linkId: string, consent: boolean) {
+    // síntese. Desligar vale sempre, zera a visibilidade do paciente e apaga as sínteses na hora.
+    async setConsent(
+      patientId: string,
+      privacyVersion: string | null,
+      linkId: string,
+      consent: boolean,
+      patientVisible?: boolean,
+    ) {
       const link = await prisma.therapistLink.findFirst({
         where: { id: linkId, patientId, revokedAt: null },
-        select: { id: true, kind: true },
+        select: { id: true, kind: true, aiSynthesisConsentAt: true, aiSynthesisPatientVisible: true },
       });
       if (!link) throw linkNotFound();
       if (!consent) {
         await prisma.$transaction(async (tx) => {
-          await tx.therapistLink.update({ where: { id: link.id }, data: { aiSynthesisConsentAt: null } });
+          await tx.therapistLink.update({
+            where: { id: link.id },
+            data: { aiSynthesisConsentAt: null, aiSynthesisPatientVisible: false },
+          });
           await deleteLinkSyntheses(tx, link.id);
         });
-        return { aiSynthesis: 'OFF' as const };
+        return { aiSynthesis: 'OFF' as const, aiSynthesisPatientVisible: false };
       }
       if (!enabled) {
         throw new AppError(409, 'AI_SYNTHESIS_UNAVAILABLE', 'A síntese com IA ainda não está disponível.');
@@ -138,12 +175,81 @@ export function createAiSynthesisService(enabled: boolean) {
           'Para usar a Síntese com IA, leia e aceite a versão atual do aviso de privacidade.',
         );
       }
+      const nextVisible = patientVisible ?? link.aiSynthesisPatientVisible;
       // Consentir de novo não muda a data do primeiro consentimento.
-      await prisma.therapistLink.updateMany({
-        where: { id: link.id, aiSynthesisConsentAt: null },
-        data: { aiSynthesisConsentAt: new Date() },
+      await prisma.therapistLink.update({
+        where: { id: link.id },
+        data: {
+          ...(link.aiSynthesisConsentAt ? {} : { aiSynthesisConsentAt: new Date() }),
+          aiSynthesisPatientVisible: nextVisible,
+        },
       });
-      return { aiSynthesis: 'ON' as const };
+      return { aiSynthesis: 'ON' as const, aiSynthesisPatientVisible: nextVisible };
+    },
+
+    // Versão curta para o próprio paciente (Fase 2 da #108, DEC-169). Usa sempre o id da sessão.
+    // Só devolve sínteses PRONTA de vínculos ativos com consentimento + aiSynthesisPatientVisible,
+    // filtradas para MAIS_APARECE, MUDOU e AJUDA (sem hipóteses, perguntas, limites nem sensíveis).
+    async listForPatient(
+      patientId: string,
+      privacyVersion: string | null,
+    ): Promise<{ syntheses: PatientPublicSynthesis[] }> {
+      if (!enabled || !coversArea(privacyVersion, 'aiSynthesis')) {
+        return { syntheses: [] };
+      }
+      const links = await prisma.therapistLink.findMany({
+        where: {
+          patientId,
+          revokedAt: null,
+          kind: 'PSICOLOGIA',
+          aiSynthesisConsentAt: { not: null },
+          aiSynthesisPatientVisible: true,
+        },
+        select: {
+          id: true,
+          sharedAreas: true,
+          therapist: { select: { privacyVersion: true } },
+        },
+      });
+      if (links.length === 0) return { syntheses: [] };
+
+      const linkById = new Map(links.map((l) => [l.id, l]));
+      const rows = await prisma.aiSynthesis.findMany({
+        where: { linkId: { in: links.map((l) => l.id) }, status: 'PRONTA' },
+        orderBy: { periodTo: 'desc' },
+        take: KEEP_PER_LINK * links.length,
+      });
+
+      const visible = rows.filter((s) => {
+        const link = linkById.get(s.linkId);
+        if (!link) return false;
+        const allowed = synthesisAreasFor(link.sharedAreas, privacyVersion, link.therapist.privacyVersion);
+        return ((s.base as SynthesisBase | null)?.areas ?? []).every((area) => allowed.includes(area));
+      });
+      if (visible.length === 0) return { syntheses: [] };
+
+      const contents = visible.map((s) => (s.content as SynthesisContent | null) ?? null);
+      const existing = await existingSourceKeys(patientId, contents.flatMap(sourcesOf));
+
+      const syntheses: PatientPublicSynthesis[] = [];
+      for (let i = 0; i < visible.length; i++) {
+        const row = visible[i]!;
+        const rawContent = contents[i];
+        if (!rawContent) continue;
+        const cleaned = withoutDeletedSources(rawContent, existing);
+        const patientContent = toPatientContent(cleaned);
+        if (!patientContent.sections.some((section) => section.items.length > 0)) continue;
+        syntheses.push({
+          id: row.id,
+          linkId: row.linkId,
+          periodFrom: dateToDateOnly(row.periodFrom),
+          periodTo: dateToDateOnly(row.periodTo),
+          generatedAt: row.generatedAt?.toISOString() ?? null,
+          base: (row.base as SynthesisBase | null) ?? null,
+          content: patientContent,
+        });
+      }
+      return { syntheses };
     },
 
     // ——— Contexto de terapeuta (vínculo ativo já conferido no prefixo) ———
