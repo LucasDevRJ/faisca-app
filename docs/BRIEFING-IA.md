@@ -195,6 +195,9 @@ Na prática clínica tradicional:
 - **Avisos da equipe (`/avisos-equipe`):**
   - Comunicados gerais publicados pela equipe autorizada do Faísca (com 2FA obrigatório e sem acesso a registros clínicos) para todas as psicólogas e psiquiatras. Quando há avisos publicados, aparece um cartão discreto no topo de *Meus pacientes* com o selo `"Novo"` até a profissional abrir a tela; a equipe nunca vê quem leu.
 
+- **Frases de acolhimento para quem cuida:**
+  - Em *Meus pacientes*, o cartão "Para hoje" traz uma frase por dia, com o mesmo estilo de citação do paciente. Além das 30 frases do app, há 10 do grupo "cuidar de quem cuida", sobre descanso e limites, sem citar pacientes. Ela pode guardar as preferidas em Conta → Personalização → Minhas frases ou desligar as frases.
+
 ### 4.3. Para Todos (Personalização, Acessibilidade e Segurança da Conta)
 
 - **Como funciona (#140):** guia público sobre as áreas do Faísca, o vínculo, as permissões, as

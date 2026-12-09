@@ -3,7 +3,10 @@
 // ordens ("supere"), promessas de que tudo passa, comparação, produtividade e morte ou sofrimento em
 // tom poético. A escolha nunca olha humor nem registros da pessoa.
 
-type Group = 'presenca' | 'acolhimento' | 'vida' | 'reflexao' | 'gentileza' | 'esperanca';
+// `quemCuida` (DEC-171): "cuidar de quem cuida", só na tela da profissional. Não cita pacientes nem casos.
+type Group = 'presenca' | 'acolhimento' | 'vida' | 'reflexao' | 'gentileza' | 'esperanca' | 'quemCuida';
+// Quem vê a frase do dia: o paciente (Meus registros) ou a profissional (Meus pacientes).
+export type PhraseAudience = 'patient' | 'professional';
 // `literal`: sem figura de linguagem, a única parte da lista mostrada com Linguagem direta (DEC-076).
 // `id`: código fixo guardado na gaveta (DEC-168). Nunca reaproveite um código: frase nova ganha o
 // próximo número, e frase retirada leva o código junto (some da gaveta sem erro).
@@ -40,19 +43,33 @@ export const phrases: readonly Phrase[] = [
   { id: 'f28', group: 'esperanca', text: 'Chegar devagar também é chegar.' },
   { id: 'f29', group: 'esperanca', text: 'A gente aprende o caminho enquanto anda, e isso não é falta de plano.' },
   { id: 'f30', group: 'esperanca', text: 'Que haja leveza no seu dia, mesmo que seja só por um instante.' },
+  { id: 'f31', group: 'quemCuida', literal: true, text: 'Quem cuida também merece ser cuidado.' },
+  { id: 'f32', group: 'quemCuida', literal: true, text: 'Seu descanso também faz parte do seu trabalho.' },
+  { id: 'f33', group: 'quemCuida', literal: true, text: 'Escutar com atenção cansa. Tudo bem precisar de uma pausa.' },
+  { id: 'f34', group: 'quemCuida', text: 'Entre um atendimento e outro, cabe um respiro inteiro.' },
+  { id: 'f35', group: 'quemCuida', literal: true, text: 'Limites também são uma forma de cuidado.' },
+  { id: 'f36', group: 'quemCuida', text: 'Nem todo encontro termina com uma resposta. Às vezes, estar presente já foi muito.' },
+  { id: 'f37', group: 'quemCuida', text: 'Sua escuta é um lugar seguro para alguém. Que você também encontre os seus.' },
+  { id: 'f38', group: 'quemCuida', text: 'Encerrar o dia de atendimentos também é voltar para si.' },
+  { id: 'f39', group: 'quemCuida', text: 'Antes da profissional, existe uma pessoa, e ela também precisa de colo.' },
+  { id: 'f40', group: 'quemCuida', literal: true, text: 'Cuidar de si não é tirar tempo de ninguém.' },
 ];
 
 // Ao salvar, só os grupos que acolhem o momento, sem convite a olhar a paisagem.
 const saveGroups: readonly Group[] = ['acolhimento', 'gentileza', 'esperanca'];
 
-function available(directLanguage: boolean, groups?: readonly Group[]) {
+// O paciente nunca vê as frases de quem cuida; a profissional vê todas (DEC-171).
+const patientGroups: readonly Group[] = ['presenca', 'acolhimento', 'vida', 'reflexao', 'gentileza', 'esperanca'];
+
+function available(directLanguage: boolean, groups: readonly Group[] | undefined) {
   return phrases.filter((phrase) => (!directLanguage || phrase.literal) && (!groups || groups.includes(phrase.group)));
 }
 
 // Uma por dia, a mesma o dia todo e diferente da de ontem: conta os dias desde 1970 a partir da data
-// no fuso do app ("AAAA-MM-DD"), sem depender da hora do aparelho.
-export function dailyPhrase(date: string, directLanguage: boolean): Phrase {
-  const list = available(directLanguage);
+// no fuso do app ("AAAA-MM-DD"), sem depender da hora do aparelho. A lista da profissional é maior
+// (30 + 10), então a mesma conta pode ver frases diferentes nas duas telas.
+export function dailyPhrase(date: string, directLanguage: boolean, audience: PhraseAudience = 'patient'): Phrase {
+  const list = available(directLanguage, audience === 'patient' ? patientGroups : undefined);
   const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
   return list[((day % list.length) + list.length) % list.length]!;
 }

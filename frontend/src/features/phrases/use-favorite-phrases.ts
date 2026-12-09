@@ -11,13 +11,13 @@ export function favoritePhrasesKey(userId: string | undefined) {
   return ['favorite-phrases', userId] as const;
 }
 
-// Só o paciente tem gaveta (DEC-168): para a profissional a API responde 403, então nem pergunta.
+// Toda conta tem a própria gaveta, de paciente ou de profissional (DEC-168, DEC-171).
 export function useFavoritePhrases(enabled = true) {
   const { data: user } = useSession();
   return useQuery({
     queryKey: favoritePhrasesKey(user?.id),
     queryFn: ({ signal }) => fetchFavoritePhrases(signal),
-    enabled: enabled && Boolean(user?.profiles.patient),
+    enabled: enabled && Boolean(user),
     retry: false,
   });
 }

@@ -287,6 +287,10 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
 - O paciente vê em **Meus registros**, no cartão **Para hoje**, uma frase de acolhimento por dia: a mesma o dia todo e
   diferente da do dia anterior, de uma lista fixa de 30 frases aprovadas (sem IA, sem autor famoso). A escolha usa só a
   data, nunca humor nem registros.
+- **Profissional (DEC-171):** o mesmo cartão **Para hoje** aparece em **Meus pacientes**, com as 30 frases e mais 10
+  do grupo "cuidar de quem cuida" (`f31`–`f40`), que não citam pacientes nem casos e só aparecem para ela. A escolha
+  usa só a data, nunca pacientes nem registros. Ela também tem o interruptor e **Minhas frases** em Conta ›
+  Personalização, mas não a frase ao salvar.
 - Ao concluir uma atividade ou avaliar uma Ação, junto do ✓ (DEC-135), aparece uma frase curta, sorteada entre as
   frases de acolhimento, gentileza e esperança. Nada de "parabéns", pontos ou contador.
 - Com **Linguagem direta** (DEC-076), só aparecem as frases sem figura de linguagem.

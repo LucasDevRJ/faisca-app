@@ -45,8 +45,9 @@ export function AccountSettingsPage({ section }: { section: keyof typeof account
           <HighlightSetting key={`highlight:${user.id}`} userId={user.id} highContrast={user.palette === 'ALTO_CONTRASTE'} />
           {user.profiles.patient && <HomeShortcutSettings key={user.id} userId={user.id} />}
           {user.profiles.patient && <HomeLayoutSettings key={`layout:${user.id}`} userId={user.id} />}
-          {user.profiles.patient && <PhrasesSetting key={`phrases:${user.id}`} userId={user.id} />}
-          {user.profiles.patient && <FavoritePhrasesSection key={`favorites:${user.id}`} />}
+          {/* Frases para paciente e profissional (DEC-171); a frase ao salvar só existe para o paciente. */}
+          <PhrasesSetting key={`phrases:${user.id}`} userId={user.id} withSavePhrase={user.profiles.patient} />
+          <FavoritePhrasesSection key={`favorites:${user.id}`} />
         </>
       )}
       {section === 'acessibilidade' && (

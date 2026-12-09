@@ -83,6 +83,39 @@ describe('Guardar frase no cartão Para hoje', () => {
   });
 });
 
+describe('cartão Para hoje da profissional em Meus pacientes (DEC-171)', () => {
+  beforeEach(() => {
+    server.use(
+      http.get('*/api/auth/me', () =>
+        HttpResponse.json({ user: { ...fakeUser, profiles: { patient: false, therapist: true } } }),
+      ),
+    );
+  });
+
+  it('mostra a frase do dia da lista da profissional e guarda na gaveta dela', async () => {
+    const user = userEvent.setup();
+    const today = dailyPhrase(todayInAppZone(), false, 'professional');
+    renderRoute('/pacientes');
+
+    const card = await screen.findByRole('region', { name: 'Para hoje' });
+    expect(within(card).getByText(today.text)).toHaveClass('phrase-quote');
+    const button = within(card).getByRole('button', { name: 'Guardar frase' });
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
+    await user.click(button);
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
+    expect(writes).toEqual([`PUT ${today.id}`]);
+  });
+
+  it('"Não mostrar frases" esconde o cartão e aponta para Conta', async () => {
+    const user = userEvent.setup();
+    renderRoute('/pacientes');
+    const card = await screen.findByRole('region', { name: 'Para hoje' });
+    await user.click(within(card).getByRole('button', { name: 'Não mostrar frases' }));
+    expect(screen.queryByRole('region', { name: 'Para hoje' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Pronto, as frases não aparecem mais.');
+  });
+});
+
 describe('Minhas frases em Conta › Personalização', () => {
   it('lista as guardadas, da mais recente à mais antiga, e ignora código que saiu da lista', async () => {
     drawer = ['f28', 'f99', 'f07'];
@@ -165,20 +198,35 @@ describe('Minhas frases em Conta › Personalização', () => {
     expect(await within(section).findByRole('alert')).toHaveTextContent('Não deu para abrir suas frases agora.');
   });
 
-  it('a profissional não vê a gaveta nem pergunta por ela à API', async () => {
-    let asked = false;
+  it('a profissional também tem Minhas frases, com o texto que aponta para Meus pacientes (DEC-171)', async () => {
+    drawer = ['f31'];
     server.use(
       http.get('*/api/auth/me', () =>
         HttpResponse.json({ user: { ...fakeUser, profiles: { patient: false, therapist: true } } }),
       ),
-      http.get('*/api/phrases/favorites', () => {
-        asked = true;
-        return HttpResponse.json({ phraseIds: [] });
-      }),
+    );
+    const user = userEvent.setup();
+    renderRoute('/conta/personalizacao');
+
+    const section = await screen.findByRole('region', { name: 'Minhas frases' });
+    await user.click(await within(section).findByRole('button', { name: `Tirar da gaveta: ${phraseById('f31')!.text}` }));
+    expect(writes).toEqual(['DELETE f31']);
+    expect(await within(section).findByText(/no cartão Para hoje, em Meus pacientes\./)).toBeInTheDocument();
+    // Sem a frase ao salvar: o interruptor fala só da frase do dia.
+    expect(screen.getByText(/^Uma frase por dia no início\./)).toBeInTheDocument();
+    expect(screen.queryByText(/frase curta ao salvar/)).not.toBeInTheDocument();
+  });
+
+  it('conta com os dois perfis: o texto da gaveta vazia cita as duas telas', async () => {
+    server.use(
+      http.get('*/api/auth/me', () =>
+        HttpResponse.json({ user: { ...fakeUser, profiles: { patient: true, therapist: true } } }),
+      ),
     );
     renderRoute('/conta/personalizacao');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Personalização' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Minhas frases' })).not.toBeInTheDocument();
-    expect(asked).toBe(false);
+    const section = await screen.findByRole('region', { name: 'Minhas frases' });
+    expect(
+      await within(section).findByText(/no cartão Para hoje, em Meus registros ou em Meus pacientes\./),
+    ).toBeInTheDocument();
   });
 });

@@ -14,6 +14,7 @@ import { Avatar } from '../features/profile/avatar';
 import { avatarUrls } from '../features/profile/profile-api';
 import { useSession } from '../features/auth/use-session';
 import { PendingReadReceiptsRequests } from '../features/read-receipts/read-receipts-request';
+import { DailyPhraseCard } from '../features/phrases/phrase-components';
 import { TeamNoticesCard } from '../features/team-notices/team-notices-card';
 import { TeamConversationUnreadCard } from '../features/team-conversations/team-conversation-card';
 
@@ -99,6 +100,8 @@ export function PatientsPage() {
       <PrivacyUpdateBanner />
       <TeamNoticesCard />
       <TeamConversationUnreadCard />
+      {/* Frase do dia da profissional (DEC-171): não olha pacientes nem registros. */}
+      {session && <DailyPhraseCard key={`phrase:${session.id}`} userId={session.id} audience="professional" />}
       {patients.data && <ToReadTotal patients={patients.data} />}
       {/* Pedidos para ver quando ela lê (DEC-118), um por paciente, até ela responder. */}
       {patients.data && <PendingReadReceiptsRequests patients={patients.data} />}
