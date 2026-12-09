@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogFooter, DialogForm } from '../../components/ui/dialog';
@@ -16,9 +16,20 @@ import { PASSWORD_MIN, validateNewPassword } from './validation';
 // acessos e a verificação em duas etapas (DEC-092). Fica antes de "Excluir conta"; a trava do app
 // (#137) entra aqui depois.
 export function SecuritySection() {
+  const { hash } = useLocation();
+  const title = useRef<HTMLHeadingElement>(null);
+
+  // Links diretos (como o cartão de Dicas) chegam com #seguranca: rola até a seção e foca o título.
+  useEffect(() => {
+    if (hash === '#seguranca') {
+      title.current?.scrollIntoView?.({ block: 'start' });
+      title.current?.focus();
+    }
+  }, [hash]);
+
   return (
-    <section aria-labelledby="security-title" className="flex flex-col gap-5">
-      <h2 id="security-title" className="text-2xl font-semibold">
+    <section id="seguranca" aria-labelledby="security-title" className="flex flex-col gap-5">
+      <h2 id="security-title" ref={title} tabIndex={-1} className="text-2xl font-semibold focus:outline-none">
         Segurança
       </h2>
       <ChangePasswordForm />

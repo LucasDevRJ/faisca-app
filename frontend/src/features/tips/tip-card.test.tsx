@@ -51,7 +51,7 @@ describe('cartão discreto de Dicas (DEC-163, issue #153)', () => {
     expect(seenBodies).toEqual([{ tipId: 'account-appearance' }]);
   });
 
-  it('clicar em "Saiba mais" marca a dica vista e navega para o trecho certo de Como funciona', async () => {
+  it('expande o passo a passo sem dispensar a dica e navega ao clicar no atalho direto ou no guia completo', async () => {
     const user = userEvent.setup();
     const seenBodies: unknown[] = [];
     server.use(
@@ -75,13 +75,90 @@ describe('cartão discreto de Dicas (DEC-163, issue #153)', () => {
       await screen.findByRole('heading', { name: 'Sabia que dá para buscar nos seus registros antigos?' }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Saiba mais' }));
+    const toggle = screen.getByRole('button', { name: /Como buscar/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Abrir Busca' })).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Abra a aba Buscar no menu de registros.')).toBeInTheDocument();
+    expect(seenBodies).toEqual([]);
+
+    // Recolher e reabrir continua sem dispensar a dica.
+    await user.click(screen.getByRole('button', { name: /Ocultar passos/ }));
+    expect(screen.queryByRole('button', { name: 'Abrir Busca' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Como buscar/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Abrir Busca' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/buscar');
+    });
+    expect(seenBodies).toEqual([{ tipId: 'search-records' }]);
+  });
+
+  it('permite abrir o guia completo em Como funciona a partir do passo a passo', async () => {
+    const user = userEvent.setup();
+    const seenBodies: unknown[] = [];
+    server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...fakeUser, tipsDisabled: false } })),
+      http.get('*/api/tips', () =>
+        HttpResponse.json(
+          makeTipsState({
+            signals: { accountAgeDays: 1, patientRecordsCount: 5, hasAboutMe: false, has2fa: false },
+          }),
+        ),
+      ),
+      http.post('*/api/tips/seen', async ({ request }) => {
+        seenBodies.push(await request.json());
+        return HttpResponse.json({ tipId: 'search-records', seenToday: true });
+      }),
+    );
+
+    const { router } = renderRoute('/registros');
+
+    await screen.findByRole('heading', { name: 'Sabia que dá para buscar nos seus registros antigos?' });
+    await user.click(screen.getByRole('button', { name: /Como buscar/ }));
+    await user.click(screen.getByRole('button', { name: 'Ver guia completo' }));
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/como-funciona');
       expect(router.state.location.hash).toBe('#buscar-registros');
     });
     expect(seenBodies).toEqual([{ tipId: 'search-records' }]);
+  });
+
+  it('em dica sem tela interna (instalar PWA), mostra os passos e o botão para o guia de instalação', async () => {
+    const user = userEvent.setup();
+    const seenBodies: unknown[] = [];
+    server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ user: { ...fakeUser, tipsDisabled: false } })),
+      http.get('*/api/tips', () =>
+        HttpResponse.json(
+          makeTipsState({
+            signals: { accountAgeDays: 2, patientRecordsCount: 0, hasAboutMe: false, has2fa: false },
+          }),
+        ),
+      ),
+      http.post('*/api/tips/seen', async ({ request }) => {
+        seenBodies.push(await request.json());
+        return HttpResponse.json({ tipId: 'install-pwa', seenToday: true });
+      }),
+    );
+
+    const { router } = renderRoute('/registros');
+
+    await screen.findByRole('heading', { name: 'Você pode instalar o Faísca no celular' });
+    await user.click(screen.getByRole('button', { name: /Como instalar/ }));
+    expect(screen.getByText(/No Android \(Chrome\)/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Abrir guia de instalação' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/como-funciona');
+      expect(router.state.location.hash).toBe('#instalar');
+    });
+    expect(seenBodies).toEqual([{ tipId: 'install-pwa' }]);
   });
 
   it('respeita a prioridade: não aparece com aviso de privacidade pendente nem com Novidade pendente', async () => {
@@ -152,6 +229,9 @@ describe('cartão discreto de Dicas (DEC-163, issue #153)', () => {
 
     renderRoute('/conta');
     expect(await screen.findByRole('heading', { name: 'Cores e leitura em Conta' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Como personalizar/ }));
+    expect(screen.getByText('Acesse Conta → Personalização para escolher paleta de cores e tema.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Entendi' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para registrar agora.');
