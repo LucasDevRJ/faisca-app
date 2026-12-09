@@ -810,9 +810,33 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   (DEC-122).
   O canal privado de Mensagens (DEC-125) tem rotas próprias para leitura e envio pelas duas pessoas
   do vínculo ativo com aceite da área, sem tocar em registros clínicos.
+- No Consultório (DEC-170), a psicóloga ou psiquiatra convidada acessa e altera apenas os dados
+  que mantém no próprio Consultório. As verificações de acesso às áreas da conta do paciente
+  continuam as mesmas.
 - No papel de paciente: acesso somente aos próprios dados.
 - Qualquer outro caso retorna **403**: outro método, paciente sem vínculo, vínculo revogado, área não liberada ou dado de outra pessoa.
 - Tudo isso é garantido no backend, nunca só na interface.
+
+## Consultório profissional (DEC-170)
+
+- O piloto do Consultório é para contas com perfil de psicóloga ou psiquiatra, e-mail convidado em
+  `PRACTICE_ACCESS_EMAILS` e verificação em duas etapas ativa. A lista vazia fecha o piloto. A API
+  confere a sessão, o perfil, o convite e a verificação em duas etapas a cada requisição de `/practice`.
+- `GET /practice/privacy` apresenta o aviso específico, versão `2026-12.7`, e informa se a conta
+  aceitou essa versão. `PUT /practice/privacy` registra o aceite explícito da versão mostrada.
+  Repetir o aceite preserva a data original. O comprovante é individual e inclui conta, versão e
+  data. A exclusão da conta remove esse comprovante. O aceite geral do Faísca continua separado.
+- `GET /practice/access` só libera o acesso após o aceite da versão atual. Nesta etapa, o
+  Consultório tem apenas a base de acesso e privacidade. Fichas, agenda, anotações e pagamentos
+  serão entregues em etapas seguintes, com leitura e escrita limitadas à profissional dona de
+  cada Consultório. Pacientes com ou sem conta podem ter ficha mantida pela profissional.
+- Quando uma ficha for ligada a um vínculo, consultar registros da conta do paciente continuará a
+  exigir vínculo ativo, área liberada e aceites aplicáveis. O fim do vínculo retira essa leitura
+  e preserva a ficha criada pela profissional.
+- No aviso do Consultório, a profissional é a controladora dos dados de seus pacientes nessa área
+  e o Faísca atua como operador. Revisar com assessoria jurídica o contrato de operador, os prazos
+  de guarda, a devolução e a exclusão de conteúdo na saída e a verificação de CRP/CRM (DEC-016)
+  antes de tratar dados de pacientes no Consultório.
 
 ## Mensagens privadas (DEC-125)
 - Em **Mensagens**, paciente e psicóloga ou psiquiatra veem as conversas dos seus vínculos ativos.
