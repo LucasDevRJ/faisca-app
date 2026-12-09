@@ -540,7 +540,7 @@ describe('síntese curta opcional para o paciente (Fase 2, DEC-169)', () => {
         generatedAt: new Date('2026-11-26T06:00:00Z'),
         base: { from: '2026-10-01', to: '2026-11-26', records: 24, weeks: 5, areas: ['ACTIVITIES'] },
         metrics: { sleepMood: { current: { avgMood: 7 } } },
-        content,
+        ...(status === 'PRONTA' ? { content } : {}),
       },
     });
   }
