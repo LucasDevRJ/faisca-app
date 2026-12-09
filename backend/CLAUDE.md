@@ -38,7 +38,7 @@
   "Lido" (DEC-117), se a síntese com IA está liberada para a psicóloga ler (`aiSynthesis`, DEC-157) e
   a versão da foto (só se ela existe e quando mudou, DEC-061) dos vinculados (`GET /links/patients`).
   A foto em si fica em `/therapist/patients/:patientId/avatar`.
-- Consultório (DEC-168) usa `/practice`. A API exige sessão, perfil de psicóloga ou psiquiatra,
+- Consultório (DEC-170) usa `/practice`. A API exige sessão, perfil de psicóloga ou psiquiatra,
   e-mail em `PRACTICE_ACCESS_EMAILS` e 2FA ativo também nas rotas de ler e aceitar o aviso próprio.
   As demais rotas exigem o aceite da versão atual. Todas as consultas e escritas de dados do
   Consultório usam a dona da sessão. A ficha pode ser de pessoa sem conta. Um vínculo só permite

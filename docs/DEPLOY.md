@@ -97,7 +97,7 @@ Gere quatro: a senha do `faisca_migrator`, a senha do `faisca_app`, o `JWT_SECRE
    | `SECURITY_ALERT_EMAIL` | e-mail de quem cuida do Faísca, que recebe os alertas de segurança (DEC-141). Vazia, o alerta fica só no log |
    | `COMMUNITY_MODERATOR_EMAILS` | lista separada por vírgulas dos e-mails das contas autorizadas a revisar conteúdo da comunidade (DEC-113). Cada conta precisa ter verificação em duas etapas ativa. Deixe vazia até escolher e configurar a pessoa moderadora. |
    | `TEAM_SUPPORT_EMAILS` | lista separada por vírgulas dos e-mails das contas da equipe autorizadas a gerenciar o mural da equipe (`/team/notices`, DEC-155). Ative o 2FA na conta **antes** de incluí-la aqui; não dá acesso a registros de pacientes. |
-   | `PRACTICE_ACCESS_EMAILS` | lista separada por vírgulas dos e-mails convidados ao piloto do Consultório (DEC-168). Deixe vazia para manter o piloto fechado. Convide apenas contas com perfil de psicóloga ou psiquiatra. A API também exige 2FA ativo e aceite específico antes de liberar o Consultório. Remover um e-mail revoga o acesso após a nova configuração entrar no ar. |
+   | `PRACTICE_ACCESS_EMAILS` | lista separada por vírgulas dos e-mails convidados ao piloto do Consultório (DEC-170). Deixe vazia para manter o piloto fechado. Convide apenas contas com perfil de psicóloga ou psiquiatra. A API também exige 2FA ativo e aceite específico antes de liberar o Consultório. Remover um e-mail revoga o acesso após a nova configuração entrar no ar. |
 
    - Sem o `PORT`, o Railway põe a API na 8080. O healthcheck passa, mas o domínio (3333) responde
      **502 "Application failed to respond"**. Foi o que aconteceu no primeiro deploy.

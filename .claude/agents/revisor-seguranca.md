@@ -32,7 +32,7 @@ DEC-061/064 imagens); não aponte o que uma DEC já decidiu, a não ser que o c�
 1. **Autorização e acesso a dado de outra pessoa (IDOR):** cada rota com id na URL confere o dono
    no service; ids de usuário só da sessão (`getAuthUser`), nunca do corpo, da query ou da URL em
    rota de paciente; registros da conta do paciente sob o prefixo de `therapist.routes.ts`, com
-   vínculo ativo e leitura, salvo exceções documentadas. Em `/practice` (DEC-168), confira perfil,
+   vínculo ativo e leitura, salvo exceções documentadas. Em `/practice` (DEC-170), confira perfil,
    convite, 2FA e aceite atual por requisição, com exceção do aceite nas rotas do próprio aviso.
    A dona de qualquer recurso do Consultório vem da sessão, inclusive ao consultar recurso filho.
 2. **Sessão e login:** cookie `httpOnly`, `secure` em produção, `sameSite`, expiração e

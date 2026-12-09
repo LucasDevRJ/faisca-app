@@ -6,7 +6,7 @@ import { TipsPreferenceSetting } from '../features/tips/tips-preference-setting'
 import { useSession } from '../features/auth/use-session';
 import { HomeLayoutSettings } from '../features/home-layout/home-layout';
 import { HomeShortcutSettings } from '../features/home-shortcuts/home-shortcuts';
-import { PhrasesSetting } from '../features/phrases/phrase-components';
+import { FavoritePhrasesSection, PhrasesSetting } from '../features/phrases/phrase-components';
 import { AccessibilitySection } from '../features/profile/accessibility-section';
 import { HighlightSetting } from '../features/profile/highlight-setting';
 import { ProfileSection } from '../features/profile/profile-section';
@@ -46,6 +46,7 @@ export function AccountSettingsPage({ section }: { section: keyof typeof account
           {user.profiles.patient && <HomeShortcutSettings key={user.id} userId={user.id} />}
           {user.profiles.patient && <HomeLayoutSettings key={`layout:${user.id}`} userId={user.id} />}
           {user.profiles.patient && <PhrasesSetting key={`phrases:${user.id}`} userId={user.id} />}
+          {user.profiles.patient && <FavoritePhrasesSection key={`favorites:${user.id}`} />}
         </>
       )}
       {section === 'acessibilidade' && (

@@ -292,6 +292,10 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
 - Com **Linguagem direta** (DEC-076), só aparecem as frases sem figura de linguagem.
 - "Não mostrar frases", no próprio cartão, e **Conta → Personalização → Frases de acolhimento** desligam as duas. A
   escolha fica neste navegador, separada por conta, e começa ligada.
+- **Gaveta de frases (DEC-168):** no cartão "Para hoje", **Guardar frase** guarda a frase na conta (tocar de novo
+  tira). As guardadas ficam em **Conta › Personalização › Minhas frases**, da mais recente à mais antiga, com
+  "Tirar da gaveta". Só a própria pessoa vê; sem contador. A API guarda só o código da frase
+  (`GET`/`PUT`/`DELETE /phrases/favorites`, só para o paciente).
 
 ## Ação
 Ações que a pessoa escolhe fazer no ciclo, de três tipos, independentes das atividades (DEC-051).
@@ -800,14 +804,14 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   (DEC-122).
   O canal privado de Mensagens (DEC-125) tem rotas próprias para leitura e envio pelas duas pessoas
   do vínculo ativo com aceite da área, sem tocar em registros clínicos.
-- No Consultório (DEC-168), a psicóloga ou psiquiatra convidada acessa e altera apenas os dados
+- No Consultório (DEC-170), a psicóloga ou psiquiatra convidada acessa e altera apenas os dados
   que mantém no próprio Consultório. As verificações de acesso às áreas da conta do paciente
   continuam as mesmas.
 - No papel de paciente: acesso somente aos próprios dados.
 - Qualquer outro caso retorna **403**: outro método, paciente sem vínculo, vínculo revogado, área não liberada ou dado de outra pessoa.
 - Tudo isso é garantido no backend, nunca só na interface.
 
-## Consultório profissional (DEC-168)
+## Consultório profissional (DEC-170)
 
 - O piloto do Consultório é para contas com perfil de psicóloga ou psiquiatra, e-mail convidado em
   `PRACTICE_ACCESS_EMAILS` e verificação em duas etapas ativa. A lista vazia fecha o piloto. A API

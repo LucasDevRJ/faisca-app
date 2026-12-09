@@ -21,7 +21,7 @@ em caso de dúvida, eles prevalecem sobre esta skill.
     (DEC-102), com vínculo, PLANS liberada e aceites de privacidade de ambos; sem edição de plano ou
     criação de registro pela terapeuta.
   - **C. Sem dado de paciente**: conta, vínculo, health. Justifique por que não há dado de paciente.
-  - **D. Consultório da profissional** (DEC-168): `/practice`, fora de `/therapist/patients`.
+  - **D. Consultório da profissional** (DEC-170): `/practice`, fora de `/therapist/patients`.
     Exige sessão, perfil de psicóloga ou psiquiatra, e-mail convidado em `PRACTICE_ACCESS_EMAILS`,
     2FA ativo e aceite da versão atual do aviso do Consultório. As rotas para ler e aceitar o aviso
     exigem as mesmas verificações até o 2FA. Use a sessão para determinar a dona de cada recurso e

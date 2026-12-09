@@ -46,7 +46,7 @@ async function signIn(email: string, professionalKind?: ProfessionalKind, verifi
   return { agent, id: user.id };
 }
 
-describe('autorização do Consultório (DEC-168)', () => {
+describe('autorização do Consultório (DEC-170)', () => {
   it('exige uma sessão válida para ver o aviso, aceitar ou acessar', async () => {
     await request(app).get('/practice/privacy').expect(401);
     await request(app).put('/practice/privacy').send(acceptedNotice).expect(401);

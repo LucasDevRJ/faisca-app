@@ -50,6 +50,7 @@ import { createSessionPrioritiesRoutes } from './modules/session-priorities/sess
 import { createCommunityRoutes } from './modules/community/community.routes.js';
 import { createMessagesRoutes } from './modules/messages/messages.routes.js';
 import { createTipsRoutes } from './modules/tips/tips.routes.js';
+import { createFavoritePhrasesRoutes } from './modules/favorite-phrases/favorite-phrases.routes.js';
 
 export type AppDependencies = {
   helpProvider?: HelpProvider;
@@ -129,6 +130,7 @@ export function createApp({
   app.use(createAuthRoutes(mailer, runAfterResponse, pushSender));
   // Dicas discretas de recursos do app (DEC-163, issue #153).
   app.use(createTipsRoutes(tipsClock));
+  app.use(createFavoritePhrasesRoutes());
   app.use(createActivitiesRoutes(activityVideos));
   app.use(createAppointmentsRoutes());
   app.use(createThoughtRecordsRoutes());

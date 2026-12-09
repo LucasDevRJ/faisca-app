@@ -36,7 +36,7 @@ test('sem repetição, nenhum problema', () => {
 });
 
 test('versão repetida entre os avisos geral e do Consultório: acusa', () => {
-  assert.deepEqual(check(files({ decisions: '## DEC-168 — Consultório', versions: ['2026-12.7'] })), [
+  assert.deepEqual(check(files({ decisions: '## DEC-170 — Consultório', versions: ['2026-12.7'] })), [
     'Versão do aviso de privacidade repetida: 2026-12.7',
   ]);
 });

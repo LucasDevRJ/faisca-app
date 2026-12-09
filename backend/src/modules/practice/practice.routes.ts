@@ -30,7 +30,7 @@ const requirePracticePrivacyAcceptance: RequestHandler = async (req, _res, next)
   next();
 };
 
-// DEC-168: política do próprio Consultório, aplicada antes de qualquer recurso da profissional.
+// DEC-170: política do próprio Consultório, aplicada antes de qualquer recurso da profissional.
 export function createPracticeRoutes() {
   const router = Router();
   router.use(requireAuth, requirePracticeInvitation);

@@ -86,7 +86,7 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    paciente; a API devolve à profissional o resumo dele (tipo, data e começo do título) só com a área
    liberada no vínculo e os aceites dos dois, conferidos a cada leitura. A profissional não aponta
    registro novo: só responde sobre o que o paciente apontou.
-   O Consultório (DEC-168) usa `/practice`, com sessão, perfil de psicóloga ou psiquiatra, e-mail em
+   O Consultório (DEC-170) usa `/practice`, com sessão, perfil de psicóloga ou psiquiatra, e-mail em
    `PRACTICE_ACCESS_EMAILS`, 2FA ativo e aceite do aviso próprio. As rotas do aviso exigem tudo até
    o 2FA, para permitir o primeiro aceite. A profissional lê e altera apenas os dados que guardou
    no próprio Consultório, inclusive sobre pessoas sem conta. A identidade da dona vem da sessão.

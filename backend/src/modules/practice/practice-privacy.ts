@@ -1,4 +1,4 @@
-// Aviso próprio do Consultório, separado do aviso geral do Faísca (DEC-168).
+// Aviso próprio do Consultório, separado do aviso geral do Faísca (DEC-170).
 export const PRACTICE_PRIVACY_VERSIONS = ['2026-12.7'] as const;
 
 export const practicePrivacyNotice = {

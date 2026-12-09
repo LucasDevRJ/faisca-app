@@ -3774,7 +3774,28 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   frases favoritas numa "gaveta de frases" pessoal fica para uma segunda etapa, porque exige guardar dado por
   pessoa no banco.
 
-## DEC-168 — Dados próprios da profissional no Consultório (#432) (08/12/2026)
+## DEC-168 — Gaveta de frases guardada na conta (08/12/2026)
+
+- **Decisão:** o paciente pode guardar as frases de acolhimento (DEC-167) que o tocaram numa **gaveta de frases**:
+  - **onde guarda:** na conta, e não no aparelho, para as frases não sumirem ao trocar de celular. A tabela
+    `FavoritePhrase` guarda só a pessoa, o **código fixo da frase** (`f01` a `f30` hoje; o Zod e o CHECK no banco conferem só o formato, `f` e dois
+    dígitos, para frases novas não pedirem migration) e a data;
+    nunca texto escrito pela pessoa. A lista continua no front: se um texto for ajustado, a frase guardada segue
+    valendo; se uma frase sair da lista, ela some da gaveta sem erro. Excluir a conta apaga a gaveta;
+  - **API** (contexto do paciente, só a própria gaveta): `GET /phrases/favorites`,
+    `PUT /phrases/favorites/:phraseId` (idempotente) e `DELETE /phrases/favorites/:phraseId`. Sem sessão, 401;
+    conta só de profissional, 403. A profissional nunca vê a gaveta de ninguém;
+  - **telas** (segundo PR, depois da API no ar, DEC-056): o botão **Guardar frase** só no cartão "Para hoje"
+    (não na frase que aparece ao salvar, para o momento de salvar continuar leve) e a seção **Minhas frases** em
+    Conta › Personalização, com "Tirar da gaveta";
+  - **sem pressão:** nada de contador, ranking ou "frase mais guardada", e ninguém vê a gaveta de outra pessoa.
+- **Motivo:** o usuário quis guardar as frases que tocam e escolheu a conta, para elas acompanharem a pessoa em
+  qualquer aparelho. O código da frase não é dado de saúde, então não muda o aviso de privacidade (DEC-055,
+  DEC-061), e a rota é do próprio paciente, sem exceção nova na regra 1.
+- **Limite conhecido:** o app ainda não tem "baixar meus dados" (#88); quando tiver, a gaveta entra no arquivo.
+  Uma frase ao salvar só pode ser guardada quando aparecer no cartão do dia (as 30 passam por ele em 30 dias).
+
+## DEC-170 — Dados próprios da profissional no Consultório (#432) (08/12/2026)
 
 - **Decisão:** o Consultório usa rotas próprias em `/practice`. Durante o piloto, a API exige
   sessão válida, perfil de psicóloga ou psiquiatra, e-mail em `PRACTICE_ACCESS_EMAILS` e verificação
@@ -3795,6 +3816,7 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   guarda, a devolução e exclusão quando a profissional sair e a verificação de CRP/CRM (DEC-016).
   O aviso documenta a profissional como controladora dos dados de seus pacientes no Consultório e
   o Faísca como operador desses dados, conforme as instruções da profissional.
+  A migration do aceite cita a numeração do rascunho, anterior à renumeração desta decisão.
 
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
