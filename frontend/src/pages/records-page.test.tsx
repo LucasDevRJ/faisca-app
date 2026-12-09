@@ -424,7 +424,12 @@ describe('RecordsPage: transições', () => {
 
     // Frase de acolhimento ao salvar (DEC-167): uma só, do grupo de acolhimento, gentileza ou esperança.
     const allowed = phrases.filter((phrase) => ['acolhimento', 'gentileza', 'esperanca'].includes(phrase.group));
-    expect(allowed.filter((phrase) => card.parentElement!.textContent!.includes(phrase.text))).toHaveLength(1);
+    const shown = allowed.filter((phrase) => card.parentElement!.textContent!.includes(phrase.text));
+    expect(shown).toHaveLength(1);
+    // Estilo de citação: a frase aparece inteira e as aspas são só enfeite, fora do leitor de tela.
+    const phraseText = within(card.parentElement!).getByText(shown[0]!.text);
+    expect(phraseText).toHaveClass('phrase-quote');
+    expect(phraseText.previousElementSibling).toHaveAttribute('aria-hidden', 'true');
 
     // Abrir outra ação no cartão tira o retorno.
     await user.click(within(card).getByRole('button', { name: /excluir/i }));
