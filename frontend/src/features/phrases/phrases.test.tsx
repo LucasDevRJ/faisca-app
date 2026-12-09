@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { renderRoute } from '../../test/render';
 import { fakeUser, loggedIn, server } from '../../test/server';
 import { todayInAppZone } from '../activities/week';
-import { dailyPhrase, phrases, readPhrasesEnabled, savePhrase, savePhrasesEnabled } from './phrases';
+import { dailyPhrase, phraseById, phrases, readPhrasesEnabled, savePhrase, savePhrasesEnabled } from './phrases';
 
 afterEach(() => localStorage.clear());
 
@@ -12,6 +12,16 @@ describe('lista de frases (DEC-167)', () => {
   it('tem as 30 frases aprovadas, sem repetição', () => {
     expect(phrases).toHaveLength(30);
     expect(new Set(phrases.map((phrase) => phrase.text)).size).toBe(30);
+  });
+
+  it('cada frase tem um código fixo e único no formato que a API aceita (DEC-168)', () => {
+    expect(new Set(phrases.map((phrase) => phrase.id)).size).toBe(phrases.length);
+    for (const { id } of phrases) expect(id).toMatch(/^f[0-9]{2}$/);
+    // Códigos guardados na gaveta não podem mudar de frase.
+    expect(phraseById('f01')?.text).toBe('Hoje não precisa ser um dia grande. Pode ser só um dia habitado.');
+    expect(phraseById('f07')?.text).toBe('Tudo bem não estar bem.');
+    expect(phraseById('f30')?.text).toBe('Que haja leveza no seu dia, mesmo que seja só por um instante.');
+    expect(phraseById('f99')).toBeUndefined();
   });
 
   it('não traz cobrança, celebração nem palavras que podem ferir quem está mal', () => {
@@ -32,7 +42,7 @@ describe('lista de frases (DEC-167)', () => {
     const literal = phrases.filter((phrase) => phrase.literal).map((phrase) => phrase.text);
     expect(literal.length).toBeGreaterThan(3);
     for (let day = 1; day <= 28; day++) {
-      expect(literal).toContain(dailyPhrase(`2026-02-${String(day).padStart(2, '0')}`, true));
+      expect(literal).toContain(dailyPhrase(`2026-02-${String(day).padStart(2, '0')}`, true).text);
     }
     expect(literal).toContain(savePhrase(true, () => 0.99));
   });
@@ -64,7 +74,7 @@ describe('telas das frases (DEC-167)', () => {
     renderRoute('/registros');
 
     const card = await screen.findByRole('region', { name: 'Para hoje' });
-    expect(within(card).getByText(dailyPhrase(todayInAppZone(), false))).toBeInTheDocument();
+    expect(within(card).getByText(dailyPhrase(todayInAppZone(), false).text)).toBeInTheDocument();
 
     await user.click(within(card).getByRole('button', { name: 'Não mostrar frases' }));
     expect(screen.queryByRole('region', { name: 'Para hoje' })).not.toBeInTheDocument();

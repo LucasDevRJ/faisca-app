@@ -5,39 +5,41 @@
 
 type Group = 'presenca' | 'acolhimento' | 'vida' | 'reflexao' | 'gentileza' | 'esperanca';
 // `literal`: sem figura de linguagem, a única parte da lista mostrada com Linguagem direta (DEC-076).
-type Phrase = { text: string; group: Group; literal?: true };
+// `id`: código fixo guardado na gaveta (DEC-168). Nunca reaproveite um código: frase nova ganha o
+// próximo número, e frase retirada leva o código junto (some da gaveta sem erro).
+export type Phrase = { id: string; text: string; group: Group; literal?: true };
 
 export const phrases: readonly Phrase[] = [
-  { group: 'presenca', text: 'Hoje não precisa ser um dia grande. Pode ser só um dia habitado.' },
-  { group: 'presenca', text: 'Há beleza nas coisas pequenas que a pressa não deixa ver.' },
-  { group: 'presenca', text: 'Uma xícara quente e cinco minutos de silêncio também são um jeito de cuidar de si.' },
-  { group: 'presenca', text: 'O agora é um lugar onde você pode descansar um pouco.' },
-  { group: 'presenca', text: 'Nem tudo precisa de resposta hoje. Algumas coisas só pedem companhia.' },
-  { group: 'acolhimento', literal: true, text: 'Você pode sentir o que sente sem ter que explicar.' },
-  { group: 'acolhimento', literal: true, text: 'Tudo bem não estar bem.' },
-  { group: 'acolhimento', text: 'Existe um lugar em você que continua sendo gentil, mesmo nos dias difíceis.' },
-  { group: 'acolhimento', text: 'Ser cuidado não é fraqueza. É um jeito humano de seguir.' },
-  { group: 'acolhimento', literal: true, text: 'Seu ritmo é o seu ritmo, e ele merece respeito.' },
-  { group: 'vida', text: 'A vida cabe inteira num pôr do sol, num abraço ou numa risada à toa.' },
-  { group: 'vida', text: 'Também existem dias bonitos, mesmo que hoje não seja um deles.' },
-  { group: 'vida', text: 'Viver é feito de recomeços miúdos que ninguém vê.' },
-  { group: 'vida', text: 'Há luz que entra devagar, no tempo dela.' },
-  { group: 'vida', text: 'Gostar da vida também pode ser silencioso.' },
-  { group: 'reflexao', text: 'Cada pessoa é um livro que ainda está sendo escrito, e você pode virar a página no seu tempo.' },
-  { group: 'reflexao', text: 'Entre o que aconteceu e o que a gente sente, existe um espaço onde cabe escolher como olhar.' },
-  { group: 'reflexao', text: 'As palavras que a gente diz a si mesmo também moram em nós. Dá para falar consigo com um pouco mais de calma.' },
-  { group: 'reflexao', text: 'Às vezes a coragem é só um passo bem pequeno dado com delicadeza.' },
-  { group: 'reflexao', text: 'Escutar-se também pode ser uma companhia.' },
-  { group: 'gentileza', literal: true, text: 'Trate o seu dia como trataria alguém que você ama: com paciência.' },
-  { group: 'gentileza', text: 'O que você sente e faz em silêncio também conta.' },
-  { group: 'gentileza', text: 'Parar também é parte do caminho.' },
-  { group: 'gentileza', text: 'Seus sentimentos não são problemas. São mensagens que pedem tempo.' },
-  { group: 'gentileza', literal: true, text: 'Cuidar de si não precisa de motivo, e muito menos de merecimento.' },
-  { group: 'esperanca', text: 'Nada precisa mudar hoje.' },
-  { group: 'esperanca', text: 'O que você está construindo devagar também é construção.' },
-  { group: 'esperanca', text: 'Chegar devagar também é chegar.' },
-  { group: 'esperanca', text: 'A gente aprende o caminho enquanto anda, e isso não é falta de plano.' },
-  { group: 'esperanca', text: 'Que haja leveza no seu dia, mesmo que seja só por um instante.' },
+  { id: 'f01', group: 'presenca', text: 'Hoje não precisa ser um dia grande. Pode ser só um dia habitado.' },
+  { id: 'f02', group: 'presenca', text: 'Há beleza nas coisas pequenas que a pressa não deixa ver.' },
+  { id: 'f03', group: 'presenca', text: 'Uma xícara quente e cinco minutos de silêncio também são um jeito de cuidar de si.' },
+  { id: 'f04', group: 'presenca', text: 'O agora é um lugar onde você pode descansar um pouco.' },
+  { id: 'f05', group: 'presenca', text: 'Nem tudo precisa de resposta hoje. Algumas coisas só pedem companhia.' },
+  { id: 'f06', group: 'acolhimento', literal: true, text: 'Você pode sentir o que sente sem ter que explicar.' },
+  { id: 'f07', group: 'acolhimento', literal: true, text: 'Tudo bem não estar bem.' },
+  { id: 'f08', group: 'acolhimento', text: 'Existe um lugar em você que continua sendo gentil, mesmo nos dias difíceis.' },
+  { id: 'f09', group: 'acolhimento', text: 'Ser cuidado não é fraqueza. É um jeito humano de seguir.' },
+  { id: 'f10', group: 'acolhimento', literal: true, text: 'Seu ritmo é o seu ritmo, e ele merece respeito.' },
+  { id: 'f11', group: 'vida', text: 'A vida cabe inteira num pôr do sol, num abraço ou numa risada à toa.' },
+  { id: 'f12', group: 'vida', text: 'Também existem dias bonitos, mesmo que hoje não seja um deles.' },
+  { id: 'f13', group: 'vida', text: 'Viver é feito de recomeços miúdos que ninguém vê.' },
+  { id: 'f14', group: 'vida', text: 'Há luz que entra devagar, no tempo dela.' },
+  { id: 'f15', group: 'vida', text: 'Gostar da vida também pode ser silencioso.' },
+  { id: 'f16', group: 'reflexao', text: 'Cada pessoa é um livro que ainda está sendo escrito, e você pode virar a página no seu tempo.' },
+  { id: 'f17', group: 'reflexao', text: 'Entre o que aconteceu e o que a gente sente, existe um espaço onde cabe escolher como olhar.' },
+  { id: 'f18', group: 'reflexao', text: 'As palavras que a gente diz a si mesmo também moram em nós. Dá para falar consigo com um pouco mais de calma.' },
+  { id: 'f19', group: 'reflexao', text: 'Às vezes a coragem é só um passo bem pequeno dado com delicadeza.' },
+  { id: 'f20', group: 'reflexao', text: 'Escutar-se também pode ser uma companhia.' },
+  { id: 'f21', group: 'gentileza', literal: true, text: 'Trate o seu dia como trataria alguém que você ama: com paciência.' },
+  { id: 'f22', group: 'gentileza', text: 'O que você sente e faz em silêncio também conta.' },
+  { id: 'f23', group: 'gentileza', text: 'Parar também é parte do caminho.' },
+  { id: 'f24', group: 'gentileza', text: 'Seus sentimentos não são problemas. São mensagens que pedem tempo.' },
+  { id: 'f25', group: 'gentileza', literal: true, text: 'Cuidar de si não precisa de motivo, e muito menos de merecimento.' },
+  { id: 'f26', group: 'esperanca', text: 'Nada precisa mudar hoje.' },
+  { id: 'f27', group: 'esperanca', text: 'O que você está construindo devagar também é construção.' },
+  { id: 'f28', group: 'esperanca', text: 'Chegar devagar também é chegar.' },
+  { id: 'f29', group: 'esperanca', text: 'A gente aprende o caminho enquanto anda, e isso não é falta de plano.' },
+  { id: 'f30', group: 'esperanca', text: 'Que haja leveza no seu dia, mesmo que seja só por um instante.' },
 ];
 
 // Ao salvar, só os grupos que acolhem o momento, sem convite a olhar a paisagem.
@@ -49,10 +51,15 @@ function available(directLanguage: boolean, groups?: readonly Group[]) {
 
 // Uma por dia, a mesma o dia todo e diferente da de ontem: conta os dias desde 1970 a partir da data
 // no fuso do app ("AAAA-MM-DD"), sem depender da hora do aparelho.
-export function dailyPhrase(date: string, directLanguage: boolean): string {
+export function dailyPhrase(date: string, directLanguage: boolean): Phrase {
   const list = available(directLanguage);
   const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
-  return list[((day % list.length) + list.length) % list.length]!.text;
+  return list[((day % list.length) + list.length) % list.length]!;
+}
+
+// Frase pelo código da gaveta; código que saiu da lista devolve undefined.
+export function phraseById(id: string): Phrase | undefined {
+  return phrases.find((phrase) => phrase.id === id);
 }
 
 export function savePhrase(directLanguage: boolean, random: () => number = Math.random): string {
