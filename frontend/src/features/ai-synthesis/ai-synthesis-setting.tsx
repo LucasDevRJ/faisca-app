@@ -29,8 +29,10 @@ function AiSynthesisSettingBody({ link, state }: { link: PatientLink; state: 'ON
   const [consentOpen, setConsentOpen] = useState(false);
   const titleId = useId();
   const hintId = useId();
+  const patientHintId = useId();
   const name = firstName(link.therapist.name);
   const consented = Boolean(user?.privacyAreas.aiSynthesis);
+  const patientVisible = Boolean(link.aiSynthesisPatientVisible);
 
   const explanation = (
     <p className="text-sm text-muted">
@@ -42,11 +44,11 @@ function AiSynthesisSettingBody({ link, state }: { link: PatientLink; state: 'ON
     </p>
   );
 
-  function change(consent: boolean) {
+  function change(consent: boolean, nextPatientVisible?: boolean) {
     // Sem `disabled` durante o envio, para o foco não sair da caixa; o clique repetido é ignorado.
     if (update.isPending) return;
     update.mutate(
-      { linkId: link.id, consent },
+      { linkId: link.id, consent, patientVisible: nextPatientVisible },
       {
         // Aceite que ficou para trás (por exemplo, em outro aparelho): pede de novo, em vez do erro.
         onError: (error) => {
@@ -106,6 +108,27 @@ function AiSynthesisSettingBody({ link, state }: { link: PatientLink; state: 'ON
               ? `Ligada. Desligar apaga na hora as sínteses que ${name} recebeu.`
               : `Desligada. ${name} não recebe nenhuma síntese.`}
           </p>
+          {state === 'ON' && (
+            <>
+              <label
+                className={`flex min-h-11 items-start gap-3 p-3 has-focus-visible:outline-2 has-focus-visible:outline-primary ${choiceCardClasses}`}
+              >
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={patientVisible}
+                  aria-disabled={update.isPending}
+                  aria-describedby={patientHintId}
+                  onChange={(event) => change(true, event.target.checked)}
+                />
+                <span className="font-medium">Também quero ver uma versão curta da síntese</span>
+              </label>
+              <p id={patientHintId} className="text-sm text-muted">
+                Mostra em Meus registros o que mais aparece, o que mudou e o que parece ajudar. Você pode desligar
+                quando quiser.
+              </p>
+            </>
+          )}
         </>
       )}
       {error}

@@ -11,13 +11,18 @@ export function createAiSynthesisController(service: AiSynthesisService) {
   const setConsent: RequestHandler = async (req, res) => {
     const user = getAuthUser(req);
     const { linkId } = linkIdSchema.parse(req.params);
-    const { consent } = consentBodySchema.parse(req.body);
-    res.status(200).json(await service.setConsent(user.id, user.privacyVersion, linkId, consent));
+    const { consent, patientVisible } = consentBodySchema.parse(req.body);
+    res.status(200).json(await service.setConsent(user.id, user.privacyVersion, linkId, consent, patientVisible));
+  };
+
+  const listForPatient: RequestHandler = async (req, res) => {
+    const user = getAuthUser(req);
+    res.status(200).json(await service.listForPatient(user.id, user.privacyVersion));
   };
 
   const listForTherapist: RequestHandler = async (req, res) => {
     res.status(200).json(await service.listForTherapist(getPatientLink(res), getAuthUser(req).privacyVersion));
   };
 
-  return { setConsent, listForTherapist };
+  return { setConsent, listForPatient, listForTherapist };
 }

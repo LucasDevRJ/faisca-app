@@ -679,7 +679,10 @@ model TherapistLink {
   therapistMessagesSeenAt DateTime?
   // Síntese com IA (DEC-152): quando o paciente consentiu, só neste vínculo e só com psicóloga.
   // null = sem consentimento. Revogar zera e apaga as sínteses do vínculo na hora.
-  aiSynthesisConsentAt    DateTime?
+  aiSynthesisConsentAt      DateTime?
+  // Fase 2 da #108 (DEC-169): o paciente opta por ver também a versão curta da síntese (seções
+  // descritivas, sem hipóteses nem temas sensíveis). Desligar o consentimento volta para false.
+  aiSynthesisPatientVisible Boolean   @default(false)
 
   patient     User          @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
   therapist   User          @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
