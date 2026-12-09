@@ -189,8 +189,9 @@ export function HowItWorksPage() {
         {AI_SYNTHESIS_SHOWN && (
           <p>
             <strong>Síntese com IA (opcional):</strong> no cartão da psicóloga em Conta, você pode permitir que uma IA
-            resuma para ela, antes das consultas, os registros das áreas que você já liberou. Ela não passa a ver nada
-            além do que já vê, e desligar apaga as sínteses na hora. Os detalhes estão em{' '}
+            resuma para ela, antes das consultas, os registros das áreas que você já liberou — e, se desejar, também
+            pode ligar a opção para ver uma versão curta da síntese em Meus registros. Ela não passa a ver nada além do
+            que já vê, e desligar apaga as sínteses na hora. Os detalhes estão em{' '}
             <Link to="/privacidade#sintese-ia" className={linkClass}>Privacidade</Link>.
           </p>
         )}

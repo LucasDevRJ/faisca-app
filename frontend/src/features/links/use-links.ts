@@ -16,6 +16,7 @@ import {
   type SharedArea,
 } from './links-api';
 import { setAiSynthesisConsent } from '../ai-synthesis/ai-synthesis-api';
+import { OWN_SYNTHESES_KEY } from '../ai-synthesis/use-ai-synthesis';
 
 const LINK_KEY = ['link'] as const;
 export const READ_RECEIPTS_KEY = ['read-receipts'] as const;
@@ -79,11 +80,17 @@ export function useSetReadReceiptsRequested() {
   );
 }
 
-// Síntese com IA (DEC-152): ligar ou desligar neste vínculo. Desligar apaga as sínteses na hora.
+// Síntese com IA (DEC-152, DEC-169): ligar/desligar neste vínculo e escolher se o paciente vê a versão curta.
 export function useSetAiSynthesisConsent() {
-  return usePatientLinkMutation(({ linkId, consent }: { linkId: string; consent: boolean }) =>
-    setAiSynthesisConsent(linkId, consent),
-  );
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ linkId, consent, patientVisible }: { linkId: string; consent: boolean; patientVisible?: boolean }) =>
+      setAiSynthesisConsent(linkId, consent, patientVisible),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: LINK_KEY });
+      void queryClient.invalidateQueries({ queryKey: OWN_SYNTHESES_KEY });
+    },
+  });
 }
 
 export function useMarkLinkSeen() {

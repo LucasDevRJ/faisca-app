@@ -426,6 +426,121 @@ describe('paciente, em Conta', () => {
     const card = await screen.findByRole('article', { name: 'Tereza Fictícia' });
     expect(within(card).queryByRole('heading', { name: /Síntese com IA/ })).not.toBeInTheDocument();
   });
+
+  it('Fase 2 (DEC-169): com a síntese ligada, permite escolher ver a versão curta em Meus registros', async () => {
+    const received: unknown[] = [];
+    let current = link({ aiSynthesis: 'ON', aiSynthesisPatientVisible: false });
+    server.use(
+      http.get('*/api/auth/me', () =>
+        HttpResponse.json({
+          user: { ...fakeUser, privacyAreas: { ...fakeUser.privacyAreas, aiSynthesis: true } },
+        }),
+      ),
+      http.get('*/api/link', () => HttpResponse.json({ links: [current], link: current, invite: null, code: null })),
+      http.put('*/api/link/:linkId/ai-synthesis', async ({ request }) => {
+        const body = (await request.json()) as { consent: boolean; patientVisible?: boolean };
+        received.push(body);
+        current = {
+          ...current,
+          aiSynthesis: body.consent ? 'ON' : 'OFF',
+          aiSynthesisPatientVisible: body.consent ? Boolean(body.patientVisible) : false,
+        };
+        return HttpResponse.json({
+          aiSynthesis: current.aiSynthesis,
+          aiSynthesisPatientVisible: current.aiSynthesisPatientVisible,
+        });
+      }),
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderRoute('/conta');
+
+    const card = await screen.findByRole('article', { name: 'Tereza Fictícia' });
+    const shortBox = within(card).getByRole('checkbox', { name: 'Também quero ver uma versão curta da síntese' });
+    expect(shortBox).not.toBeChecked();
+
+    await user.click(shortBox);
+    await waitFor(() => expect(received).toEqual([{ consent: true, patientVisible: true }]));
+    await waitFor(() => expect(shortBox).toBeChecked());
+  });
+});
+
+describe('paciente, em Meus registros (Fase 2, DEC-169)', () => {
+  it('começa recolhido, mostra as 3 seções descritivas ao abrir e leva ao próprio registro pela fonte', async () => {
+    server.use(
+      http.get('*/api/auth/me', () =>
+        HttpResponse.json({
+          user: { ...fakeUser, privacyAreas: { ...fakeUser.privacyAreas, aiSynthesis: true } },
+        }),
+      ),
+      http.get('*/api/ai-synthesis', () =>
+        HttpResponse.json({
+          syntheses: [
+            {
+              id: 's-patient-1',
+              linkId: 'link-1',
+              periodFrom: '2026-10-26',
+              periodTo: '2026-12-06',
+              generatedAt: '2026-12-07T06:00:00Z',
+              base: { from: '2026-10-26', to: '2026-12-06', records: 28, weeks: 6, areas: ['THOUGHT_RECORDS'] },
+              content: {
+                sections: [
+                  {
+                    key: 'MAIS_APARECE',
+                    items: [{ kind: 'TEMA', text: 'Autocobrança nas reuniões.', sources: [] }],
+                  },
+                  {
+                    key: 'MUDOU',
+                    items: [{ kind: 'TENDENCIA', text: 'Sono e humor melhoraram ao longo das semanas.', sources: [] }],
+                  },
+                  {
+                    key: 'AJUDA',
+                    items: [
+                      {
+                        kind: 'EXPLICACAO_ALTERNATIVA',
+                        text: 'Escrever uma explicação alternativa aliviou a ansiedade.',
+                        sources: [{ area: 'THOUGHT_RECORDS', id: 'r1', date: '2026-11-05' }],
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderRoute('/registros');
+
+    const card = await screen.findByRole('region', { name: /Síntese do período/ });
+    // Começa recolhido.
+    expect(within(card).queryByText('Autocobrança nas reuniões.')).not.toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: 'Abrir' }));
+    expect(within(card).getByText(/Não substitui a sua psicóloga/)).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { name: 'O que mais aparece' })).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { name: 'O que mudou no período' })).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { name: 'O que parece ajudar' })).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Pensamento · 05/11' })).toHaveAttribute(
+      'href',
+      '/pensamentos?semana=2026-11-02',
+    );
+  });
+
+  it('quando a API devolve lista vazia, o cartão não aparece em Meus registros', async () => {
+    server.use(
+      http.get('*/api/auth/me', () =>
+        HttpResponse.json({
+          user: { ...fakeUser, privacyAreas: { ...fakeUser.privacyAreas, aiSynthesis: true } },
+        }),
+      ),
+      http.get('*/api/ai-synthesis', () => HttpResponse.json({ syntheses: [] })),
+    );
+    renderRoute('/registros');
+
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Síntese do período/ })).not.toBeInTheDocument();
+  });
 });
 
 // Textos públicos da síntese só com a flag do app (DEC-158).
