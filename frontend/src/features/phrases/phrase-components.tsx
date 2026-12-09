@@ -35,11 +35,22 @@ export function DailyPhraseCard({ userId }: { userId: string }) {
   const phrase = dailyPhrase(todayInAppZone(), directLanguage);
 
   return (
-    <section aria-labelledby="daily-phrase-title" className="flex flex-col gap-2 rounded-lg bg-primary/15 p-4">
-      <h2 id="daily-phrase-title" className="text-sm font-medium text-primary-text">
+    // Estilo de citação (DEC-167): aspas grandes ao fundo, só decorativas, e um traço pêssego.
+    <section
+      aria-labelledby="daily-phrase-title"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-lg bg-primary/15 p-4"
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-5 left-2 font-heading text-8xl leading-none text-primary-text opacity-25 select-none"
+      >
+        &ldquo;
+      </span>
+      <h2 id="daily-phrase-title" className="relative text-xs font-semibold tracking-wider text-primary-text uppercase">
         Para hoje
       </h2>
-      <p className="font-heading text-lg leading-relaxed">{phrase.text}</p>
+      <p className="phrase-quote phrase-reveal relative font-heading text-xl leading-relaxed font-medium">{phrase.text}</p>
+      <span aria-hidden="true" className="block h-0.5 w-10 rounded-full bg-accent" />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <SaveToDrawerButton phraseId={phrase.id} />
         <button
@@ -134,7 +145,15 @@ export function SavePhrase({ userId }: { userId: string }) {
   const { directLanguage } = useAccessibility();
   const [text] = useState(() => (readPhrasesEnabled(userId) ? savePhrase(directLanguage) : ''));
   if (!text) return null;
-  return <p className="mt-2 font-heading text-base text-muted">{text}</p>;
+  // O mesmo estilo de citação do cartão Para hoje, menor (DEC-167).
+  return (
+    <p className="phrase-reveal mt-2 flex items-start gap-1.5 font-heading text-base text-muted">
+      <span aria-hidden="true" className="text-2xl leading-none text-primary-text opacity-60 select-none">
+        &ldquo;
+      </span>
+      <span className="phrase-quote">{text}</span>
+    </p>
+  );
 }
 
 // Interruptor em Conta → Personalização. Só deste aparelho, como o som ao salvar.
@@ -216,7 +235,7 @@ export function FavoritePhrasesSection() {
         <ul className="flex flex-col gap-2">
           {saved.map((phrase) => (
             <li key={phrase.id} className="flex flex-col gap-1 rounded-lg border border-border bg-surface px-4 py-3">
-              <p className="font-heading text-lg leading-relaxed">{phrase.text}</p>
+              <p className="phrase-quote font-heading text-lg leading-relaxed">{phrase.text}</p>
               <button
                 type="button"
                 aria-label={`${texts.remove}: ${phrase.text}`}
