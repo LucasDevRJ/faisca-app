@@ -44,15 +44,15 @@ export const phrases: readonly Phrase[] = [
   { id: 'f29', group: 'esperanca', text: 'A gente aprende o caminho enquanto anda, e isso não é falta de plano.' },
   { id: 'f30', group: 'esperanca', text: 'Que haja leveza no seu dia, mesmo que seja só por um instante.' },
   { id: 'f31', group: 'quemCuida', literal: true, text: 'Quem cuida também merece ser cuidado.' },
-  { id: 'f32', group: 'quemCuida', literal: true, text: 'Seu descanso também faz parte do seu trabalho.' },
+  { id: 'f32', group: 'quemCuida', literal: true, text: 'Descansar também é cuidar de si.' },
   { id: 'f33', group: 'quemCuida', literal: true, text: 'Escutar com atenção cansa. Tudo bem precisar de uma pausa.' },
   { id: 'f34', group: 'quemCuida', text: 'Entre um atendimento e outro, cabe um respiro inteiro.' },
   { id: 'f35', group: 'quemCuida', literal: true, text: 'Limites também são uma forma de cuidado.' },
   { id: 'f36', group: 'quemCuida', text: 'Nem todo encontro termina com uma resposta. Às vezes, estar presente já foi muito.' },
   { id: 'f37', group: 'quemCuida', text: 'Sua escuta é um lugar seguro para alguém. Que você também encontre os seus.' },
   { id: 'f38', group: 'quemCuida', text: 'Encerrar o dia de atendimentos também é voltar para si.' },
-  { id: 'f39', group: 'quemCuida', text: 'Antes da profissional, existe uma pessoa, e ela também precisa de colo.' },
-  { id: 'f40', group: 'quemCuida', literal: true, text: 'Cuidar de si não é tirar tempo de ninguém.' },
+  { id: 'f39', group: 'quemCuida', text: 'Antes do papel profissional, existe uma pessoa, e ela também merece cuidado.' },
+  { id: 'f40', group: 'quemCuida', literal: true, text: 'Cuidar de si também é parte do cuidar.' },
 ];
 
 // Ao salvar, só os grupos que acolhem o momento, sem convite a olhar a paisagem.
