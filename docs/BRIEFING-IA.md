@@ -69,6 +69,8 @@ Na prática clínica tradicional:
   pela vida, e uma frase curta aparece ao concluir uma atividade ou avaliar uma Ação. São 30 frases fixas,
   escritas para o Faísca, sem IA e sem olhar os registros. Dá para desligar no próprio cartão ou em Conta →
   Personalização.
+- **Gaveta de frases:** no cartão "Para hoje", **Guardar frase** guarda a frase na conta; as guardadas ficam em
+  Conta → Personalização → Minhas frases, em qualquer aparelho. Só a própria pessoa vê, sem contador.
 - **Pauta da próxima sessão:** nos cartões com **Quero conversar na próxima sessão**, o paciente pode marcar
   vários registros e retirar marcas da pauta atual. A lista fica em **Meus registros** e vai para o histórico quando
   o ciclo vira. Sem consulta marcada, a pauta permanece aberta.
