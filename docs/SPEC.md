@@ -802,7 +802,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   DEC-142, que só envia e-mail para o suporte sem guardar no banco), o "já vi" do mural da equipe
   (`PUT /therapist/team-notices/seen`, DEC-155), a conversa privada dela com a equipe
   (`/therapist/team-conversation`, DEC-156, com aceite da área `teamSupport`), a gaveta de frases da
-  própria conta (`/phrases/favorites`, DEC-171, só o código da frase) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
+  própria conta (`GET`/`PUT`/`DELETE /phrases/favorites`, DEC-171, só o código da frase) e as rotas próprias da Comunidade (DEC-113), que só leem ou alteram conteúdo
   publicado para esse grupo, mediante aceite específico de privacidade. As rotas da equipe em
   `/team/notices` (DEC-155) e `/team/conversations` (DEC-156) exigem e-mail em `TEAM_SUPPORT_EMAILS`
   e 2FA ativo e não concedem acesso a registros clínicos. A psicóloga pode moderar

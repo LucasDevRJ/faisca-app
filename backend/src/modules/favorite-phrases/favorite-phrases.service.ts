@@ -1,6 +1,6 @@
 import { prisma } from '../../lib/prisma.js';
 
-// Gaveta de frases (DEC-168). Contexto A (paciente): só a própria lista, pelo id da sessão.
+// Gaveta de frases (DEC-168). Qualquer perfil (DEC-171): só a própria lista, pelo id da sessão.
 // Devolve só os códigos, do mais recente ao mais antigo, sem userId nem data.
 export function createFavoritePhrasesService() {
   async function list(userId: string) {

@@ -3822,14 +3822,6 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   sem psicóloga vinculada (ou só com psiquiatra) não geram síntese própria nesta fase. A síntese para a
   psiquiatra continua adiada.
 
-## Adiado
-- **Exportação CSV/PDF:** os dados são consultados direto no app.
-- **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
-- **Síntese com IA para a psiquiatra:** etapa posterior da #108, depois da DEC-152 e da DEC-169.
-
-## Em aberto
-- **CSP (Content-Security-Policy) no front:** adiada na DEC-037.
-
 ## DEC-171 — Frases de acolhimento e gaveta também para as profissionais (09/12/2026)
 
 - **Decisão:** as frases de acolhimento (DEC-167) e a gaveta de frases (DEC-168) passam a valer também para as
@@ -3842,6 +3834,8 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
     `FavoritePhrase` (só o código da frase), sem tocar em dado de paciente, como o "já vi" do mural da
     equipe (DEC-155). Entrou no AGENTS.md, no `backend/CLAUDE.md`, no `revisor-regras` e na skill
     `nova-rota-api`;
+  - **substitui, na DEC-168,** o 403 para conta só de profissional, o "a profissional nunca vê a gaveta de
+    ninguém" (agora: só a própria) e o "sem exceção nova na regra 1";
   - **frases novas:** um grupo **"cuidar de quem cuida"**, com 10 frases (`f31` a `f40`), aprovadas pelo
     usuário, que aparecem **só na tela da profissional**, junto das 30 de antes. Não citam pacientes nem
     casos e não cobram desempenho. O paciente continua só com as 30;
@@ -3854,3 +3848,11 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** quem tem os dois perfis pode ver frases do dia diferentes em cada tela, porque as
   listas têm tamanhos diferentes (30 e 40). A escolha de mostrar ou não as frases continua no navegador,
   uma por conta, e vale para as duas telas.
+
+## Adiado
+- **Exportação CSV/PDF:** os dados são consultados direto no app.
+- **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
+- **Síntese com IA para a psiquiatra:** etapa posterior da #108, depois da DEC-152 e da DEC-169.
+
+## Em aberto
+- **CSP (Content-Security-Policy) no front:** adiada na DEC-037.

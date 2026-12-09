@@ -39,7 +39,7 @@ no diff, não o que se pretendia fazer. Responda em pt-BR.
      equipe em `POST /profile/team-contact` (DEC-142), que só envia e-mail ao suporte sem gravar no
      banco, o "já vi" do mural da equipe em `PUT /therapist/team-notices/seen` (DEC-155), a conversa
      privada dela com a equipe em `/therapist/team-conversation` (DEC-156, com aceite da área
-     `teamSupport`) e a gaveta de frases da própria conta em `/phrases/favorites` (DEC-171), que só
+     `teamSupport`) e a gaveta de frases da própria conta em `GET`/`PUT`/`DELETE /phrases/favorites` (DEC-171), que só
      grava o próprio `FavoritePhrase`. As rotas `/team/notices` e `/team/conversations` exigem `TEAM_SUPPORT_EMAILS`
      e 2FA ativo e nunca acessam dados clínicos.
      Qualquer outra escrita da terapeuta, ou uma marca que altere o registro, é problema.

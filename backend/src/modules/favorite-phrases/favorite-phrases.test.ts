@@ -69,7 +69,17 @@ describe('autorização (regra 1)', () => {
     expect((await patient.get('/phrases/favorites')).body).toEqual({ phraseIds: ['f07'] });
     // Nem pelo corpo dá para apontar a conta do paciente.
     expect((await therapist.put('/phrases/favorites/f01').send({ patientId: patientUser.id })).status).toBe(400);
+    expect((await therapist.delete('/phrases/favorites/f07').send({ patientId: patientUser.id })).status).toBe(400);
     expect((await patient.get('/phrases/favorites')).body).toEqual({ phraseIds: ['f07'] });
+  });
+
+  it('conta com os dois perfis tem uma gaveta só', async () => {
+    await createConfirmedUser({ email: 'dois-perfis@faisca.test', patient: true, therapist: true });
+    const both = await loginAgent('dois-perfis@faisca.test');
+    await both.put('/phrases/favorites/f07');
+    await both.put('/phrases/favorites/f31');
+    expect((await both.get('/phrases/favorites')).body).toEqual({ phraseIds: ['f31', 'f07'] });
+    expect(await prisma.favoritePhrase.count()).toBe(2);
   });
 
   it('cada paciente lê e altera só a própria gaveta', async () => {

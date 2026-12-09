@@ -31,7 +31,7 @@
   que grava apenas `TeamNoticeSeen` da própria profissional, e a conversa privada dela com a equipe
   (`/therapist/team-conversation`, DEC-156, com aceite da área `teamSupport`), que grava apenas a
   própria `TeamConversation`/`TeamMessage`, e a gaveta de frases da própria conta
-  (`PUT`/`DELETE /phrases/favorites/:phraseId`, DEC-171), que grava apenas o próprio `FavoritePhrase`
+  (`GET`/`PUT`/`DELETE /phrases/favorites`, DEC-171), que grava apenas o próprio `FavoritePhrase`
   (só o código da frase), para qualquer perfil. As rotas `/team/notices` e `/team/conversations` exigem
   e-mail em `TEAM_SUPPORT_EMAILS` e 2FA ativo e nunca acessam dados clínicos. A exceção em
   `/therapist/patients` só cria um `Plan` sob o paciente e não permite editar planos existentes ou
