@@ -3822,6 +3822,29 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   sem psicóloga vinculada (ou só com psiquiatra) não geram síntese própria nesta fase. A síntese para a
   psiquiatra continua adiada.
 
+## DEC-170 — Dados próprios da profissional no Consultório (#432) (08/12/2026)
+
+- **Decisão:** o Consultório usa rotas próprias em `/practice`. Durante o piloto, a API exige
+  sessão válida, perfil de psicóloga ou psiquiatra, e-mail em `PRACTICE_ACCESS_EMAILS` e verificação
+  em duas etapas ativa em cada requisição. Para abrir o Consultório, a profissional aceita o
+  aviso específico na versão `2026-12.7`. O aceite da versão geral do Faísca é independente.
+- **Dados próprios:** nas próximas etapas, fichas, agenda, anotações e pagamentos registrados pela
+  profissional pertencem ao Consultório dela. A API identifica a dona pela sessão e limita leitura
+  e escrita a ela. Isso inclui fichas de pessoas sem conta. Um vínculo pode servir de referência
+  para leitura dos registros do paciente pelas rotas existentes, sujeita a vínculo ativo, área
+  liberada e aceites aplicáveis. Encerrar o vínculo tira o acesso aos registros do paciente e
+  preserva a ficha própria da profissional.
+- **Motivo:** separar o trabalho da profissional do diário do paciente permite gerir o consultório
+  sem ampliar o compartilhamento já escolhido no Faísca. Só a conta convidada e protegida por 2FA
+  pode participar do piloto.
+- **Limite conhecido:** a fundação entrega autorização e comprovante versionado do aceite. A API
+  ainda não recebe ou guarda fichas, agenda, anotações ou pagamentos. Antes de tratar dados de
+  pacientes no Consultório, levar à revisão jurídica o contrato de operador (DPA), os prazos de
+  guarda, a devolução e exclusão quando a profissional sair e a verificação de CRP/CRM (DEC-016).
+  O aviso documenta a profissional como controladora dos dados de seus pacientes no Consultório e
+  o Faísca como operador desses dados, conforme as instruções da profissional.
+  A migration do aceite cita a numeração do rascunho, anterior à renumeração desta decisão.
+
 ## DEC-171 — Frases de acolhimento e gaveta também para as profissionais (09/12/2026)
 
 - **Decisão:** as frases de acolhimento (DEC-167) e a gaveta de frases (DEC-168) passam a valer também para as

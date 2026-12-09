@@ -35,6 +35,7 @@ import { createTherapistRoutes } from './modules/therapist/therapist.routes.js';
 import { createNoticesRoutes } from './modules/notices/notices.routes.js';
 import { createTeamNoticesRoutes } from './modules/team-notices/team-notices.routes.js';
 import { createTeamConversationsRoutes } from './modules/team-conversations/team-conversations.routes.js';
+import { createPracticeRoutes } from './modules/practice/practice.routes.js';
 import { createReadMarksRoutes } from './modules/read-marks/read-marks.routes.js';
 import { createReadReceiptsRoutes } from './modules/read-receipts/read-receipts.routes.js';
 import { createThoughtRecordsRoutes } from './modules/thought-records/thought-records.routes.js';
@@ -163,6 +164,7 @@ export function createApp({
   // Conversa dentro do app entre profissional e equipe do Faísca (DEC-156): exige aceite da área na
   // profissional e TEAM_SUPPORT_EMAILS + 2FA na equipe, sem acesso a registros clínicos.
   app.use(createTeamConversationsRoutes(mailer, pushSender, runAfterResponse));
+  app.use('/practice', createPracticeRoutes());
 
   app.use(notFound);
   app.use(errorHandler);

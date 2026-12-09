@@ -2,7 +2,7 @@
 // Com dois agentes trabalhando ao mesmo tempo, os dois podem escolher o mesmo próximo número; o
 // conflito de merge só aparece se escreverem no mesmo trecho do arquivo. Este script pega o resto:
 // - DEC repetida no docs/DECISIONS.md;
-// - versão repetida do aviso de privacidade (PRIVACY_VERSIONS);
+// - versão repetida dos avisos de privacidade, geral e do Consultório;
 // - novidade repetida (ANNOUNCEMENTS).
 // Uso: node scripts/check-unique-ids.mjs   (sai com 1 se achar repetição)
 import { readFileSync } from 'node:fs';
@@ -39,7 +39,10 @@ export function check(read) {
     for (const value of duplicates(values)) problems.push(`${what} repetida: ${value}`);
   };
   report('DEC', decNumbers(read('docs/DECISIONS.md')));
-  report('Versão do aviso de privacidade', listItems(read('backend/src/modules/auth/privacy.ts'), 'PRIVACY_VERSIONS'));
+  report('Versão do aviso de privacidade', [
+    ...listItems(read('backend/src/modules/auth/privacy.ts'), 'PRIVACY_VERSIONS'),
+    ...listItems(read('backend/src/modules/practice/practice-privacy.ts'), 'PRACTICE_PRIVACY_VERSIONS'),
+  ]);
   report('Novidade', listItems(read('backend/src/modules/auth/announcements.ts'), 'ANNOUNCEMENTS'));
   return problems;
 }
