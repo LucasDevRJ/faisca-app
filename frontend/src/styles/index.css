@@ -435,6 +435,16 @@
     background: transparent;
   }
 
+  /* Frase de acolhimento com cara de trecho de livro (DEC-167): itálico da fonte de títulos.
+     Com Leitura confortável, sem itálico, que é mais difícil de ler para algumas pessoas. */
+  .phrase-quote {
+    font-style: italic;
+  }
+
+  :root[data-comfortable-reading='true'] .phrase-quote {
+    font-style: normal;
+  }
+
   /* Retorno ao concluir ou avaliar (issue #93, SavedFeedback). Toca uma vez, sem repetir. O estado
      de repouso é o final: com menos movimento, a duração vai a zero e o ✓ já aparece inteiro. */
   .saved-settle {
@@ -533,5 +543,17 @@
 
   :root[data-motion='lively'] input:is([type='checkbox'], [type='radio']):not(.sr-only)::before {
     transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* A frase surge devagar uma vez, ao aparecer (DEC-167). Sem repetir. */
+  :root[data-motion='lively'] .phrase-reveal {
+    animation: faisca-phrase-in 700ms ease-out both;
+  }
+}
+
+@keyframes faisca-phrase-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }

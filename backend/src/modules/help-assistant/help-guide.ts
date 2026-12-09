@@ -31,7 +31,7 @@ export const HELP_REFERENCE_GUIDE = [
 export const HELP_AI_SYNTHESIS_SECTION = {
   id: 'sintese-ia',
   title: 'Síntese do período com IA',
-  text: 'A Síntese do período com IA é opcional e aparece só para a psicóloga, na página do paciente, quando os dois aceitam o aviso de privacidade e o paciente liga a opção em Conta, no cartão da psicóloga. O servidor prepara a síntese antes das consultas usando apenas as áreas já liberadas, com links para os registros de origem. Ela não traz diagnóstico, tratamento nem remédios, não identifica situações de crise e não substitui a avaliação da psicóloga. A psiquiatra não vê. Desligar a opção em Conta apaga as sínteses na hora.',
+  text: 'A Síntese do período com IA é opcional e vale no vínculo com a psicóloga quando os dois aceitam o aviso de privacidade e o paciente liga a opção em Conta, no cartão da psicóloga. Se desejar, o paciente também pode marcar a opção para ver uma versão curta da síntese em Meus registros (o que mais aparece, o que mudou e o que parece ajudar). O servidor prepara a síntese antes das consultas usando apenas as áreas já liberadas, com links para os registros de origem. Ela não traz diagnóstico, tratamento nem remédios, não identifica situações de crise e não substitui a avaliação da psicóloga. A psiquiatra não vê. Desligar a opção em Conta apaga as sínteses na hora.',
 } as const;
 
 export const HELP_EXAMPLES = [...RECORD_EXAMPLES, ...FEATURE_EXAMPLES];
@@ -88,4 +88,4 @@ export const HELP_OFF_TOPIC = {
 // A conferência do guia deve acompanhar mudanças na página pública. A seção da síntese com IA só
 // entra no guia ativo quando AI_SYNTHESIS_ENABLED está ligada (DEC-158, DEC-166); o texto da revisão
 // leve entra no PR que ligar a funcionalidade (DEC-160).
-export const HELP_PAGE_FINGERPRINT = 'b5cbfa0e3c41eb18d9f0b6e9c7086595ba6f260a4d7e9fc9b549b2cbbfdda9c2';
+export const HELP_PAGE_FINGERPRINT = '2749837f89004962dbca9477a52f3018c1d2d6a43a8710db29c1ca2f290f6888';

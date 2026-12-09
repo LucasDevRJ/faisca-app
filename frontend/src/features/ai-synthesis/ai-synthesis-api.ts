@@ -41,12 +41,38 @@ export type Synthesis = {
 
 export type AiSynthesisConsent = 'ON' | 'OFF';
 
+export type PatientSynthesisSectionKey = 'MAIS_APARECE' | 'MUDOU' | 'AJUDA';
+export type PatientSynthesis = {
+  id: string;
+  linkId: string;
+  periodFrom: string;
+  periodTo: string;
+  generatedAt: string | null;
+  base: SynthesisBase | null;
+  content: {
+    sections: { key: PatientSynthesisSectionKey; items: SynthesisItem[] }[];
+  };
+};
+
 export async function fetchSyntheses(patientId: string): Promise<Synthesis[]> {
   const { data } = await api.get<{ syntheses: Synthesis[] }>(`/therapist/patients/${patientId}/ai-synthesis`);
   return data.syntheses;
 }
 
-export async function setAiSynthesisConsent(linkId: string, consent: boolean): Promise<AiSynthesisConsent> {
-  const { data } = await api.put<{ aiSynthesis: AiSynthesisConsent }>(`/link/${linkId}/ai-synthesis`, { consent });
-  return data.aiSynthesis;
+export async function fetchOwnSyntheses(): Promise<PatientSynthesis[]> {
+  const { data } = await api.get<{ syntheses: PatientSynthesis[] }>('/ai-synthesis');
+  return data.syntheses;
+}
+
+export async function setAiSynthesisConsent(
+  linkId: string,
+  consent: boolean,
+  patientVisible?: boolean,
+): Promise<{ aiSynthesis: AiSynthesisConsent; aiSynthesisPatientVisible?: boolean }> {
+  const body = patientVisible === undefined ? { consent } : { consent, patientVisible };
+  const { data } = await api.put<{ aiSynthesis: AiSynthesisConsent; aiSynthesisPatientVisible?: boolean }>(
+    `/link/${linkId}/ai-synthesis`,
+    body,
+  );
+  return data;
 }

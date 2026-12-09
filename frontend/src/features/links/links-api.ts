@@ -43,9 +43,10 @@ export type PatientLink = {
   readReceipts: PatientReadReceipts;
   // avatarVersion: quando a foto dela mudou, ou null sem foto (DEC-061). Conselho opcional.
   therapist: { name: string; email: string; avatarVersion: string | null; councilNumber: string | null };
-  // Síntese com IA (DEC-152): o consentimento deste vínculo. Só vem com a funcionalidade ligada e com
-  // psicóloga.
+  // Síntese com IA (DEC-152, DEC-169): o consentimento deste vínculo e se o paciente quer ver a
+  // versão curta. Só vêm com a funcionalidade ligada e com psicóloga.
   aiSynthesis?: 'ON' | 'OFF';
+  aiSynthesisPatientVisible?: boolean;
 };
 
 export type PatientReadReceipts = 'OFF' | 'REQUESTED' | 'ON';
