@@ -3872,6 +3872,24 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   listas têm tamanhos diferentes (30 e 40). A escolha de mostrar ou não as frases continua no navegador,
   uma por conta, e vale para as duas telas.
 
+## DEC-172 — Fichas de pacientes no Consultório (#433) (13/12/2026)
+
+- **Decisão:** cada ficha pertence à psicóloga ou psiquiatra que a cadastrou no próprio
+  Consultório (DEC-170). A profissional cria e edita nome ou apelido (120 caracteres), contato
+  opcional (160) e observação administrativa curta (300). Arquivar retira a ficha da lista ativa.
+  Excluir a conta da profissional exclui as fichas do banco ativo.
+- A ficha pode existir sem conta no Faísca. A profissional pode associá-la a um vínculo ativo
+  da própria conta, ou retirar a associação. Essa operação não cria, encerra ou altera o vínculo
+  na conta do paciente. O fim do vínculo preserva a ficha e fecha o acesso aos dados da conta do
+  paciente. A leitura compartilhada usa as mesmas rotas, permissões e aceites de antes.
+- O aviso próprio passa à versão `2026-12.8` para descrever os dados da ficha (DEC-042).
+  O desenvolvimento e a validação usam dados fictícios. As questões de guarda e exclusão indicadas
+  na DEC-170 continuam previstas para revisão antes do tratamento de dados reais no piloto.
+- **Motivo:** permitir o cadastro das pessoas atendidas sem depender de inscrição no Faísca e
+  dar à profissional acesso aos registros já compartilhados pelo paciente a partir da ficha.
+- **Limite conhecido:** agenda, anotações de sessão e pagamentos seguem nas respectivas etapas.
+  A migration e a API são aditivas e precedem o PR de interface (DEC-056).
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
