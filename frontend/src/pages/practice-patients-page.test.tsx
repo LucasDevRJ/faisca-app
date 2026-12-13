@@ -72,6 +72,7 @@ describe('Consultório → Pacientes', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar arquivamento' }));
     expect(await screen.findByText('Nenhuma ficha ativa.')).toBeInTheDocument();
     expect(screen.getByText('Ficha arquivada.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nova ficha' })).toHaveFocus();
     expect(screen.queryByText('lia@faisca.test')).not.toBeInTheDocument();
   });
 

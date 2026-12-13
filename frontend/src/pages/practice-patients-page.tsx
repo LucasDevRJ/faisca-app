@@ -72,11 +72,11 @@ function PracticeWorkspace({ userId }: { userId: string }) {
     if (denied) void client.invalidateQueries({ queryKey: [...practiceKey(userId), 'notice'] });
   }, [denied, client, userId]);
   useEffect(() => {
-    if (!id && backToList.current) {
+    if (!id && backToList.current && !patients.isFetching) {
       backToList.current = false;
       newButton.current?.focus();
     }
-  }, [id]);
+  }, [feedback, id, patients.isFetching]);
 
   function saved(patientId: string) {
     setCreating(false);
@@ -85,13 +85,9 @@ function PracticeWorkspace({ userId }: { userId: string }) {
   }
 
   function archived() {
+    backToList.current = true;
     setFeedback('Ficha arquivada.');
-    if (id) {
-      backToList.current = true;
-      navigate(PRACTICE_PATIENTS_PATH);
-    } else {
-      requestAnimationFrame(() => newButton.current?.focus());
-    }
+    if (id) navigate(PRACTICE_PATIENTS_PATH);
   }
 
   const listHiddenOnMobile = id || creating ? 'hidden sm:block' : '';
