@@ -162,6 +162,10 @@ model User {
 
   // Aceites do aviso específico do Consultório (DEC-170).
   practicePrivacyAcceptances PracticePrivacyAcceptance[]
+
+  // Consentimento do paciente para a leitura "Minha jornada com IA" (DEC-173). Null = desligado.
+  aiJourneyConsentAt DateTime?
+  journeyAnalyses    PatientJourneyAnalysis[]
 }
 
 // Só contagem diária e comprovante do aceite. Perguntas e respostas ficam fora do banco.
@@ -650,39 +654,39 @@ enum CommunityReportStatus {
 // Escritos à mão na migration: no máximo um vínculo ativo por paciente e tipo (índice único parcial, DEC-097)
 // e ninguém se vincula a si mesmo (CHECK).
 model TherapistLink {
-  messages                PrivateMessage[]
-  agreedTasks             HomeworkTask[]
-  recordShares            RecordShare[]
-  id                      String           @id @default(uuid()) @db.Uuid
-  patientId               String           @db.Uuid
-  therapistId             String           @db.Uuid
-  method                  LinkMethod
-  createdAt               DateTime         @default(now())
-  revokedAt               DateTime?
+  messages                  PrivateMessage[]
+  agreedTasks               HomeworkTask[]
+  recordShares              RecordShare[]
+  id                        String           @id @default(uuid()) @db.Uuid
+  patientId                 String           @db.Uuid
+  therapistId               String           @db.Uuid
+  method                    LinkMethod
+  createdAt                 DateTime         @default(now())
+  revokedAt                 DateTime?
   // O tipo da profissional no momento do vínculo (DEC-097): o índice único parcial usa ele.
-  kind                    ProfessionalKind
+  kind                      ProfessionalKind
   // O que o paciente liberou para esta profissional. Vínculo novo começa sem nada; os que já
   // existiam ganharam todas as áreas na migration, para nada mudar para quem já usava.
-  sharedAreas             SharedArea[]     @default([])
+  sharedAreas               SharedArea[]     @default([])
   // null = o paciente ainda não viu o aviso de novo vínculo no app.
-  seenByPatientAt         DateTime?
+  seenByPatientAt           DateTime?
   // "Lido" para o paciente (DEC-117): só aparece com os dois lados ligados. O paciente pede
   // (requestedAt) e a profissional ativa (sharedAt) ou responde "Agora não" (notNowAt), que só
   // esconde o aviso dela. O paciente nunca vê a recusa. Desligar do lado do paciente zera os três.
-  readReceiptsRequestedAt DateTime?
-  readReceiptsSharedAt    DateTime?
-  readReceiptsNotNowAt    DateTime?
+  readReceiptsRequestedAt   DateTime?
+  readReceiptsSharedAt      DateTime?
+  readReceiptsNotNowAt      DateTime?
   // Mensagens (DEC-127): até que mensagem cada pessoa viu a conversa (hora da mais recente que ela
   // abriu), só para o selo "Nova" dela. A API nunca mostra o "visto" de um ao outro (sem recibo de
   // leitura, DEC-125).
-  patientMessagesSeenAt   DateTime?
-  therapistMessagesSeenAt DateTime?
+  patientMessagesSeenAt     DateTime?
+  therapistMessagesSeenAt   DateTime?
   // Síntese com IA (DEC-152): quando o paciente consentiu, só neste vínculo e só com psicóloga.
   // null = sem consentimento. Revogar zera e apaga as sínteses do vínculo na hora.
   aiSynthesisConsentAt      DateTime?
   // Fase 2 da #108 (DEC-169): o paciente opta por ver também a versão curta da síntese (seções
   // descritivas, sem hipóteses nem temas sensíveis). Desligar o consentimento volta para false.
-  aiSynthesisPatientVisible Boolean   @default(false)
+  aiSynthesisPatientVisible Boolean          @default(false)
 
   patient     User          @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
   therapist   User          @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
@@ -733,6 +737,49 @@ model AiSynthesis {
 
 // Teto mensal de chamadas ao provedor da síntese (DEC-152), reservado antes de cada chamada.
 model AiSynthesisUsage {
+  // Mês no fuso de São Paulo, como "2026-12".
+  month     String   @id
+  calls     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+// Estado da leitura longitudinal "Minha jornada com IA" (DEC-173).
+enum AiJourneyStatus {
+  GERANDO
+  PRONTA
+  BASE_INSUFICIENTE
+  FALHOU
+}
+
+// Leitura longitudinal sob demanda para o próprio paciente (DEC-173). A conta guarda até as 4 mais
+// recentes; revogar o consentimento ou excluir a conta apaga todas na hora. Nenhuma profissional vê.
+model PatientJourneyAnalysis {
+  id             String          @id @default(uuid()) @db.Uuid
+  userId         String          @db.Uuid
+  periodFrom     DateTime        @db.Date
+  periodTo       DateTime        @db.Date
+  status         AiJourneyStatus @default(GERANDO)
+  // Quantos registros, meses, dias cobertos, áreas e se incluiu "Sobre mim".
+  base           Json?
+  // Série mensal calculada pelo servidor (humor, sono, ações, atividades, RPDs).
+  monthlyMetrics Json?
+  // Só na PRONTA: seções descritivas aprovadas com fontes e referências delicadas.
+  content        Json?
+  model          String?
+  promptVersion  String?
+  inputTokens    Int?
+  outputTokens   Int?
+  generatedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Teto mensal de chamadas ao provedor de "Minha jornada com IA" (DEC-173), reservado antes de cada chamada.
+model AiJourneyUsage {
   // Mês no fuso de São Paulo, como "2026-12".
   month     String   @id
   calls     Int      @default(0)

@@ -8,15 +8,18 @@ const ACTIVITY_VIDEOS_SHOWN =
   import.meta.env.VITE_HELP_ASSISTANT_ENABLED === 'true' || import.meta.env.VITE_ACTIVITY_VIDEOS_ENABLED === 'true';
 const ACTION_VIDEOS_SHOWN = ACTIVITY_VIDEOS_SHOWN || import.meta.env.VITE_ACTION_VIDEOS_ENABLED === 'true';
 export const AI_SYNTHESIS_SHOWN = import.meta.env.VITE_AI_SYNTHESIS_ENABLED === 'true';
+export const AI_JOURNEY_SHOWN = import.meta.env.VITE_AI_JOURNEY_ENABLED === 'true';
 
-export const SHOWN_PRIVACY_VERSION = AI_SYNTHESIS_SHOWN
-  ? ACTIVITY_VIDEOS_SHOWN
-    ? '2026-12.6'
-    : ACTION_VIDEOS_SHOWN
-      ? '2026-12.5'
-      : '2026-12.1'
-  : ACTIVITY_VIDEOS_SHOWN
-    ? '2026-12.4'
-    : ACTION_VIDEOS_SHOWN
-      ? '2026-12.3'
-      : '2026-12.2';
+export const SHOWN_PRIVACY_VERSION = AI_JOURNEY_SHOWN
+  ? '2026-12.9'
+  : AI_SYNTHESIS_SHOWN
+    ? ACTIVITY_VIDEOS_SHOWN
+      ? '2026-12.6'
+      : ACTION_VIDEOS_SHOWN
+        ? '2026-12.5'
+        : '2026-12.1'
+    : ACTIVITY_VIDEOS_SHOWN
+      ? '2026-12.4'
+      : ACTION_VIDEOS_SHOWN
+        ? '2026-12.3'
+        : '2026-12.2';
