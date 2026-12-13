@@ -204,7 +204,7 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
               </details>
             ) : <WeekChart activities={activities} period={inCycle ? 'no ciclo' : 'na semana'} />}
 
-            <ol className="flex flex-col gap-2 sm:gap-6">
+            <ol className="cascade-list flex flex-col gap-2 sm:gap-6">
               {days.map((day) => {
                 const ofDay = activities.filter((a) => a.activityDate === day);
                 const isToday = day === today;
