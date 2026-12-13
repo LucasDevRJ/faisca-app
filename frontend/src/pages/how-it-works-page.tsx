@@ -323,6 +323,11 @@ export function HowItWorksPage() {
           <li><strong>Fale com a equipe:</strong> em Conta, abre a conversa privada dentro do app com a equipe do Faísca (ou use <a href="mailto:suporte@minhafaisca.com.br" className={`${linkClass} break-all`}>suporte@minhafaisca.com.br</a>) para enviar sugestões, relatar problemas, tirar dúvidas ou sugerir revisão de textos, sem incluir dados de pacientes. Você pode baixar cópia em texto ou apagar a conversa quando quiser.</li>
         </ul>
         <p>O Faísca não envia à profissional o texto de cada registro por e-mail ou push.</p>
+        <div id="consultorio" className="flex scroll-mt-6 flex-col gap-2">
+          <h3 className="text-xl font-semibold">Consultório e fichas de pacientes</h3>
+          <p>Profissionais convidadas ao piloto podem abrir <strong>Meus pacientes → Consultório · Pacientes</strong> depois de ativar a verificação em duas etapas e aceitar o aviso do Consultório. A ficha guarda nome ou apelido, contato opcional e uma observação curta, inclusive para pessoas sem conta no Faísca.</p>
+          <p>Só a profissional que criou a ficha pode abri-la, editar ou arquivar. Ela pode associar um vínculo existente para consultar os registros que o paciente liberou. Se o vínculo for encerrado, a ficha permanece no Consultório e o acesso aos registros compartilhados termina.</p>
+        </div>
       </Section>
 
       <Section id="comunidade" title="Comunidade de apoio">

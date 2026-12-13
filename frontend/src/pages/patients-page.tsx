@@ -17,6 +17,7 @@ import { PendingReadReceiptsRequests } from '../features/read-receipts/read-rece
 import { DailyPhraseCard } from '../features/phrases/phrase-components';
 import { TeamNoticesCard } from '../features/team-notices/team-notices-card';
 import { TeamConversationUnreadCard } from '../features/team-conversations/team-conversation-card';
+import { PRACTICE_PATIENTS_PATH } from '../features/practice/practice-api';
 
 // Selo da agenda (DEC-045): "em pausa", "encerrada" ou "sem agenda". Vem do resumo de cada
 // paciente, que já passa pela checagem de vínculo; se não carregar, o item só fica sem selo.
@@ -98,6 +99,11 @@ export function PatientsPage() {
     <>
       <h1 className="text-4xl font-bold">Meus pacientes</h1>
       <PrivacyUpdateBanner />
+      {session?.isPracticeInvited && (
+        <Link to={PRACTICE_PATIENTS_PATH} className="rounded-lg border border-border bg-surface p-4 font-semibold text-primary-text shadow-soft">
+          Consultório · Pacientes
+        </Link>
+      )}
       <TeamNoticesCard />
       <TeamConversationUnreadCard />
       {patients.data && <ToReadTotal patients={patients.data} />}
