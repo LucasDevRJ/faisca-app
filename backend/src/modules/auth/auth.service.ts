@@ -12,6 +12,7 @@ import type { LinksService } from '../links/links.service.js';
 import { toAccessibilitySettings, type AccessibilitySettings } from '../profile/profile.service.js';
 import { isCommunityModeratorAccount } from '../../middlewares/require-community-moderator.js';
 import { isTeamSupportAccount } from '../../middlewares/require-team-support.js';
+import { isPracticeInvited } from '../practice/practice-invitation.js';
 import {
   accountDeletedEmail,
   accountExistsEmail,
@@ -62,6 +63,7 @@ export type PublicUser = {
   isTeamSupport: boolean;
   // Permissão da própria conta para mostrar o atalho da fila (DEC-113).
   isCommunityModerator: boolean;
+  isPracticeInvited: boolean;
 };
 
 export function toPublicUser(
@@ -109,6 +111,7 @@ export function toPublicUser(
     tipsDisabled: user.tipsDisabled,
     isTeamSupport: isTeamSupportAccount(user),
     isCommunityModerator: isCommunityModeratorAccount(user),
+    isPracticeInvited: isPracticeInvited(user),
   };
 }
 

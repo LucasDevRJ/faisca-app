@@ -1,20 +1,17 @@
 import { Router, type RequestHandler } from 'express';
-import { env } from '../../config/env.js';
 import { AppError } from '../../errors/app-error.js';
 import { createRecordWriteLimit } from '../../middlewares/rate-limit.js';
 import { getAuthUser, requireAuth } from '../../middlewares/require-auth.js';
 import { recordPracticePrivacyAcceptance, showPracticePrivacy } from './practice.controller.js';
+import {
+  archivePatient, createPatient, getPatient, linkPatient, listLinks, listPatients, updatePatient,
+} from './practice-patients.controller.js';
 import { hasPracticePrivacyAcceptance } from './practice.service.js';
+import { isPracticeInvited } from './practice-invitation.js';
 
 const requirePracticeInvitation: RequestHandler = (req, _res, next) => {
   const account = getAuthUser(req);
-  const invited = env.PRACTICE_ACCESS_EMAILS.split(',').some((email) =>
-    email.trim().toLowerCase() === account.email.trim().toLowerCase(),
-  );
-  const eligibleProfile = account.hasTherapistProfile &&
-    (account.professionalKind === 'PSICOLOGIA' || account.professionalKind === 'PSIQUIATRIA');
-
-  if (!eligibleProfile || !invited) {
+  if (!isPracticeInvited(account)) {
     throw new AppError(403, 'FORBIDDEN', 'Você não tem acesso ao Consultório.');
   }
   if (!account.twoFactorEmail && account.totpEnabledAt === null) {
@@ -39,5 +36,13 @@ export function createPracticeRoutes() {
 
   router.use(requirePracticePrivacyAcceptance);
   router.get('/access', (_req, res) => res.sendStatus(204));
+  const writeLimit = createRecordWriteLimit();
+  router.get('/patients', listPatients);
+  router.post('/patients', writeLimit, createPatient);
+  router.get('/patients/:id', getPatient);
+  router.patch('/patients/:id', writeLimit, updatePatient);
+  router.put('/patients/:id/archive', writeLimit, archivePatient);
+  router.put('/patients/:id/link', writeLimit, linkPatient);
+  router.get('/links', listLinks);
   return router;
 }

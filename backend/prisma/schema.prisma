@@ -162,6 +162,7 @@ model User {
 
   // Aceites do aviso específico do Consultório (DEC-170).
   practicePrivacyAcceptances PracticePrivacyAcceptance[]
+  practicePatients           PracticePatient[]
 }
 
 // Só contagem diária e comprovante do aceite. Perguntas e respostas ficam fora do banco.
@@ -687,6 +688,7 @@ model TherapistLink {
   patient     User          @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
   therapist   User          @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
   aiSyntheses AiSynthesis[]
+  practicePatients PracticePatient[]
 
   @@index([patientId])
   @@index([therapistId])
@@ -1018,6 +1020,23 @@ model PracticePrivacyAcceptance {
   professional User @relation(fields: [professionalId], references: [id], onDelete: Cascade)
 
   @@id([professionalId, version])
+}
+
+// Ficha própria da profissional no Consultório (DEC-172).
+model PracticePatient {
+  id             String    @id @default(uuid()) @db.Uuid
+  professionalId String    @db.Uuid
+  linkId         String?   @db.Uuid
+  name           String
+  contact        String?
+  observation    String?
+  archivedAt     DateTime?
+
+  professional User           @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  link         TherapistLink? @relation(fields: [linkId], references: [id], onDelete: SetNull)
+
+  @@index([professionalId, archivedAt])
+  @@index([linkId])
 }
 
 // Conversa dentro do app entre uma profissional (psicóloga ou psiquiatra) e a equipe do Faísca

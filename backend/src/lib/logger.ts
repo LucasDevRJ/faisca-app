@@ -100,6 +100,8 @@ const SENSITIVE_KEYS = [
   'fullName',
   'notes',
   'observation',
+  // Ficha própria do Consultório (DEC-172); nome e observação já estão acima.
+  'contact',
   // Notas da atividade: vontade, prazer e realização (DEC-028).
   'wantBefore',
   'pleasure',

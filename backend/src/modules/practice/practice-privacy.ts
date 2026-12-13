@@ -1,13 +1,13 @@
 // Aviso próprio do Consultório, separado do aviso geral do Faísca (DEC-170).
-export const PRACTICE_PRIVACY_VERSIONS = ['2026-12.7'] as const;
+export const PRACTICE_PRIVACY_VERSIONS = ['2026-12.7', '2026-12.8'] as const;
 
 export const practicePrivacyNotice = {
   version: PRACTICE_PRIVACY_VERSIONS.at(-1)!,
   title: 'Privacidade no Consultório',
   sections: [
     {
-      heading: 'O que você poderá guardar',
-      text: 'O Consultório foi pensado para você guardar fichas, agendamentos, anotações e informações de pagamento das pessoas que atende, inclusive de quem não tem conta no Faísca. Nesta etapa, o Faísca registra na sua conta a versão deste aviso que você aceitou e a data do aceite.',
+      heading: 'O que fica na ficha',
+      text: 'Você pode guardar o nome ou apelido, um contato opcional e uma observação administrativa curta das pessoas que atende, inclusive de quem não tem conta no Faísca. Ao associar um vínculo existente, o Faísca guarda a referência ao vínculo. O cadastro da ficha não envia e-mail nem convite. O Faísca também registra na sua conta a versão deste aviso e a data do aceite.',
     },
     {
       heading: 'Responsabilidades pelo uso dos dados',
@@ -16,6 +16,10 @@ export const practicePrivacyNotice = {
     {
       heading: 'Quem pode acessar',
       text: 'Só você pode abrir e alterar o conteúdo do seu Consultório pelo aplicativo. Para ler o que uma pessoa registrou na própria conta, é preciso ter vínculo ativo, acesso à área liberado por ela e os aceites aplicáveis. Se o vínculo terminar, você perde acesso aos registros da conta dela e mantém o que cadastrou no seu Consultório.',
+    },
+    {
+      heading: 'Arquivamento e exclusão da conta',
+      text: 'Arquivar retira a ficha da lista de pacientes ativos e mantém os dados armazenados. Excluir sua conta remove as fichas do banco ativo. O aviso geral do Faísca explica a retenção das cópias de segurança.',
     },
   ],
 };
