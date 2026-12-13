@@ -91,7 +91,7 @@ export function PlansPage() {
       )}
 
       {active.length > 0 && (
-        <ul className="flex flex-col gap-4" aria-label="Planos ativos">
+        <ul className="cascade-list flex flex-col gap-4" aria-label="Planos ativos">
           {active.map((plan) => (
             <li key={plan.id}>
               <PlanCard
