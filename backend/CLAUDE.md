@@ -46,6 +46,10 @@
   Consultório usam a dona da sessão. A ficha pode ser de pessoa sem conta. Um vínculo só permite
   consultar os registros do paciente pelas rotas de leitura existentes, com as verificações de
   vínculo ativo, área liberada e aceites aplicáveis. Encerrar o vínculo mantém a ficha própria.
+  Na agenda do Consultório (DEC-175), somente o paciente do vínculo pode aceitar um convite e
+  criar a consulta na agenda pessoal. Remarcar ou desmarcar no Consultório retira apenas o horário
+  originado daquele convite ainda associado a um vínculo ativo. Qualquer escrita na agenda
+  pessoal que possa conflitar com o aceite usa o lock transacional do paciente.
 - Links privados (DEC-163) usam `GET /record-shares/:id` para encontrar o destino antes de saber
   o `patientId`. A referência só resolve para a profissional escolhida pelo paciente. O servidor
   confere o vínculo exato e ativo, a área liberada, os aceites aplicáveis dos dois e a existência do

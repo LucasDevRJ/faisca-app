@@ -97,6 +97,11 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    Quando houver ficha ligada a um vínculo, os registros da conta do paciente continuam nas rotas
    já autorizadas, com vínculo ativo, área liberada e aceites aplicáveis. O fim do vínculo preserva
    a ficha própria e revoga o acesso aos registros da conta do paciente.
+   Na agenda (DEC-175), a profissional grava os próprios horários em `/practice/consultations`.
+   Um convite ativo dá ao paciente a opção de aceitar ou recusar em `/appointments/invitations`.
+   Só o aceite do paciente inclui uma consulta na agenda pessoal. A desmarcação ou remarcação
+   pela profissional retira apenas o horário originado daquele convite ainda associado, com
+   vínculo ativo. Sem acesso à agenda ou a outros dados pessoais do paciente por esse fluxo.
    No contexto de paciente, só os próprios dados.
    Toda rota nova com dado de paciente precisa de teste de autorização (caso permitido e negado).
 2. **Registros finais são imutáveis.** Editar ou excluir atividade CONCLUIDA ou NAO_REALIZADA retorna 409.

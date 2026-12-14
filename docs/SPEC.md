@@ -844,8 +844,8 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   ou atualizam a ficha ativa da profissional autenticada. `PUT /practice/patients/:id/archive`
   retira a ficha da lista ativa e preserva a data original do arquivamento em chamadas repetidas.
   A exclusão da conta da profissional remove suas fichas do banco ativo. A profissional pode
-  cadastrar pessoas com ou sem conta, sem convite ou e-mail. Agenda, anotações de sessão e
-  pagamentos serão entregues nas próximas etapas.
+  cadastrar pessoas com ou sem conta, sem convite ou e-mail. Anotações de sessão e pagamentos
+  serão entregues nas próximas etapas.
 - `GET /practice/links` mostra os vínculos ativos da própria profissional para seleção.
   `PUT /practice/patients/:id/link` associa um desses vínculos ou retira a associação com
   `linkId: null`. O vínculo na conta do paciente segue governado pelas regras de vínculo.
@@ -854,6 +854,19 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - Quando uma ficha for ligada a um vínculo, consultar registros da conta do paciente continuará a
   exigir vínculo ativo, área liberada e aceites aplicáveis. O fim do vínculo retira essa leitura
   e preserva a ficha criada pela profissional.
+- **Agenda (DEC-175):** a profissional consulta dia ou semana, marca horários em fichas ativas e
+  pode remarcar ou desmarcar uma ocorrência futura. O fuso da interface é America/Sao_Paulo.
+  A repetição semanal ou quinzenal tem data final e é verificada antes de gravar o conjunto.
+  Sobreposições na agenda da profissional não são permitidas.
+  A remarcação pode reenviar ao vínculo original. Para enviar a uma pessoa que foi vinculada
+  depois do agendamento, marque uma nova consulta.
+- **Convites:** só a pessoa do vínculo ativo recebe a proposta. Cada ocorrência tem uma resposta.
+  O aceite inclui uma consulta na agenda pessoal se o dia estiver livre e o aviso da agenda tiver
+  sido aceito. Recusar ou deixar pendente não muda a agenda pessoal nem o ciclo. Um novo horário
+  pede um novo aceite. Desmarcar ou substituir retira somente o horário aceito que ainda estiver
+  associado ao convite de um vínculo ativo. Uma edição pela agenda pessoal retira essa associação.
+  Quando termina o vínculo, convites pendentes deixam de estar disponíveis e horários já aceitos
+  ficam sob controle do paciente. Nenhum dado próprio da ficha aparece no convite.
 - No aviso do Consultório, a profissional é a controladora dos dados de seus pacientes nessa área
   e o Faísca atua como operador. Revisar com assessoria jurídica o contrato de operador, os prazos
   de guarda, a devolução e a exclusão de conteúdo na saída e a verificação de CRP/CRM (DEC-016)

@@ -2,6 +2,7 @@ import { AppError } from '../../errors/app-error.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
+import { lockTransaction } from '../../lib/transaction-lock.js';
 import type { PracticePatientInput, PracticePatientUpdate } from './practice-patients.schema.js';
 
 const linkStatusSelect = {
@@ -98,6 +99,7 @@ export async function listPracticeLinks(professionalId: string) {
 export async function setPracticePatientLink(professionalId: string, id: string, linkId: string | null) {
   const where = activePatient(professionalId, id);
   await prisma.$transaction(async (tx) => {
+    await lockTransaction(tx, `practice-agenda:${professionalId}`);
     if (linkId) {
       // A revogação grava nesta mesma linha. Mantemos o vínculo ativo até concluir a associação.
       const activeLink = await tx.$queryRaw<{ id: string }[]>`
@@ -107,7 +109,19 @@ export async function setPracticePatientLink(professionalId: string, id: string,
       `;
       if (!activeLink.length) throw unavailableLink();
     }
+    const saved = await tx.practicePatient.findFirst({ where, select: { linkId: true } });
     const result = await tx.practicePatient.updateMany({ where, data: { linkId } });
     if (result.count === 0) throw unavailable();
+    if (saved?.linkId && saved.linkId !== linkId) {
+      const invitations = { consultation: { practicePatientId: id }, linkId: saved.linkId };
+      await tx.practiceConsultationInvite.updateMany({
+        where: { ...invitations, status: 'PENDING' },
+        data: { status: 'WITHDRAWN', withdrawnAt: new Date() },
+      });
+      await tx.practiceConsultationInvite.updateMany({
+        where: { ...invitations, status: 'ACCEPTED' },
+        data: { appointmentId: null },
+      });
+    }
   });
 }

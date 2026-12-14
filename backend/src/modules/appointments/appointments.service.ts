@@ -10,6 +10,7 @@ import {
   todayInAppZone,
 } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
+import { lockTransaction } from '../../lib/transaction-lock.js';
 import type {
   AppointmentInput,
   CycleQuery,
@@ -84,8 +85,8 @@ function tooFarAhead() {
   return new AppError(400, 'DATE_TOO_FAR', `Escolha uma data em até ${MAX_AHEAD_DAYS} dias.`);
 }
 
-async function findOwned(userId: string, id: string): Promise<Appointment> {
-  const appointment = await prisma.appointment.findUnique({ where: { id } });
+async function findOwned(db: Db, userId: string, id: string): Promise<Appointment> {
+  const appointment = await db.appointment.findUnique({ where: { id } });
   if (!appointment) throw notFound();
   if (appointment.userId !== userId) throw forbidden();
   return appointment;
@@ -155,6 +156,22 @@ function assertDayFree(agenda: Agenda, date: string, ignore: (session: Session) 
   if (busy) throw alreadyExists();
 }
 
+export function lockPatientAgenda(tx: Prisma.TransactionClient, userId: string) {
+  return lockTransaction(tx, `appointments:${userId}`);
+}
+
+// A mesma escrita serve para o formulário e para o aceite explícito de um convite.
+export async function addPatientAppointment(tx: Prisma.TransactionClient, userId: string, input: AppointmentInput) {
+  assertDayFree(await loadAgenda(tx, userId), input.appointmentDate);
+  return withUnique(() => tx.appointment.create({
+    data: {
+      userId,
+      appointmentDate: dateOnlyToDate(input.appointmentDate),
+      appointmentTime: timeOnlyToDate(input.appointmentTime),
+    },
+  }));
+}
+
 function now() {
   return { today: todayInAppZone(), nowTime: nowTimeInAppZone() };
 }
@@ -195,38 +212,37 @@ export function createAppointmentsService() {
 
   // Consultas avulsas (DEC-030), agora com hora.
   async function create(userId: string, input: AppointmentInput) {
-    assertDayFree(await loadAgenda(prisma, userId), input.appointmentDate);
-    const appointment = await withUnique(() =>
-      prisma.appointment.create({
-        data: {
-          userId,
-          appointmentDate: dateOnlyToDate(input.appointmentDate),
-          appointmentTime: timeOnlyToDate(input.appointmentTime),
-        },
-      }),
-    );
+    const appointment = await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
+      return addPatientAppointment(tx, userId, input);
+    });
     return toPublicAppointment(appointment);
   }
 
   async function update(userId: string, id: string, input: AppointmentInput) {
-    await findOwned(userId, id);
-    assertDayFree(await loadAgenda(prisma, userId), input.appointmentDate, (s) => s.appointmentId === id);
-    const appointment = await withUnique(() =>
-      prisma.appointment.update({
+    const appointment = await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
+      await findOwned(tx, userId, id);
+      assertDayFree(await loadAgenda(tx, userId), input.appointmentDate, (s) => s.appointmentId === id);
+      // A edição do paciente transforma o horário em uma consulta administrada só por ele.
+      await tx.practiceConsultationInvite.updateMany({ where: { appointmentId: id }, data: { appointmentId: null } });
+      return withUnique(() => tx.appointment.update({
         where: { id },
         data: {
           appointmentDate: dateOnlyToDate(input.appointmentDate),
           appointmentTime: timeOnlyToDate(input.appointmentTime),
         },
-      }),
-    );
+      }));
+    });
     return toPublicAppointment(appointment);
   }
 
   async function remove(userId: string, id: string) {
-    await findOwned(userId, id);
-    // deleteMany: se outra requisição apagou antes, não há erro e a resposta é a mesma.
-    await prisma.appointment.deleteMany({ where: { id, userId } });
+    await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
+      await findOwned(tx, userId, id);
+      await tx.appointment.deleteMany({ where: { id, userId } });
+    });
   }
 
   // Agendar ou mudar a agenda (DEC-045). Mudar começa uma regra nova no startDate; a antiga
@@ -236,6 +252,7 @@ export function createAppointmentsService() {
     if (input.startDate > addDays(today, MAX_AHEAD_DAYS)) throw tooFarAhead();
 
     await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
       await undoTodaysSchedules(tx, userId, today);
       const agenda = await loadAgenda(tx, userId);
       // A primeira agenda pode começar no passado, para as sessões que já aconteceram entrarem no
@@ -330,6 +347,7 @@ export function createAppointmentsService() {
   async function endSchedule(userId: string) {
     const { today, nowTime } = now();
     await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
       const agenda = await loadAgenda(tx, userId);
       const open = agenda.schedules.find((s) => s.endDate === null);
       if (!open) throw noSchedule();
@@ -369,6 +387,7 @@ export function createAppointmentsService() {
     if (returnDate !== null && returnDate > addDays(input.startDate, MAX_AHEAD_DAYS)) throw tooFarAhead();
 
     await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
       const agenda = await loadAgenda(tx, userId);
       if (!agenda.schedules.some((s) => s.endDate === null)) throw noSchedule();
       if (currentOrUpcomingPause(agenda.pauses, today)) {
@@ -389,6 +408,7 @@ export function createAppointmentsService() {
   async function resume(userId: string) {
     const { today } = now();
     await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
       const agenda = await loadAgenda(tx, userId);
       if (!(await closePause(tx, agenda, today))) {
         throw new AppError(409, 'NO_PAUSE', 'Você não tem uma pausa marcada.');
@@ -425,6 +445,7 @@ export function createAppointmentsService() {
   // Desmarcar, com motivo. Vale também para uma sessão que já passou: registra a falta.
   async function cancelSession(userId: string, originalDate: string, reason: string) {
     await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
       const schedule = unchangedSession(await loadAgenda(tx, userId), originalDate);
       await withUnique(
         () =>
@@ -446,6 +467,7 @@ export function createAppointmentsService() {
     if (input.date > addDays(today, MAX_AHEAD_DAYS)) throw tooFarAhead();
 
     await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
       const agenda = await loadAgenda(tx, userId);
       const schedule = unchangedSession(agenda, originalDate);
       if (hasStarted({ date: originalDate, time: schedule.time }, today, nowTime)) {
@@ -473,6 +495,7 @@ export function createAppointmentsService() {
   // Desfazer a desmarcação ou a remarcação: a sessão volta ao dia e à hora da regra.
   async function undoSessionChange(userId: string, originalDate: string) {
     await prisma.$transaction(async (tx) => {
+      await lockPatientAgenda(tx, userId);
       const agenda = await loadAgenda(tx, userId);
       const schedule = scheduleOn(originalDate, agenda);
       const exception =

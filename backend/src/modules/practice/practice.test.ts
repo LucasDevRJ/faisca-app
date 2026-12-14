@@ -4,6 +4,7 @@ import { createApp } from '../../app.js';
 import { env } from '../../config/env.js';
 import type { ProfessionalKind } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma.js';
+import { addDays, todayInAppZone } from '../../lib/dates.js';
 import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
 import { practicePrivacyNotice } from './practice-privacy.js';
@@ -20,6 +21,149 @@ beforeEach(async () => {
   await resetDatabase();
   env.PRACTICE_ACCESS_EMAILS = `  ${PSYCHOLOGIST.toUpperCase()} ,${PSYCHIATRIST}, ${PATIENT}, `;
   app = createApp({ mailer: new FakeMailer() });
+});
+
+describe('agenda e convites do Consultório (DEC-175)', () => {
+  const practice = '/practice/consultations';
+  const inbox = '/appointments/invitations';
+  const day = () => addDays(todayInAppZone(), 4);
+
+  async function setup(withLink = true) {
+    const owner = await signIn(PSYCHOLOGIST, 'PSICOLOGIA', 'email');
+    await owner.agent.put('/practice/privacy').send(acceptedNotice).expect(204);
+    const patient = await signIn(PATIENT);
+    const link = withLink ? await createTestLink({ therapistId: owner.id, patientId: patient.id, sharedAreas: [] }) : null;
+    const { body: { id: practicePatientId } } = await owner.agent.post('/practice/patients')
+      .send({ name: 'Ficha Fictícia', contact: 'contato@faisca.test', observation: 'Observação privada' }).expect(201);
+    if (link) await owner.agent.put(`/practice/patients/${practicePatientId}/link`).send({ linkId: link.id }).expect(204);
+    return { owner, patient, link, practicePatientId, slot: { date: day(), time: '14:00', duration: 50 } };
+  }
+
+  async function viewInvites(patient: Awaited<ReturnType<typeof signIn>>) {
+    const { body } = await patient.agent.get(inbox).expect('Cache-Control', 'no-store').expect(200);
+    return body.invitations as { id: string; status: string; startsAt: string; professionalName: string }[];
+  }
+
+  async function viewConsultations(owner: Awaited<ReturnType<typeof signIn>>) {
+    const { body } = await owner.agent.get(practice).query({ from: day(), to: addDays(day(), 25) }).expect(200);
+    return body.consultations as { id: string; revision: number; status: string }[];
+  }
+
+  function response(patient: Awaited<ReturnType<typeof signIn>>, id: string, decision: 'ACCEPT' | 'DECLINE' = 'ACCEPT') {
+    return patient.agent.put(`${inbox}/${id}`).send({ decision });
+  }
+
+  it('aceita só pelo paciente do vínculo e só então a consulta entra na agenda e no ciclo', async () => {
+    const { owner, patient, practicePatientId, slot } = await setup();
+    const other = await signIn('outro-paciente-agenda@faisca.test');
+    await request(app).get(inbox).expect(401);
+    await owner.agent.get(inbox).expect(403);
+    await patient.agent.post(practice).send({ ...slot, practicePatientId }).expect(403);
+    await owner.agent.post(practice).send({ ...slot, practicePatientId, patientId: other.id }).expect(400);
+    await owner.agent.post(practice).send({ ...slot, practicePatientId }).expect(201);
+    expect(await viewInvites(other)).toHaveLength(0);
+    const [invite] = await viewInvites(patient);
+    expect(invite).toEqual({
+      id: expect.any(String), status: 'PENDING', startsAt: `${slot.date}T17:00:00.000Z`,
+      professionalName: 'Pessoa Fictícia',
+    });
+    await response(other, invite!.id).expect(403);
+    expect((await patient.agent.get('/appointments').expect(200)).body.sessions).toHaveLength(0);
+    expect((await patient.agent.get('/appointments/cycle').expect(200)).body.cycle).toBeNull();
+    await prisma.user.update({ where: { id: patient.id }, data: { privacyVersion: null } });
+    await response(patient, invite!.id).expect(403);
+    await prisma.user.update({ where: { id: patient.id }, data: { privacyVersion: '2026-12.9' } });
+    await response(patient, invite!.id).expect(204);
+    await response(patient, invite!.id).expect(204);
+    const agenda = await patient.agent.get('/appointments').expect(200);
+    expect(agenda.body.sessions).toEqual([expect.objectContaining({ date: slot.date, time: slot.time, status: 'AGENDADA' })]);
+    expect((await patient.agent.get('/appointments/cycle').expect(200)).body.cycle).not.toBeNull();
+    expect(await viewConsultations(owner)).toEqual([expect.objectContaining({ status: 'ACCEPTED' })]);
+    expect(await viewInvites(patient)).toHaveLength(0);
+  });
+
+  it('gera recorrência sem convite para ficha sem vínculo e rejeita sobreposição em todo o lote', async () => {
+    const { owner, patient, practicePatientId, slot } = await setup(false);
+    const other = await signIn(PSYCHIATRIST, 'PSIQUIATRIA', 'totp');
+    await other.agent.put('/practice/privacy').send(acceptedNotice).expect(204);
+    await other.agent.post(practice).send({ ...slot, practicePatientId }).expect(403);
+    await owner.agent.post(practice).send({
+      ...slot, practicePatientId, recurrence: { frequency: 'SEMANAL', until: addDays(slot.date, 14) },
+    }).expect(201, { count: 3 });
+    expect(await viewConsultations(other)).toHaveLength(0);
+    expect(await viewInvites(patient)).toHaveLength(0);
+    await owner.agent.post(practice).send({
+      ...slot, date: addDays(slot.date, -14), time: '14:15', practicePatientId,
+      recurrence: { frequency: 'QUINZENAL', until: slot.date },
+    }).expect(400);
+    await owner.agent.post(practice).send({
+      ...slot, date: addDays(slot.date, 7), time: '14:15', practicePatientId,
+      recurrence: { frequency: 'QUINZENAL', until: addDays(slot.date, 21) },
+    }).expect(409);
+    const items = await viewConsultations(owner);
+    expect(items).toHaveLength(3);
+    expect(items.every(({ status }) => status === 'PRIVATE')).toBe(true);
+    await other.agent.patch(`${practice}/${items[0]!.id}`).send({ ...slot, revision: 1 }).expect(403);
+    await other.agent.put(`${practice}/${items[0]!.id}/cancel`).send({ revision: 1 }).expect(403);
+  });
+
+  it('preserva a agenda pessoal em conflito e registra uma recusa sem criar consulta', async () => {
+    const { owner, patient, practicePatientId, slot } = await setup();
+    await owner.agent.post(practice).send({ ...slot, practicePatientId }).expect(201);
+    const [invite] = await viewInvites(patient);
+    await patient.agent.post('/appointments').send({ appointmentDate: slot.date, appointmentTime: '09:00' }).expect(201);
+    await response(patient, invite!.id).expect(409);
+    expect(await viewInvites(patient)).toHaveLength(1);
+    await response(patient, invite!.id, 'DECLINE').expect(204);
+    expect(await viewConsultations(owner)).toEqual([expect.objectContaining({ status: 'DECLINED' })]);
+    expect(await prisma.appointment.count({ where: { userId: patient.id } })).toBe(1);
+  });
+
+  it('remarca, exige novo aceite e desmarca somente a consulta originada do convite', async () => {
+    const { owner, patient, practicePatientId, slot } = await setup();
+    await owner.agent.post(practice).send({ ...slot, practicePatientId }).expect(201);
+    const [item] = await viewConsultations(owner);
+    const [original] = await viewInvites(patient);
+    await response(patient, original!.id).expect(204);
+    await owner.agent.patch(`${practice}/${item!.id}`).send({ ...slot, time: '15:00', revision: item!.revision }).expect(204);
+    expect(await prisma.appointment.count({ where: { userId: patient.id } })).toBe(0);
+    await response(patient, original!.id).expect(409);
+    const [replacement] = await viewInvites(patient);
+    expect(replacement!.id).not.toBe(original!.id);
+    await response(patient, replacement!.id).expect(204);
+    await owner.agent.put(`${practice}/${item!.id}/cancel`).send({ revision: 1 }).expect(409);
+    await owner.agent.put(`${practice}/${item!.id}/cancel`).send({ revision: 2 }).expect(204);
+    expect(await prisma.appointment.count({ where: { userId: patient.id } })).toBe(0);
+    expect(await viewInvites(patient)).toEqual([expect.objectContaining({ status: 'WITHDRAWN' })]);
+  });
+
+  it('mantém a consulta alterada pelo paciente mesmo após desmarcar no Consultório', async () => {
+    const { owner, patient, practicePatientId, slot } = await setup();
+    await owner.agent.post(practice).send({ ...slot, practicePatientId }).expect(201);
+    const [item] = await viewConsultations(owner);
+    const [invite] = await viewInvites(patient);
+    await response(patient, invite!.id).expect(204);
+    const appointment = await prisma.appointment.findFirstOrThrow({ where: { userId: patient.id } });
+    await patient.agent.patch(`/appointments/${appointment.id}`).send({ appointmentDate: slot.date, appointmentTime: '16:00' }).expect(200);
+    await owner.agent.put(`${practice}/${item!.id}/cancel`).send({ revision: 1 }).expect(204);
+    expect(await prisma.appointment.count({ where: { userId: patient.id } })).toBe(1);
+  });
+
+  it('expira pendentes após revogação e preserva horário que o paciente aceitou', async () => {
+    const { owner, patient, link, practicePatientId, slot } = await setup();
+    await owner.agent.post(practice).send({
+      ...slot, practicePatientId, recurrence: { frequency: 'SEMANAL', until: addDays(slot.date, 7) },
+    }).expect(201, { count: 2 });
+    const [first, second] = await viewInvites(patient);
+    await response(patient, first!.id).expect(204);
+    await prisma.therapistLink.update({ where: { id: link!.id }, data: { revokedAt: new Date() } });
+    expect(await viewInvites(patient)).toHaveLength(0);
+    await response(patient, second!.id).expect(403);
+    const [accepted, pending] = await viewConsultations(owner);
+    expect(pending?.status).toBe('EXPIRED');
+    await owner.agent.put(`${practice}/${accepted!.id}/cancel`).send({ revision: 1 }).expect(204);
+    expect(await prisma.appointment.count({ where: { userId: patient.id } })).toBe(1);
+  });
 });
 
 afterEach(() => {

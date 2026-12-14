@@ -1,5 +1,5 @@
 // Aviso próprio do Consultório, separado do aviso geral do Faísca (DEC-170).
-export const PRACTICE_PRIVACY_VERSIONS = ['2026-12.7', '2026-12.8'] as const;
+export const PRACTICE_PRIVACY_VERSIONS = ['2026-12.7', '2026-12.8', '2026-12.11'] as const;
 
 export const practicePrivacyNotice = {
   version: PRACTICE_PRIVACY_VERSIONS.at(-1)!,
@@ -8,6 +8,10 @@ export const practicePrivacyNotice = {
     {
       heading: 'O que fica na ficha',
       text: 'Você pode guardar o nome ou apelido, um contato opcional e uma observação administrativa curta das pessoas que atende, inclusive de quem não tem conta no Faísca. Ao associar um vínculo existente, o Faísca guarda a referência ao vínculo. O cadastro da ficha não envia e-mail nem convite. O Faísca também registra na sua conta a versão deste aviso e a data do aceite.',
+    },
+    {
+      heading: 'Agenda e convites de consulta',
+      text: 'A agenda do Consultório guarda os horários associados às suas fichas. Se houver vínculo ativo, o paciente recebe no Faísca um convite com o horário e o nome da profissional. Você vê a resposta de aceitar ou recusar. O paciente inclui o horário na agenda pessoal ao aceitar. Quando o vínculo termina, convites pendentes deixam de ficar disponíveis e a pessoa mantém as consultas que já aceitou.',
     },
     {
       heading: 'Responsabilidades pelo uso dos dados',
