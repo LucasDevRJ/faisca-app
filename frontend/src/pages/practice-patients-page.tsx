@@ -1,46 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
-import { buttonClasses } from '../components/ui/button-styles';
 import { getApiError } from '../features/auth/auth-api';
-import { useSession } from '../features/auth/use-session';
 import {
-  acceptPracticeNotice, fetchPracticePatient, fetchPracticePatients, PRACTICE_PATIENTS_PATH, practiceKey,
-  practicePatientHref, type PracticeNotice,
+  fetchPracticePatient, fetchPracticePatients, PRACTICE_PATIENTS_PATH, practiceKey, practicePatientHref,
 } from '../features/practice/practice-api';
+import { PracticeAccess } from '../features/practice/practice-access';
 import { PracticePatientForm } from '../features/practice/practice-patient-form';
 import { PracticePatientDetails } from '../features/practice/practice-patient-details';
-import { needsPracticeTwoFactor, usePracticeNotice } from '../features/practice/use-practice';
 
 const LINK_STATUS = { ACTIVE: 'Vínculo ativo', UNLINKED: 'Sem vínculo', ENDED: 'Vínculo encerrado' } as const;
 const linkClass = 'inline-flex min-h-11 items-center self-start text-primary-text underline underline-offset-4';
-
-function PracticePrivacy({ notice, userId }: { notice: PracticeNotice; userId: string }) {
-  const client = useQueryClient();
-  const accept = useMutation({
-    mutationFn: () => acceptPracticeNotice(notice.version),
-    onSettled: () => client.invalidateQueries({ queryKey: practiceKey(userId) }),
-  });
-
-  return (
-    <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
-      <h2 className="text-2xl font-semibold">{notice.title}</h2>
-      <p className="text-sm text-muted">Versão {notice.version}</p>
-      {notice.sections.map(({ heading, text }) => (
-        <div key={heading} className="flex flex-col gap-1">
-          <h3 className="font-semibold">{heading}</h3>
-          <p>{text}</p>
-        </div>
-      ))}
-      {accept.isError && <Alert tone="attention">{getApiError(accept.error).message}</Alert>}
-      <Button className="self-start" disabled={accept.isPending} onClick={() => accept.mutate()}>
-        {accept.isPending ? 'Salvando…' : 'Aceitar e abrir o Consultório'}
-      </Button>
-    </section>
-  );
-}
 
 function PracticeWorkspace({ userId }: { userId: string }) {
   const { id } = useParams<'id'>();
@@ -142,30 +114,5 @@ function PracticeWorkspace({ userId }: { userId: string }) {
 }
 
 export function PracticePatientsPage() {
-  const { data: user } = useSession();
-  const notice = usePracticeNotice();
-
-  return (
-    <>
-      <Link to="/pacientes" className={linkClass}>‹ Meus pacientes</Link>
-      <header>
-        <p className="font-medium text-primary-text">Consultório</p>
-        <h1 className="text-4xl font-bold">Pacientes</h1>
-      </header>
-      {(notice.isPending || (notice.isSuccess && !notice.isFetchedAfterMount)) &&
-        <p role="status" className="text-muted">Carregando Consultório…</p>}
-      {notice.isError && (
-        <div className="flex flex-col items-start gap-3">
-          <Alert tone="attention">{getApiError(notice.error).message}</Alert>
-          {needsPracticeTwoFactor(notice.error)
-            ? <Link to="/conta#two-factor-title" className={buttonClasses('secondary')}>Abrir segurança da conta</Link>
-            : getApiError(notice.error).status !== 403
-              && <Button variant="secondary" onClick={() => { void notice.refetch(); }}>Tentar de novo</Button>}
-        </div>
-      )}
-      {user && notice.isSuccess && notice.isFetchedAfterMount && (notice.data.accepted
-        ? <PracticeWorkspace key={user.id} userId={user.id} />
-        : <PracticePrivacy notice={notice.data} userId={user.id} />)}
-    </>
-  );
+  return <PracticeAccess title="Pacientes">{(userId) => <PracticeWorkspace key={userId} userId={userId} />}</PracticeAccess>;
 }
