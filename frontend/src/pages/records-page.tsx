@@ -39,6 +39,8 @@ import { AREA_TITLE, summaryLinkClass, type SummaryArea } from '../features/summ
 import { SavedFeedback } from '../components/ui/saved-feedback';
 import { playSaveFeedback } from '../features/sounds/save-sound';
 import { useSaveSoundUnlock } from '../features/sounds/use-save-sound-unlock';
+import { ListLoading } from '../components/ui/list-loading';
+import { EmptyState } from '../components/ui/empty-state';
 
 type OpenDialog = { kind: 'create'; date: string } | { kind: ActivityAction; activity: Activity } | null;
 
@@ -172,9 +174,7 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
         {notice && <Alert tone="attention">{notice}</Alert>}
 
         {week.isPending && (
-          <p className="text-muted" aria-busy="true">
-            Carregando…
-          </p>
+          <ListLoading />
         )}
 
         {week.isError && (
@@ -193,11 +193,11 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
         {week.isSuccess && (
           <>
             {activities.length === 0 && (
-              <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+              <EmptyState>
                 {directLanguage
                   ? `Nenhuma atividade registrada ${here}.`
                   : `Nada registrado ${here} ainda. Que tal planejar algo pequeno?`}
-              </p>
+              </EmptyState>
             )}
 
             {collapseChart ? (

@@ -56,7 +56,9 @@ export function SleepMoodChart({
         </p>
       </figcaption>
 
-      <div className="h-56" aria-hidden="true">
+      {/* chart-draw: no nível Vivas, os pontos acendem um depois do outro enquanto a linha se
+          desenha (#357). */}
+      <div className="chart-draw h-56" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 12, right: 0, bottom: 0, left: -20 }} accessibilityLayer={false}>
             <CartesianGrid vertical={false} stroke="var(--color-border)" />

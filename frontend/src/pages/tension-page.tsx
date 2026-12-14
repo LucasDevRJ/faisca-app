@@ -20,6 +20,8 @@ import { TensionEpisodeCard } from '../features/tension-episodes/tension-episode
 import type { TensionEpisode } from '../features/tension-episodes/tension-episodes-api';
 import { useDeleteTensionEpisode, useRangeTensionEpisodes } from '../features/tension-episodes/use-tension-episodes';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
+import { ListLoading } from '../components/ui/list-loading';
+import { EmptyState } from '../components/ui/empty-state';
 
 // Aviso vindo de outra página (ex.: "Registro salvo."), por navigate(..., { state }).
 export type TensionPageState = { notice?: string } | null;
@@ -109,9 +111,7 @@ export function TensionPage() {
         {notice && <Alert>{notice}</Alert>}
 
         {period && week.isPending && (
-          <p className="text-muted" aria-busy="true">
-            Carregando…
-          </p>
+          <ListLoading />
         )}
 
         {week.isError && (
@@ -128,9 +128,9 @@ export function TensionPage() {
         )}
 
         {week.isSuccess && episodes.length === 0 && (
-          <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+          <EmptyState>
             Nenhum episódio {inCycle ? 'neste ciclo' : 'nesta semana'}. Quando a tensão aparecer, dá para anotar aqui.
-          </p>
+          </EmptyState>
         )}
 
         {week.isSuccess && episodes.length > 0 && (

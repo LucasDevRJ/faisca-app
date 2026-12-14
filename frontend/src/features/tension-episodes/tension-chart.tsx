@@ -62,7 +62,9 @@ export function TensionChart({ episodes, range, appointmentDays, period }: Tensi
         <p className="text-sm text-muted">Cada ponto é um episódio, de 0 a 10. Toque num ponto para ver os valores.</p>
       </figcaption>
 
-      <div className="h-64" aria-hidden="true">
+      {/* chart-draw: no nível Vivas, os pontos acendem um depois do outro enquanto a linha se
+          desenha (#357). */}
+      <div className="chart-draw h-64" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 16, right: 12, bottom: 0, left: -24 }} accessibilityLayer={false}>
             <CartesianGrid vertical={false} stroke="var(--color-border)" />

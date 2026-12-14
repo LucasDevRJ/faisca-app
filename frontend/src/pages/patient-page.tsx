@@ -77,6 +77,7 @@ import type { SessionPriorities } from '../features/session-priorities/session-p
 import { SessionPrioritiesPanel } from '../features/session-priorities/session-priorities';
 import { useSessionPriorities } from '../features/session-priorities/use-session-priorities';
 import { avatarUrls } from '../features/profile/profile-api';
+import { EmptyState } from '../components/ui/empty-state';
 
 // Aba na URL (?aba=pensamentos ou ?aba=tensao), junto com o período (DEC-040, DEC-043).
 // Sem ?aba, Atividades. ?aba=para-ler é a visão dos registros para ler, fora do ciclo (DEC-058).
@@ -358,9 +359,9 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
       )}
 
       {noAreas && tab !== 'para-ler' && (
-        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+        <EmptyState>
           {firstName} ainda não liberou nenhuma área para você. Quando liberar, os registros aparecem aqui.
-        </p>
+        </EmptyState>
       )}
 
       {tab === 'para-ler' ? (
@@ -524,9 +525,9 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
                   {activities.isSuccess && (
                     <>
                       {activities.data.length === 0 && (
-                        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+                        <EmptyState>
                           Nada registrado {inPeriod(scope)}.
-                        </p>
+                        </EmptyState>
                       )}
 
                       <WeekChart activities={activities.data} period={onPeriod(scope)} />
@@ -943,9 +944,9 @@ function ToReadView({
       {Boolean(priorities?.records.length) && entries.length > 0 && <h3 className="font-semibold">Demais registros</h3>}
       <MarkAllRead patientId={patientId} items={entries.map((entry) => entry.item)} remainingOnly={Boolean(priorities?.records.length)} />
       {entries.length === 0 && !query.hasNextPage && !query.isFetchNextPageError ? (
-        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+        <EmptyState>
           {priorities?.records.length ? 'Os registros desta lista estão na pauta acima.' : `Você já leu todos os registros de ${firstName}.`}
-        </p>
+        </EmptyState>
       ) : (
         <>
           <ol ref={listRef} className="cascade-list flex flex-col gap-4 sm:gap-6">
@@ -1044,9 +1045,9 @@ function ThoughtsTab({ patientId, consented, query, range, scope, today }: Thoug
   const records = query.data;
   if (records.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+      <EmptyState>
         Nenhum registro de pensamentos {inPeriod(scope)}.
-      </p>
+      </EmptyState>
     );
   }
 
@@ -1144,9 +1145,9 @@ function TensionTab({ patientId, consented, query, range, scope, today, appointm
   const episodes = query.data;
   if (episodes.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+      <EmptyState>
         Nenhum episódio de tensão {inPeriod(scope)}.
-      </p>
+      </EmptyState>
     );
   }
 
@@ -1248,9 +1249,9 @@ function ActionsTab({ patientId, consented, query, range, scope, today }: Action
       {scope === 'cycle' && <CycleGoal actions={actions} range={range} />}
       <MarkAllRead patientId={patientId} items={pendingItems('ACTION', actions)} />
       {actions.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+        <EmptyState>
           Nenhuma ação {inPeriod(scope)}.
-        </p>
+        </EmptyState>
       ) : (
         <ol className="cascade-list flex flex-col gap-4 sm:gap-6">
           {days.map((day) => (

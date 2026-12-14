@@ -21,6 +21,8 @@ import {
   useDeleteThoughtRecord,
   useRangeThoughtRecords,
 } from '../features/thought-records/use-thought-records';
+import { ListLoading } from '../components/ui/list-loading';
+import { EmptyState } from '../components/ui/empty-state';
 
 // Aviso vindo de outra página (ex.: "Registro salvo."), por navigate(..., { state }).
 export type ThoughtsPageState = { notice?: string } | null;
@@ -111,9 +113,7 @@ export function ThoughtsPage() {
         {notice && <Alert>{notice}</Alert>}
 
         {period && week.isPending && (
-          <p className="text-muted" aria-busy="true">
-            Carregando…
-          </p>
+          <ListLoading />
         )}
 
         {week.isError && (
@@ -130,11 +130,11 @@ export function ThoughtsPage() {
         )}
 
         {week.isSuccess && records.length === 0 && (
-          <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+          <EmptyState>
             {directLanguage
               ? `Nada anotado ${here}. Use "Novo registro" para anotar uma situação.`
               : `Nada anotado ${here}. Quando algo mexer com você, dá para anotar aqui.`}
-          </p>
+          </EmptyState>
         )}
 
         {week.isSuccess && records.length > 0 && (

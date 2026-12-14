@@ -582,6 +582,83 @@
     animation: faisca-score-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
+  /* Gráficos que se desenham (#357): uma vez ao abrir, da esquerda para a direita. As colunas
+     sobem do eixo (o Recharts não anima no Vivas, para não brigar com o CSS), os números aparecem
+     logo depois de cada coluna e, nos gráficos de linha, os pontos acendem em sequência enquanto o
+     Recharts desenha a linha. No celular, as barras deitadas crescem da esquerda. O passo de cada
+     item vem de --chart-step, que para de crescer no 8º item, e só os 16 primeiros animam. */
+  :root[data-motion='lively'] .chart-draw .recharts-bar-rectangle:nth-child(-n + 16) {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: faisca-bar-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--chart-step, 0) * 90ms) backwards;
+  }
+
+  :root[data-motion='lively'] .chart-draw .recharts-label-list > :nth-child(-n + 16) {
+    animation: faisca-fade-late 600ms ease-out calc(var(--chart-step, 0) * 90ms) backwards;
+  }
+
+  :root[data-motion='lively'] .chart-draw .recharts-line-dots > :nth-child(-n + 16) {
+    animation: faisca-fade-late 900ms ease-out calc(var(--chart-step, 0) * 120ms) backwards;
+  }
+
+  :root[data-motion='lively'] .chart-bar-list > li:nth-child(-n + 16) .chart-fill {
+    transform-origin: left;
+    animation: faisca-bar-grow 520ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--chart-step, 0) * 90ms) backwards;
+  }
+
+  :root[data-motion='lively'] :is(.chart-draw .recharts-bar-rectangle, .chart-draw .recharts-label-list > *, .chart-draw .recharts-line-dots > *, .chart-bar-list > li):nth-child(2) {
+    --chart-step: 1;
+  }
+
+  :root[data-motion='lively'] :is(.chart-draw .recharts-bar-rectangle, .chart-draw .recharts-label-list > *, .chart-draw .recharts-line-dots > *, .chart-bar-list > li):nth-child(3) {
+    --chart-step: 2;
+  }
+
+  :root[data-motion='lively'] :is(.chart-draw .recharts-bar-rectangle, .chart-draw .recharts-label-list > *, .chart-draw .recharts-line-dots > *, .chart-bar-list > li):nth-child(4) {
+    --chart-step: 3;
+  }
+
+  :root[data-motion='lively'] :is(.chart-draw .recharts-bar-rectangle, .chart-draw .recharts-label-list > *, .chart-draw .recharts-line-dots > *, .chart-bar-list > li):nth-child(5) {
+    --chart-step: 4;
+  }
+
+  :root[data-motion='lively'] :is(.chart-draw .recharts-bar-rectangle, .chart-draw .recharts-label-list > *, .chart-draw .recharts-line-dots > *, .chart-bar-list > li):nth-child(6) {
+    --chart-step: 5;
+  }
+
+  :root[data-motion='lively'] :is(.chart-draw .recharts-bar-rectangle, .chart-draw .recharts-label-list > *, .chart-draw .recharts-line-dots > *, .chart-bar-list > li):nth-child(7) {
+    --chart-step: 6;
+  }
+
+  :root[data-motion='lively'] :is(.chart-draw .recharts-bar-rectangle, .chart-draw .recharts-label-list > *, .chart-draw .recharts-line-dots > *, .chart-bar-list > li):nth-child(8) {
+    --chart-step: 7;
+  }
+
+  :root[data-motion='lively'] :is(.chart-draw .recharts-bar-rectangle, .chart-draw .recharts-label-list > *, .chart-draw .recharts-line-dots > *, .chart-bar-list > li):nth-child(n + 9) {
+    --chart-step: 8;
+  }
+
+  /* Lista carregando (#357): os cartões vazios respiram devagar, um pouco defasados. Três vezes e
+     param (cerca de 4,7 s): o "Carregando…" fica logo embaixo, e o frontend/CLAUDE.md não deixa
+     movimento que se repita sem parar perto de texto. Abaixo de 5 s, também não precisa de botão
+     de pausa (WCAG 2.2.2). Se a lista chega antes, o componente sai da tela e a respiração some. */
+  :root[data-motion='lively'] .list-skeleton {
+    animation: faisca-breathe 1.5s ease-in-out 3;
+  }
+
+  :root[data-motion='lively'] .list-skeleton:nth-child(2) {
+    animation-delay: 120ms;
+  }
+
+  :root[data-motion='lively'] .list-skeleton:nth-child(3) {
+    animation-delay: 240ms;
+  }
+
+  /* Estado vazio (#357): a faísca sobe e assenta, uma vez ao aparecer. */
+  :root[data-motion='lively'] .empty-spark {
+    animation: faisca-spark-float 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
   /* A frase surge devagar uma vez, ao aparecer (DEC-167). Sem repetir. */
   :root[data-motion='lively'] .phrase-reveal {
     animation: faisca-phrase-in 700ms ease-out both;
@@ -602,6 +679,45 @@
 
   70% {
     transform: scale(0.94);
+  }
+}
+
+@keyframes faisca-bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes faisca-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Fica invisível na primeira metade e aparece na segunda: o número e o ponto chegam logo depois
+   da coluna e da linha. */
+@keyframes faisca-fade-late {
+  0%,
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes faisca-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes faisca-spark-float {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateY(-3px);
   }
 }
 
