@@ -31,6 +31,7 @@ const AREA_NAME: Record<PrivacyArea, string> = {
   messages: 'as Mensagens',
   teamSupport: 'a conversa com a equipe',
   aiSynthesis: 'a síntese do período com IA',
+  aiJourney: 'a Minha jornada com IA',
 };
 
 // O mesmo aceite (DEC-039, DEC-042), com o texto de quem o faz e da área bloqueada: o paciente
@@ -68,6 +69,18 @@ const CONSENT_TEXT: Record<PrivacyArea, { patient: ConsentCopy; therapist: Conse
       intro: 'Para ler a síntese com IA dos pacientes que ligarem, leia o que mudou e confirme.',
       scope:
         'inclusive com o acesso às sínteses geradas por IA a partir dos registros que meus pacientes liberarem, sem diagnóstico e sem avaliação de crise.',
+    },
+  },
+  // Minha jornada com IA (DEC-173): leitura longitudinal sob demanda só para o próprio paciente.
+  aiJourney: {
+    patient: {
+      intro: 'Para ligar a Minha jornada com IA, leia o que mudou e confirme.',
+      scope:
+        'inclusive com o envio pseudonimizado dos meus registros e do “Sobre mim” à OpenAI, nos Estados Unidos, para gerar uma leitura longitudinal que só eu vejo.',
+    },
+    therapist: {
+      intro: 'Para continuar usando o Faísca com o aviso atualizado, leia o que mudou e confirme.',
+      scope: 'estou ciente de que a Minha jornada com IA é exclusiva do paciente.',
     },
   },
   thoughtRecords: {

@@ -27,6 +27,16 @@ const envSchema = z.object({
   ),
   AI_TEXT_REVIEW_DAILY_LIMIT: z.coerce.number().int().min(1).max(100).default(15),
   AI_TEXT_REVIEW_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(1000),
+  // Minha jornada com IA (DEC-173): leitura longitudinal sob demanda para o próprio paciente.
+  // Começa desligada; chave e projeto próprios na OpenAI.
+  AI_JOURNEY_ENABLED: z.enum(['true', 'false']).default('false'),
+  AI_JOURNEY_RETENTION_CONFIRMED: z.enum(['true', 'false']).default('false'),
+  AI_JOURNEY_OPENAI_API_KEY: z.preprocess((value) => (value === '' ? undefined : value), z.string().optional()),
+  AI_JOURNEY_MODEL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().trim().min(1).max(100).optional(),
+  ),
+  AI_JOURNEY_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(200),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
   LOG_LEVEL: z

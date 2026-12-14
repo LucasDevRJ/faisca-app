@@ -190,7 +190,7 @@ export function PlanPage() {
         )}
 
         {entries.isSuccess && list.length > 0 && (
-          <ol className="flex flex-col gap-4 sm:gap-6">
+          <ol className="cascade-list flex flex-col gap-4 sm:gap-6">
             {days.map((day) => (
               <li key={day} className="flex flex-col gap-2 sm:gap-3">
                 <h3 className="font-semibold first-letter:uppercase sm:text-lg">

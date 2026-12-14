@@ -65,6 +65,14 @@ const SENSITIVE_KEYS = [
   'fields',
   'records',
   'AI_SYNTHESIS_OPENAI_API_KEY',
+  // Minha jornada com IA (DEC-173): chave própria e payload/resposta longitudinal.
+  'AI_JOURNEY_OPENAI_API_KEY',
+  'monthlyMetrics',
+  'journeyAnalyses',
+  'sobreMim',
+  'objetivos',
+  'habitos',
+  'resumoMensal',
   // Revisão leve com IA (DEC-160): chave própria e payload/resposta do texto.
   'AI_TEXT_REVIEW_OPENAI_API_KEY',
   'textoOriginal',

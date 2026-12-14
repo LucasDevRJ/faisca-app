@@ -3890,6 +3890,36 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** agenda, anotações de sessão e pagamentos seguem nas respectivas etapas.
   A migration e a API são aditivas e precedem o PR de interface (DEC-056).
 
+## DEC-173 — Minha jornada com IA: leitura longitudinal sob demanda para o paciente (#475) (13/12/2026)
+
+- **Decisão:** o paciente passa a poder gerar, sob demanda, uma leitura longitudinal opcional
+  (**"Minha jornada com IA"**) sobre o próprio histórico, independente de ter vínculo com psicóloga:
+  - **autorização (regra 1):** contexto estritamente de paciente (`req.user.id` em `/ai-journey`,
+    `/ai-journey/consent` e `/ai-journey/generate`). Contas só de profissional recebem 403. Nenhuma
+    profissional vê, dispara ou altera a leitura; **sem nova exceção à regra 1**;
+  - **frequência e base mínima:** sob demanda, com intervalo mínimo de **30 dias** entre leituras
+    `PRONTA` (falhas do provedor e `BASE_INSUFICIENTE` não consomem o intervalo). Exige histórico de
+    pelo menos **60 dias**, **2 meses** diferentes com registros, **20 registros** e **2 áreas**;
+  - **duas camadas e "Sobre mim":** o servidor calcula a série mensal (`monthlyMetrics`, fora do
+    texto da IA) e envia à OpenAI Responses API (`store: false`, JSON estrito, projeto e chave
+    próprios `AI_JOURNEY_*`) essa linha do tempo relativa (`mes: 1, 2...`, sem datas do calendário),
+    o **"Sobre mim"** (`aboutMe`, `goals`, `habits`, código `sobre_mim`) e uma amostra balanceada de
+    até 350 registros (150 mil caracteres) das 7 áreas da síntese atual. Remédios, agenda, fotos,
+    vídeos, nome, e-mail e identificadores nunca entram no envio;
+  - **validação e tom:** 5 seções descritivas (`MUDOU`, `SOBRE_MIM`, `AJUDA`, `TEMAS`, `LIMITES`),
+    sem nota ou veredito de evolução, sem diagnóstico/rótulo clínico, sem remédios, sem algarismos
+    no texto da IA e com detecção de temas delicados no servidor (frase fixa e neutra, sem canal de
+    crise). Guarda até as **4 leituras mais recentes** (`PatientJourneyAnalysis`) e teto mensal
+    global (`AiJourneyUsage`). Desligar o consentimento ou excluir a conta apaga tudo na hora;
+  - **aviso de privacidade:** nova área `aiJourney` na versão **`2026-12.9`** (2026-12.7 e 2026-12.8
+    são do Consultório, DEC-170 e DEC-172), começando desligada por flag (`AI_JOURNEY_ENABLED` e
+    `VITE_AI_JOURNEY_ENABLED`).
+- **Motivo:** permitir que o paciente acompanhe padrões e mudanças ao longo dos meses (inclusive em
+  relação ao que escreveu no "Sobre mim") mesmo sem vínculo com psicóloga, sem estourar contexto ou
+  custo da API e preservando todas as proteções clínicas e de privacidade da DEC-152 e da DEC-169.
+- **Limite conhecido:** começa desligada por variável de ambiente e só deve ser ligada após
+  confirmação do contrato/retenção com a OpenAI e validação com dados fictícios.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
