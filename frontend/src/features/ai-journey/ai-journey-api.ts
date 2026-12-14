@@ -74,12 +74,27 @@ export async function getAiJourney(): Promise<JourneyStateResponse> {
   return data;
 }
 
+async function fetchJourneyCsrf(): Promise<string> {
+  const { data } = await api.get<{ csrfToken: string }>('/ai-journey/csrf');
+  return data.csrfToken;
+}
+
 export async function setAiJourneyConsent(consent: boolean): Promise<{ consented: boolean }> {
-  const { data } = await api.put<{ consented: boolean }>('/ai-journey/consent', { consent });
+  const csrfToken = await fetchJourneyCsrf();
+  const { data } = await api.put<{ consented: boolean }>(
+    '/ai-journey/consent',
+    { consent },
+    { headers: { 'X-CSRF-Token': csrfToken } },
+  );
   return data;
 }
 
 export async function generateAiJourney(): Promise<{ analysis: PublicJourneyAnalysis }> {
-  const { data } = await api.post<{ analysis: PublicJourneyAnalysis }>('/ai-journey/generate');
+  const csrfToken = await fetchJourneyCsrf();
+  const { data } = await api.post<{ analysis: PublicJourneyAnalysis }>(
+    '/ai-journey/generate',
+    {},
+    { headers: { 'X-CSRF-Token': csrfToken }, timeout: 185_000 },
+  );
   return data;
 }
