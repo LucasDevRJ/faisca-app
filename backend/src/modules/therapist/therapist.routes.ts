@@ -38,6 +38,8 @@ import { createTherapistService } from './therapist.service.js';
 import { createRecordSearchController } from '../record-search/record-search.controller.js';
 import { createAiSynthesisController } from '../ai-synthesis/ai-synthesis.controller.js';
 import { createAiSynthesisService } from '../ai-synthesis/ai-synthesis.service.js';
+import { createAiJourneyController } from '../ai-journey/ai-journey.controller.js';
+import { createAiJourneyService } from '../ai-journey/ai-journey.service.js';
 import { sessionPrioritiesController } from '../session-priorities/session-priorities.controller.js';
 
 // Visão da terapeuta (SPEC, "Visão da terapeuta"; DEC-033). Tudo sob o mesmo prefixo, que
@@ -55,6 +57,7 @@ export function createTherapistRoutes(
   actionVideos?: ReturnType<typeof createActionVideosService>,
   activityVideos?: ReturnType<typeof createActionVideosService>,
   aiSynthesisEnabled = false,
+  aiJourneyEnabled = false,
 ) {
   const activities = createActivitiesService();
   const thoughtRecords = createThoughtRecordsService();
@@ -177,6 +180,15 @@ export function createTherapistRoutes(
     `${PREFIX}/ai-synthesis`,
     requirePrivacy('aiSynthesis'),
     createAiSynthesisController(createAiSynthesisService(aiSynthesisEnabled)).listForTherapist,
+  );
+  // Minha jornada com IA compartilhada pelo paciente (DEC-174): só leitura, só psicóloga,
+  // filtrada pelas áreas liberadas no vínculo.
+  router.get(
+    `${PREFIX}/ai-journey`,
+    requirePrivacy('aiJourneyShare'),
+    createAiJourneyController(
+      createAiJourneyService({ enabled: aiJourneyEnabled, provider: null, monthlyLimit: 0 }),
+    ).listForTherapist,
   );
   // Foto de perfil do paciente (DEC-061): dado pessoal, não de saúde, sem aceite próprio.
   router.get(`${PREFIX}/avatar`, profile.patientAvatar);

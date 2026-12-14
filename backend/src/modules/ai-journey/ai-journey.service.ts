@@ -1,10 +1,13 @@
 import { AppError } from '../../errors/app-error.js';
-import type { Prisma } from '../../generated/prisma/client.js';
+import type { Prisma, SharedArea } from '../../generated/prisma/client.js';
 import { dateOnlyToDate, dateToDateOnly, todayInAppZone } from '../../lib/dates.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
+import type { PatientLinkAccess } from '../../middlewares/require-patient-access.js';
 import { coversArea } from '../auth/privacy.js';
 import {
+  JOURNEY_AREA_PRIVACY,
+  JOURNEY_AREAS,
   JOURNEY_KEEP_PER_USER,
   JOURNEY_MIN_AREAS,
   JOURNEY_MIN_DAYS_BETWEEN,
@@ -13,6 +16,7 @@ import {
   JOURNEY_MIN_SPAN_DAYS,
   JOURNEY_PROMPT_VERSION,
   JOURNEY_STALE_GENERATING_MS,
+  type JourneySourceArea,
 } from './ai-journey.config.js';
 import type { JourneyProvider } from './ai-journey.provider.js';
 import {
@@ -55,15 +59,69 @@ function sourcesOf(content: JourneyContent | null): JourneySourceRef[] {
   return [...content.sections.flatMap((s) => s.items.flatMap((item) => item.sources)), ...content.sensitive];
 }
 
-function withoutDeletedSources(content: JourneyContent, existing: Set<string>): JourneyContent {
-  const exists = (ref: JourneySourceRef) => existing.has(journeySourceKey(ref));
+function withoutDeletedSources(
+  content: JourneyContent,
+  existing: Set<string>,
+  allowedAreas?: Set<JourneySourceArea>,
+): JourneyContent {
+  const canSee = (ref: JourneySourceRef) =>
+    existing.has(journeySourceKey(ref)) && (!allowedAreas || allowedAreas.has(ref.area));
   return {
     sections: content.sections.map((section) => ({
       key: section.key,
-      items: section.items.filter((item) => item.sources.every(exists)),
+      items:
+        section.key === 'SOBRE_MIM' && allowedAreas && !allowedAreas.has('ABOUT_ME')
+          ? []
+          : section.items.filter((item) => item.sources.every(canSee)),
     })),
-    sensitive: content.sensitive.filter(exists),
+    sensitive: content.sensitive.filter(canSee),
   };
+}
+
+// Áreas visíveis para a psicóloga na leitura compartilhada (Regra 1, DEC-097, DEC-174):
+// somente as liberadas no vínculo e cobertas pelo aceite de privacidade das duas pessoas.
+function allowedTherapistSourceAreas(
+  sharedAreas: readonly SharedArea[],
+  patientVersion: string | null,
+  therapistVersion: string | null,
+): Set<JourneySourceArea> {
+  const allowed = new Set<JourneySourceArea>();
+  for (const area of JOURNEY_AREAS) {
+    if (!sharedAreas.includes(area)) continue;
+    const privacy = JOURNEY_AREA_PRIVACY[area];
+    if (privacy === null || (coversArea(patientVersion, privacy) && coversArea(therapistVersion, privacy))) {
+      allowed.add(area);
+    }
+  }
+  if (
+    sharedAreas.includes('ABOUT_ME') &&
+    coversArea(patientVersion, 'aboutMe') &&
+    coversArea(therapistVersion, 'aboutMe')
+  ) {
+    allowed.add('ABOUT_ME');
+  }
+  return allowed;
+}
+
+function filterMonthlyMetricsForTherapist(
+  metrics: MonthlyMetricPoint[] | null,
+  allowed: Set<JourneySourceArea>,
+): MonthlyMetricPoint[] | null {
+  if (!metrics) return null;
+  const sleep = allowed.has('SLEEP_MOOD');
+  const activities = allowed.has('ACTIVITIES');
+  const actions = allowed.has('ACTIONS');
+  const thoughts = allowed.has('THOUGHT_RECORDS');
+  return metrics.map((m) => ({
+    month: m.month,
+    records: m.records,
+    avgMood: sleep ? m.avgMood : null,
+    avgSleepQuality: sleep ? m.avgSleepQuality : null,
+    avgSleepMinutes: sleep ? m.avgSleepMinutes : null,
+    completedActivities: activities ? m.completedActivities : 0,
+    evaluatedActions: actions ? m.evaluatedActions : 0,
+    avgEmotionDrop: thoughts ? m.avgEmotionDrop : null,
+  }));
 }
 
 function hasFindings(content: JourneyContent): boolean {
@@ -122,6 +180,10 @@ export function createAiJourneyService({ enabled, provider, monthlyLimit, now = 
             where: { id: userId },
             data: { aiJourneyConsentAt: null },
           });
+          await tx.therapistLink.updateMany({
+            where: { patientId: userId, revokedAt: null },
+            data: { aiJourneySharedAt: null },
+          });
           await tx.patientJourneyAnalysis.deleteMany({ where: { userId } });
         });
         return { consented: false };
@@ -153,16 +215,73 @@ export function createAiJourneyService({ enabled, provider, monthlyLimit, now = 
       return { consented: true };
     },
 
+    async setShare(userId: string, privacyVersion: string | null, linkId: string, shared: boolean) {
+      const link = await prisma.therapistLink.findFirst({
+        where: { id: linkId, patientId: userId, revokedAt: null },
+        select: { id: true, kind: true, aiJourneySharedAt: true },
+      });
+      if (!link) throw new AppError(404, 'LINK_NOT_FOUND', 'Vínculo não encontrado.');
+      if (link.kind !== 'PSICOLOGIA') {
+        throw new AppError(
+          409,
+          'AI_JOURNEY_PSYCHOLOGY_ONLY',
+          'O compartilhamento de Minha jornada com IA é só para a psicóloga.',
+        );
+      }
+
+      if (!shared) {
+        await prisma.therapistLink.update({
+          where: { id: link.id },
+          data: { aiJourneySharedAt: null },
+        });
+        return { shared: false };
+      }
+
+      if (!enabled) {
+        throw new AppError(409, 'AI_JOURNEY_UNAVAILABLE', 'A leitura Minha jornada com IA ainda não está disponível.');
+      }
+      if (!coversArea(privacyVersion, 'aiJourneyShare')) {
+        throw new AppError(
+          403,
+          'PRIVACY_CONSENT_REQUIRED',
+          'Para compartilhar a Minha jornada com IA, leia e aceite a versão atual do aviso de privacidade.',
+        );
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { aiJourneyConsentAt: true },
+      });
+      if (!user?.aiJourneyConsentAt) {
+        throw new AppError(
+          409,
+          'AI_JOURNEY_CONSENT_REQUIRED',
+          'Ative a opção "Minha jornada com IA" na sua conta antes de compartilhar.',
+        );
+      }
+
+      if (!link.aiJourneySharedAt) {
+        await prisma.therapistLink.update({
+          where: { id: link.id },
+          data: { aiJourneySharedAt: now() },
+        });
+      }
+      return { shared: true };
+    },
+
     async getState(userId: string, privacyVersion: string | null): Promise<JourneyStateResponse> {
       const privacyAccepted = coversArea(privacyVersion, 'aiJourney');
+      const sharePrivacyAccepted = coversArea(privacyVersion, 'aiJourneyShare');
       if (!enabled) {
         return {
           enabled: false,
           consented: false,
           privacyAccepted,
+          sharePrivacyAccepted,
           generating: false,
           cooldownDays: JOURNEY_MIN_DAYS_BETWEEN,
           nextAvailableAt: null,
+          shareableLink: null,
           analyses: [],
         };
       }
@@ -170,20 +289,35 @@ export function createAiJourneyService({ enabled, provider, monthlyLimit, now = 
       const currentNow = now();
       await expireStaleGenerating(userId, currentNow);
 
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { aiJourneyConsentAt: true },
-      });
+      const [user, psychLink] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { aiJourneyConsentAt: true },
+        }),
+        prisma.therapistLink.findFirst({
+          where: { patientId: userId, revokedAt: null, kind: 'PSICOLOGIA' },
+          select: { id: true, aiJourneySharedAt: true, therapist: { select: { name: true } } },
+        }),
+      ]);
       const consented = Boolean(user?.aiJourneyConsentAt);
+      const shareableLink = psychLink
+        ? {
+            linkId: psychLink.id,
+            therapistName: psychLink.therapist.name,
+            shared: Boolean(consented && psychLink.aiJourneySharedAt),
+          }
+        : null;
 
       if (!consented || !privacyAccepted) {
         return {
           enabled: true,
           consented,
           privacyAccepted,
+          sharePrivacyAccepted,
           generating: false,
           cooldownDays: JOURNEY_MIN_DAYS_BETWEEN,
           nextAvailableAt: null,
+          shareableLink,
           analyses: [],
         };
       }
@@ -249,11 +383,93 @@ export function createAiJourneyService({ enabled, provider, monthlyLimit, now = 
         enabled: true,
         consented: true,
         privacyAccepted: true,
+        sharePrivacyAccepted,
         generating,
         cooldownDays: JOURNEY_MIN_DAYS_BETWEEN,
         nextAvailableAt,
+        shareableLink,
         analyses,
       };
+    },
+
+    // ——— Contexto de psicóloga (somente leitura, Regra 1, DEC-174) ———
+    async listForTherapist(
+      patientId: string,
+      access: PatientLinkAccess,
+      therapistPrivacyVersion: string | null,
+    ): Promise<{ analyses: PublicJourneyAnalysis[] }> {
+      if (
+        !enabled ||
+        access.kind !== 'PSICOLOGIA' ||
+        !coversArea(therapistPrivacyVersion, 'aiJourneyShare')
+      ) {
+        throw new AppError(403, 'FORBIDDEN', 'Você não tem acesso aos registros deste paciente.');
+      }
+
+      const link = await prisma.therapistLink.findFirst({
+        where: { id: access.id, revokedAt: null },
+        select: {
+          aiJourneySharedAt: true,
+          patient: { select: { aiJourneyConsentAt: true, privacyVersion: true } },
+        },
+      });
+      if (
+        !link ||
+        !link.aiJourneySharedAt ||
+        !link.patient.aiJourneyConsentAt ||
+        !coversArea(link.patient.privacyVersion, 'aiJourneyShare')
+      ) {
+        return { analyses: [] };
+      }
+
+      const allowedAreas = allowedTherapistSourceAreas(
+        access.sharedAreas,
+        link.patient.privacyVersion,
+        therapistPrivacyVersion,
+      );
+      if (allowedAreas.size === 0) return { analyses: [] };
+
+      const rows = await prisma.patientJourneyAnalysis.findMany({
+        where: { userId: patientId, status: 'PRONTA' },
+        orderBy: { createdAt: 'desc' },
+        take: JOURNEY_KEEP_PER_USER,
+      });
+      if (rows.length === 0) return { analyses: [] };
+
+      const contents = rows.map((r) => (r.content as JourneyContent | null) ?? null);
+      const existing = await existingJourneySourceKeys(patientId, contents.flatMap(sourcesOf));
+
+      const analyses: PublicJourneyAnalysis[] = [];
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i]!;
+        const rawContent = contents[i];
+        if (!rawContent) continue;
+        const cleaned = withoutDeletedSources(rawContent, existing, allowedAreas);
+        if (!hasFindings(cleaned)) continue;
+        const storedBase = (row.base as JourneyBase | null) ?? null;
+        const filteredBase: JourneyBase | null = storedBase
+          ? {
+              ...storedBase,
+              areas: storedBase.areas.filter((area) => allowedAreas.has(area)),
+              hasAboutMe: storedBase.hasAboutMe && allowedAreas.has('ABOUT_ME'),
+            }
+          : null;
+        analyses.push({
+          id: row.id,
+          periodFrom: dateToDateOnly(row.periodFrom),
+          periodTo: dateToDateOnly(row.periodTo),
+          status: 'PRONTA',
+          generatedAt: row.generatedAt?.toISOString() ?? null,
+          base: filteredBase,
+          monthlyMetrics: filterMonthlyMetricsForTherapist(
+            (row.monthlyMetrics as MonthlyMetricPoint[] | null) ?? null,
+            allowedAreas,
+          ),
+          content: cleaned,
+        });
+      }
+
+      return { analyses };
     },
 
     async generate(userId: string, privacyVersion: string | null): Promise<{ analysis: PublicJourneyAnalysis }> {

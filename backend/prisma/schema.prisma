@@ -689,6 +689,9 @@ model TherapistLink {
   // Fase 2 da #108 (DEC-169): o paciente opta por ver também a versão curta da síntese (seções
   // descritivas, sem hipóteses nem temas sensíveis). Desligar o consentimento volta para false.
   aiSynthesisPatientVisible Boolean          @default(false)
+  // Minha jornada com IA (DEC-174): quando o paciente escolheu compartilhar com esta psicóloga.
+  // null = não compartilhada. Só vale em vínculo PSICOLOGIA; desligar revoga o acesso na hora.
+  aiJourneySharedAt         DateTime?
 
   patient     User          @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
   therapist   User          @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)

@@ -74,6 +74,8 @@ export const PRIVACY_VERSIONS = [
   // Minha jornada com IA (DEC-173): leitura longitudinal sob demanda do próprio paciente, incluindo
   // "Sobre mim". 2026-12.7 e 2026-12.8 são do aviso próprio do Consultório (DEC-170, DEC-172).
   '2026-12.9',
+  // Compartilhamento opcional de "Minha jornada com IA" com a psicóloga vinculada (DEC-174).
+  '2026-12.10',
 ] as const;
 
 export type PrivacyVersion = (typeof PRIVACY_VERSIONS)[number];
@@ -109,6 +111,7 @@ export const AI_SYNTHESIS_PRIVACY_VERSION: PrivacyVersion = '2026-12.1';
 export const AI_SYNTHESIS_ACTION_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-12.5';
 export const AI_SYNTHESIS_ACTIVITY_VIDEOS_PRIVACY_VERSION: PrivacyVersion = '2026-12.6';
 export const AI_JOURNEY_PRIVACY_VERSION: PrivacyVersion = '2026-12.9';
+export const AI_JOURNEY_SHARE_PRIVACY_VERSION: PrivacyVersion = '2026-12.10';
 const ACTIVITY_VIDEOS_SHOWN = env.HELP_ASSISTANT_ENABLED === 'true' || env.ACTIVITY_VIDEOS_ENABLED === 'true';
 const ACTION_VIDEOS_SHOWN = ACTIVITY_VIDEOS_SHOWN || env.ACTION_VIDEOS_ENABLED === 'true';
 // A versão sem a síntese: a atual enquanto ela está desligada. Com ela ligada, o aceite desta ainda é
@@ -120,7 +123,7 @@ export const BASE_PRIVACY_VERSION: PrivacyVersion = ACTIVITY_VIDEOS_SHOWN
     : TEAM_SUPPORT_PRIVACY_VERSION;
 export const PRIVACY_VERSION: PrivacyVersion =
   env.AI_JOURNEY_ENABLED === 'true'
-    ? AI_JOURNEY_PRIVACY_VERSION
+    ? AI_JOURNEY_SHARE_PRIVACY_VERSION
     : env.AI_SYNTHESIS_ENABLED !== 'true'
       ? BASE_PRIVACY_VERSION
       : ACTIVITY_VIDEOS_SHOWN
@@ -161,6 +164,7 @@ export function versionToRecord(shownVersion: string | undefined, current: strin
     shown === '2026-11.13' ||
     shown === PRIVACY_VERSION ||
     shown === BASE_PRIVACY_VERSION ||
+    (shown === AI_JOURNEY_PRIVACY_VERSION && env.AI_JOURNEY_ENABLED === 'true') ||
     (shown === '2026-11.16' && env.HELP_ASSISTANT_ENABLED === 'true') ||
     (shown === ACTIVITY_VIDEOS_PRIVACY_VERSION &&
       (env.ACTIVITY_VIDEOS_ENABLED === 'true' || env.HELP_ASSISTANT_ENABLED === 'true')) ||
@@ -222,6 +226,8 @@ export const PRIVACY_AREAS = {
   teamSupport: TEAM_SUPPORT_PRIVACY_VERSION,
   // Minha jornada com IA (DEC-173): leitura longitudinal sob demanda do próprio paciente, incluindo "Sobre mim".
   aiJourney: AI_JOURNEY_PRIVACY_VERSION,
+  // Compartilhamento opcional de "Minha jornada com IA" com a psicóloga vinculada (DEC-174).
+  aiJourneyShare: AI_JOURNEY_SHARE_PRIVACY_VERSION,
 } as const satisfies Record<string, PrivacyVersion>;
 
 export type PrivacyArea = keyof typeof PRIVACY_AREAS;
@@ -280,11 +286,15 @@ export function coversArea(acceptedVersion: string | null, area: PrivacyArea): b
 
 export function privacyAreas(
   acceptedVersion: string | null,
-): Record<Exclude<PrivacyArea, 'actionVideos' | 'activityVideos' | 'aiSynthesis' | 'aiJourney'>, boolean> & {
+): Record<
+  Exclude<PrivacyArea, 'actionVideos' | 'activityVideos' | 'aiSynthesis' | 'aiJourney' | 'aiJourneyShare'>,
+  boolean
+> & {
   actionVideos?: boolean;
   activityVideos?: boolean;
   aiSynthesis?: boolean;
   aiJourney?: boolean;
+  aiJourneyShare?: boolean;
 } {
   return {
     thoughtRecords: coversArea(acceptedVersion, 'thoughtRecords'),
@@ -306,6 +316,9 @@ export function privacyAreas(
     messages: coversArea(acceptedVersion, 'messages'),
     teamSupport: coversArea(acceptedVersion, 'teamSupport'),
     ...(env.AI_SYNTHESIS_ENABLED === 'true' && { aiSynthesis: coversArea(acceptedVersion, 'aiSynthesis') }),
-    ...(env.AI_JOURNEY_ENABLED === 'true' && { aiJourney: coversArea(acceptedVersion, 'aiJourney') }),
+    ...(env.AI_JOURNEY_ENABLED === 'true' && {
+      aiJourney: coversArea(acceptedVersion, 'aiJourney'),
+      aiJourneyShare: coversArea(acceptedVersion, 'aiJourneyShare'),
+    }),
   };
 }

@@ -22,6 +22,14 @@ export function createAiJourneyRoutes(options: AiJourneyOptions) {
     createRecordWriteLimit(),
     controller.setConsent,
   );
+  router.put(
+    '/ai-journey/share',
+    requireAuth,
+    requirePatient,
+    requireJourneyCsrf,
+    createRecordWriteLimit(),
+    controller.setShare,
+  );
   router.post(
     '/ai-journey/generate',
     requireAuth,
