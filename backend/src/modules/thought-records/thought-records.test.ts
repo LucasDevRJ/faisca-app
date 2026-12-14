@@ -185,6 +185,7 @@ describe('POST /thought-records', () => {
       id: expect.any(String),
       situationDate: today(),
       situation: 'Situação fictícia no trabalho',
+      externalVideoUrl: null,
       automaticThought: 'Pensamento fictício',
       beliefLevel: 7,
       emotions: [
