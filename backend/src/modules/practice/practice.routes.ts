@@ -8,6 +8,7 @@ import {
 } from './practice-patients.controller.js';
 import { hasPracticePrivacyAcceptance } from './practice.service.js';
 import { isPracticeInvited } from './practice-invitation.js';
+import { cancelConsultation, createConsultations, listConsultations, rescheduleConsultation } from './practice-agenda.controller.js';
 
 const requirePracticeInvitation: RequestHandler = (req, _res, next) => {
   const account = getAuthUser(req);
@@ -44,5 +45,9 @@ export function createPracticeRoutes() {
   router.put('/patients/:id/archive', writeLimit, archivePatient);
   router.put('/patients/:id/link', writeLimit, linkPatient);
   router.get('/links', listLinks);
+  router.get('/consultations', listConsultations);
+  router.post('/consultations', writeLimit, createConsultations);
+  router.patch('/consultations/:id', writeLimit, rescheduleConsultation);
+  router.put('/consultations/:id/cancel', writeLimit, cancelConsultation);
   return router;
 }

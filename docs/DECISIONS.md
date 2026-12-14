@@ -3944,6 +3944,26 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   com a psicóloga quando desejar, mantendo controle total do paciente e respeito estrito à Regra 1.
 - **Limite conhecido:** disponível apenas para psicóloga vinculada; psiquiatra continua de fora.
 
+## DEC-175 — Agenda do Consultório e convites por consulta (#434) (14/12/2026)
+
+- **Decisão:** cada horário pertence à profissional e a uma ficha do Consultório. A agenda tem
+  visão diária e semanal. A profissional pode marcar uma consulta avulsa e gerar ocorrências
+  semanais ou quinzenais com data final. Remarcações e desmarcações afetam uma ocorrência.
+- Com vínculo ativo, cada ocorrência gera um convite separado. Só o paciente desse vínculo pode
+  aceitar ou recusar. O aceite usa a mesma verificação de conflitos da agenda pessoal e grava uma
+  consulta avulsa. Convites pendentes e recusados ficam fora da agenda e do ciclo do paciente.
+- Remarcar invalida a proposta anterior. Enquanto a ficha está associada ao vínculo ativo, a
+  retirada de um convite pode cancelar somente a consulta originada dele que ainda está associada.
+  Alterar a consulta pela agenda pessoal retira essa associação. Quando acaba o vínculo ou a ficha
+  perde a associação, convites pendentes deixam de estar disponíveis e aceites anteriores permanecem
+  na agenda pessoal sob controle do paciente.
+- O aviso próprio do Consultório passa para `2026-12.11`. Para aceitar o convite, continua valendo
+  o aceite da área de agenda do paciente. O piloto continua sob as condições da DEC-170. Os horários
+  são exibidos no fuso de São Paulo, e as ocorrências do Consultório guardam o instante em UTC.
+- **Motivo:** organizar a agenda da profissional e propor consultas sem copiar a ficha nem
+  transferir à profissional o controle da agenda pessoal.
+- **Entrega:** API e migration antes das telas (DEC-056).
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.

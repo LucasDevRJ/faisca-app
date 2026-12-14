@@ -339,6 +339,7 @@ model Appointment {
   updatedAt       DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  practiceInvitation PracticeConsultationInvite?
 
   // Uma consulta avulsa por dia (DEC-030); o choque com a recorrência é conferido no service.
   @@unique([userId, appointmentDate])
@@ -696,6 +697,7 @@ model TherapistLink {
   therapist   User          @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
   aiSyntheses AiSynthesis[]
   practicePatients PracticePatient[]
+  practiceInvitations PracticeConsultationInvite[]
 
   @@index([patientId])
   @@index([therapistId])
@@ -1084,9 +1086,50 @@ model PracticePatient {
 
   professional User           @relation(fields: [professionalId], references: [id], onDelete: Cascade)
   link         TherapistLink? @relation(fields: [linkId], references: [id], onDelete: SetNull)
+  consultations PracticeConsultation[]
 
   @@index([professionalId, archivedAt])
   @@index([linkId])
+}
+
+// Agenda privada da profissional (DEC-175). Uma linha por ocorrência, com horário UTC.
+model PracticeConsultation {
+  id                String                       @id @default(uuid()) @db.Uuid
+  practicePatientId String                       @db.Uuid
+  startsAt          DateTime
+  endsAt            DateTime
+  frequency         AppointmentFrequency?
+  revision          Int                          @default(1)
+  cancelledAt       DateTime?
+  practicePatient   PracticePatient              @relation(fields: [practicePatientId], references: [id], onDelete: Cascade)
+  invitations       PracticeConsultationInvite[]
+
+  @@index([practicePatientId, startsAt])
+}
+
+enum PracticeInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+// Uma proposta por revisão. A consulta aceita pertence ao paciente e sobrevive à exclusão do convite.
+model PracticeConsultationInvite {
+  id             String                   @id @default(uuid()) @db.Uuid
+  consultationId String                   @db.Uuid
+  linkId         String                   @db.Uuid
+  appointmentId  String?                  @unique @db.Uuid
+  revision       Int
+  startsAt       DateTime
+  status         PracticeInvitationStatus @default(PENDING)
+  withdrawnAt    DateTime?
+  consultation   PracticeConsultation     @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  link           TherapistLink            @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  appointment    Appointment?             @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@unique([consultationId, revision])
+  @@index([linkId, status, startsAt])
 }
 
 // Conversa dentro do app entre uma profissional (psicóloga ou psiquiatra) e a equipe do Faísca
