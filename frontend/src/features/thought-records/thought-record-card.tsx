@@ -17,6 +17,7 @@ import type { EmotionEntry, ThoughtRecord } from './thought-records-api';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
 import { SessionPriorityToggle } from '../session-priorities/session-priorities';
 import { recordAnchorId } from '../record-links/record-links-format';
+import { ExternalVideoCard } from '../external-videos/external-video-card';
 
 // readOnly: visão da terapeuta. Sem botões e sempre com a hora do registro (a SPEC mostra à
 // terapeuta as duas datas; a da situação vem no título do dia).
@@ -49,6 +50,14 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
       </h4>
       <dl className="flex flex-col gap-3">
         <Field label={FIELD_TEXT.situation.label} text={record.situation} />
+        {record.externalVideoUrl && (
+          <div className="flex flex-col gap-0.5">
+            <dt className="sr-only">Vídeo externo</dt>
+            <dd>
+              <ExternalVideoCard url={record.externalVideoUrl} />
+            </dd>
+          </div>
+        )}
         <Field label={FIELD_TEXT.automaticThought.label} text={record.automaticThought}>
           <span className="text-sm text-muted">
             Acredito: <span className="font-semibold text-text tabular-nums">{record.beliefLevel}</span> de 10

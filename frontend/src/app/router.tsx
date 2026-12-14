@@ -44,6 +44,7 @@ import { TensionPage } from '../pages/tension-page';
 import { ResetPasswordPage } from '../pages/reset-password-page';
 import { SignupPage } from '../pages/signup-page';
 import { SharedRecordPage } from '../pages/shared-record-page';
+import { ShareTargetPage } from '../pages/share-target-page';
 import { AppLayout } from './app-layout';
 import { PatientTabsLayout } from './patient-tabs-layout';
 import { PracticePatientsPage } from '../pages/practice-patients-page';
@@ -97,6 +98,7 @@ export const routes = [
                   { path: 'pensamentos/:id/alternativa', element: <AddAlternativePage /> },
                   { path: 'tensao/novo', element: <NewTensionEpisodePage /> },
                   { path: 'tensao/:id/editar', element: <EditTensionEpisodePage /> },
+                  { path: 'compartilhar', element: <ShareTargetPage /> },
                   { path: 'acao/nova', element: <NewActionPage /> },
                   { path: 'acao/:id/editar', element: <EditActionPage /> },
                   { path: 'planos/novo', element: <NewPlanPage /> },

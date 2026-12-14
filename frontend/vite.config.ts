@@ -47,6 +47,16 @@ export default defineConfig(({ mode }) => {
               purpose: 'maskable',
             },
           ],
+          // Permite receber links de vídeos do menu Compartilhar do celular (DEC-176).
+          share_target: {
+            action: '/compartilhar',
+            method: 'GET',
+            params: {
+              title: 'title',
+              text: 'text',
+              url: 'url',
+            },
+          },
         },
       }),
     ],
