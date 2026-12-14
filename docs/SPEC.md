@@ -828,14 +828,26 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - O piloto do Consultório é para contas com perfil de psicóloga ou psiquiatra, e-mail convidado em
   `PRACTICE_ACCESS_EMAILS` e verificação em duas etapas ativa. A lista vazia fecha o piloto. A API
   confere a sessão, o perfil, o convite e a verificação em duas etapas a cada requisição de `/practice`.
-- `GET /practice/privacy` apresenta o aviso específico, versão `2026-12.7`, e informa se a conta
+- `GET /practice/privacy` apresenta o aviso específico, versão `2026-12.8` (DEC-172), e informa se a conta
   aceitou essa versão. `PUT /practice/privacy` registra o aceite explícito da versão mostrada.
   Repetir o aceite preserva a data original. O comprovante é individual e inclui conta, versão e
   data. A exclusão da conta remove esse comprovante. O aceite geral do Faísca continua separado.
-- `GET /practice/access` só libera o acesso após o aceite da versão atual. Nesta etapa, o
-  Consultório tem apenas a base de acesso e privacidade. Fichas, agenda, anotações e pagamentos
-  serão entregues em etapas seguintes, com leitura e escrita limitadas à profissional dona de
-  cada Consultório. Pacientes com ou sem conta podem ter ficha mantida pela profissional.
+- `GET /practice/access` só libera o acesso após o aceite da versão atual.
+- A sessão informa apenas se a própria profissional está convidada (`isPracticeInvited`), para
+  mostrar o atalho em Meus pacientes. A API confere todas as permissões independentemente do atalho.
+- Fichas (DEC-172): `GET` e `POST /practice/patients` listam as fichas ativas e criam uma ficha
+  própria. Cada ficha guarda nome ou apelido obrigatório (120 caracteres), contato opcional
+  (160) e observação administrativa opcional (300). `GET` e `PATCH /practice/patients/:id` leem
+  ou atualizam a ficha ativa da profissional autenticada. `PUT /practice/patients/:id/archive`
+  retira a ficha da lista ativa e preserva a data original do arquivamento em chamadas repetidas.
+  A exclusão da conta da profissional remove suas fichas do banco ativo. A profissional pode
+  cadastrar pessoas com ou sem conta, sem convite ou e-mail. Agenda, anotações de sessão e
+  pagamentos serão entregues nas próximas etapas.
+- `GET /practice/links` mostra os vínculos ativos da própria profissional para seleção.
+  `PUT /practice/patients/:id/link` associa um desses vínculos ou retira a associação com
+  `linkId: null`. O vínculo na conta do paciente segue governado pelas regras de vínculo.
+  A ficha retorna o identificador para abrir as áreas existentes enquanto aquele vínculo está ativo.
+  Outra profissional ou paciente não tem acesso à ficha (403).
 - Quando uma ficha for ligada a um vínculo, consultar registros da conta do paciente continuará a
   exigir vínculo ativo, área liberada e aceites aplicáveis. O fim do vínculo retira essa leitura
   e preserva a ficha criada pela profissional.
