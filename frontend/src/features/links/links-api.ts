@@ -74,6 +74,7 @@ export type ListedPatient = LinkedPatient & {
   unreadCount: number;
   readReceipts: ProfessionalReadReceipts;
   aiSynthesis?: 'ON' | 'OFF';
+  aiJourneyShared?: 'ON' | 'OFF';
 };
 
 export async function fetchLinkStatus(): Promise<LinkStatus> {

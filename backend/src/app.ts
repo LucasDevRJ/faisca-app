@@ -159,7 +159,7 @@ export function createApp({
   app.use(createCommunityRoutes());
   app.use(createMessagesRoutes(mailer, pushSender, runAfterResponse));
   app.use(createSummaryRoutes());
-  app.use(createLinksRoutes(mailer, aiSynthesisEnabled));
+  app.use(createLinksRoutes(mailer, aiSynthesisEnabled, aiJourneyEnabled));
   // Síntese com IA (DEC-152): o consentimento do paciente, por vínculo.
   app.use(createAiSynthesisRoutes(aiSynthesisEnabled));
   // Minha jornada com IA (DEC-173): leitura longitudinal sob demanda do paciente.
@@ -173,7 +173,7 @@ export function createApp({
   );
   app.use(createProfileRoutes(mailer));
   app.use(createRemindersRoutes(mailer, pushSender));
-  app.use(createTherapistRoutes(actionVideos, activityVideos, aiSynthesisEnabled));
+  app.use(createTherapistRoutes(actionVideos, activityVideos, aiSynthesisEnabled, aiJourneyEnabled));
   // Marcas de leitura da terapeuta (DEC-057), num prefixo próprio, fora do só leitura.
   app.use(createReadMarksRoutes());
   app.use(createReadReceiptsRoutes());

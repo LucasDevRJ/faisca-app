@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app.js';
 import { dateOnlyToDate } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
-import { createConfirmedUser, resetDatabase } from '../../test/db.js';
+import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
 import type { JourneyProvider } from './ai-journey.provider.js';
 import { ABOUT_ME_CODE } from './ai-journey.validate.js';
@@ -11,14 +11,18 @@ import { ABOUT_ME_CODE } from './ai-journey.validate.js';
 // Minha jornada com IA (DEC-173): autorização (regra 1), consentimento, base mínima,
 // intervalo de 30 dias, teto mensal e filtragem de registros apagados. Dados fictícios (regra 5).
 const PASSWORD = 'senha-ficticia-123';
-const VERSION = '2026-12.9';
+const VERSION = '2026-12.10';
 const OLD_VERSION = '2026-12.2';
 const PATIENT = 'paciente-jornada@faisca.test';
 const OTHER_PATIENT = 'outra-paciente-jornada@faisca.test';
 const PSYCHOLOGIST = 'psicologa-jornada@faisca.test';
+const PSYCHIATRIST = 'psiquiatra-jornada@faisca.test';
+const OUTSIDER = 'outra-psicologa-jornada@faisca.test';
 
 let now = new Date('2026-12-13T15:00:00.000Z');
 let patientId: string;
+let psychologistId: string;
+let psychiatristId: string;
 
 function makeProvider(response?: Partial<Awaited<ReturnType<JourneyProvider>>>): JourneyProvider {
   return vi.fn(async () => ({
@@ -28,7 +32,7 @@ function makeProvider(response?: Partial<Awaited<ReturnType<JourneyProvider>>>):
           secao: 'MUDOU' as const,
           tipo: 'MUDANCA' as const,
           texto: 'Nos últimos meses apareceram mais registros de pausas e caminhadas.',
-          fontes: ['r1', 'r2'],
+          fontes: ['r1', 'r3'],
         },
         {
           secao: 'SOBRE_MIM' as const,
@@ -110,8 +114,26 @@ beforeEach(async () => {
   now = new Date('2026-12-13T15:00:00.000Z');
   patientId = (await createConfirmedUser({ email: PATIENT, privacyVersion: VERSION })).id;
   await createConfirmedUser({ email: OTHER_PATIENT, privacyVersion: VERSION });
+  psychologistId = (
+    await createConfirmedUser({
+      email: PSYCHOLOGIST,
+      patient: false,
+      therapist: true,
+      privacyVersion: VERSION,
+      professionalKind: 'PSICOLOGIA',
+    })
+  ).id;
+  psychiatristId = (
+    await createConfirmedUser({
+      email: PSYCHIATRIST,
+      patient: false,
+      therapist: true,
+      privacyVersion: VERSION,
+      professionalKind: 'PSIQUIATRIA',
+    })
+  ).id;
   await createConfirmedUser({
-    email: PSYCHOLOGIST,
+    email: OUTSIDER,
     patient: false,
     therapist: true,
     privacyVersion: VERSION,
@@ -312,5 +334,86 @@ describe('privacidade, consentimento e fluxo completo', () => {
     const limited = await agentZero.post('/ai-journey/generate').set(headersZero);
     expect(limited.status).toBe(503);
     expect(limited.body.error.code).toBe('AI_JOURNEY_LIMIT_REACHED');
+  });
+});
+
+describe('compartilhamento opcional com a psicóloga (Regra 1, DEC-174)', () => {
+  it('só psicóloga vinculada vê após o paciente compartilhar, respeitando as áreas liberadas no vínculo', async () => {
+    const app = createApp({
+      mailer: new FakeMailer(),
+      aiJourneyEnabled: true,
+      journeyProvider: makeProvider(),
+      aiJourneyClock: () => now,
+    });
+    await seedEligibleHistory(patientId);
+
+    // Vínculo com psicóloga liberando apenas ACTIVITIES (sem ABOUT_ME e sem SLEEP_MOOD).
+    const psychLink = await createTestLink({
+      patientId,
+      therapistId: psychologistId,
+      kind: 'PSICOLOGIA',
+      sharedAreas: ['ACTIVITIES'],
+    });
+    const psychiaLink = await createTestLink({
+      patientId,
+      therapistId: psychiatristId,
+      kind: 'PSIQUIATRIA',
+      sharedAreas: ['ACTIVITIES', 'SLEEP_MOOD', 'ABOUT_ME'],
+    });
+
+    const patientAgent = await loginAgent(PATIENT, app);
+    const headers = await csrfHeader(patientAgent);
+    await patientAgent.put('/ai-journey/consent').set(headers).send({ consent: true });
+    expect((await patientAgent.post('/ai-journey/generate').set(headers)).status).toBe(201);
+
+    // Antes de compartilhar: psicóloga vê lista vazia e aiJourneyShared = 'OFF'
+    const psychAgent = await loginAgent(PSYCHOLOGIST, app);
+    const beforeShare = await psychAgent.get(`/therapist/patients/${patientId}/ai-journey`);
+    expect(beforeShare.status).toBe(200);
+    expect(beforeShare.body.analyses).toHaveLength(0);
+
+    // Tentar compartilhar com psiquiatra -> 409
+    const sharePsychia = await patientAgent
+      .put('/ai-journey/share')
+      .set(headers)
+      .send({ linkId: psychiaLink.id, shared: true });
+    expect(sharePsychia.status).toBe(409);
+    expect(sharePsychia.body.error.code).toBe('AI_JOURNEY_PSYCHOLOGY_ONLY');
+
+    // Compartilhar com psicóloga -> 200
+    const shareOk = await patientAgent
+      .put('/ai-journey/share')
+      .set(headers)
+      .send({ linkId: psychLink.id, shared: true });
+    expect(shareOk.status).toBe(200);
+    expect(shareOk.body.shared).toBe(true);
+
+    // Psicóloga vê a leitura, MAS sem SOBRE_MIM (ABOUT_ME não liberado) e sem humor/sono (SLEEP_MOOD não liberado)
+    const afterShare = await psychAgent.get(`/therapist/patients/${patientId}/ai-journey`);
+    expect(afterShare.status).toBe(200);
+    expect(afterShare.body.analyses).toHaveLength(1);
+    const analysis = afterShare.body.analyses[0];
+    const sobreMim = analysis.content.sections.find((s: { key: string; items: unknown[] }) => s.key === 'SOBRE_MIM');
+    expect(sobreMim.items).toHaveLength(0);
+    expect(analysis.monthlyMetrics.every((m: { avgMood: unknown; avgSleepQuality: unknown }) => m.avgMood === null && m.avgSleepQuality === null)).toBe(true);
+
+    // Psiquiatra vinculada e psicóloga sem vínculo -> 403
+    const psychiaAgent = await loginAgent(PSYCHIATRIST, app);
+    expect((await psychiaAgent.get(`/therapist/patients/${patientId}/ai-journey`)).status).toBe(403);
+
+    const outsiderAgent = await loginAgent(OUTSIDER, app);
+    expect((await outsiderAgent.get(`/therapist/patients/${patientId}/ai-journey`)).status).toBe(403);
+
+    // Parar de compartilhar -> psicóloga volta a ver lista vazia na hora
+    const unshare = await patientAgent
+      .put('/ai-journey/share')
+      .set(headers)
+      .send({ linkId: psychLink.id, shared: false });
+    expect(unshare.status).toBe(200);
+    expect(unshare.body.shared).toBe(false);
+
+    const afterUnshare = await psychAgent.get(`/therapist/patients/${patientId}/ai-journey`);
+    expect(afterUnshare.status).toBe(200);
+    expect(afterUnshare.body.analyses).toHaveLength(0);
   });
 });

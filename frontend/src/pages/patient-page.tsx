@@ -15,7 +15,9 @@ import { ActivityCard } from '../features/activities/activity-card';
 import { formatDayHeading, formatShortDay, startOfWeek, todayInAppZone } from '../features/activities/week';
 import { AiSynthesisCard } from '../features/ai-synthesis/ai-synthesis-card';
 import type { SourceRef, SynthesisArea } from '../features/ai-synthesis/ai-synthesis-api';
-import { AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
+import { TherapistJourneyCard } from '../features/ai-journey/therapist-journey-card';
+import type { JourneySourceRef } from '../features/ai-journey/ai-journey-api';
+import { AI_JOURNEY_SHOWN, AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
 import { TherapistCycleSummary } from '../features/cycle/cycle-summary';
 import { PeriodNav } from '../features/cycle/period-nav';
 import { usePeriod } from '../features/cycle/use-period';
@@ -234,10 +236,15 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
   // Síntese com IA (DEC-152, DEC-157): só com 'ON' na lista de pacientes, que já confere o
   // consentimento do paciente e os aceites das duas. Sem isso, nem pergunta à API.
   const linkedPatients = useLinkedPatients();
+  const linkedPatientRow = linkedPatients.data?.find((item) => item.id === patient.id);
   const aiSynthesisOn =
     AI_SYNTHESIS_SHOWN &&
     access.kind === 'PSICOLOGIA' &&
-    linkedPatients.data?.find((item) => item.id === patient.id)?.aiSynthesis === 'ON';
+    linkedPatientRow?.aiSynthesis === 'ON';
+  const aiJourneySharedOn =
+    AI_JOURNEY_SHOWN &&
+    access.kind === 'PSICOLOGIA' &&
+    linkedPatientRow?.aiJourneyShared === 'ON';
 
   // Vínculo desfeito enquanto a tela estava aberta.
   if (activities.isError && isForbidden(activities.error)) return <NoAccess />;
@@ -269,6 +276,18 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
     next.set('semana', startOfWeek(source.date));
     setSearchParams(next);
     requestAnimationFrame(() => document.getElementById('period-title')?.scrollIntoView?.({ block: 'start' }));
+  }
+
+  function openJourneySource(source: JourneySourceRef) {
+    if (source.area === 'ABOUT_ME') {
+      document.getElementById('patient-about-title')?.scrollIntoView?.({ block: 'start' });
+      return;
+    }
+    if (source.date) {
+      openSynthesisSource({ area: source.area, id: source.id, date: source.date });
+    } else {
+      selectTab(SYNTHESIS_TAB[source.area]);
+    }
   }
 
   function selectPlan(planId: string) {
@@ -359,6 +378,14 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
           )}
 
           {aiSynthesisOn && <AiSynthesisCard patientId={patientId} onOpenSource={openSynthesisSource} />}
+
+          {aiJourneySharedOn && (
+            <TherapistJourneyCard
+              patientId={patientId}
+              firstName={firstName ?? patient.name}
+              onOpenSource={openJourneySource}
+            />
+          )}
 
           {!noAreas && (
             <PatientPeriodSummaryCard

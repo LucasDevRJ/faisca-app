@@ -59,13 +59,21 @@ export type PublicJourneyAnalysis = {
   content: JourneyContent | null;
 };
 
+export type ShareablePsychologistLink = {
+  linkId: string;
+  therapistName: string;
+  shared: boolean;
+};
+
 export type JourneyStateResponse = {
   enabled: boolean;
   consented: boolean;
   privacyAccepted: boolean;
+  sharePrivacyAccepted: boolean;
   generating: boolean;
   cooldownDays: number;
   nextAvailableAt: string | null;
+  shareableLink: ShareablePsychologistLink | null;
   analyses: PublicJourneyAnalysis[];
 };
 
@@ -89,6 +97,16 @@ export async function setAiJourneyConsent(consent: boolean): Promise<{ consented
   return data;
 }
 
+export async function setAiJourneyShare(linkId: string, shared: boolean): Promise<{ shared: boolean }> {
+  const csrfToken = await fetchJourneyCsrf();
+  const { data } = await api.put<{ shared: boolean }>(
+    '/ai-journey/share',
+    { linkId, shared },
+    { headers: { 'X-CSRF-Token': csrfToken } },
+  );
+  return data;
+}
+
 export async function generateAiJourney(): Promise<{ analysis: PublicJourneyAnalysis }> {
   const csrfToken = await fetchJourneyCsrf();
   const { data } = await api.post<{ analysis: PublicJourneyAnalysis }>(
@@ -96,5 +114,10 @@ export async function generateAiJourney(): Promise<{ analysis: PublicJourneyAnal
     {},
     { headers: { 'X-CSRF-Token': csrfToken }, timeout: 185_000 },
   );
+  return data;
+}
+
+export async function getTherapistPatientJourney(patientId: string): Promise<{ analyses: PublicJourneyAnalysis[] }> {
+  const { data } = await api.get<{ analyses: PublicJourneyAnalysis[] }>(`/therapist/patients/${patientId}/ai-journey`);
   return data;
 }

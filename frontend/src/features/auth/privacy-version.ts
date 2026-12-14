@@ -11,7 +11,7 @@ export const AI_SYNTHESIS_SHOWN = import.meta.env.VITE_AI_SYNTHESIS_ENABLED === 
 export const AI_JOURNEY_SHOWN = import.meta.env.VITE_AI_JOURNEY_ENABLED === 'true';
 
 export const SHOWN_PRIVACY_VERSION = AI_JOURNEY_SHOWN
-  ? '2026-12.9'
+  ? '2026-12.10'
   : AI_SYNTHESIS_SHOWN
     ? ACTIVITY_VIDEOS_SHOWN
       ? '2026-12.6'

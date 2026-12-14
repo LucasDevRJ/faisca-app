@@ -3920,6 +3920,30 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** começa desligada por variável de ambiente e só deve ser ligada após
   confirmação do contrato/retenção com a OpenAI e validação com dados fictícios.
 
+## DEC-174 — Compartilhamento opcional de "Minha jornada com IA" com a psicóloga (#481) (14/12/2026)
+
+- **Decisão:** o paciente pode escolher, de forma opcional e revogável, compartilhar suas leituras de
+  **"Minha jornada com IA"** (DEC-173) com a **psicóloga** vinculada:
+  - **controle do paciente:** coluna `TherapistLink.aiJourneySharedAt` (`null` por padrão), alterada
+    em `PUT /ai-journey/share` (`{ linkId, shared }`, com `requireAuth`, `requirePatient` e proteção
+    CSRF). Só vale para vínculo ativo `PSICOLOGIA` (psiquiatra retorna 409). Desligar "Minha jornada"
+    ou encerrar o vínculo zera `aiJourneySharedAt` na hora;
+  - **leitura da psicóloga (regra 1):** rota somente leitura `GET /therapist/patients/:patientId/ai-journey`
+    sob o prefixo só-GET de `therapist.routes.ts` (**sem exceção de escrita à regra 1**). Exige
+    vínculo ativo `PSICOLOGIA`, aceite do aviso `aiJourneyShare` pelas duas pessoas, consentimento de
+    "Minha jornada" e compartilhamento ligado no vínculo. Psiquiatra e profissionais sem vínculo
+    recebem 403;
+  - **respeito às áreas liberadas (DEC-097):** na leitura da psicóloga, a API filtra automaticamente
+    qualquer item ou métrica mensal de áreas não liberadas no vínculo (incluindo `"Sobre mim"` quando
+    `ABOUT_ME` não está liberado e humor/sono quando `SLEEP_MOOD` não está liberado) e registros
+    apagados;
+  - **aviso de privacidade:** nova área `aiJourneyShare` na versão **`2026-12.10`**, atualizando a
+    seção `#minha-jornada-ia` em `/privacidade` para informar que por padrão só o paciente vê e que o
+    compartilhamento com a psicóloga é opcional e revogável.
+- **Motivo:** permitir que o paciente leve a leitura longitudinal da própria jornada para a terapia
+  com a psicóloga quando desejar, mantendo controle total do paciente e respeito estrito à Regra 1.
+- **Limite conhecido:** disponível apenas para psicóloga vinculada; psiquiatra continua de fora.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app.
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
