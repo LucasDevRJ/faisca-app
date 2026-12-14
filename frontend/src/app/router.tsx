@@ -47,6 +47,7 @@ import { SharedRecordPage } from '../pages/shared-record-page';
 import { AppLayout } from './app-layout';
 import { PatientTabsLayout } from './patient-tabs-layout';
 import { PracticePatientsPage } from '../pages/practice-patients-page';
+import { PracticeAgendaPage } from '../pages/practice-agenda-page';
 
 // Caminhos em pt-BR, os mesmos usados nos links dos e-mails (backend/src/modules/auth/auth.emails.ts).
 export const routes = [
@@ -112,6 +113,7 @@ export const routes = [
                 children: [
                   { path: 'pacientes', element: <PatientsPage /> },
                   { path: 'consultorio/pacientes/:id?', element: <PracticePatientsPage /> },
+                  { path: 'consultorio/agenda', element: <PracticeAgendaPage /> },
                   { path: 'pacientes/:patientId', element: <PatientPage /> },
                   { path: 'pacientes/:patientId/buscar', element: <RecordSearchPage audience="therapist" /> },
                   // Mural de avisos da terapeuta (DEC-079, DEC-080).

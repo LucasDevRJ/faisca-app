@@ -23,6 +23,7 @@ import {
   ScheduleDialog,
 } from '../features/appointments/appointment-dialogs';
 import { CALENDAR_URL, type AgendaResponse, type Session } from '../features/appointments/appointments-api';
+import { ConsultationInvitations } from '../features/appointments/consultation-invitations';
 import { useAgenda, useResumeAgenda, useUndoSessionChange } from '../features/appointments/use-appointments';
 import { useAccessibility } from '../features/profile/use-profile';
 
@@ -233,6 +234,7 @@ export function AppointmentsPage() {
       )}
 
       {user && !canWrite && <PrivacyConsentGate area="appointmentSchedule" />}
+      <ConsultationInvitations canAccept={canWrite} />
 
       {data && (
         <>

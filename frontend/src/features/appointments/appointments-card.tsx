@@ -3,6 +3,7 @@ import { todayInAppZone } from '../activities/week';
 import { useAccessibility } from '../profile/use-profile';
 import { describePause, formatSessionDay, formatSessionDistance } from './agenda-format';
 import { useAgenda } from './use-appointments';
+import { useConsultationInvitations } from './use-consultation-invitations';
 
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
 
@@ -25,11 +26,13 @@ export function AppointmentLine({ label, session, today }: { label: string; sess
 // Resumo no topo de "Meus registros": próxima e última consulta e a situação da agenda (DEC-045).
 export function AppointmentsCard({ today = todayInAppZone() }: { today?: string }) {
   const { data, isPending, isError } = useAgenda();
+  const invites = useConsultationInvitations();
 
   // A semana é o principal da tela: se as consultas não carregarem, o card só não aparece.
   if (isPending || isError) return null;
 
   const { last, next, status, pause } = data;
+  const hasInvite = invites.isSuccess && invites.isFetchedAfterMount && invites.data.some(({ status }) => status === 'PENDING');
   const noSchedule = status === 'SEM_AGENDA';
 
   return (
@@ -42,9 +45,10 @@ export function AppointmentsCard({ today = todayInAppZone() }: { today?: string 
           Consultas
         </h2>
         <Link to="/consultas" className={linkClass}>
-          {noSchedule ? 'Configurar agenda' : 'Ver agenda'}
+          {hasInvite ? 'Ver convites' : noSchedule ? 'Configurar agenda' : 'Ver agenda'}
         </Link>
       </div>
+      {hasInvite && <p className="text-muted">Você tem um convite de consulta.</p>}
 
       {(last || next) && (
         <dl className="grid gap-3 sm:grid-cols-2">

@@ -867,6 +867,9 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   associado ao convite de um vínculo ativo. Uma edição pela agenda pessoal retira essa associação.
   Quando termina o vínculo, convites pendentes deixam de estar disponíveis e horários já aceitos
   ficam sob controle do paciente. Nenhum dado próprio da ficha aparece no convite.
+- Em **Consultório → Agenda**, a semana abre em colunas no computador. O celular abre no dia
+  e mostra a semana em lista. Em **Meus registros**, um aviso neutro leva o paciente a **Consultas**,
+  onde ele pode responder ao convite. Os horários aceitos seguem o resumo da agenda pessoal.
 - No aviso do Consultório, a profissional é a controladora dos dados de seus pacientes nessa área
   e o Faísca atua como operador. Revisar com assessoria jurídica o contrato de operador, os prazos
   de guarda, a devolução e a exclusão de conteúdo na saída e a verificação de CRP/CRM (DEC-016)

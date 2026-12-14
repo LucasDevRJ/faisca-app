@@ -324,9 +324,10 @@ export function HowItWorksPage() {
         </ul>
         <p>O Faísca não envia à profissional o texto de cada registro por e-mail ou push.</p>
         <div id="consultorio" className="flex scroll-mt-6 flex-col gap-2">
-          <h3 className="text-xl font-semibold">Consultório e fichas de pacientes</h3>
+          <h3 className="text-xl font-semibold">Fichas e agenda do Consultório</h3>
           <p>Profissionais convidadas ao piloto podem abrir <strong>Meus pacientes → Consultório · Pacientes</strong> depois de ativar a verificação em duas etapas e aceitar o aviso do Consultório. A ficha guarda nome ou apelido, contato opcional e uma observação curta, inclusive para pessoas sem conta no Faísca.</p>
           <p>Só a profissional que criou a ficha pode abri-la, editar ou arquivar. Ela pode associar um vínculo existente para consultar os registros que o paciente liberou. Se o vínculo for encerrado, a ficha permanece no Consultório e o acesso aos registros compartilhados termina.</p>
+          <p>Em <strong>Consultório → Agenda</strong>, a profissional vê o dia ou a semana, marca consultas e pode repetir um horário semanal ou quinzenalmente até uma data escolhida. Quem tem vínculo ativo recebe um convite em <strong>Consultas</strong>. A sessão entra na agenda do paciente quando ele aceita. Se a profissional mudar o horário, o paciente recebe uma nova proposta.</p>
         </div>
       </Section>
 

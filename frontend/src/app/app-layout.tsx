@@ -68,7 +68,7 @@ export function AppLayout() {
   );
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-12">
+    <div className={`mx-auto flex min-h-dvh flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-12 ${pathname === '/consultorio/agenda' ? 'max-w-5xl' : 'max-w-3xl'}`}>
       <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         {/* A marca leva ao início, que escolhe a tela do perfil: sempre há um caminho de volta. */}
         <Link to="/" aria-label="Faísca, ir para o início" className="flex items-center gap-3 rounded-md">
