@@ -835,6 +835,9 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - `GET /practice/access` só libera o acesso após o aceite da versão atual.
 - A sessão informa apenas se a própria profissional está convidada (`isPracticeInvited`), para
   mostrar o atalho em Meus pacientes. A API confere todas as permissões independentemente do atalho.
+- Em **Meus pacientes → Consultório · Pacientes**, a convidada vê a lista e o detalhe lado a lado
+  no computador. No celular, a ficha abre a partir da lista. A ficha reúne os dados que a
+  profissional cadastrou e, quando há vínculo ativo, os acessos de leitura disponíveis.
 - Fichas (DEC-172): `GET` e `POST /practice/patients` listam as fichas ativas e criam uma ficha
   própria. Cada ficha guarda nome ou apelido obrigatório (120 caracteres), contato opcional
   (160) e observação administrativa opcional (300). `GET` e `PATCH /practice/patients/:id` leem

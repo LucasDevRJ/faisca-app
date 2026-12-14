@@ -65,6 +65,7 @@ export type SessionUser = {
   isTeamSupport?: boolean;
   // Conta autorizada com 2FA ativo para a revisão da plataforma (DEC-113).
   isCommunityModerator?: boolean;
+  isPracticeInvited?: boolean;
 };
 
 export type SignupInput = {
