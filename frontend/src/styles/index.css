@@ -502,6 +502,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
@@ -512,6 +513,7 @@
 :root[data-reduced-motion='true'] *::before,
 :root[data-reduced-motion='true'] *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
@@ -545,9 +547,45 @@
     transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
+  /* Listas em cascata (#355): cada item sobe 8 px e aparece, um depois do outro, ao abrir a lista.
+     O atraso cresce só até o 6º item, para lista longa não demorar, e só os 12 primeiros animam:
+     o que chega pelo "Carregar mais" (e recebe o foco) aparece na hora. Os itens que o React
+     mantém numa recarga dos dados não animam de novo. "backwards" segura o estado inicial só
+     durante o atraso; ao terminar, nada fica preso no item (nem contexto de empilhamento). */
+  :root[data-motion='lively'] .cascade-list > li:nth-child(-n + 12) {
+    animation: faisca-cascade-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  :root[data-motion='lively'] .cascade-list > li:nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  :root[data-motion='lively'] .cascade-list > li:nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  :root[data-motion='lively'] .cascade-list > li:nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  :root[data-motion='lively'] .cascade-list > li:nth-child(5) {
+    animation-delay: 240ms;
+  }
+
+  :root[data-motion='lively'] .cascade-list > li:nth-child(n + 6) {
+    animation-delay: 300ms;
+  }
+
   /* A frase surge devagar uma vez, ao aparecer (DEC-167). Sem repetir. */
   :root[data-motion='lively'] .phrase-reveal {
     animation: faisca-phrase-in 700ms ease-out both;
+  }
+}
+
+@keyframes faisca-cascade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 

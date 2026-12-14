@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button';
 import { buttonClasses } from '../components/ui/button-styles';
 import { getApiError } from '../features/auth/auth-api';
 import { AboutMeSection } from '../features/about-me/about-me-section';
+import { AiJourneySettingSection } from '../features/ai-journey/ai-journey-setting';
 import { DeleteAccountSection } from '../features/auth/delete-account-section';
 import { SecuritySection } from '../features/auth/security-section';
 import { useAddProfile, useSession } from '../features/auth/use-session';
@@ -101,6 +102,9 @@ export function AccountPage() {
 
       {/* "Sobre mim" (DEC-082): só para quem é paciente; a psicóloga vinculada lê. */}
       {user.profiles.patient && <AboutMeSection />}
+
+      {/* Minha jornada com IA (DEC-173): leitura longitudinal sob demanda só do paciente. */}
+      {user.profiles.patient && <AiJourneySettingSection />}
 
       {user.profiles.patient && <TherapistLinkSection />}
 

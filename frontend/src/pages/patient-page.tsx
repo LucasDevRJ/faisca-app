@@ -552,7 +552,7 @@ type DayListProps = {
 
 function DayList({ patientId, firstName, showVideo, days, activities, today, appointmentDays }: DayListProps) {
   return (
-    <ol className="flex flex-col gap-2 sm:gap-6">
+    <ol className="cascade-list flex flex-col gap-2 sm:gap-6">
       {days.map((day) => {
         const ofDay = activities.filter((a) => a.activityDate === day);
         return (
@@ -921,7 +921,7 @@ function ToReadView({
         </p>
       ) : (
         <>
-          <ol ref={listRef} className="flex flex-col gap-4 sm:gap-6">
+          <ol ref={listRef} className="cascade-list flex flex-col gap-4 sm:gap-6">
             {entries.map((entry) => (
               <li
                 key={entry.key}
@@ -1028,7 +1028,7 @@ function ThoughtsTab({ patientId, consented, query, range, scope, today }: Thoug
   return (
     <>
       <MarkAllRead patientId={patientId} items={pendingItems('THOUGHT_RECORD', records)} />
-      <ol className="flex flex-col gap-4 sm:gap-6">
+      <ol className="cascade-list flex flex-col gap-4 sm:gap-6">
         {days.map((day) => (
           <ThoughtsDay
             key={day}
@@ -1129,7 +1129,7 @@ function TensionTab({ patientId, consented, query, range, scope, today, appointm
     <>
       <TensionChart episodes={episodes} range={range} appointmentDays={appointmentDays} period={onPeriod(scope)} />
       <MarkAllRead patientId={patientId} items={pendingItems('TENSION_EPISODE', episodes)} />
-      <ol className="flex flex-col gap-4 sm:gap-6">
+      <ol className="cascade-list flex flex-col gap-4 sm:gap-6">
         {days.map((day) => (
           <TensionDay
             key={day}
@@ -1225,7 +1225,7 @@ function ActionsTab({ patientId, consented, query, range, scope, today }: Action
           Nenhuma ação {inPeriod(scope)}.
         </p>
       ) : (
-        <ol className="flex flex-col gap-4 sm:gap-6">
+        <ol className="cascade-list flex flex-col gap-4 sm:gap-6">
           {days.map((day) => (
             <li key={day} className="flex flex-col gap-2 sm:gap-3">
               <h3 className="font-semibold first-letter:uppercase sm:text-lg">
