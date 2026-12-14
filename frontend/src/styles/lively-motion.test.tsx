@@ -4,8 +4,8 @@ import { renderRoute } from '../test/render';
 import { fakeActivity, fakeThoughtRecord, loggedIn, server } from '../test/server';
 import { http, HttpResponse } from 'msw';
 
-// Listas em cascata no nível Vivas (#355, DEC-146). O jsdom não roda animação: os testes conferem
-// as regras do CSS e que as listas usam a classe.
+// Efeitos do nível Vivas (DEC-146): listas em cascata (#355) e mola da nota (#356). O jsdom não roda
+// animação: os testes conferem as regras do CSS e que as listas usam a classe.
 // O Vitest do front roda com css: false (até o ?raw vem vazio), então o teste lê o arquivo do
 // disco (o Vitest roda na pasta frontend/). O módulo vem por nome em variável porque o tsconfig do app não tem os tipos do Node.
 const fsModule = 'node:fs';
@@ -105,5 +105,27 @@ describe('cascata das listas: telas', () => {
     renderRoute('/pensamentos');
     const situation = await screen.findByText('Situação fictícia');
     expect(situation.closest('ol.cascade-list')).not.toBeNull();
+  });
+});
+
+// Mola da nota no nível Vivas (#356): a mesma régua da cascata.
+describe('mola da nota: regras do CSS', () => {
+  const start = css.indexOf('@media (prefers-reduced-motion: no-preference) {');
+  const end = css.indexOf('\n}\n', start);
+  const livelyBlock = css.slice(start, end);
+
+  it('só no nível Vivas, dentro do @media de quem não pediu menos movimento', () => {
+    const rules = css.match(/[^{}]*\.score-pop[^{]*\{/g) ?? [];
+    expect(rules.length).toBe(1);
+    const [rule = ''] = rules;
+    expect(rule).toContain(":root[data-motion='lively'] .score-pop");
+    expect(livelyBlock).toContain(rule.trim());
+  });
+
+  it('só mexe em transform, sem cor (igual para qualquer nota)', () => {
+    const keyframes = css.slice(css.indexOf('@keyframes faisca-score-pop'));
+    const block = keyframes.slice(0, keyframes.indexOf('\n}\n'));
+    expect(block).toContain('transform: scale(1.28);');
+    expect(block).not.toMatch(/\b(color|background|opacity|top|left|height|width)\s*:/);
   });
 });
