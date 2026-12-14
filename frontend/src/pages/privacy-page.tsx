@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { AI_TEXT_REVIEW_ENABLED } from '../features/ai-text-review/ai-text-review-api';
-import { AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
+import { AI_JOURNEY_SHOWN, AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
 
 // Aviso de privacidade (SPEC, "Privacidade"; DEC-036). Pública: abre com ou sem sessão, pelo
 // link do cadastro, da tela de entrar, do rodapé do app e de Conta.
@@ -52,6 +52,7 @@ const SHOW_ACTIVITY_VIDEOS_NOTICE = import.meta.env.VITE_ACTIVITY_VIDEOS_ENABLED
 const SHOW_ACTION_VIDEOS_NOTICE = import.meta.env.VITE_ACTION_VIDEOS_ENABLED === 'true' || SHOW_ACTIVITY_VIDEOS_NOTICE;
 // Lidos na hora de mostrar (e não numa constante do módulo), para os testes poderem trocar a flag.
 function versionLabel(): string {
+  if (AI_JOURNEY_SHOWN) return 'versão de 13 de dezembro de 2026';
   return AI_SYNTHESIS_SHOWN ? 'versão de 4 de dezembro de 2026' : 'versão de 3 de dezembro de 2026';
 }
 const CONTACT = 'suporte@minhafaisca.com.br';
@@ -70,7 +71,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function PrivacyPage() {
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash !== '#ajuda-ia' && hash !== '#sintese-ia' && hash !== '#ia-registros') return;
+    if (hash !== '#ajuda-ia' && hash !== '#sintese-ia' && hash !== '#minha-jornada-ia' && hash !== '#ia-registros') return;
     // Seção longa: o foco sozinho rola até o fim dela; o título precisa ficar no topo da tela.
     const section = document.getElementById(hash.slice(1));
     section?.focus({ preventScroll: true });
@@ -252,6 +253,14 @@ export function PrivacyPage() {
           <p>Toda segunda-feira de madrugada, se houver consulta marcada, o Faísca envia à API da OpenAI os registros do período das áreas que você liberou para ela. O processamento pode ocorrer nos <strong>Estados Unidos</strong>. Cada registro vai com um código, sem o seu nome, o seu e-mail ou identificadores da conta (o texto que você escreveu vai como está, inclusive nomes que você citar), e as datas vão como posição no período. Não vão os remédios, o remédio do dia, o “Sobre mim”, a agenda, as fotos e os vídeos.</p>
           <p>A IA devolve uma síntese para a psicóloga: o que mais aparece, o que mudou, o que parece ajudar, hipóteses para ela avaliar e perguntas para a sessão, cada item ligado aos registros de onde veio. A síntese nunca traz diagnóstico, tratamento ou medicação, não identifica situações de crise e não substitui a avaliação da psicóloga. Só a psicóloga do vínculo lê; a psiquiatra não vê.</p>
           <p>No Faísca ficam as 4 sínteses mais recentes de cada vínculo, com o período e os números calculados dos seus registros. Desligar a síntese, tirar uma área liberada, encerrar o vínculo ou excluir a conta apaga as sínteses na hora, e um registro que você apagar sai também da síntese. As cópias de segurança seguem o prazo de até 5 semanas.</p>
+          <p>A OpenAI não usa dados da API para treinamento por padrão, e o envio usa armazenamento de respostas desativado. Conforme a configuração contratada, os dados podem ficar retidos por até 30 dias só para monitoramento de abuso. Leia as <a href="https://developers.openai.com/api/docs/guides/your-data" className={linkClass} target="_blank" rel="noreferrer">condições de tratamento da OpenAI</a>.</p>
+        </section>}
+        {AI_JOURNEY_SHOWN && <section id="minha-jornada-ia" tabIndex={-1} className="flex scroll-mt-6 flex-col gap-2">
+          <h2 className="text-xl font-semibold">Minha jornada com IA</h2>
+          <p>É opcional e exclusiva para você acompanhar a sua própria trajetória, mesmo sem vínculo com psicóloga. Só funciona se você aceitar este aviso e ligar a opção em <strong>Conta</strong>. Você pode desligar quando quiser.</p>
+          <p>Quando você pede para gerar uma leitura (no máximo uma vez a cada 30 dias), o Faísca envia à API da OpenAI, com processamento que pode ocorrer nos <strong>Estados Unidos</strong>, um resumo mensal calculado dos seus registros, o conteúdo do seu <strong>“Sobre mim”</strong> e uma amostra dos registros das áreas de Pensamentos, Episódios de tensão, Ação, Atividades, Meus Planos, Tarefas e Sono e humor. Nunca vão o seu nome, o seu e-mail, identificadores da conta, datas do calendário, remédios, agenda, fotos ou vídeos (os textos que você escreveu vão como estão, inclusive nomes que você citar).</p>
+          <p>A IA devolve uma leitura descritiva e acolhedora sobre o que mudou ao longo dos meses, a relação com o que você escreveu no “Sobre mim”, o que costuma ajudar, temas recorrentes e limites da leitura. Ela nunca dá nota de evolução, nunca traz diagnóstico, tratamento ou medicação, não identifica situações de crise e não substitui acompanhamento profissional. Nenhuma profissional vê essa leitura.</p>
+          <p>No Faísca ficam até as 4 leituras mais recentes, junto com os números mensais calculados pelo aplicativo. Desligar a opção ou excluir a conta apaga todas as leituras na hora, e um registro que você apagar sai também dos itens que o citavam. As cópias de segurança seguem o prazo de até 5 semanas.</p>
           <p>A OpenAI não usa dados da API para treinamento por padrão, e o envio usa armazenamento de respostas desativado. Conforme a configuração contratada, os dados podem ficar retidos por até 30 dias só para monitoramento de abuso. Leia as <a href="https://developers.openai.com/api/docs/guides/your-data" className={linkClass} target="_blank" rel="noreferrer">condições de tratamento da OpenAI</a>.</p>
         </section>}
         {AI_TEXT_REVIEW_ENABLED && <section id="ia-registros" tabIndex={-1} className="flex scroll-mt-6 flex-col gap-2">

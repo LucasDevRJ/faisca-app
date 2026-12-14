@@ -5,6 +5,8 @@ import { configuredTextReviewProvider, type TextReviewProvider } from './modules
 import { createAiTextReviewRoutes } from './modules/ai-text-review/ai-text-review.routes.js';
 import type { TextReviewLimits } from './modules/ai-text-review/ai-text-review.service.js';
 import { createAiSynthesisRoutes } from './modules/ai-synthesis/ai-synthesis.routes.js';
+import { configuredJourneyProvider, type JourneyProvider } from './modules/ai-journey/ai-journey.provider.js';
+import { createAiJourneyRoutes } from './modules/ai-journey/ai-journey.routes.js';
 import type { HelpProvider } from './modules/help-assistant/help-provider.js';
 import cors from 'cors';
 import express from 'express';
@@ -68,6 +70,11 @@ export type AppDependencies = {
   securityAlerts?: SecurityAlerts;
   // Síntese com IA (DEC-152): o consentimento e a leitura só valem com a funcionalidade ligada.
   aiSynthesisEnabled?: boolean;
+  // Minha jornada com IA (DEC-173): leitura longitudinal sob demanda do paciente.
+  aiJourneyEnabled?: boolean;
+  journeyProvider?: JourneyProvider | null;
+  aiJourneyMonthlyLimit?: number;
+  aiJourneyClock?: () => Date;
   // Relógio opcional para testes da regra "uma dica por dia" (DEC-163).
   tipsClock?: () => Date;
 };
@@ -88,6 +95,10 @@ export function createApp({
     : undefined,
   securityAlerts,
   aiSynthesisEnabled = env.AI_SYNTHESIS_ENABLED === 'true',
+  aiJourneyEnabled = env.AI_JOURNEY_ENABLED === 'true',
+  journeyProvider = configuredJourneyProvider(),
+  aiJourneyMonthlyLimit = env.AI_JOURNEY_MONTHLY_LIMIT,
+  aiJourneyClock,
   tipsClock,
 }: AppDependencies = {}) {
   const app = express();
@@ -151,6 +162,15 @@ export function createApp({
   app.use(createLinksRoutes(mailer, aiSynthesisEnabled));
   // Síntese com IA (DEC-152): o consentimento do paciente, por vínculo.
   app.use(createAiSynthesisRoutes(aiSynthesisEnabled));
+  // Minha jornada com IA (DEC-173): leitura longitudinal sob demanda do paciente.
+  app.use(
+    createAiJourneyRoutes({
+      enabled: aiJourneyEnabled,
+      provider: journeyProvider,
+      monthlyLimit: aiJourneyMonthlyLimit,
+      now: aiJourneyClock,
+    }),
+  );
   app.use(createProfileRoutes(mailer));
   app.use(createRemindersRoutes(mailer, pushSender));
   app.use(createTherapistRoutes(actionVideos, activityVideos, aiSynthesisEnabled));
