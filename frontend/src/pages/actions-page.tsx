@@ -23,6 +23,8 @@ import { SavedFeedback } from '../components/ui/saved-feedback';
 import { playSaveFeedback } from '../features/sounds/save-sound';
 import { useSaveSoundUnlock } from '../features/sounds/use-save-sound-unlock';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
+import { ListLoading } from '../components/ui/list-loading';
+import { EmptyState } from '../components/ui/empty-state';
 
 // Aviso vindo de outra página (ex.: "Ação salva."), por navigate(..., { state }).
 export type ActionsPageState = { notice?: string } | null;
@@ -179,9 +181,7 @@ export function ActionsPage() {
         {period && inCycle && list.isSuccess && <CycleGoal actions={actions} range={range} />}
 
         {period && list.isPending && (
-          <p className="text-muted" aria-busy="true">
-            Carregando…
-          </p>
+          <ListLoading />
         )}
 
         {list.isError && (
@@ -198,11 +198,11 @@ export function ActionsPage() {
         )}
 
         {list.isSuccess && actions.length === 0 && (
-          <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
+          <EmptyState>
             {directLanguage
               ? `Nenhuma ação registrada ${inCycle ? 'neste ciclo' : 'nesta semana'}.`
               : `Nenhuma ação ${inCycle ? 'neste ciclo' : 'nesta semana'} ainda. Que tal escolher uma pequena?`}
-          </p>
+          </EmptyState>
         )}
 
         {list.isSuccess && actions.length > 0 && (

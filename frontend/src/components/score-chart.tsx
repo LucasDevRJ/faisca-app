@@ -34,14 +34,16 @@ function shortName(name: string) {
 }
 
 function ColumnChart({ items, labels }: { items: ScoreChartItem[]; labels: ScoreChartProps['labels'] }) {
-  const { reducedMotion } = useAccessibility();
+  const { reducedMotion, livelyMotion } = useAccessibility();
   const data = items.map((item) => ({ id: item.id, name: shortName(item.name), s0: item.values[0], s1: item.values[1], s2: item.values[2] }));
   const minWidth = items.length > MAX_WITHOUT_SCROLL ? items.length * WIDTH_PER_ITEM : undefined;
   const animate = !prefersReducedMotion(reducedMotion);
 
   return (
     <div className="overflow-x-auto" aria-hidden="true">
-      <div style={{ minWidth }} className="h-64">
+      {/* chart-draw: no nível Vivas, o CSS sobe as colunas uma depois da outra, da esquerda para a
+          direita (#357). Por isso o Recharts não anima nesse nível: as duas animações brigariam. */}
+      <div style={{ minWidth }} className="chart-draw h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 20, right: 8, bottom: 0, left: -24 }} accessibilityLayer={false}>
             <XAxis dataKey="name" interval={0} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} />
@@ -61,7 +63,7 @@ function ColumnChart({ items, labels }: { items: ScoreChartItem[]; labels: Score
                 name={label}
                 fill={COLORS[i]}
                 radius={[4, 4, 0, 0]}
-                isAnimationActive={animate}
+                isAnimationActive={animate && !livelyMotion}
               >
                 <LabelList dataKey={`s${i}`} position="top" fill="var(--color-text)" fontSize={12} />
               </Bar>
@@ -86,7 +88,8 @@ function BarList({ items, labels }: { items: ScoreChartItem[]; labels: ScoreChar
         ))}
       </ul>
 
-      <ul className="flex flex-col gap-4">
+      {/* No celular, no nível Vivas, cada barra cresce da esquerda, um item depois do outro (#357). */}
+      <ul className="chart-bar-list flex flex-col gap-4">
         {items.map((item) => (
           <li key={item.id} className="flex flex-col gap-1.5">
             <p className="text-sm">
@@ -98,7 +101,7 @@ function BarList({ items, labels }: { items: ScoreChartItem[]; labels: ScoreChar
                 <div key={labels[i]} className="flex items-center gap-2">
                   {/* A trilha mostra até onde vai o 10. */}
                   <div className="h-2.5 flex-1 overflow-hidden rounded-r bg-border">
-                    <div className="h-full rounded-r" style={{ width: `${value * 10}%`, backgroundColor: COLORS[i] }} />
+                    <div className="chart-fill h-full rounded-r" style={{ width: `${value * 10}%`, backgroundColor: COLORS[i] }} />
                   </div>
                   <span className="w-5 text-right text-xs font-medium tabular-nums">{value}</span>
                 </div>
