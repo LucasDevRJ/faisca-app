@@ -8,7 +8,7 @@ import type { JourneyStateResponse } from './ai-journey-api';
 vi.mock('../auth/privacy-version', () => ({
   AI_JOURNEY_SHOWN: true,
   AI_SYNTHESIS_SHOWN: false,
-  SHOWN_PRIVACY_VERSION: '2026-12.9',
+  SHOWN_PRIVACY_VERSION: '2026-12.10',
 }));
 
 const mockSession = vi.fn();
@@ -18,13 +18,18 @@ vi.mock('../auth/use-session', () => ({
 
 const mockGetAiJourney = vi.fn<() => Promise<JourneyStateResponse>>();
 const mockGenerateAiJourney = vi.fn();
+const mockSetAiJourneyShare = vi.fn();
+const mockGetTherapistPatientJourney = vi.fn();
 vi.mock('./ai-journey-api', () => ({
   getAiJourney: () => mockGetAiJourney(),
   generateAiJourney: () => mockGenerateAiJourney(),
   setAiJourneyConsent: vi.fn(),
+  setAiJourneyShare: (...args: unknown[]) => mockSetAiJourneyShare(...args),
+  getTherapistPatientJourney: (...args: unknown[]) => mockGetTherapistPatientJourney(...args),
 }));
 
 import { PatientJourneyCard } from './patient-journey-card';
+import { TherapistJourneyCard } from './therapist-journey-card';
 
 function renderCard() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -56,9 +61,11 @@ describe('PatientJourneyCard', () => {
       enabled: true,
       consented: true,
       privacyAccepted: true,
+      sharePrivacyAccepted: true,
       generating: false,
       cooldownDays: 30,
       nextAvailableAt: '2027-01-12T15:00:00.000Z',
+      shareableLink: { linkId: 'link-1', therapistName: 'Ana Paula', shared: false },
       analyses: [
         {
           id: 'journey-1',
@@ -145,11 +152,14 @@ describe('PatientJourneyCard', () => {
       enabled: true,
       consented: true,
       privacyAccepted: true,
+      sharePrivacyAccepted: true,
       generating: false,
       cooldownDays: 30,
       nextAvailableAt: null,
+      shareableLink: { linkId: 'link-1', therapistName: 'Ana Paula', shared: false },
       analyses: [],
     });
+    mockSetAiJourneyShare.mockResolvedValue({ shared: true });
     mockGenerateAiJourney.mockResolvedValue({
       analysis: {
         id: 'journey-2',
@@ -169,5 +179,61 @@ describe('PatientJourneyCard', () => {
     await user.click(await screen.findByRole('button', { name: 'Abrir' }));
     await user.click(screen.getByRole('button', { name: 'Gerar minha jornada' }));
     expect(mockGenerateAiJourney).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('checkbox', { name: /Compartilhar com Ana/i }));
+    expect(mockSetAiJourneyShare).toHaveBeenCalledWith('link-1', true);
+  });
+});
+
+describe('TherapistJourneyCard', () => {
+  it('exibe leitura compartilhada para a psicóloga e dispara onOpenSource ao clicar na fonte', async () => {
+    const onOpenSource = vi.fn();
+    mockGetTherapistPatientJourney.mockResolvedValue({
+      analyses: [
+        {
+          id: 'journey-1',
+          periodFrom: '2026-09-05',
+          periodTo: '2026-12-10',
+          status: 'PRONTA',
+          generatedAt: '2026-12-13T15:00:00.000Z',
+          base: { records: 20, months: 3, spanDays: 90, areas: ['ACTIVITIES'], hasAboutMe: false },
+          monthlyMetrics: [],
+          content: {
+            sections: [
+              {
+                key: 'MUDOU',
+                items: [
+                  {
+                    kind: 'MUDANCA',
+                    text: 'Mais caminhadas registradas recentemente.',
+                    sources: [{ area: 'ACTIVITIES', id: 'act-1', date: '2026-12-10' }],
+                  },
+                ],
+              },
+              { key: 'SOBRE_MIM', items: [] },
+              { key: 'AJUDA', items: [] },
+              { key: 'TEMAS', items: [] },
+              { key: 'LIMITES', items: [] },
+            ],
+            sensitive: [],
+          },
+        },
+      ],
+    });
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <TherapistJourneyCard patientId="pat-1" firstName="Maria" onOpenSource={onOpenSource} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Abrir' }));
+    expect(screen.getByText(/Mais caminhadas registradas recentemente/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Atividade/i }));
+    expect(onOpenSource).toHaveBeenCalledWith({ area: 'ACTIVITIES', id: 'act-1', date: '2026-12-10' });
   });
 });

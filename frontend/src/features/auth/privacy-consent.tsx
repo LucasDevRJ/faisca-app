@@ -32,6 +32,7 @@ const AREA_NAME: Record<PrivacyArea, string> = {
   teamSupport: 'a conversa com a equipe',
   aiSynthesis: 'a síntese do período com IA',
   aiJourney: 'a Minha jornada com IA',
+  aiJourneyShare: 'o compartilhamento da Minha jornada com IA',
 };
 
 // O mesmo aceite (DEC-039, DEC-042), com o texto de quem o faz e da área bloqueada: o paciente
@@ -81,6 +82,19 @@ const CONSENT_TEXT: Record<PrivacyArea, { patient: ConsentCopy; therapist: Conse
     therapist: {
       intro: 'Para continuar usando o Faísca com o aviso atualizado, leia o que mudou e confirme.',
       scope: 'estou ciente de que a Minha jornada com IA é exclusiva do paciente.',
+    },
+  },
+  // Compartilhamento opcional de "Minha jornada com IA" com a psicóloga vinculada (DEC-174).
+  aiJourneyShare: {
+    patient: {
+      intro: 'Para compartilhar a Minha jornada com IA com a sua psicóloga, leia o que mudou e confirme.',
+      scope:
+        'inclusive com o compartilhamento opcional das leituras da Minha jornada com a psicóloga vinculada, limitado às áreas que eu já liberei para ela.',
+    },
+    therapist: {
+      intro: 'Para ler a Minha jornada com IA compartilhada por pacientes, leia o que mudou e confirme.',
+      scope:
+        'inclusive com o acesso somente leitura às leituras de Minha jornada com IA que meus pacientes escolherem compartilhar, sem diagnóstico e sem avaliação de crise.',
     },
   },
   thoughtRecords: {

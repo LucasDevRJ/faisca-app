@@ -69,6 +69,7 @@ export type ListedPatient = LinkedPatient & {
   unreadCount: number;
   readReceipts: ProfessionalReadReceipts;
   aiSynthesis?: 'ON' | 'OFF';
+  aiJourneyShared?: 'ON' | 'OFF';
 };
 
 // Já há uma profissional de cada tipo (DEC-097): não sobra vaga para um vínculo novo.
@@ -218,7 +219,7 @@ async function linkedPatient(linkId: string): Promise<LinkedPatient> {
   return { ...patient, linkedAt: link.createdAt.toISOString(), avatarVersion: avatarVersion(avatar) };
 }
 
-export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false) {
+export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false, aiJourneyEnabled = false) {
   // Falha no envio não desfaz o vínculo nem o convite. O log leva só o tipo, nunca o destinatário.
   async function sendSafely(kind: string, message: EmailMessage) {
     try {
@@ -363,7 +364,12 @@ export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false) {
         await lockRecordLinksForPatient(tx, patientId);
         const { count } = await tx.therapistLink.updateMany({
           where: { id, patientId, revokedAt: null },
-          data: { revokedAt: new Date(), aiSynthesisConsentAt: null, aiSynthesisPatientVisible: false },
+          data: {
+            revokedAt: new Date(),
+            aiSynthesisConsentAt: null,
+            aiSynthesisPatientVisible: false,
+            aiJourneySharedAt: null,
+          },
         });
         if (count > 0) {
           await deleteLinkSyntheses(tx, id);
@@ -483,7 +489,14 @@ export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false) {
         where: { therapistId, revokedAt: null },
         include: {
           patient: {
-            select: { id: true, name: true, email: true, privacyVersion: true, avatar: { select: { updatedAt: true } } },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              privacyVersion: true,
+              aiJourneyConsentAt: true,
+              avatar: { select: { updatedAt: true } },
+            },
           },
         },
         orderBy: { patient: { name: 'asc' } },
@@ -494,26 +507,43 @@ export function createLinksService(mailer: Mailer, aiSynthesisEnabled = false) {
         links.map((link) => ({ id: link.patient.id, sharedAreas: link.sharedAreas })),
         privacyVersion,
       );
-      // A versão do aviso do paciente só serve para a síntese e não sai na resposta.
-      return links.map(({ patient: { avatar, privacyVersion: patientPrivacyVersion, ...patient }, createdAt, ...link }) => ({
-        ...patient,
-        linkedAt: createdAt.toISOString(),
-        avatarVersion: avatarVersion(avatar),
-        unreadCount: unread.get(patient.id) ?? 0,
-        // Sem o aceite do aviso que cita o recurso, ela não fica sabendo do pedido (DEC-117).
-        readReceipts: coversArea(privacyVersion, 'readReceipts') ? professionalReadReceipts(link) : 'OFF',
-        // As mesmas condições da leitura da síntese (DEC-152): consentimento do paciente e o aceite
-        // da área pelas duas pessoas. 'ON' quer dizer que a rota da síntese responde 200 para ela.
-        ...(aiSynthesisEnabled &&
-          link.kind === 'PSICOLOGIA' && {
-            aiSynthesis:
-              link.aiSynthesisConsentAt &&
-              coversArea(patientPrivacyVersion, 'aiSynthesis') &&
-              coversArea(privacyVersion, 'aiSynthesis')
-                ? ('ON' as const)
-                : ('OFF' as const),
-          }),
-      }));
+      // A versão do aviso do paciente só serve para a síntese/jornada e não sai na resposta.
+      return links.map(
+        ({
+          patient: { avatar, privacyVersion: patientPrivacyVersion, aiJourneyConsentAt, ...patient },
+          createdAt,
+          ...link
+        }) => ({
+          ...patient,
+          linkedAt: createdAt.toISOString(),
+          avatarVersion: avatarVersion(avatar),
+          unreadCount: unread.get(patient.id) ?? 0,
+          // Sem o aceite do aviso que cita o recurso, ela não fica sabendo do pedido (DEC-117).
+          readReceipts: coversArea(privacyVersion, 'readReceipts') ? professionalReadReceipts(link) : 'OFF',
+          // As mesmas condições da leitura da síntese (DEC-152): consentimento do paciente e o aceite
+          // da área pelas duas pessoas. 'ON' quer dizer que a rota da síntese responde 200 para ela.
+          ...(aiSynthesisEnabled &&
+            link.kind === 'PSICOLOGIA' && {
+              aiSynthesis:
+                link.aiSynthesisConsentAt &&
+                coversArea(patientPrivacyVersion, 'aiSynthesis') &&
+                coversArea(privacyVersion, 'aiSynthesis')
+                  ? ('ON' as const)
+                  : ('OFF' as const),
+            }),
+          // Compartilhamento opcional de "Minha jornada com IA" (DEC-174): só para a psicóloga.
+          ...(aiJourneyEnabled &&
+            link.kind === 'PSICOLOGIA' && {
+              aiJourneyShared:
+                link.aiJourneySharedAt &&
+                aiJourneyConsentAt &&
+                coversArea(patientPrivacyVersion, 'aiJourneyShare') &&
+                coversArea(privacyVersion, 'aiJourneyShare')
+                  ? ('ON' as const)
+                  : ('OFF' as const),
+            }),
+        }),
+      );
     },
   };
 }

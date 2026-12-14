@@ -3,12 +3,15 @@ import { Link } from 'react-router';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
-import { fieldClasses } from '../../components/ui/field-styles';
+import { Dialog } from '../../components/ui/dialog';
+import { choiceCardClasses, fieldClasses } from '../../components/ui/field-styles';
 import { formatDayMonth, startOfWeek } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
+import { PrivacyConsentGate } from '../auth/privacy-consent';
 import { AI_JOURNEY_SHOWN } from '../auth/privacy-version';
 import { useSession } from '../auth/use-session';
 import { formatDateTime } from '../links/link-format';
+import { firstName } from '../links/professional-labels';
 import type {
   JourneySectionKey,
   JourneySourceArea,
@@ -16,7 +19,7 @@ import type {
   MonthlyMetricPoint,
   PublicJourneyAnalysis,
 } from './ai-journey-api';
-import { useAiJourney, useGenerateAiJourney } from './use-ai-journey';
+import { useAiJourney, useGenerateAiJourney, useSetAiJourneyShare } from './use-ai-journey';
 
 // Cartão "Minha jornada" em Meus registros (DEC-173): recolhido por padrão, sob demanda (1x a cada
 // 30 dias), independente de vínculo com psicóloga. Números vêm do servidor (fora do texto da IA).
@@ -95,15 +98,30 @@ export function PatientJourneyCard() {
   const enabled = AI_JOURNEY_SHOWN && Boolean(user?.profiles.patient);
   const query = useAiJourney(enabled);
   const generate = useGenerateAiJourney();
+  const updateShare = useSetAiJourneyShare();
   const titleId = useId();
   const selectId = useId();
   const bodyId = useId();
+  const shareHintId = useId();
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [shareConsentOpen, setShareConsentOpen] = useState(false);
 
   if (!enabled || !query.data || !query.data.enabled || !query.data.consented) return null;
 
-  const { analyses, generating, nextAvailableAt } = query.data;
+  const { analyses, generating, nextAvailableAt, shareableLink } = query.data;
+
+  function toggleShare(nextShared: boolean) {
+    if (!shareableLink || updateShare.isPending) return;
+    updateShare.mutate(
+      { linkId: shareableLink.linkId, shared: nextShared },
+      {
+        onError: (error) => {
+          if (getApiError(error).code === 'PRIVACY_CONSENT_REQUIRED') setShareConsentOpen(true);
+        },
+      },
+    );
+  }
   const readyAnalyses = analyses.filter((a) => a.status === 'PRONTA' && a.content !== null);
   const latest = analyses[0] ?? null;
   const current: PublicJourneyAnalysis | null =
@@ -294,6 +312,34 @@ export function PatientJourneyCard() {
             </>
           )}
 
+          {shareableLink && (
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              <label
+                className={`flex min-h-11 items-start gap-3 p-3 has-focus-visible:outline-2 has-focus-visible:outline-primary ${choiceCardClasses}`}
+              >
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={shareableLink.shared}
+                  aria-disabled={updateShare.isPending}
+                  aria-describedby={shareHintId}
+                  onChange={(event) => toggleShare(event.target.checked)}
+                />
+                <span className="font-medium">
+                  Compartilhar com {firstName(shareableLink.therapistName)} (psicóloga)
+                </span>
+              </label>
+              <p id={shareHintId} role="status" className="text-sm text-muted">
+                {shareableLink.shared
+                  ? `${firstName(shareableLink.therapistName)} vê apenas os trechos das áreas que você já liberou para ela.`
+                  : `Somente você vê esta leitura. ${firstName(shareableLink.therapistName)} não tem acesso.`}
+              </p>
+              {updateShare.isError && getApiError(updateShare.error).code !== 'PRIVACY_CONSENT_REQUIRED' && (
+                <Alert tone="attention">{getApiError(updateShare.error).message}</Alert>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
             {readyAnalyses.length > 1 ? (
               <div className="flex items-center gap-2">
@@ -332,6 +378,15 @@ export function PatientJourneyCard() {
             </div>
           </div>
         </div>
+      )}
+      {shareConsentOpen && (
+        <Dialog title="Compartilhar Minha jornada com IA" onClose={() => setShareConsentOpen(false)}>
+          <PrivacyConsentGate
+            area="aiJourneyShare"
+            onCancel={() => setShareConsentOpen(false)}
+            onAccepted={() => setShareConsentOpen(false)}
+          />
+        </Dialog>
       )}
     </section>
   );

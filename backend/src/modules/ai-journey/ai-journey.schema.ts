@@ -34,6 +34,17 @@ export const setJourneyConsentSchema = z.object({
   consent: z.boolean(),
 });
 
+export const setJourneyShareSchema = z.object({
+  linkId: z.string().uuid(),
+  shared: z.boolean(),
+});
+
+export type ShareablePsychologistLink = {
+  linkId: string;
+  therapistName: string;
+  shared: boolean;
+};
+
 export type JourneySourceRef = {
   area: JourneySourceArea;
   id: string;
@@ -91,8 +102,10 @@ export type JourneyStateResponse = {
   enabled: boolean;
   consented: boolean;
   privacyAccepted: boolean;
+  sharePrivacyAccepted: boolean;
   generating: boolean;
   cooldownDays: number;
   nextAvailableAt: string | null;
+  shareableLink: ShareablePsychologistLink | null;
   analyses: PublicJourneyAnalysis[];
 };
