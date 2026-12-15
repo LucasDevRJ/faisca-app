@@ -47,7 +47,7 @@ export async function getPracticePatient(professionalId: string, id: string) {
   const patient = await prisma.practicePatient.findFirst({
     where: activePatient(professionalId, id),
     select: {
-      id: true, name: true, contact: true, observation: true,
+      id: true, name: true, contact: true, observation: true, sessionFeeCents: true,
       link: { select: { ...linkStatusSelect, patientId: true } },
     },
   });

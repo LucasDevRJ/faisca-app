@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { practiceAmountCents } from './practice-finance.schema.js';
 
 export const practicePatientIdSchema = z.uuid();
 
@@ -10,6 +11,8 @@ export const practicePatientSchema = z.strictObject({
   contact: singleLine(160).nullable().optional(),
   observation: z.string().trim().min(1).max(300)
     .refine((value) => !value.includes('\0'), { error: 'A observação tem um caractere inválido.' }).nullable().optional(),
+  // Valor padrão da sessão em centavos (DEC-176), usado nos lançamentos a receber.
+  sessionFeeCents: practiceAmountCents.nullable().optional(),
 });
 
 export const practicePatientUpdateSchema = practicePatientSchema.partial()
