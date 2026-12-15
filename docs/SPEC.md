@@ -193,9 +193,10 @@ O período que cada sessão olha: o que a pessoa viveu desde a sessão anterior 
 ## Registro de Pensamentos (RPD)
 Registro da TCC, independente das atividades. O paciente alterna entre as abas **Atividades** e
 **Pensamentos**, e o formulário fica numa página própria.
-- Campos, **todos obrigatórios**, menos a explicação alternativa e o "como me sinto agora":
+- Campos, **todos obrigatórios**, menos o link de vídeo externo, a explicação alternativa e o "como me sinto agora":
   - **dia da situação** (sem horário, até hoje), separado de quando foi registrado;
   - **situação**, **pensamento automático**, **comportamento** e **consequência**: texto de 1 a 5000 caracteres (DEC-053);
+  - **link de vídeo externo** (opcional, DEC-176): URL de Instagram Reels/publicações, TikTok, YouTube ou Vimeo (até 500 caracteres após normalização, sem parâmetros de rastreio e sem requisição HTTP pelo servidor). Exibido logo abaixo da **Situação** sem reprodução automática nem carregamento antes do toque em **Carregar vídeo externo**, com **Abrir na plataforma** sempre disponível; no PWA instalado, o destino `/compartilhar` (Web Share Target) pré-preenche o link. Segue as mesmas permissões de compartilhamento da área e a regra de imutabilidade após o dia do registro (**409**).
   - **o quanto acredito nesse pensamento**: inteiro de 0 a 10;
   - **emoções**: uma ou mais, cada uma com **intensidade** inteira de 0 a 10, sem repetir.
     Lista: tristeza, ansiedade, medo, raiva, culpa, vergonha, frustração, solidão, alegria, alívio e
@@ -220,12 +221,13 @@ Registro da TCC, independente das atividades. O paciente alterna entre as abas *
 ## Episódios de tensão
 Registro de episódios de tensão, independente das atividades e do RPD. O paciente ganha a aba
 **Tensão**, ao lado de **Atividades** e **Pensamentos**, e o formulário fica numa página própria.
-- Campos, **todos obrigatórios, menos a hora**:
+- Campos, **todos obrigatórios, menos a hora e o link de vídeo externo**:
   - **dia** do episódio (até hoje), separado de quando foi registrado;
   - **hora** (opcional, no relógio de São Paulo): a pessoa pode não lembrar. Se o dia for hoje, a
     hora não pode ser depois de agora;
   - **situação** (o que estava acontecendo), **o que fez** e **o que aconteceu depois**: texto de 1 a
     5000 caracteres (DEC-053);
+  - **link de vídeo externo** (opcional, DEC-176): mesmas regras de validação, privacidade, carregamento sob demanda, abertura externa, Web Share Target, compartilhamento da área e imutabilidade (**409**) descritas em **Pensamentos**.
   - **tensão**: inteiro de 0 a 10 ("nenhuma" a "muito forte");
   - **vontade de vocalizar**: inteiro de 0 a 10 ("nenhuma" a "muito forte"). Cobre o tique vocal ou
     de ansiedade, a forma de expressar a ansiedade: falando, gritando ou se movimentando.

@@ -30,6 +30,7 @@ import {
   useUpdateThoughtRecord,
 } from '../features/thought-records/use-thought-records';
 import type { ThoughtsPageState } from './thoughts-page';
+import { parseExternalVideoUrl } from '../features/external-videos/external-video';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
 
@@ -72,12 +73,15 @@ export function NewThoughtRecordPage() {
   const today = todayInAppZone();
   const day = searchParams.get('dia');
   const initialDate = isValidDateOnly(day) && day <= today ? day : today;
+  const videoParam = searchParams.get('video');
+  const initialExternalVideoUrl = videoParam ? parseExternalVideoUrl(videoParam)?.normalizedUrl : undefined;
   const repeatFromId = searchParams.get('repetir') ?? '';
   const repeated = useThoughtRecord(repeatFromId, Boolean(repeatFromId));
   const repeatInitial: ThoughtRecord | undefined = repeated.data ? {
     ...repeated.data,
     situationDate: today,
     situation: '',
+    externalVideoUrl: null,
     alternativeExplanation: null,
     alternativeAddedAt: null,
     editable: true,
@@ -102,8 +106,9 @@ export function NewThoughtRecordPage() {
       {repeatFromId && repeated.isError ? <Alert tone="attention">Não foi possível carregar o pensamento anterior. Volte e tente de novo.</Alert> : null}
       {repeated.data?.alternativeExplanation && <p className="rounded-md bg-accent/10 p-3 text-sm text-muted">Da última vez, você pensou: “{repeated.data.alternativeExplanation}”. Use como lembrete; este novo registro começa em branco.</p>}
       {(!repeatFromId || repeatInitial) && <ThoughtRecordForm
-        key={repeatFromId || 'new-thought'}
+        key={repeatFromId || initialExternalVideoUrl || 'new-thought'}
         initial={repeatInitial}
+        initialExternalVideoUrl={initialExternalVideoUrl}
         initialDate={initialDate}
         submitLabel="Salvar registro"
         pending={create.isPending}

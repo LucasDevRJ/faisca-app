@@ -338,7 +338,7 @@ model Appointment {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
   practiceInvitation PracticeConsultationInvite?
 
   // Uma consulta avulsa por dia (DEC-030); o choque com a recorrência é conferido no service.
@@ -445,6 +445,8 @@ model ThoughtRecord {
   // Dia da situação, no fuso America/Sao_Paulo (DEC-007). Só até hoje; separado do createdAt.
   situationDate          DateTime  @db.Date
   situation              String
+  // Link opcional de vídeo externo associado à situação (DEC-176): Instagram, TikTok, YouTube ou Vimeo.
+  externalVideoUrl       String?
   automaticThought       String
   // O quanto acredita no pensamento (0–10).
   beliefLevel            Int
@@ -491,22 +493,24 @@ model ThoughtRecordEmotion {
 // hora. Tamanhos e a faixa das notas (0–10) são garantidos por CHECK na migration, além do Zod.
 // Editar e excluir só no dia (São Paulo) em que foi registrado, conferido pelo createdAt.
 model TensionEpisode {
-  id           String    @id @default(uuid()) @db.Uuid
+  id               String    @id @default(uuid()) @db.Uuid
   // O paciente dono do registro.
-  userId       String    @db.Uuid
+  userId           String    @db.Uuid
   // Dia do episódio, no fuso America/Sao_Paulo (DEC-007). Só até hoje; separado do createdAt.
-  episodeDate  DateTime  @db.Date
+  episodeDate      DateTime  @db.Date
   // Hora do episódio no relógio de São Paulo, sem segundos. Opcional: a pessoa pode não lembrar.
-  episodeTime  DateTime? @db.Time(0)
-  situation    String
+  episodeTime      DateTime? @db.Time(0)
+  situation        String
+  // Link opcional de vídeo externo associado à situação (DEC-176): Instagram, TikTok, YouTube ou Vimeo.
+  externalVideoUrl String?
   // Tensão e vontade de vocalizar (tique vocal ou de ansiedade: falar, gritar, se mexer), 0–10.
-  tensionLevel Int
-  vocalizeUrge Int
+  tensionLevel     Int
+  vocalizeUrge     Int
   // O que a pessoa fez e o que aconteceu depois.
-  behavior     String
-  consequence  String
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  behavior         String
+  consequence      String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   readMarks         ReadMark[]
@@ -693,10 +697,10 @@ model TherapistLink {
   // null = não compartilhada. Só vale em vínculo PSICOLOGIA; desligar revoga o acesso na hora.
   aiJourneySharedAt         DateTime?
 
-  patient     User          @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
-  therapist   User          @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
-  aiSyntheses AiSynthesis[]
-  practicePatients PracticePatient[]
+  patient             User                         @relation("LinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  therapist           User                         @relation("LinkTherapist", fields: [therapistId], references: [id], onDelete: Cascade)
+  aiSyntheses         AiSynthesis[]
+  practicePatients    PracticePatient[]
   practiceInvitations PracticeConsultationInvite[]
 
   @@index([patientId])
@@ -1084,8 +1088,8 @@ model PracticePatient {
   observation    String?
   archivedAt     DateTime?
 
-  professional User           @relation(fields: [professionalId], references: [id], onDelete: Cascade)
-  link         TherapistLink? @relation(fields: [linkId], references: [id], onDelete: SetNull)
+  professional  User                   @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  link          TherapistLink?         @relation(fields: [linkId], references: [id], onDelete: SetNull)
   consultations PracticeConsultation[]
 
   @@index([professionalId, archivedAt])
