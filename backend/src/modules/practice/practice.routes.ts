@@ -50,7 +50,7 @@ export function createPracticeRoutes() {
   router.post('/consultations', writeLimit, createConsultations);
   router.patch('/consultations/:id', writeLimit, rescheduleConsultation);
   router.put('/consultations/:id/cancel', writeLimit, cancelConsultation);
-  // Financeiro (DEC-176): só da dona da sessão; o paciente não vê nada disso.
+  // Financeiro (DEC-177): só da dona da sessão; o paciente não vê nada disso.
   router.get('/finance', showFinance);
   router.put('/finance/consultations/:id', writeLimit, saveCharge);
   return router;

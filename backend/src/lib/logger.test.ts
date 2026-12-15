@@ -3,7 +3,7 @@ import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';
 import { logRedactPaths } from './logger.js';
 
-// Regra 7: o que o financeiro do Consultório devolve nunca vai para o log (DEC-176).
+// Regra 7: o que o financeiro do Consultório devolve nunca vai para o log (DEC-177).
 function logged(value: object) {
   const lines: string[] = [];
   const stream = new Writable({ write(chunk, _encoding, done) { lines.push(String(chunk)); done(); } });

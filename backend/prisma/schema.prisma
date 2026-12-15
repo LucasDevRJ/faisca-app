@@ -1086,7 +1086,7 @@ model PracticePatient {
   name            String
   contact         String?
   observation     String?
-  // Valor padrão da sessão, em centavos (DEC-176). Opcional; vale para os lançamentos a receber que
+  // Valor padrão da sessão, em centavos (DEC-177). Opcional; vale para os lançamentos a receber que
   // não têm valor próprio. CHECK na migration: 1 a 1.000.000 (R$ 10.000,00).
   sessionFeeCents Int?
   archivedAt      DateTime?
@@ -1115,7 +1115,7 @@ model PracticeConsultation {
   @@index([practicePatientId, startsAt])
 }
 
-// Financeiro do Consultório (DEC-176). Toda consulta que já começou e não foi desmarcada entra no
+// Financeiro do Consultório (DEC-177). Toda consulta que já começou e não foi desmarcada entra no
 // financeiro como "a receber"; a linha só existe depois que a profissional grava algo nela (valor
 // próprio, pagamento ou "sem cobrança"). Nada disso aparece para o paciente.
 enum PracticeChargeStatus {

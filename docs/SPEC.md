@@ -830,7 +830,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - O piloto do Consultório é para contas com perfil de psicóloga ou psiquiatra, e-mail convidado em
   `PRACTICE_ACCESS_EMAILS` e verificação em duas etapas ativa. A lista vazia fecha o piloto. A API
   confere a sessão, o perfil, o convite e a verificação em duas etapas a cada requisição de `/practice`.
-- `GET /practice/privacy` apresenta o aviso específico, versão `2026-12.12` (DEC-176), e informa se a conta
+- `GET /practice/privacy` apresenta o aviso específico, versão `2026-12.12` (DEC-177), e informa se a conta
   aceitou essa versão. `PUT /practice/privacy` registra o aceite explícito da versão mostrada.
   Repetir o aceite preserva a data original. O comprovante é individual e inclui conta, versão e
   data. A exclusão da conta remove esse comprovante. O aceite geral do Faísca continua separado.
@@ -847,7 +847,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   retira a ficha da lista ativa e preserva a data original do arquivamento em chamadas repetidas.
   A exclusão da conta da profissional remove suas fichas do banco ativo. A profissional pode
   cadastrar pessoas com ou sem conta, sem convite ou e-mail. Anotações de sessão serão entregues
-  numa próxima etapa; os pagamentos estão no Financeiro (DEC-176).
+  numa próxima etapa; os pagamentos estão no Financeiro (DEC-177).
 - `GET /practice/links` mostra os vínculos ativos da própria profissional para seleção.
   `PUT /practice/patients/:id/link` associa um desses vínculos ou retira a associação com
   `linkId: null`. O vínculo na conta do paciente segue governado pelas regras de vínculo.
@@ -869,7 +869,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   associado ao convite de um vínculo ativo. Uma edição pela agenda pessoal retira essa associação.
   Quando termina o vínculo, convites pendentes deixam de estar disponíveis e horários já aceitos
   ficam sob controle do paciente. Nenhum dado próprio da ficha aparece no convite.
-- **Financeiro (DEC-176):** a ficha tem um valor padrão da sessão opcional (`sessionFeeCents`, de
+- **Financeiro (DEC-177):** a ficha tem um valor padrão da sessão opcional (`sessionFeeCents`, de
   R$ 0,01 a R$ 10.000,00). Toda consulta da agenda que já começou e não foi desmarcada entra no
   financeiro **a receber**, pelo valor da ficha, sem a profissional precisar criar o lançamento.
   `PUT /practice/finance/consultations/:id` grava a situação da consulta: **a receber** (com valor

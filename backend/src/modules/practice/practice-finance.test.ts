@@ -9,7 +9,7 @@ import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/d
 import { FakeMailer } from '../../test/fake-mailer.js';
 import { practicePrivacyNotice } from './practice-privacy.js';
 
-// Financeiro do Consultório (DEC-176). Só dados fictícios (regra 5).
+// Financeiro do Consultório (DEC-177). Só dados fictícios (regra 5).
 const PSYCHOLOGIST = 'psicologa-financeiro@faisca.test';
 const PSYCHIATRIST = 'psiquiatra-financeiro@faisca.test';
 const PATIENT = 'paciente-financeiro@faisca.test';
@@ -66,7 +66,7 @@ async function finance(agent: request.Agent, month: string, practicePatientId?: 
 
 const paid = (amountCents = 12000, paidOn = todayInAppZone()) => ({ status: 'PAID', amountCents, paidOn, method: 'PIX' });
 
-describe('financeiro do Consultório: autorização (regra 1, DEC-176)', () => {
+describe('financeiro do Consultório: autorização (regra 1, DEC-177)', () => {
   it('sem sessão: 401 para ler e gravar', async () => {
     await request(app).get('/practice/finance').query({ month: '2026-12' }).expect(401);
     await request(app).put(`/practice/finance/consultations/${crypto.randomUUID()}`).send(paid()).expect(401);
@@ -121,7 +121,7 @@ describe('financeiro do Consultório: autorização (regra 1, DEC-176)', () => {
   });
 });
 
-describe('financeiro do Consultório: lançamentos (DEC-176)', () => {
+describe('financeiro do Consultório: lançamentos (DEC-177)', () => {
   it('consulta realizada entra a receber pelo valor da ficha; futura e desmarcada ficam fora', async () => {
     const owner = await professional();
     const practicePatientId = await ficha(owner);

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Financeiro do Consultório (DEC-176). Valores em centavos, de R$ 0,01 a R$ 10.000,00 (os mesmos
+// Financeiro do Consultório (DEC-177). Valores em centavos, de R$ 0,01 a R$ 10.000,00 (os mesmos
 // limites dos CHECKs da migration).
 export const PRACTICE_AMOUNT_MAX_CENTS = 1_000_000;
 export const practiceAmountCents = z.int().min(1).max(PRACTICE_AMOUNT_MAX_CENTS);

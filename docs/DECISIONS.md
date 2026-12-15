@@ -3964,7 +3964,27 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   transferir à profissional o controle da agenda pessoal.
 - **Entrega:** API e migration antes das telas (DEC-056).
 
-## DEC-176 — Financeiro simples do Consultório (#436) (14/12/2026)
+## Adiado
+- **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
+  do Consultório, DEC-177).
+- **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
+- **Síntese com IA para a psiquiatra:** etapa posterior da #108, depois da DEC-152 e da DEC-169.
+
+## Em aberto
+- **CSP (Content-Security-Policy) no front:** adiada na DEC-037.
+
+## DEC-176 — Vídeos externos sob demanda em Pensamentos e Episódios de tensão (#333) (14/12/2026)
+
+- **Contexto:** vídeos curtos (como Instagram Reels e TikTok) frequentemente funcionam como gatilho para pensamentos automáticos, emoções ou episódios de tensão. A pessoa precisa guardar essa referência no registro sem precisar baixar o vídeo, sem reexpor-se ao conteúdo de surpresa ao reler o histórico e sem enviar dados a plataformas terceiras antes da sua escolha.
+- **Decisão:**
+  - Adicionar a coluna opcional `externalVideoUrl` (`TEXT`, até 500 caracteres, `https://%`, validada por Zod e `CHECK` no PostgreSQL) em `ThoughtRecord` e `TensionEpisode`, incluída em `SENSITIVE_KEYS` do logger (regra 7).
+  - Aceitar apenas links válidos de **Instagram (Reels/publicações)**, **TikTok** (completo e links curtos), **YouTube** (`watch`, `shorts`, `youtu.be`) e **Vimeo**. O backend normaliza a URL removendo parâmetros de rastreio (`utm_*`, `igsh`, `si`, `_t`, etc.) e **nunca** faz requisição HTTP para as plataformas externas (sem SSRF e sem proxy).
+  - No cartão de Pensamentos e de Episódios de tensão (visão do paciente e da profissional), exibir o bloco de vídeo externo logo abaixo de **Situação**, com **zero requisições externas** ao abrir a tela. O player oficial (em `<iframe>` com `sandbox`, `referrerPolicy="no-referrer"`, sem autoplay e com `youtube-nocookie.com` / `dnt=1`) só carrega após o toque em **Carregar vídeo externo**, mantendo **Abrir na plataforma** sempre disponível (especialmente para links curtos do TikTok e Reels que exigem login ou bloqueiam incorporação).
+  - Adicionar `share_target` no manifesto PWA (`/compartilhar`) para que o Faísca apareça no menu Compartilhar do celular e pré-preencha o link em um novo registro de Pensamento ou Episódio de tensão.
+  - Manter integralmente a regra 1 (profissional só lê em `GET` com vínculo ativo, área liberada e aceites válidos) e a regra 2 (`409` ao tentar alterar o link depois do dia do registro).
+- **Alternativas descartadas:** baixar/rehospedar o vídeo no servidor (violaria direitos autorais, custo de armazenamento e privacidade), resolver links curtos no backend via HTTP (risco de SSRF e tráfego do servidor para terceiros) ou carregar players automaticamente na listagem (risco de reexposição a gatilhos e rastreamento involuntário).
+
+## DEC-177 — Financeiro simples do Consultório (#436) (15/12/2026)
 
 - **Decisão:** o Consultório ganha um financeiro só da profissional. A ficha tem um valor padrão da
   sessão opcional. Toda consulta da agenda (DEC-175) que já começou e não foi desmarcada entra como
@@ -3994,23 +4014,3 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   por minuto) vale também para o financeiro, sem marcação em lote. O piloto continua sob as
   condições da DEC-170.
 - **Entrega:** API e migration antes das telas (DEC-056).
-
-## Adiado
-- **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
-  do Consultório, DEC-176).
-- **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
-- **Síntese com IA para a psiquiatra:** etapa posterior da #108, depois da DEC-152 e da DEC-169.
-
-## Em aberto
-- **CSP (Content-Security-Policy) no front:** adiada na DEC-037.
-
-## DEC-176 — Vídeos externos sob demanda em Pensamentos e Episódios de tensão (#333) (14/12/2026)
-
-- **Contexto:** vídeos curtos (como Instagram Reels e TikTok) frequentemente funcionam como gatilho para pensamentos automáticos, emoções ou episódios de tensão. A pessoa precisa guardar essa referência no registro sem precisar baixar o vídeo, sem reexpor-se ao conteúdo de surpresa ao reler o histórico e sem enviar dados a plataformas terceiras antes da sua escolha.
-- **Decisão:**
-  - Adicionar a coluna opcional `externalVideoUrl` (`TEXT`, até 500 caracteres, `https://%`, validada por Zod e `CHECK` no PostgreSQL) em `ThoughtRecord` e `TensionEpisode`, incluída em `SENSITIVE_KEYS` do logger (regra 7).
-  - Aceitar apenas links válidos de **Instagram (Reels/publicações)**, **TikTok** (completo e links curtos), **YouTube** (`watch`, `shorts`, `youtu.be`) e **Vimeo**. O backend normaliza a URL removendo parâmetros de rastreio (`utm_*`, `igsh`, `si`, `_t`, etc.) e **nunca** faz requisição HTTP para as plataformas externas (sem SSRF e sem proxy).
-  - No cartão de Pensamentos e de Episódios de tensão (visão do paciente e da profissional), exibir o bloco de vídeo externo logo abaixo de **Situação**, com **zero requisições externas** ao abrir a tela. O player oficial (em `<iframe>` com `sandbox`, `referrerPolicy="no-referrer"`, sem autoplay e com `youtube-nocookie.com` / `dnt=1`) só carrega após o toque em **Carregar vídeo externo**, mantendo **Abrir na plataforma** sempre disponível (especialmente para links curtos do TikTok e Reels que exigem login ou bloqueiam incorporação).
-  - Adicionar `share_target` no manifesto PWA (`/compartilhar`) para que o Faísca apareça no menu Compartilhar do celular e pré-preencha o link em um novo registro de Pensamento ou Episódio de tensão.
-  - Manter integralmente a regra 1 (profissional só lê em `GET` com vínculo ativo, área liberada e aceites válidos) e a regra 2 (`409` ao tentar alterar o link depois do dia do registro).
-- **Alternativas descartadas:** baixar/rehospedar o vídeo no servidor (violaria direitos autorais, custo de armazenamento e privacidade), resolver links curtos no backend via HTTP (risco de SSRF e tráfego do servidor para terceiros) ou carregar players automaticamente na listagem (risco de reexposição a gatilhos e rastreamento involuntário).

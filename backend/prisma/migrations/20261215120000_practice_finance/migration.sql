@@ -1,4 +1,4 @@
--- Financeiro do Consultório (DEC-176, #436). Aditiva: coluna opcional e tabela nova.
+-- Financeiro do Consultório (DEC-177, #436). Aditiva: coluna opcional e tabela nova.
 
 -- AlterTable
 ALTER TABLE "PracticePatient" ADD COLUMN     "sessionFeeCents" INTEGER;
@@ -29,7 +29,7 @@ CREATE UNIQUE INDEX "PracticeCharge_consultationId_key" ON "PracticeCharge"("con
 -- AddForeignKey
 ALTER TABLE "PracticeCharge" ADD CONSTRAINT "PracticeCharge_consultationId_fkey" FOREIGN KEY ("consultationId") REFERENCES "PracticeConsultation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- Escrito à mão (o Prisma não gera CHECK): segunda linha de defesa, além do Zod (DEC-176).
+-- Escrito à mão (o Prisma não gera CHECK): segunda linha de defesa, além do Zod (DEC-177).
 -- Valores em centavos, de R$ 0,01 a R$ 10.000,00.
 ALTER TABLE "PracticePatient" ADD CONSTRAINT "PracticePatient_sessionFeeCents_check"
     CHECK ("sessionFeeCents" IS NULL OR "sessionFeeCents" BETWEEN 1 AND 1000000);

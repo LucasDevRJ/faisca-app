@@ -112,7 +112,7 @@ const SENSITIVE_KEYS = [
   'observation',
   // Ficha própria do Consultório (DEC-172); nome e observação já estão acima.
   'contact',
-  // Financeiro do Consultório (DEC-176): valores e pagamentos de cada pessoa atendida, as somas e
+  // Financeiro do Consultório (DEC-177): valores e pagamentos de cada pessoa atendida, as somas e
   // as listas inteiras, porque o redact só pega um nível (achado do revisor-seguranca).
   'sessionFeeCents',
   'amountCents',
