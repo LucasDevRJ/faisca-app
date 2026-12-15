@@ -830,7 +830,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - O piloto do Consultório é para contas com perfil de psicóloga ou psiquiatra, e-mail convidado em
   `PRACTICE_ACCESS_EMAILS` e verificação em duas etapas ativa. A lista vazia fecha o piloto. A API
   confere a sessão, o perfil, o convite e a verificação em duas etapas a cada requisição de `/practice`.
-- `GET /practice/privacy` apresenta o aviso específico, versão `2026-12.8` (DEC-172), e informa se a conta
+- `GET /practice/privacy` apresenta o aviso específico, versão `2026-12.12` (DEC-177), e informa se a conta
   aceitou essa versão. `PUT /practice/privacy` registra o aceite explícito da versão mostrada.
   Repetir o aceite preserva a data original. O comprovante é individual e inclui conta, versão e
   data. A exclusão da conta remove esse comprovante. O aceite geral do Faísca continua separado.
@@ -846,8 +846,8 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   ou atualizam a ficha ativa da profissional autenticada. `PUT /practice/patients/:id/archive`
   retira a ficha da lista ativa e preserva a data original do arquivamento em chamadas repetidas.
   A exclusão da conta da profissional remove suas fichas do banco ativo. A profissional pode
-  cadastrar pessoas com ou sem conta, sem convite ou e-mail. Anotações de sessão e pagamentos
-  serão entregues nas próximas etapas.
+  cadastrar pessoas com ou sem conta, sem convite ou e-mail. Anotações de sessão serão entregues
+  numa próxima etapa; os pagamentos estão no Financeiro (DEC-177).
 - `GET /practice/links` mostra os vínculos ativos da própria profissional para seleção.
   `PUT /practice/patients/:id/link` associa um desses vínculos ou retira a associação com
   `linkId: null`. O vínculo na conta do paciente segue governado pelas regras de vínculo.
@@ -869,6 +869,21 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   associado ao convite de um vínculo ativo. Uma edição pela agenda pessoal retira essa associação.
   Quando termina o vínculo, convites pendentes deixam de estar disponíveis e horários já aceitos
   ficam sob controle do paciente. Nenhum dado próprio da ficha aparece no convite.
+- **Financeiro (DEC-177):** a ficha tem um valor padrão da sessão opcional (`sessionFeeCents`, de
+  R$ 0,01 a R$ 10.000,00). Toda consulta da agenda que já começou e não foi desmarcada entra no
+  financeiro **a receber**, pelo valor da ficha, sem a profissional precisar criar o lançamento.
+  `PUT /practice/finance/consultations/:id` grava a situação da consulta: **a receber** (com valor
+  próprio ou o da ficha), **pago** (valor, data e forma: Pix, dinheiro, cartão ou transferência) ou
+  **sem cobrança** (falta, cortesia). O valor pago fica guardado e não muda se a ficha mudar. A data
+  do pagamento vai até hoje e aceita adiantamento de até um ano antes da consulta. Consulta futura
+  ou desmarcada retorna 409. `GET /practice/finance?month=AAAA-MM` devolve as consultas realizadas
+  do mês (pela data da consulta), o resumo (recebido, a receber, sem valor e sem cobrança) e o saldo
+  em aberto de todos os meses, com quantas estão a receber há mais de 30 dias. O filtro
+  `practicePatientId` mostra só uma ficha, inclusive arquivada, que também aceita lançamento. O mês
+  vai de 2020 a 2099. Outra profissional recebe 403.
+  O paciente não vê nada do financeiro. A planilha (CSV) é montada no navegador, sem rota nem cópia
+  no servidor, e neutraliza células que começam com `=`, `+`, `-` ou `@`. Fora desta etapa: Receita
+  Saúde, nota fiscal, carnê-leão, convênios, cobrança automática e lembretes de pagamento ao paciente.
 - Em **Consultório → Agenda**, a semana abre em colunas no computador. O celular abre no dia
   e mostra a semana em lista. Em **Meus registros**, um aviso neutro leva o paciente a **Consultas**,
   onde ele pode responder ao convite. Os horários aceitos seguem o resumo da agenda pessoal.

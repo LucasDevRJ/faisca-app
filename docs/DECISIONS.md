@@ -3965,7 +3965,8 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Entrega:** API e migration antes das telas (DEC-056).
 
 ## Adiado
-- **Exportação CSV/PDF:** os dados são consultados direto no app.
+- **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
+  do Consultório, DEC-177).
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
 - **Síntese com IA para a psiquiatra:** etapa posterior da #108, depois da DEC-152 e da DEC-169.
 
@@ -3982,3 +3983,34 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   - Adicionar `share_target` no manifesto PWA (`/compartilhar`) para que o Faísca apareça no menu Compartilhar do celular e pré-preencha o link em um novo registro de Pensamento ou Episódio de tensão.
   - Manter integralmente a regra 1 (profissional só lê em `GET` com vínculo ativo, área liberada e aceites válidos) e a regra 2 (`409` ao tentar alterar o link depois do dia do registro).
 - **Alternativas descartadas:** baixar/rehospedar o vídeo no servidor (violaria direitos autorais, custo de armazenamento e privacidade), resolver links curtos no backend via HTTP (risco de SSRF e tráfego do servidor para terceiros) ou carregar players automaticamente na listagem (risco de reexposição a gatilhos e rastreamento involuntário).
+
+## DEC-177 — Financeiro simples do Consultório (#436) (15/12/2026)
+
+- **Decisão:** o Consultório ganha um financeiro só da profissional. A ficha tem um valor padrão da
+  sessão opcional. Toda consulta da agenda (DEC-175) que já começou e não foi desmarcada entra como
+  **a receber**, sem lançamento manual; a linha no banco (`PracticeCharge`) só nasce quando a
+  profissional grava algo nela. Cada consulta pode ficar **a receber** (valor da ficha ou próprio),
+  **paga** (valor, data e forma: Pix, dinheiro, cartão ou transferência) ou **sem cobrança** (falta
+  ou cortesia, ideia aceita pelo usuário além da issue). O valor pago fica guardado e não muda se a
+  ficha mudar. O resumo do mês conta pela data da consulta; o saldo em aberto soma todos os meses e
+  avisa, só dentro do Consultório, quantas estão a receber há mais de 30 dias. A ficha arquivada
+  continua no financeiro e aceita lançamento, porque o pagamento pode chegar depois do fim do
+  atendimento.
+- **Autorização:** as rotas ficam atrás da mesma guarda do Consultório (sessão, perfil, convite,
+  2FA e aceite da versão atual), e a dona vem sempre da sessão. Consulta ou ficha de outra
+  profissional retorna 403. O paciente não vê nada do financeiro, e nenhuma notificação sai dele.
+- **Planilha:** exceção ao item "Exportação CSV/PDF" do Adiado, só para o financeiro do Consultório:
+  a profissional baixa o mês em CSV, montado no navegador, sem rota nova nem cópia no servidor. As
+  células que começam com `=`, `+`, `-` ou `@` são neutralizadas para a planilha não executar
+  fórmulas. Os registros do paciente continuam sem exportação.
+- O aviso próprio do Consultório passa para `2026-12.12`, com a seção "Valores e pagamentos", e pede
+  novo aceite (DEC-042). Os valores entram na lista de campos que nunca vão para o log (regra 7).
+- **Motivo:** saber quem pagou e quem está devendo é parte do dia a dia da profissional, e dá para
+  começar sem entrar na parte fiscal.
+- **Limite conhecido:** fora desta etapa ficam Receita Saúde, nota fiscal, carnê-leão, convênios,
+  cobrança automática e lembretes de pagamento ao paciente (que, se vierem, serão neutros). Valores
+  acima de R$ 10.000,00 por sessão não são aceitos. O saldo em aberto é somado na API a cada
+  leitura; se o volume crescer, a soma passa para o banco. O limite de escrita do Consultório (30
+  por minuto) vale também para o financeiro, sem marcação em lote. O piloto continua sob as
+  condições da DEC-170.
+- **Entrega:** API e migration antes das telas (DEC-056).
