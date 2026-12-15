@@ -877,7 +877,8 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   ou desmarcada retorna 409. `GET /practice/finance?month=AAAA-MM` devolve as consultas realizadas
   do mês (pela data da consulta), o resumo (recebido, a receber, sem valor e sem cobrança) e o saldo
   em aberto de todos os meses, com quantas estão a receber há mais de 30 dias. O filtro
-  `practicePatientId` mostra só uma ficha, inclusive arquivada. Outra profissional recebe 403.
+  `practicePatientId` mostra só uma ficha, inclusive arquivada, que também aceita lançamento. O mês
+  vai de 2020 a 2099. Outra profissional recebe 403.
   O paciente não vê nada do financeiro. A planilha (CSV) é montada no navegador, sem rota nem cópia
   no servidor, e neutraliza células que começam com `=`, `+`, `-` ou `@`. Fora desta etapa: Receita
   Saúde, nota fiscal, carnê-leão, convênios, cobrança automática e lembretes de pagamento ao paciente.

@@ -1,0 +1,27 @@
+import { Writable } from 'node:stream';
+import { pino } from 'pino';
+import { describe, expect, it } from 'vitest';
+import { logRedactPaths } from './logger.js';
+
+// Regra 7: o que o financeiro do Consultório devolve nunca vai para o log (DEC-176).
+function logged(value: object) {
+  const lines: string[] = [];
+  const stream = new Writable({ write(chunk, _encoding, done) { lines.push(String(chunk)); done(); } });
+  pino({ redact: { paths: logRedactPaths, censor: '[REDACTED]' } }, stream).info(value, 'teste');
+  return lines.join('');
+}
+
+describe('logger: redact (regra 7)', () => {
+  it('não grava nome, valores e datas do financeiro, nem nas listas e somas', () => {
+    const output = logged({
+      entries: [{ name: 'Ficha Fictícia', amountCents: 15000, paidOn: '2026-12-01' }],
+      summary: { receivedCents: 12000, pendingCents: 30000 },
+      openBalance: { count: 2, cents: 40000 },
+      charge: { amountCents: 9000 },
+      sessionFeeCents: 17000,
+    });
+    for (const secret of ['Ficha Fictícia', '15000', '2026-12-01', '12000', '30000', '40000', '9000', '17000']) {
+      expect(output).not.toContain(secret);
+    }
+  });
+});

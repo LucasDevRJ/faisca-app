@@ -110,10 +110,16 @@ const SENSITIVE_KEYS = [
   'observation',
   // Ficha própria do Consultório (DEC-172); nome e observação já estão acima.
   'contact',
-  // Financeiro do Consultório (DEC-176): valores e pagamentos de cada pessoa atendida.
+  // Financeiro do Consultório (DEC-176): valores e pagamentos de cada pessoa atendida, as somas e
+  // as listas inteiras, porque o redact só pega um nível (achado do revisor-seguranca).
   'sessionFeeCents',
   'amountCents',
   'paidOn',
+  'receivedCents',
+  'pendingCents',
+  'entries',
+  'openBalance',
+  'charge',
   // Notas da atividade: vontade, prazer e realização (DEC-028).
   'wantBefore',
   'pleasure',
@@ -159,16 +165,16 @@ const SENSITIVE_KEYS = [
   'authorization',
 ];
 
+// Exportado para o teste do redact (logger.test.ts).
+export const logRedactPaths = [
+  ...SENSITIVE_KEYS,
+  ...SENSITIVE_KEYS.map((key) => `*.${key}`),
+  'req.headers.cookie',
+  'req.headers.authorization',
+  'res.headers["set-cookie"]',
+];
+
 export const logger = pino({
   level: env.LOG_LEVEL,
-  redact: {
-    paths: [
-      ...SENSITIVE_KEYS,
-      ...SENSITIVE_KEYS.map((key) => `*.${key}`),
-      'req.headers.cookie',
-      'req.headers.authorization',
-      'res.headers["set-cookie"]',
-    ],
-    censor: '[REDACTED]',
-  },
+  redact: { paths: logRedactPaths, censor: '[REDACTED]' },
 });

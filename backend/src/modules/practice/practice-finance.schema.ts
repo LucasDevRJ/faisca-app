@@ -6,7 +6,8 @@ export const PRACTICE_AMOUNT_MAX_CENTS = 1_000_000;
 export const practiceAmountCents = z.int().min(1).max(PRACTICE_AMOUNT_MAX_CENTS);
 
 export const practiceFinanceQuery = z.strictObject({
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: 'Escolha um mês no formato AAAA-MM.' }),
+  // Ano de 2020 a 2099: fora disso a data do fuso não é confiável e daria 500, não 400.
+  month: z.string().regex(/^20[2-9]\d-(0[1-9]|1[0-2])$/, { error: 'Escolha um mês no formato AAAA-MM.' }),
   practicePatientId: z.uuid().optional(),
 });
 

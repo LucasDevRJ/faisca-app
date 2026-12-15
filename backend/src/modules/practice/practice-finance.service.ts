@@ -128,6 +128,7 @@ export function savePracticeCharge(professionalId: string, consultationId: strin
       select: { startsAt: true, cancelledAt: true },
     });
     if (!consultation) throw practiceUnavailable();
+    // Ficha arquivada também aceita: o pagamento pode chegar depois do fim do atendimento.
     const now = new Date();
     // A agenda só desmarca antes do horário; depois que começa, a consulta fica estável.
     if (consultation.cancelledAt || consultation.startsAt > now) {

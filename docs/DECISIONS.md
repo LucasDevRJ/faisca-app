@@ -3973,7 +3973,9 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   **paga** (valor, data e forma: Pix, dinheiro, cartão ou transferência) ou **sem cobrança** (falta
   ou cortesia, ideia aceita pelo usuário além da issue). O valor pago fica guardado e não muda se a
   ficha mudar. O resumo do mês conta pela data da consulta; o saldo em aberto soma todos os meses e
-  avisa, só dentro do Consultório, quantas estão a receber há mais de 30 dias.
+  avisa, só dentro do Consultório, quantas estão a receber há mais de 30 dias. A ficha arquivada
+  continua no financeiro e aceita lançamento, porque o pagamento pode chegar depois do fim do
+  atendimento.
 - **Autorização:** as rotas ficam atrás da mesma guarda do Consultório (sessão, perfil, convite,
   2FA e aceite da versão atual), e a dona vem sempre da sessão. Consulta ou ficha de outra
   profissional retorna 403. O paciente não vê nada do financeiro, e nenhuma notificação sai dele.
@@ -3987,7 +3989,10 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   começar sem entrar na parte fiscal.
 - **Limite conhecido:** fora desta etapa ficam Receita Saúde, nota fiscal, carnê-leão, convênios,
   cobrança automática e lembretes de pagamento ao paciente (que, se vierem, serão neutros). Valores
-  acima de R$ 10.000,00 por sessão não são aceitos. O piloto continua sob as condições da DEC-170.
+  acima de R$ 10.000,00 por sessão não são aceitos. O saldo em aberto é somado na API a cada
+  leitura; se o volume crescer, a soma passa para o banco. O limite de escrita do Consultório (30
+  por minuto) vale também para o financeiro, sem marcação em lote. O piloto continua sob as
+  condições da DEC-170.
 - **Entrega:** API e migration antes das telas (DEC-056).
 
 ## Adiado

@@ -112,7 +112,9 @@ describe('financeiro do Consultório: autorização (regra 1, DEC-176)', () => {
     await owner.agent.put(`/practice/finance/consultations/${id}`).send({ ...paid(), professionalId: owner.id }).expect(400);
     await owner.agent.put(`/practice/finance/consultations/${id}`).send({ status: 'WAIVED', amountCents: 100 }).expect(400);
     await owner.agent.put('/practice/finance/consultations/nao-e-uuid').send(paid()).expect(400);
-    await owner.agent.get('/practice/finance').query({ month: '2026-13' }).expect(400);
+    for (const month of ['2026-13', '9999-12', '0001-01', '2019-12', '2026-1']) {
+      await owner.agent.get('/practice/finance').query({ month }).expect(400);
+    }
     await owner.agent.get('/practice/finance').query({ month: '2026-12', professionalId: owner.id }).expect(400);
     await owner.agent.get('/practice/finance').query({ month: '2026-12', practicePatientId: 'x' }).expect(400);
     expect(await prisma.practiceCharge.count()).toBe(0);
