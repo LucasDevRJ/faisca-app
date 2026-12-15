@@ -10,6 +10,8 @@ import { isValidDateOnly, nowTimeInAppZone, todayInAppZone } from '../activities
 import { useAccessibility } from '../profile/use-profile';
 import { FIELD_TEXT, TEXT_MAX } from './tension-episode-labels';
 import type { TensionEpisode, TensionEpisodeInput } from './tension-episodes-api';
+import { INVALID_EXTERNAL_VIDEO_MESSAGE, parseExternalVideoUrl } from '../external-videos/external-video';
+import { ExternalVideoField } from '../external-videos/external-video-field';
 
 type TextKey = 'situation' | 'behavior' | 'consequence';
 const TEXT_FIELDS: TextKey[] = ['situation', 'behavior', 'consequence'];
@@ -27,6 +29,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 type TensionEpisodeFormProps = {
   initial?: TensionEpisode;
   initialSituation?: string;
+  initialExternalVideoUrl?: string;
   initialDate: string;
   submitLabel: string;
   pending: boolean;
@@ -41,6 +44,7 @@ type TensionEpisodeFormProps = {
 export function TensionEpisodeForm({
   initial,
   initialSituation,
+  initialExternalVideoUrl,
   initialDate,
   submitLabel,
   pending,
@@ -57,6 +61,7 @@ export function TensionEpisodeForm({
     behavior: initial?.behavior ?? '',
     consequence: initial?.consequence ?? '',
   });
+  const [externalVideoUrl, setExternalVideoUrl] = useState(initial?.externalVideoUrl ?? initialExternalVideoUrl ?? '');
   const [scores, setScores] = useState<Record<ScoreKey, number | null>>({
     tensionLevel: initial?.tensionLevel ?? null,
     vocalizeUrge: initial?.vocalizeUrge ?? null,
@@ -76,6 +81,10 @@ export function TensionEpisodeForm({
       if (!value) next[key] = EMPTY_MESSAGE[key];
       else if (value.length > TEXT_MAX) next[key] = `Este campo pode ter até ${TEXT_MAX} caracteres.`;
     }
+    const videoTrimmed = externalVideoUrl.trim();
+    if (videoTrimmed && !parseExternalVideoUrl(videoTrimmed)) {
+      next.externalVideoUrl = INVALID_EXTERNAL_VIDEO_MESSAGE;
+    }
     for (const key of ['tensionLevel', 'vocalizeUrge'] as const) {
       if (scores[key] === null) next[key] = 'Escolha um número de 0 a 10.';
     }
@@ -83,7 +92,7 @@ export function TensionEpisodeForm({
   }
 
   function stepBelongsToKey(key: string): number {
-    if (key === 'episodeDate' || key === 'episodeTime' || key === 'situation') return 0;
+    if (key === 'episodeDate' || key === 'episodeTime' || key === 'situation' || key === 'externalVideoUrl') return 0;
     if (key === 'tensionLevel' || key === 'vocalizeUrge') return 1;
     return 2;
   }
@@ -115,10 +124,12 @@ export function TensionEpisodeForm({
       return;
     }
 
+    const parsedVideo = externalVideoUrl.trim() ? parseExternalVideoUrl(externalVideoUrl.trim()) : null;
     onSubmit({
       episodeDate: date,
       episodeTime: time || null,
       situation: texts.situation.trim(),
+      ...(parsedVideo ? { externalVideoUrl: parsedVideo.normalizedUrl } : initial && { externalVideoUrl: null }),
       tensionLevel: scores.tensionLevel!,
       vocalizeUrge: scores.vocalizeUrge!,
       behavior: texts.behavior.trim(),
@@ -184,6 +195,11 @@ export function TensionEpisodeForm({
             />
           </div>
           {textArea('situation')}
+          <ExternalVideoField
+            value={externalVideoUrl}
+            onChange={setExternalVideoUrl}
+            error={fieldError('externalVideoUrl')}
+          />
         </>
       )}
 

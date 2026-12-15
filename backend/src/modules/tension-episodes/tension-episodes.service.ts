@@ -26,6 +26,7 @@ export type PublicTensionEpisode = {
   // 'HH:MM' no relógio de São Paulo, ou null quando a pessoa não informou.
   episodeTime: string | null;
   situation: string;
+  externalVideoUrl: string | null;
   tensionLevel: number;
   vocalizeUrge: number;
   behavior: string;
@@ -61,6 +62,7 @@ export function toPublicTensionEpisode(episode: TensionEpisode, now: Date = new 
     episodeDate: dateToDateOnly(episode.episodeDate),
     episodeTime: episode.episodeTime ? dateToTimeOnly(episode.episodeTime) : null,
     situation: episode.situation,
+    externalVideoUrl: episode.externalVideoUrl,
     tensionLevel: episode.tensionLevel,
     vocalizeUrge: episode.vocalizeUrge,
     behavior: episode.behavior,

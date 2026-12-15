@@ -32,6 +32,7 @@ export type PublicThoughtRecord = {
   id: string;
   situationDate: string;
   situation: string;
+  externalVideoUrl: string | null;
   automaticThought: string;
   beliefLevel: number;
   emotions: {
@@ -108,6 +109,7 @@ export function toPublicThoughtRecord(
     id: record.id,
     situationDate: dateToDateOnly(record.situationDate),
     situation: record.situation,
+    externalVideoUrl: record.externalVideoUrl,
     automaticThought: record.automaticThought,
     beliefLevel: record.beliefLevel,
     emotions: emotions.map(({ emotion, intensity, intensityAfter, otherLabel }) => ({

@@ -26,6 +26,7 @@ export type ThoughtRecord = {
   id: string;
   situationDate: string;
   situation: string;
+  externalVideoUrl?: string | null;
   automaticThought: string;
   beliefLevel: number;
   emotions: EmotionEntry[];
@@ -46,6 +47,7 @@ export type ThoughtRecord = {
 export type ThoughtRecordInput = {
   situationDate: string;
   situation: string;
+  externalVideoUrl?: string | null;
   automaticThought: string;
   beliefLevel: number;
   emotions: { emotion: Emotion; intensity: number; intensityAfter?: number; otherLabel?: string }[];

@@ -22,6 +22,8 @@ import {
 import type { Emotion, ThoughtRecord, ThoughtRecordInput } from './thought-records-api';
 import { choiceCardClasses } from '../../components/ui/field-styles';
 import { FieldError } from '../../components/ui/field-error';
+import { INVALID_EXTERNAL_VIDEO_MESSAGE, parseExternalVideoUrl } from '../external-videos/external-video';
+import { ExternalVideoField } from '../external-videos/external-video-field';
 
 type TextKey = 'situation' | 'automaticThought' | 'behavior' | 'consequence';
 const TEXT_FIELDS: TextKey[] = ['situation', 'automaticThought', 'behavior', 'consequence'];
@@ -38,6 +40,7 @@ const EMPTY_MESSAGE: Record<TextKey, string> = {
 
 type ThoughtRecordFormProps = {
   initial?: ThoughtRecord;
+  initialExternalVideoUrl?: string;
   initialDate: string;
   submitLabel: string;
   pending: boolean;
@@ -52,6 +55,7 @@ type ThoughtRecordFormProps = {
 // validação aqui só avisa antes; quem decide é a API.
 export function ThoughtRecordForm({
   initial,
+  initialExternalVideoUrl,
   initialDate,
   submitLabel,
   pending,
@@ -68,6 +72,7 @@ export function ThoughtRecordForm({
     behavior: initial?.behavior ?? '',
     consequence: initial?.consequence ?? '',
   });
+  const [externalVideoUrl, setExternalVideoUrl] = useState(initial?.externalVideoUrl ?? initialExternalVideoUrl ?? '');
   const [belief, setBelief] = useState<number | null>(initial?.beliefLevel ?? null);
   const [emotions, setEmotions] = useState<Partial<Record<Emotion, EmotionState>>>(() =>
     Object.fromEntries(
@@ -101,6 +106,10 @@ export function ThoughtRecordForm({
       if (!value) next[key] = EMPTY_MESSAGE[key];
       else if (value.length > TEXT_MAX) next[key] = `Este campo pode ter até ${TEXT_MAX} caracteres.`;
     }
+    const videoTrimmed = externalVideoUrl.trim();
+    if (videoTrimmed && !parseExternalVideoUrl(videoTrimmed)) {
+      next.externalVideoUrl = INVALID_EXTERNAL_VIDEO_MESSAGE;
+    }
     if (belief === null) next.beliefLevel = 'Escolha um número de 0 a 10.';
     if (selected.length === 0) next.emotions = 'Escolha pelo menos uma emoção.';
     for (const emotion of selected) {
@@ -116,7 +125,7 @@ export function ThoughtRecordForm({
   }
 
   function stepBelongsToKey(key: string): number {
-    if (key === 'situationDate' || key === 'situation') return 0;
+    if (key === 'situationDate' || key === 'situation' || key === 'externalVideoUrl') return 0;
     if (key === 'automaticThought' || key === 'beliefLevel') return 1;
     if (key === 'emotions' || key === 'otherLabel' || key.startsWith('intensity.')) return 2;
     if (key === 'behavior' || key === 'consequence') return 3;
@@ -152,9 +161,11 @@ export function ThoughtRecordForm({
 
     const alternativeText = alternative.text.trim();
     const after = emotionsAfter(alternative, selected);
+    const parsedVideo = externalVideoUrl.trim() ? parseExternalVideoUrl(externalVideoUrl.trim()) : null;
     onSubmit({
       situationDate: date,
       situation: texts.situation.trim(),
+      ...(parsedVideo ? { externalVideoUrl: parsedVideo.normalizedUrl } : initial && { externalVideoUrl: null }),
       automaticThought: texts.automaticThought.trim(),
       beliefLevel: belief!,
       emotions: selected.map((emotion) => {
@@ -231,6 +242,11 @@ export function ThoughtRecordForm({
             error={fieldError('situationDate')}
           />
           {textArea('situation')}
+          <ExternalVideoField
+            value={externalVideoUrl}
+            onChange={setExternalVideoUrl}
+            error={fieldError('externalVideoUrl')}
+          />
         </>
       )}
 
