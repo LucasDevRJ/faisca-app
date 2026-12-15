@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogFooter } from '../../components/ui/dialog';
 import { fieldClasses } from '../../components/ui/field-styles';
+import { todayInAppZone } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
 import {
   archivePracticePatient, fetchPracticeLinks, practiceKey, setPracticePatientLink, type PracticePatient,
 } from './practice-api';
+import { fetchPracticeFinance, formatCents, practiceFinanceHref } from './practice-finance-api';
 import { PracticeLinkedRecords } from './practice-linked-records';
 import { PracticePatientForm } from './practice-patient-form';
 
@@ -45,6 +48,36 @@ function PracticeLinkForm({ userId, onSave, onCancel, pending }: {
         <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>Cancelar</Button>
       </div>
     </form>
+  );
+}
+
+// Pagamentos da ficha: o que está a receber, de todos os meses, e o atalho para o Financeiro.
+function PracticePatientPayments({ patientId, userId }: { patientId: string; userId: string }) {
+  const month = todayInAppZone().slice(0, 7);
+  const finance = useQuery({
+    queryKey: [...practiceKey(userId), 'finance', month, patientId],
+    queryFn: ({ signal }) => fetchPracticeFinance(month, patientId, signal),
+    retry: false,
+    gcTime: 0,
+  });
+  const open = finance.data?.openBalance;
+  return (
+    <section className="flex min-w-0 flex-col gap-2 border-t border-border pt-4">
+      <h3 className="text-lg font-semibold">Pagamentos</h3>
+      {finance.isPending && <p role="status" className="text-muted">Carregando pagamentos…</p>}
+      {finance.isError && <Alert tone="attention">{getApiError(finance.error).message}</Alert>}
+      {open && (open.count === 0
+        ? <p className="text-muted">Nada a receber desta ficha.</p>
+        : <p>
+          A receber: <strong className="tabular-nums">{formatCents(open.cents)}</strong>
+          {' '}em {open.count} {open.count === 1 ? 'consulta' : 'consultas'}
+          {open.withoutAmount > 0 && ` (${open.withoutAmount} sem valor definido)`}.
+        </p>)}
+      <Link to={practiceFinanceHref(patientId)}
+        className="inline-flex min-h-11 items-center self-start text-primary-text underline underline-offset-4">
+        Ver pagamentos desta ficha
+      </Link>
+    </section>
   );
 }
 
@@ -113,6 +146,8 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
           <dl className="grid gap-2 [overflow-wrap:anywhere]">
             <div><dt className="text-sm text-muted">Contato</dt><dd>{patient.contact ?? 'Em branco'}</dd></div>
             <div><dt className="text-sm text-muted">Observação da profissional</dt><dd className="whitespace-pre-wrap">{patient.observation ?? 'Em branco'}</dd></div>
+            <div><dt className="text-sm text-muted">Valor da sessão</dt>
+              <dd className="tabular-nums">{patient.sessionFeeCents === null ? 'Não definido' : formatCents(patient.sessionFeeCents)}</dd></div>
           </dl>
         </section>
         <section className="flex min-w-0 flex-col gap-2 border-t border-border pt-4 sm:border-s sm:border-t-0 sm:ps-4 sm:pt-0">
@@ -136,6 +171,7 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
           )}
         </section>
       </div>
+      <PracticePatientPayments patientId={patient.id} userId={userId} />
       <div className="border-t border-border pt-2">
         <Button variant="ghost" disabled={archive.isPending}
           onClick={() => { archive.reset(); setConfirmArchive(true); }}>Arquivar ficha</Button>

@@ -16,10 +16,12 @@ export type PracticePatientItem = {
 export type PracticePatient = PracticePatientItem & {
   contact: string | null;
   observation: string | null;
+  // Valor padrão da sessão, em centavos (DEC-177). Opcional.
+  sessionFeeCents: number | null;
   linkedPatientId: string | null;
 };
 
-export type PracticePatientInput = Pick<PracticePatient, 'name' | 'contact' | 'observation'>;
+export type PracticePatientInput = Pick<PracticePatient, 'name' | 'contact' | 'observation' | 'sessionFeeCents'>;
 export type PracticeLink = { id: string; name: string };
 
 const patientsPath = '/practice/patients';
