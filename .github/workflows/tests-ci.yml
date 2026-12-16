@@ -2,6 +2,8 @@ name: Tests CI (Playwright)
 
 # Testes de API e E2E (DEC-026). Rodam quando o PR muda o backend, o frontend ou a pasta tests/;
 # nos outros PRs, o job fica pulado (veja o job changes).
+# Também rodam todo dia às 00h30 de Brasília na main (#497): um teste com data fixa que vence à
+# meia-noite falha aqui, e o GitHub manda e-mail antes que ele trave um merge ou um deploy.
 on:
   pull_request:
   push:
@@ -11,6 +13,9 @@ on:
       - 'frontend/**'
       - 'tests/**'
       - '.github/workflows/tests-ci.yml'
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read

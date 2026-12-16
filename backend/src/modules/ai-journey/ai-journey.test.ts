@@ -78,7 +78,7 @@ async function seedEligibleHistory(userId: string) {
     '2026-09-05', '2026-09-12', '2026-09-19', '2026-09-25', '2026-09-28',
     '2026-10-03', '2026-10-10', '2026-10-17', '2026-10-24', '2026-10-30',
     '2026-11-04', '2026-11-11', '2026-11-18', '2026-11-25', '2026-11-29',
-    '2026-12-02', '2026-12-04', '2026-12-06', '2026-12-08', '2026-12-10',
+    '2026-12-02', '2026-12-04', '2026-12-06', '2026-12-08', '2026-12-10', // data-fixa-ok: relativa ao now inventado do teste
   ];
 
   for (let i = 0; i < dates.length; i++) {
@@ -236,7 +236,7 @@ describe('privacidade, consentimento e fluxo completo', () => {
       data: {
         userId: patientId,
         name: 'Atividade única',
-        activityDate: dateOnlyToDate('2026-12-10'),
+        activityDate: dateOnlyToDate('2026-12-10'), // data-fixa-ok: relativa ao now inventado do teste
         status: 'CONCLUIDA',
         wantBefore: 5,
         pleasure: 7,

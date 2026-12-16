@@ -14,7 +14,9 @@ em `docs/DECISIONS.md`. Leia os dois antes de mudanças que envolvam regra de ne
 - `backend/`, `frontend/` e `tests/` têm `package.json` próprios (sem workspaces).
 - `backup/`: serviço de cópia de segurança do banco (cron no Railway, DEC-075; roteiro no DEPLOY).
 - `scripts/`: `check-unique-ids.mjs` (DEC, versão do aviso e novidade sem repetição; roda no CI),
-  `check-commit-trailers.mjs` (aviso de commit sem modelo e nível, DEC-144) e
+  `check-commit-trailers.mjs` (aviso de commit sem modelo e nível, DEC-144),
+  `check-fixed-dates.mjs` (aviso de data fixa perto de vencer em teste que usa a hora real, #497;
+  roda no PR e toda segunda na main) e
   `preencher-conta-teste.mjs` (seis semanas de registros fictícios numa conta de paciente de teste,
   pela API; quem roda é a dona da conta, que digita a senha no terminal).
 - `docs/`: SPEC, DECISIONS, DEPLOY (passo a passo do deploy e da troca de segredos),
