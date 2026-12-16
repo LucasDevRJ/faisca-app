@@ -892,6 +892,11 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   e-mail. A ficha mostra o valor da sessão e, em **Pagamentos**, o total a receber dela, com o link
   para o Financeiro filtrado por ela. A planilha baixada se chama `faisca-financeiro-AAAA-MM.csv`,
   sem nome de paciente, com BOM e ponto e vírgula para o Excel em português.
+- Na **Agenda** (#495), o detalhe de uma consulta que já começou mostra a seção **Pagamento** (A
+  receber, Pago ou Sem cobrança, com valor, data e forma) e o botão **Registrar pagamento** ou
+  **Alterar pagamento**, que abre a mesma janela do Financeiro. Os dados vêm das rotas do Financeiro
+  (`GET /practice/finance` do mês da consulta e `PUT /practice/finance/consultations/:id`), com as
+  mesmas verificações; a consulta futura não busca nada e continua com Remarcar e Desmarcar.
 - Em **Consultório → Agenda**, a semana abre em colunas no computador. O celular abre no dia
   e mostra a semana em lista. Em **Meus registros**, um aviso neutro leva o paciente a **Consultas**,
   onde ele pode responder ao convite. Os horários aceitos seguem o resumo da agenda pessoal.
