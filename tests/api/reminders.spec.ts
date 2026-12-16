@@ -5,6 +5,15 @@ import { users } from '../fixtures/users.js';
 // Lembretes do paciente (DEC-089, issue #32) contra a API de testes: configuração, pausa,
 // inscrição de Web Push e autorização por perfil.
 
+// Data de daqui a N dias no fuso do app. A pausa só aceita de hoje até um ano à frente, então
+// uma data fixa vence sozinha com o tempo.
+function daysFromTodayInSaoPaulo(days: number): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const date = new Date(`${today}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 function fakePushSubscription(endpoint: string) {
   const ecdh = createECDH('prime256v1');
   ecdh.generateKeys();
@@ -81,9 +90,10 @@ test('paciente lê, configura, inscreve push, pausa e retoma lembretes; terapeut
     });
 
     // Pausa e retoma:
-    const paused = await patient.post('/reminders/pause', { data: { until: '2026-12-15' } });
+    const pauseUntil = daysFromTodayInSaoPaulo(30);
+    const paused = await patient.post('/reminders/pause', { data: { until: pauseUntil } });
     expect(paused.status()).toBe(200);
-    expect((await paused.json()).settings.pausedUntil).toBe('2026-12-15');
+    expect((await paused.json()).settings.pausedUntil).toBe(pauseUntil);
 
     const resumed = await patient.delete('/reminders/pause');
     expect(resumed.status()).toBe(200);
