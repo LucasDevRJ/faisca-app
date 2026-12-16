@@ -373,6 +373,13 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   liberado, mesmo sem planos, para poder criar o primeiro. A psiquiatra continua vendo a aba só quando
   existe plano. No celular, a grade das abas usa 3 colunas. O modelo das 6 perguntas entra
   por um botão, e não já preenchido.
+- **Planos criados no período** (pedido da psicóloga, #508): na aba Meus Planos da profissional, a
+  escolha **Criados neste ciclo | Todos os planos** ("nesta semana" sem agenda, "neste período" na
+  visão por meses). O padrão continua sendo todos os planos. "Criados neste ciclo" mostra só os planos
+  com data de criação dentro do período escolhido, no fuso de São Paulo, criados pela psicóloga ou
+  pelo paciente (o app não guarda quem criou), e os registros deles no período, como antes. A escolha
+  fica na URL (`?planos=periodo`) e vale ao trocar de ciclo. Sem plano criado no período, um aviso
+  neutro e o botão "Ver todos os planos". Só tela: usa a mesma rota de leitura dos planos.
 
 ## Tarefas (DEC-106, #150)
 **Paciente cria e responde; a profissional vinculada só lê quando a área estiver liberada e aceita.**

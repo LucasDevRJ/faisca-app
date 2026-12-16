@@ -262,7 +262,10 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
     const next = new URLSearchParams(searchParams);
     if (target) next.set('aba', target);
     else next.delete('aba');
-    if (target !== 'planos') next.delete('plano');
+    if (target !== 'planos') {
+      next.delete('plano');
+      next.delete('planos');
+    }
     setSearchParams(next);
   }
 
@@ -289,6 +292,14 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
     } else {
       selectTab(SYNTHESIS_TAB[source.area]);
     }
+  }
+
+  // "Criados neste ciclo" fica na URL, para valer ao trocar de ciclo e ao recarregar.
+  function filterPlans(onlyCreatedInPeriod: boolean) {
+    const next = new URLSearchParams(searchParams);
+    if (onlyCreatedInPeriod) next.set('planos', 'periodo');
+    else next.delete('planos');
+    setSearchParams(next);
   }
 
   function selectPlan(planId: string) {
@@ -462,6 +473,8 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
                   scope={scope}
                   today={today}
                   canCreate={canCreatePlans && plansConsented}
+                  onlyCreatedInPeriod={searchParams.get('planos') === 'periodo'}
+                  onFilterChange={filterPlans}
                 />
               ) : tab === 'acao' ? (
                 <>
