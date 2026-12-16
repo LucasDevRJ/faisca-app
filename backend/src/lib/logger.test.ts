@@ -24,4 +24,15 @@ describe('logger: redact (regra 7)', () => {
       expect(output).not.toContain(secret);
     }
   });
+
+  it('não grava o resumo do ano: total, meses e pagamentos (DEC-178)', () => {
+    const output = logged({
+      totalCents: 47000,
+      months: [{ month: '2025-01', receivedCents: 27000 }],
+      payments: [{ name: 'Ana Fictícia', amountCents: 15000, paidOn: '2025-01-05' }],
+    });
+    for (const secret of ['47000', '27000', 'Ana Fictícia', '15000', '2025-01-05']) {
+      expect(output).not.toContain(secret);
+    }
+  });
 });

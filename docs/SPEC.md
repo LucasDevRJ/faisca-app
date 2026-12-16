@@ -892,6 +892,15 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   e-mail. A ficha mostra o valor da sessão e, em **Pagamentos**, o total a receber dela, com o link
   para o Financeiro filtrado por ela. A planilha baixada se chama `faisca-financeiro-AAAA-MM.csv`,
   sem nome de paciente, com BOM e ponto e vírgula para o Excel em português.
+- **Resumo do ano (DEC-178):** `GET /practice/finance/year?year=AAAA` soma os pagamentos marcados
+  como **pagos** pela **data do pagamento** (e não pela data da consulta, como no mês), de todas as
+  fichas da dona, inclusive arquivadas, sem consultas desmarcadas. Devolve o total do ano, o total e
+  a quantidade de cada um dos 12 meses e a lista de pagamentos (data do pagamento, data da consulta,
+  valor e forma), sem nome de paciente, para a planilha do ano. O ano vai de 2020 até o atual (no
+  fuso do app); fora disso, 400. Outra profissional vê só os próprios pagamentos. Por contar pela
+  data do pagamento, a soma dos meses na visão Mês pode ser diferente do total do ano (consulta de
+  dezembro paga em janeiro). Não calcula imposto, não emite recibo nem nota e não preenche o
+  carnê-leão: só soma o que a profissional registrou.
 - Na **Agenda** (#495), o detalhe de uma consulta que já começou mostra a seção **Pagamento** (A
   receber, Pago ou Sem cobrança, com valor, data e forma) e o botão **Registrar pagamento** ou
   **Alterar pagamento**, que abre a mesma janela do Financeiro. Os dados vêm das rotas do Financeiro

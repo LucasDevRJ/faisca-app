@@ -11,6 +11,12 @@ export const practiceFinanceQuery = z.strictObject({
   practicePatientId: z.uuid().optional(),
 });
 
+// Resumo do ano (DEC-178): soma os pagamentos pela data do pagamento. Ano de 2020 a 2099, como no mês;
+// ano depois do atual é recusado no service, porque depende do fuso.
+export const practiceFinanceYearQuery = z.strictObject({
+  year: z.string().regex(/^20[2-9]\d$/, { error: 'Escolha um ano no formato AAAA.' }),
+});
+
 export const practiceChargeParams = z.object({ id: z.uuid() });
 
 export const PRACTICE_PAYMENT_METHODS = ['PIX', 'DINHEIRO', 'CARTAO', 'TRANSFERENCIA'] as const;
@@ -29,4 +35,5 @@ export const practiceChargeInput = z.discriminatedUnion('status', [
 ]);
 
 export type PracticeFinanceQuery = z.infer<typeof practiceFinanceQuery>;
+export type PracticeFinanceYearQuery = z.infer<typeof practiceFinanceYearQuery>;
 export type PracticeChargeInput = z.infer<typeof practiceChargeInput>;
