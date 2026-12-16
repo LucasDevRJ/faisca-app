@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Dialog } from '../../components/ui/dialog';
 import { getApiError } from '../auth/auth-api';
-import { formatDayHeading } from '../activities/week';
+import { formatDayHeading, todayInAppZone } from '../activities/week';
 import { PrivacyConsentGate } from '../auth/privacy-consent';
 import { daysInRange, type DateRange } from '../therapist/period';
 import { MarkAllRead, ReadControl } from '../therapist/read-control';
@@ -28,7 +28,19 @@ type PatientPlansTabProps = {
   scope: PeriodScope;
   today: string;
   canCreate: boolean;
+  // Pedido da psicóloga: ver só os planos criados no período escolhido (?planos=periodo). O padrão
+  // continua sendo todos os planos.
+  onlyCreatedInPeriod: boolean;
+  onFilterChange: (onlyCreatedInPeriod: boolean) => void;
 };
+
+// Dia de criação do plano no fuso do app, para comparar com o ciclo, a semana ou os meses.
+function createdIn(range: DateRange) {
+  return (plan: { createdAt: string }) => {
+    const day = todayInAppZone(new Date(plan.createdAt));
+    return day >= range.from && day <= range.to;
+  };
+}
 
 // Meus Planos do paciente (DEC-095, DEC-102): a psicóloga pode criar um plano; a terapeuta lê os
 // planos existentes e os registros do período, com o "Lido" (DEC-057). A gestão fica com o paciente.
@@ -44,11 +56,15 @@ export function PatientPlansTab({
   scope,
   today,
   canCreate,
+  onlyCreatedInPeriod,
+  onFilterChange,
 }: PatientPlansTabProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const create = useCreatePatientPlan(patientId);
-  const list = plans.data ?? [];
+  const allPlans = plans.data ?? [];
+  const list = onlyCreatedInPeriod ? allPlans.filter(createdIn(range)) : allPlans;
+  const allButtonRef = useRef<HTMLButtonElement>(null);
   const selected = list.find((plan) => plan.id === selectedId) ?? list.find((plan) => !plan.archived) ?? list[0];
   const entries = usePatientPlanEntries(patientId, consented && ready ? (selected?.id ?? null) : null, range);
 
@@ -77,7 +93,7 @@ export function PatientPlansTab({
     );
   }
 
-  if (!selected) {
+  if (allPlans.length === 0) {
     return (
       <div className="flex flex-col gap-4">
         <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">
@@ -101,10 +117,6 @@ export function PatientPlansTab({
     );
   }
 
-  const records = entries.data ?? [];
-  const recorded = new Set(records.map((entry) => entry.entryDate));
-  const days = daysInRange(range).filter((day) => recorded.has(day));
-
   return (
     <>
       <p className="text-muted">
@@ -125,6 +137,74 @@ export function PatientPlansTab({
             onSuccess: () => { setCreateOpen(false); setNotice('Plano criado.'); },
           })}
         />
+      )}
+      <div role="group" aria-label="Quais planos" className="grid grid-cols-2 gap-2 sm:flex">
+        {/* py-2: em 320 px o rótulo quebra em duas linhas sem encostar na borda. */}
+        <Button variant={onlyCreatedInPeriod ? 'primary' : 'secondary'} aria-pressed={onlyCreatedInPeriod} className="py-2 text-center" onClick={() => onFilterChange(true)}>
+          Criados {inPeriod(scope)}
+        </Button>
+        <Button ref={allButtonRef} variant={onlyCreatedInPeriod ? 'secondary' : 'primary'} aria-pressed={!onlyCreatedInPeriod} className="py-2 text-center" onClick={() => onFilterChange(false)}>
+          Todos os planos
+        </Button>
+      </div>
+
+      {!selected ? (
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-6 text-center">
+          <p className="text-muted">Nenhum plano foi criado {inPeriod(scope)}.</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              onFilterChange(false);
+              // O botão some com a troca; o foco vai para a escolha "Todos os planos".
+              requestAnimationFrame(() => allButtonRef.current?.focus());
+            }}
+          >
+            Ver todos os planos
+          </Button>
+        </div>
+      ) : (
+        <PlanRecords
+          patientId={patientId}
+          list={list}
+          selected={selected}
+          onSelect={onSelect}
+          entries={entries}
+          ready={ready}
+          range={range}
+          scope={scope}
+          today={today}
+          onlyCreatedInPeriod={onlyCreatedInPeriod}
+        />
+      )}
+    </>
+  );
+}
+
+type PlanRecordsProps = {
+  patientId: string;
+  list: NonNullable<ReturnType<typeof usePatientPlans>['data']>;
+  selected: NonNullable<ReturnType<typeof usePatientPlans>['data']>[number];
+  onSelect: (planId: string) => void;
+  entries: ReturnType<typeof usePatientPlanEntries>;
+  ready: boolean;
+  range: DateRange;
+  scope: PeriodScope;
+  today: string;
+  onlyCreatedInPeriod: boolean;
+};
+
+// O plano escolhido e os registros dele no período, como antes do filtro.
+function PlanRecords({ patientId, list, selected, onSelect, entries, ready, range, scope, today, onlyCreatedInPeriod }: PlanRecordsProps) {
+  const records = entries.data ?? [];
+  const recorded = new Set(records.map((entry) => entry.entryDate));
+  const days = daysInRange(range).filter((day) => recorded.has(day));
+
+  return (
+    <>
+      {onlyCreatedInPeriod && (
+        <p className="text-muted">
+          {list.length === 1 ? `1 plano criado ${inPeriod(scope)}.` : `${list.length} planos criados ${inPeriod(scope)}.`}
+        </p>
       )}
       <RecordLinksPanel type="PLAN" id={selected.id} readOnly patientId={patientId} />
 

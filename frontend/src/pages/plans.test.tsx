@@ -444,6 +444,68 @@ describe('visão da terapeuta', () => {
     await waitFor(() => expect(marks).toEqual([{ items: [{ type: 'PLAN_ENTRY', id: ENTRY_ID }] }]));
   });
 
+  // Pedido da psicóloga: ver só os planos criados no período escolhido, sem perder "Todos os planos".
+  // A semana de 21/09 vai até 27/09; a data de criação é comparada no fuso de São Paulo.
+  it('"Criados nesta semana" mostra só os planos criados no período, e "Todos os planos" volta ao padrão', async () => {
+    const user = userEvent.setup();
+    therapistApi({
+      plans: [
+        fakePlan({ id: '00000000-0000-4000-8000-0000000000a2', title: 'Plano criado na semana', createdAt: '2026-09-22T12:00:00.000Z' }),
+        fakePlan({ title: 'Plano da semana anterior', createdAt: '2026-09-20T12:00:00.000Z' }),
+        // 21/09 às 02h em UTC ainda é 20/09 em São Paulo: fica fora.
+        fakePlan({ id: '00000000-0000-4000-8000-0000000000a3', title: 'Plano da virada do dia', createdAt: '2026-09-21T02:00:00.000Z' }),
+      ],
+    });
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=planos&semana=2026-09-21`);
+
+    const filter = await screen.findByRole('group', { name: 'Quais planos' });
+    expect(within(filter).getByRole('button', { name: 'Todos os planos' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: 'Plano' })).getAllByRole('button')).toHaveLength(3);
+
+    await user.click(within(filter).getByRole('button', { name: 'Criados nesta semana' }));
+    expect(await screen.findByText('1 plano criado nesta semana.')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Plano' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Plano criado na semana' })).toBeInTheDocument();
+    expect(within(filter).getByRole('button', { name: 'Criados nesta semana' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(within(filter).getByRole('button', { name: 'Todos os planos' }));
+    expect(within(await screen.findByRole('group', { name: 'Plano' })).getAllByRole('button')).toHaveLength(3);
+    expect(screen.queryByText(/criado nesta semana\./)).not.toBeInTheDocument();
+  });
+
+  it('sem plano criado no período, um aviso neutro e o atalho para todos os planos', async () => {
+    const user = userEvent.setup();
+    therapistApi();
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=planos&semana=2026-09-21&planos=periodo`);
+
+    expect(await screen.findByText('Nenhum plano foi criado nesta semana.')).toBeInTheDocument();
+    expect(screen.queryByText('Dia cansativo fictício')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ver todos os planos' }));
+
+    expect(await screen.findByText('Dia cansativo fictício')).toBeInTheDocument();
+    const filter = screen.getByRole('group', { name: 'Quais planos' });
+    expect(within(filter).getByRole('button', { name: 'Todos os planos' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(within(filter).getByRole('button', { name: 'Todos os planos' })).toHaveFocus());
+  });
+
+  it('a escolha continua ao trocar de semana e sai do endereço ao trocar de aba', async () => {
+    const user = userEvent.setup();
+    therapistApi({ plans: [fakePlan({ createdAt: '2026-09-15T12:00:00.000Z' })] });
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=planos&semana=2026-09-21&planos=periodo`);
+
+    expect(await screen.findByText('Nenhum plano foi criado nesta semana.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Semana anterior' }));
+
+    expect(await screen.findByText('1 plano criado nesta semana.')).toBeInTheDocument();
+    const filter = screen.getByRole('group', { name: 'Quais planos' });
+    expect(within(filter).getByRole('button', { name: 'Criados nesta semana' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(within(screen.getByRole('group', { name: 'Tipo de registro' })).getByRole('button', { name: /^Pensamentos/ }));
+    await user.click(within(screen.getByRole('group', { name: 'Tipo de registro' })).getByRole('button', { name: /^Meus Planos/ }));
+    const reopened = await screen.findByRole('group', { name: 'Quais planos' });
+    expect(within(reopened).getByRole('button', { name: 'Todos os planos' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('no "Para ler", o registro vem com o nome do plano', async () => {
     therapistApi();
     renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
