@@ -4014,3 +4014,23 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   por minuto) vale também para o financeiro, sem marcação em lote. O piloto continua sob as
   condições da DEC-170.
 - **Entrega:** API e migration antes das telas (DEC-056).
+
+## DEC-178 — Resumo do ano no Financeiro do Consultório, pela data do pagamento (#496) (16/12/2026)
+
+- **Decisão:** o Financeiro do Consultório (DEC-177) ganha a visão **Ano**, com a rota
+  `GET /practice/finance/year?year=AAAA`. Ela soma só os lançamentos **pagos**, pela **data do
+  pagamento**, de todas as fichas da dona da sessão (inclusive arquivadas) e sem consultas
+  desmarcadas, e devolve o total do ano, os 12 meses (total e quantidade) e a lista de pagamentos
+  para a planilha do ano. A lista não traz nome de paciente, como a planilha do mês. A visão Mês
+  continua contando pela data da consulta.
+- **Autorização:** a mesma guarda do Consultório (sessão, perfil, convite, 2FA e aceite), com a dona
+  vinda da sessão; outra profissional só vê os próprios pagamentos. Ano fora de 2020 até o atual é
+  400. O total, os meses e a lista entram nos campos que nunca vão para o log (regra 7).
+- **Motivo:** o usuário escolheu a data do pagamento porque é ela que a profissional usa para
+  conferir o que entrou em cada mês do ano (no carnê-leão, por exemplo, vale o mês em que o dinheiro
+  entrou).
+- **Limite conhecido:** só soma o que a profissional registrou. Não calcula imposto, não emite recibo
+  nem nota e não preenche o carnê-leão; a parte fiscal segue fora, como na DEC-177. A soma é feita
+  na API a cada leitura. A soma dos meses na visão Mês pode ser diferente do total do ano, e a tela
+  diz isso.
+- **Entrega:** API antes das telas (DEC-056).

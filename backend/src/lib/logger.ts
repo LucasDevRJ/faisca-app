@@ -122,6 +122,10 @@ const SENSITIVE_KEYS = [
   'entries',
   'openBalance',
   'charge',
+  // Resumo do ano (DEC-178): o total, as somas por mês e a lista de pagamentos.
+  'totalCents',
+  'months',
+  'payments',
   // Notas da atividade: vontade, prazer e realização (DEC-028).
   'wantBefore',
   'pleasure',
