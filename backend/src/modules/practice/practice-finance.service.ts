@@ -3,7 +3,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { addDays, dateOnlyToDate, dateToDateOnly, startOfDayInAppZone, todayInAppZone } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
 import { practiceAgendaWrite, practiceUnavailable } from './practice-agenda.service.js';
-import type { PracticeChargeInput, PracticeFinanceQuery } from './practice-finance.schema.js';
+import type { PracticeChargeInput, PracticeFinanceQuery, PracticeFinanceYearQuery } from './practice-finance.schema.js';
 
 // Consultas a receber há mais de 30 dias aparecem num aviso neutro, só dentro do Consultório.
 const OVERDUE_DAYS = 30;
@@ -107,6 +107,53 @@ export async function getPracticeFinance(professionalId: string, query: Practice
   }
 
   return { month: query.month, entries, summary, openBalance };
+}
+
+// Resumo do ano (DEC-178): os pagamentos registrados como pagos, pela data do pagamento, de todas as
+// fichas da dona da sessão (inclusive arquivadas). Consulta desmarcada fica fora, como no mês. Só soma
+// o que a profissional registrou: não calcula imposto nem emite recibo. Sem nome de paciente, como a
+// planilha do mês (DEC-177): a lista serve para a planilha do ano, que também sai sem nome.
+export async function getPracticeFinanceYear(professionalId: string, query: PracticeFinanceYearQuery) {
+  const year = Number(query.year);
+  if (year > Number(todayInAppZone().slice(0, 4))) {
+    throw new AppError(400, 'PRACTICE_INVALID_YEAR', 'Escolha um ano até o atual.');
+  }
+  const rows = await prisma.practiceCharge.findMany({
+    where: {
+      status: 'PAID',
+      paidOn: { gte: dateOnlyToDate(`${year}-01-01`), lt: dateOnlyToDate(`${year + 1}-01-01`) },
+      consultation: { cancelledAt: null, practicePatient: { professionalId } },
+    },
+    orderBy: [{ paidOn: 'asc' }, { consultationId: 'asc' }],
+    select: {
+      consultationId: true,
+      amountCents: true,
+      paidOn: true,
+      method: true,
+      consultation: { select: { startsAt: true } },
+    },
+  });
+
+  const months = Array.from({ length: 12 }, (_, index) => ({
+    month: `${year}-${String(index + 1).padStart(2, '0')}`,
+    receivedCents: 0,
+    paidCount: 0,
+  }));
+  const payments = rows.map(({ consultationId, amountCents, paidOn, method, consultation }) => ({
+    consultationId,
+    paidOn: dateToDateOnly(paidOn as Date),
+    startsAt: consultation.startsAt,
+    amountCents: amountCents ?? 0,
+    method,
+  }));
+  let totalCents = 0;
+  for (const payment of payments) {
+    const month = months[Number(payment.paidOn.slice(5, 7)) - 1]!;
+    month.receivedCents += payment.amountCents;
+    month.paidCount += 1;
+    totalCents += payment.amountCents;
+  }
+  return { year: query.year, totalCents, paidCount: payments.length, months, payments };
 }
 
 function chargeData(input: PracticeChargeInput) {

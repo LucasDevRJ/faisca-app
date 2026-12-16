@@ -9,7 +9,7 @@ import {
 import { hasPracticePrivacyAcceptance } from './practice.service.js';
 import { isPracticeInvited } from './practice-invitation.js';
 import { cancelConsultation, createConsultations, listConsultations, rescheduleConsultation } from './practice-agenda.controller.js';
-import { saveCharge, showFinance } from './practice-finance.controller.js';
+import { saveCharge, showFinance, showFinanceYear } from './practice-finance.controller.js';
 
 const requirePracticeInvitation: RequestHandler = (req, _res, next) => {
   const account = getAuthUser(req);
@@ -52,6 +52,7 @@ export function createPracticeRoutes() {
   router.put('/consultations/:id/cancel', writeLimit, cancelConsultation);
   // Financeiro (DEC-177): só da dona da sessão; o paciente não vê nada disso.
   router.get('/finance', showFinance);
+  router.get('/finance/year', showFinanceYear);
   router.put('/finance/consultations/:id', writeLimit, saveCharge);
   return router;
 }

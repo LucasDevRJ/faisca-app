@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { env } from '../../config/env.js';
 import type { ProfessionalKind } from '../../generated/prisma/client.js';
-import { addDays, todayInAppZone } from '../../lib/dates.js';
+import { addDays, dateOnlyToDate, todayInAppZone } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
 import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
@@ -228,5 +228,97 @@ describe('financeiro do Consultório: lançamentos (DEC-177)', () => {
 
     await prisma.user.delete({ where: { id: owner.id } });
     expect(await prisma.practiceCharge.count()).toBe(0);
+  });
+});
+
+// Resumo do ano (DEC-178): pela data do pagamento, só o que está pago. As datas saem do ano atual, no
+// fuso do app, para o teste não vencer com o calendário (#497).
+type Year = {
+  year: string;
+  totalCents: number;
+  paidCount: number;
+  months: { month: string; receivedCents: number; paidCount: number }[];
+  payments: { consultationId: string; paidOn: string; amountCents: number; method: string }[];
+};
+const currentYear = () => Number(todayInAppZone().slice(0, 4));
+
+async function yearSummary(agent: request.Agent, year: number) {
+  const { body } = await agent.get('/practice/finance/year').query({ year: String(year) }).expect(200);
+  return body as Year;
+}
+
+async function paidCharge(practicePatientId: string, paidOn: string, amountCents: number, extra: { cancelledAt?: Date } = {}) {
+  const { id } = await consultation(practicePatientId, 400, extra);
+  await prisma.practiceCharge.create({
+    data: { consultationId: id, status: 'PAID', amountCents, paidOn: dateOnlyToDate(paidOn), method: 'PIX' },
+  });
+  return id;
+}
+
+describe('financeiro do Consultório: resumo do ano (regra 1, DEC-178)', () => {
+  it('sem sessão é 401; paciente, fora do convite e sem 2FA são 403', async () => {
+    await request(app).get('/practice/finance/year').query({ year: String(currentYear()) }).expect(401);
+    const owner = await professional();
+    await paidCharge(await ficha(owner), `${currentYear()}-01-10`, 15000);
+    const patient = await signIn(PATIENT);
+    const outside = await signIn(OUTSIDE, 'PSICOLOGIA');
+    const noTwoFactor = await signIn(PSYCHIATRIST, 'PSIQUIATRIA', false);
+    for (const { agent } of [patient, outside, noTwoFactor]) {
+      await agent.get('/practice/finance/year').query({ year: String(currentYear()) }).expect(403);
+    }
+    // Quem aceitou só uma versão anterior do aviso precisa aceitar a atual antes do resumo.
+    await prisma.user.update({ where: { id: noTwoFactor.id }, data: { twoFactorEmail: true } });
+    await prisma.practicePrivacyAcceptance.create({ data: { professionalId: noTwoFactor.id, version: '2026-12.11' } });
+    const { body } = await noTwoFactor.agent.get('/practice/finance/year').query({ year: String(currentYear()) }).expect(403);
+    expect(body.error.code).toBe('PRACTICE_PRIVACY_REQUIRED');
+  });
+
+  it('outra profissional convidada não vê os pagamentos de quem não é dona', async () => {
+    const owner = await professional();
+    await paidCharge(await ficha(owner), `${currentYear()}-01-10`, 15000);
+    const other = await professional(PSYCHIATRIST, 'PSIQUIATRIA');
+    const summary = await yearSummary(other.agent, currentYear());
+    expect(summary.totalCents).toBe(0);
+    expect(summary.payments).toEqual([]);
+    expect(summary.months).toHaveLength(12);
+  });
+
+  it('ano inválido, depois do atual ou campo a mais são 400', async () => {
+    const owner = await professional();
+    for (const year of ['2019', '2026-12', 'abc', '20260', String(currentYear() + 1)]) {
+      await owner.agent.get('/practice/finance/year').query({ year }).expect(400);
+    }
+    await owner.agent.get('/practice/finance/year').expect(400);
+    await owner.agent.get('/practice/finance/year').query({ year: String(currentYear()), professionalId: owner.id }).expect(400);
+  });
+
+  it('soma pela data do pagamento: só pagos do ano, com ficha arquivada e sem desmarcadas', async () => {
+    const year = currentYear();
+    const owner = await professional();
+    const ana = await ficha(owner, 'Ana Fictícia');
+    const bruno = await ficha(owner, 'Bruno Fictício');
+    const first = await paidCharge(ana, `${year}-01-01`, 15000);
+    await paidCharge(ana, `${year}-01-20`, 12000);
+    const march = await paidCharge(bruno, `${year}-03-05`, 20000);
+    await paidCharge(ana, `${year - 1}-12-31`, 9000);
+    await paidCharge(ana, `${year}-02-02`, 7000, { cancelledAt: new Date() });
+    const pending = await consultation(ana, 3);
+    await prisma.practiceCharge.create({ data: { consultationId: pending.id, status: 'PENDING', amountCents: 5000 } });
+    const waived = await consultation(ana, 4);
+    await prisma.practiceCharge.create({ data: { consultationId: waived.id, status: 'WAIVED' } });
+    await owner.agent.put(`/practice/patients/${bruno}/archive`).expect(204);
+
+    const summary = await yearSummary(owner.agent, year);
+    expect(summary).toMatchObject({ year: String(year), totalCents: 47000, paidCount: 3 });
+    expect(summary.months[0]).toEqual({ month: `${year}-01`, receivedCents: 27000, paidCount: 2 });
+    expect(summary.months[1]).toEqual({ month: `${year}-02`, receivedCents: 0, paidCount: 0 });
+    expect(summary.months[2]).toEqual({ month: `${year}-03`, receivedCents: 20000, paidCount: 1 });
+    expect(summary.payments.map((payment) => payment.consultationId)[0]).toBe(first);
+    expect(summary.payments.at(-1)).toMatchObject({ consultationId: march, paidOn: `${year}-03-05`, method: 'PIX' });
+    expect(Object.keys(summary.payments[0]!).sort()).toEqual(['amountCents', 'consultationId', 'method', 'paidOn', 'startsAt']);
+
+    const previous = await yearSummary(owner.agent, year - 1);
+    expect(previous).toMatchObject({ totalCents: 9000, paidCount: 1 });
+    expect(previous.months[11]!.receivedCents).toBe(9000);
   });
 });
