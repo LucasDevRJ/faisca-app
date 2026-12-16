@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button';
 import { TextAreaField, TextField } from '../../components/ui/text-field';
 import { getApiError } from '../auth/auth-api';
 import { practiceKey, savePracticePatient, type PracticePatient, type PracticePatientInput } from './practice-api';
+import { amountError, centsToInput, parseAmount } from './practice-finance-api';
 
 export function PracticePatientForm({ patient, userId, onCancel, onSaved }: {
   patient?: PracticePatient;
@@ -15,6 +16,7 @@ export function PracticePatientForm({ patient, userId, onCancel, onSaved }: {
   const [name, setName] = useState(patient?.name ?? '');
   const [contact, setContact] = useState(patient?.contact ?? '');
   const [observation, setObservation] = useState(patient?.observation ?? '');
+  const [fee, setFee] = useState(centsToInput(patient?.sessionFeeCents ?? null));
   const [submitted, setSubmitted] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { form.current?.querySelector('input')?.focus(); }, []);
@@ -28,13 +30,17 @@ export function PracticePatientForm({ patient, userId, onCancel, onSaved }: {
     : name.trim().length > 120 ? 'Use até 120 caracteres.' : undefined;
   const contactError = contact.trim().length > 160 ? 'Use até 160 caracteres.' : undefined;
   const observationError = observation.trim().length > 300 ? 'Use até 300 caracteres.' : undefined;
+  const feeCents = parseAmount(fee);
+  const feeError = feeCents === undefined ? amountError : undefined;
   const apiError = save.isError ? getApiError(save.error) : null;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitted(true);
-    if (nameError || contactError || observationError || save.isPending) return;
-    save.mutate({ name: name.trim(), contact: contact.trim() || null, observation: observation.trim() || null }, { onSuccess: onSaved });
+    if (nameError || contactError || observationError || feeError || save.isPending) return;
+    save.mutate({
+      name: name.trim(), contact: contact.trim() || null, observation: observation.trim() || null, sessionFeeCents: feeCents ?? null,
+    }, { onSuccess: onSaved });
   }
 
   return (
@@ -51,6 +57,10 @@ export function PracticePatientForm({ patient, userId, onCancel, onSaved }: {
           hint="Por exemplo, como a pessoa prefere confirmar um horário."
           onChange={(event) => setObservation(event.target.value)}
           error={(submitted ? observationError : undefined) ?? apiError?.fields.observation} />
+        <TextField label="Valor da sessão (opcional)" inputMode="decimal" placeholder="150,00" value={fee} autoComplete="off"
+          hint="Em reais. Vale para as consultas a receber desta ficha no Financeiro."
+          onChange={(event) => setFee(event.target.value)}
+          error={(submitted ? feeError : undefined) ?? apiError?.fields.sessionFeeCents} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={save.isPending}>{save.isPending ? 'Salvando…' : 'Salvar ficha'}</Button>
           <Button type="button" variant="secondary" onClick={onCancel} disabled={save.isPending}>Cancelar</Button>

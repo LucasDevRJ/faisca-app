@@ -7,6 +7,7 @@ import { buttonClasses } from '../../components/ui/button-styles';
 import { getApiError } from '../auth/auth-api';
 import { useSession } from '../auth/use-session';
 import { acceptPracticeNotice, practiceKey, PRACTICE_PATIENTS_PATH, type PracticeNotice } from './practice-api';
+import { PRACTICE_FINANCE_PATH } from './practice-finance-api';
 import { needsPracticeTwoFactor, usePracticeNotice } from './use-practice';
 
 export const PRACTICE_AGENDA_PATH = '/consultorio/agenda';
@@ -51,6 +52,7 @@ export function PracticeAccess({ title, children }: { title: string; children: (
         <nav aria-label="Consultório" className="flex flex-wrap gap-2">
           <NavLink to={PRACTICE_PATIENTS_PATH} className={({ isActive }) => buttonClasses(isActive ? 'primary' : 'secondary')}>Pacientes</NavLink>
           <NavLink to={PRACTICE_AGENDA_PATH} className={({ isActive }) => buttonClasses(isActive ? 'primary' : 'secondary')}>Agenda</NavLink>
+          <NavLink to={PRACTICE_FINANCE_PATH} className={({ isActive }) => buttonClasses(isActive ? 'primary' : 'secondary')}>Financeiro</NavLink>
         </nav>
       )}
       <header>

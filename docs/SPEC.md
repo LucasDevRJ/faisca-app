@@ -882,8 +882,16 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   `practicePatientId` mostra só uma ficha, inclusive arquivada, que também aceita lançamento. O mês
   vai de 2020 a 2099. Outra profissional recebe 403.
   O paciente não vê nada do financeiro. A planilha (CSV) é montada no navegador, sem rota nem cópia
-  no servidor, e neutraliza células que começam com `=`, `+`, `-` ou `@`. Fora desta etapa: Receita
-  Saúde, nota fiscal, carnê-leão, convênios, cobrança automática e lembretes de pagamento ao paciente.
+  no servidor, e neutraliza células que começam com `=`, `+`, `-` ou `@` (também TAB, quebra de linha,
+  espaços antes deles e as versões de largura total). Fora desta etapa: Receita Saúde, nota fiscal,
+  carnê-leão, convênios, cobrança automática e lembretes de pagamento ao paciente.
+- Em **Consultório → Financeiro**, a profissional navega mês a mês (até o mês atual), vê os cartões
+  Recebido, A receber e Sem cobrança e filtra Todas, A receber ou Pagas. "Registrar pagamento" abre
+  uma janela com a situação, o valor (em reais), a data e a forma. Um aviso neutro soma o que está a
+  receber em todos os meses e diz quantas consultas estão assim há mais de 30 dias, sem push nem
+  e-mail. A ficha mostra o valor da sessão e, em **Pagamentos**, o total a receber dela, com o link
+  para o Financeiro filtrado por ela. A planilha baixada se chama `faisca-financeiro-AAAA-MM.csv`,
+  sem nome de paciente, com BOM e ponto e vírgula para o Excel em português.
 - Em **Consultório → Agenda**, a semana abre em colunas no computador. O celular abre no dia
   e mostra a semana em lista. Em **Meus registros**, um aviso neutro leva o paciente a **Consultas**,
   onde ele pode responder ao convite. Os horários aceitos seguem o resumo da agenda pessoal.

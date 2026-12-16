@@ -46,6 +46,14 @@ describe('Consultório → Pacientes', () => {
         patient = await request.json() as PracticePatientInput;
         return withoutContent();
       }),
+      http.get(base + '/finance', ({ request }) => {
+        expect(new URL(request.url).searchParams.get('practicePatientId')).toBe(id);
+        return HttpResponse.json({
+          month: '2026-12', entries: [],
+          summary: { receivedCents: 0, pendingCents: 0, pendingWithoutAmount: 0, pendingCount: 0, paidCount: 0, waivedCount: 0 },
+          openBalance: { count: 2, cents: 30000, withoutAmount: 0, overdueCount: 0 },
+        });
+      }),
       http.put(base + '/patients/' + id + '/archive', () => {
         patient = undefined;
         return withoutContent();
@@ -61,11 +69,17 @@ describe('Consultório → Pacientes', () => {
     await user.type(name, 'Lia Fictícia');
     await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
     expect(await screen.findByRole('heading', { name: 'Lia Fictícia' })).toBeInTheDocument();
-    expect(patient).toEqual({ name: 'Lia Fictícia', contact: null, observation: null });
+    expect(patient).toEqual({ name: 'Lia Fictícia', contact: null, observation: null, sessionFeeCents: null });
+    expect(await screen.findByText(/R\$\s300,00/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver pagamentos desta ficha' })).toHaveAttribute('href', `/consultorio/financeiro?ficha=${id}`);
     await user.click(screen.getByRole('button', { name: 'Editar ficha' }));
     await user.type(screen.getByRole('textbox', { name: 'Contato (opcional)' }), 'lia@faisca.test');
+    const fee = screen.getByRole('textbox', { name: 'Valor da sessão (opcional)' });
+    await user.type(fee, '150,0');
     await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
     expect(await screen.findByText('lia@faisca.test')).toBeInTheDocument();
+    expect(patient).toMatchObject({ contact: 'lia@faisca.test', sessionFeeCents: 15000 });
+    expect(screen.getByText(/R\$\s150,00/)).toBeInTheDocument();
     await act(() => router.navigate(path));
     await user.click(await screen.findByRole('button', { name: 'Arquivar ficha' }));
     const dialog = await screen.findByRole('dialog', { name: 'Arquivar ficha' });
@@ -84,7 +98,12 @@ describe('Consultório → Pacientes', () => {
         : HttpResponse.json({ ...notice, accepted: true })),
       http.get(base + '/patients', () => HttpResponse.json({ patients: [{ id, name: 'Lia Fictícia', linkStatus: 'UNLINKED' }] })),
       http.get(base + '/patients/' + id, () =>
-        HttpResponse.json({ id, name: 'Lia Fictícia', contact: 'lia@faisca.test', observation: null, linkStatus: 'UNLINKED', linkedPatientId: null })),
+        HttpResponse.json({ id, name: 'Lia Fictícia', contact: 'lia@faisca.test', observation: null, sessionFeeCents: null, linkStatus: 'UNLINKED', linkedPatientId: null })),
+      http.get(base + '/finance', () => HttpResponse.json({
+        month: '2026-12', entries: [],
+        summary: { receivedCents: 0, pendingCents: 0, pendingWithoutAmount: 0, pendingCount: 0, paidCount: 0, waivedCount: 0 },
+        openBalance: { count: 0, cents: 0, withoutAmount: 0, overdueCount: 0 },
+      })),
     );
     const { queryClient } = renderRoute(path + '/' + id);
     expect(await screen.findByText('lia@faisca.test')).toBeInTheDocument();
