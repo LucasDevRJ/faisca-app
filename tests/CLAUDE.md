@@ -29,6 +29,11 @@
 ## Dados
 - Tudo fictício (regra 5): e-mails `@faisca.test`, textos "fictício/fictícia".
 - Datas **fixas e passadas** (ex.: `2026-03-10`), para o teste não depender do dia em que roda.
+- Quando a API exige data de hoje em diante (pausa dos lembretes, agenda), calcule a partir de hoje
+  no fuso `America/Sao_Paulo` (ex.: `daysFromTodayInSaoPaulo` em `api/reminders.spec.ts`). Data
+  fixa perto de hoje gera aviso do `scripts/check-fixed-dates.mjs` (#497); se ela for fixa de
+  propósito, marque a linha com `// data-fixa-ok: <motivo>`. O Playwright também roda todo dia às
+  00h30 de Brasília na `main`, para uma data que vence à meia-noite falhar ali, e não num merge.
 
 ## Instabilidade conhecida
 Com a suíte inteira, o login de um E2E às vezes estoura os 5 s (já aconteceu no

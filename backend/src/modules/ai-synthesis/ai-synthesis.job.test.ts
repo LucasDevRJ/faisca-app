@@ -35,7 +35,7 @@ beforeEach(async () => {
   await seedRecords();
   // Consulta na quarta: terça é a véspera.
   await prisma.appointment.create({
-    data: { userId: patientId, appointmentDate: dateOnlyToDate('2026-12-09'), appointmentTime: timeOnlyToDate('10:00') },
+    data: { userId: patientId, appointmentDate: dateOnlyToDate('2026-12-09'), appointmentTime: timeOnlyToDate('10:00') }, // data-fixa-ok: relativa ao runDue com data inventada
   });
 });
 
@@ -148,7 +148,7 @@ describe('job da síntese', () => {
     const [monday] = await syntheses();
     expect(dateToDateOnly(monday!.periodTo)).toBe('2026-12-06');
     // Com uma consulta daqui a três semanas, a segunda seguinte não gera.
-    await prisma.appointment.create({ data: { userId: patientId, appointmentDate: dateOnlyToDate('2026-12-30'), appointmentTime: timeOnlyToDate('10:00') } });
+    await prisma.appointment.create({ data: { userId: patientId, appointmentDate: dateOnlyToDate('2026-12-30'), appointmentTime: timeOnlyToDate('10:00') } }); // data-fixa-ok: relativa ao runDue com data inventada
     await job().runDue(new Date('2026-12-14T09:00:00Z'));
     expect(await syntheses()).toHaveLength(1);
   });

@@ -18,11 +18,11 @@ describe('todayInAppZone', () => {
 
 describe('conversão de datas', () => {
   it('ida e volta sem mudar o dia', () => {
-    expect(dateToDateOnly(dateOnlyToDate('2026-12-31'))).toBe('2026-12-31');
+    expect(dateToDateOnly(dateOnlyToDate('2026-12-31'))).toBe('2026-12-31'); // data-fixa-ok: conta de datas, sem relógio
   });
 
   it('soma dias atravessando mês e ano', () => {
-    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01'); // data-fixa-ok: conta de datas, sem relógio
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
   });
 

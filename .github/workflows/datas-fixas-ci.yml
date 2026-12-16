@@ -1,0 +1,39 @@
+name: Datas fixas nos testes
+
+# #497: avisa quando um teste que usa a hora real tem uma data fixa perto de vencer, antes que ele
+# quebre sozinho (como no #397 e no #494). Veja scripts/check-fixed-dates.mjs.
+# - No PR: só avisa, com um aviso amarelo no resumo; nunca falha nem barra o merge.
+# - Toda segunda, às 08h de Brasília, na main: falha se houver aviso, para o GitHub mandar e-mail.
+on:
+  pull_request:
+  schedule:
+    - cron: '0 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  datas-fixas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Testes do script
+        run: node --test scripts/check-fixed-dates.test.mjs
+
+      - name: Datas fixas perto de vencer
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            node scripts/check-fixed-dates.mjs
+          else
+            node scripts/check-fixed-dates.mjs --strict
+          fi
