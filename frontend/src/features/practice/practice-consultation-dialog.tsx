@@ -1,17 +1,20 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogFooter } from '../../components/ui/dialog';
 import { fieldClasses } from '../../components/ui/field-styles';
-import { addDays, formatDayHeading, nowTimeInAppZone, todayInAppZone } from '../activities/week';
+import { addDays, formatDayHeading, formatDayMonth, nowTimeInAppZone, todayInAppZone } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
 import {
   bookPracticeConsultation, cancelPracticeConsultation, movePracticeConsultation, type PracticeConsultation,
   type PracticeFrequency, type PracticeSlot,
 } from './practice-agenda-api';
 import { fetchPracticePatients, PRACTICE_PATIENTS_PATH, practiceKey } from './practice-api';
+import {
+  chargeStatusLabel, fetchPracticeFinance, formatCents, paymentMethodLabel, type PracticeFinanceEntry,
+} from './practice-finance-api';
 
 function consultationError(error: unknown) {
   const parsed = getApiError(error);
@@ -133,13 +136,45 @@ export function ConsultationForm({ userId, date, existing, onClose, onSaved }: {
   );
 }
 
-export function ConsultationDetails({ userId, item, status, onEdit, onClose, onCancelled }: {
+// Situação do pagamento de uma consulta que já começou (#495). Vem da rota do Financeiro, que só
+// devolve as consultas da dona da sessão (DEC-177); a agenda não traz esse dado.
+// O role="status" fica sempre montado e só troca o texto, para o leitor de tela anunciar o resultado.
+function ConsultationPayment({ entry, loading, failed }: {
+  entry?: PracticeFinanceEntry;
+  loading: boolean;
+  failed: boolean;
+}) {
+  const titleId = useId();
+  if (!loading && !failed && !entry) return null;
+  let text = '';
+  if (loading) text = 'Carregando o pagamento…';
+  else if (entry) {
+    const amount = entry.amountCents === null ? 'sem valor definido' : formatCents(entry.amountCents);
+    if (entry.status === 'WAIVED') text = chargeStatusLabel.WAIVED;
+    else if (entry.status === 'PAID') {
+      text = `${chargeStatusLabel.PAID} · ${amount}`;
+      if (entry.paidOn && entry.method) text += ` em ${formatDayMonth(entry.paidOn)} · ${paymentMethodLabel[entry.method]}`;
+    } else text = `${chargeStatusLabel.PENDING} · ${amount}`;
+  }
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-1 border-t border-border pt-3">
+      <h3 id={titleId} className="text-sm font-semibold">Pagamento</h3>
+      <p role="status" className={`[overflow-wrap:anywhere] empty:hidden ${entry?.status === 'PAID' ? 'text-primary-text' : 'text-muted'}`}>
+        {text}
+      </p>
+      {failed && <Alert tone="attention">Não foi possível carregar o pagamento agora. Ele continua em Consultório → Financeiro.</Alert>}
+    </section>
+  );
+}
+
+export function ConsultationDetails({ userId, item, status, onEdit, onClose, onCancelled, onCharge }: {
   userId: string;
   item: PracticeConsultation;
   status: string;
   onEdit: () => void;
   onClose: () => void;
   onCancelled: () => void;
+  onCharge: (entry: PracticeFinanceEntry) => void;
 }) {
   const [confirm, setConfirm] = useState(false);
   const [openedAt] = useState(Date.now);
@@ -150,11 +185,20 @@ export function ConsultationDetails({ userId, item, status, onEdit, onClose, onC
   });
   const startsAt = new Date(item.startsAt);
   const future = +startsAt > openedAt;
+  const month = todayInAppZone(startsAt).slice(0, 7);
+  const finance = useQuery({
+    queryKey: [...practiceKey(userId), 'finance', month, undefined],
+    queryFn: ({ signal }) => fetchPracticeFinance(month, undefined, signal),
+    enabled: !future,
+    retry: false,
+  });
+  const entry = finance.data?.entries.find(({ consultationId }) => consultationId === item.id);
   return (
     <Dialog title={confirm ? 'Desmarcar consulta' : item.name} onClose={onClose}>
       <p className="first-letter:uppercase">{formatDayHeading(todayInAppZone(startsAt))} · {nowTimeInAppZone(startsAt)}–{nowTimeInAppZone(new Date(item.endsAt))}</p>
       {confirm ? <p className="text-muted">O horário sairá da agenda do Consultório. Com vínculo ativo, o convite associado também será desmarcado.</p>
         : <p className="text-muted">{status}{item.frequency ? ` · ${item.frequency === 'SEMANAL' ? 'Semanal' : 'Quinzenal'}` : ''}</p>}
+      {!confirm && !future && <ConsultationPayment entry={entry} loading={finance.isPending} failed={finance.isError} />}
       {cancel.error && <Alert tone="attention">{consultationError(cancel.error)}</Alert>}
       <DialogFooter>
         {confirm ? (
@@ -168,6 +212,9 @@ export function ConsultationDetails({ userId, item, status, onEdit, onClose, onC
             <Button variant="secondary" onClick={onClose}>Fechar</Button>
             {future && <Button variant="ghost" onClick={() => setConfirm(true)}>Desmarcar</Button>}
             {future && <Button onClick={onEdit}>Remarcar</Button>}
+            {entry && <Button variant={entry.status === 'PENDING' ? 'primary' : 'secondary'} onClick={() => onCharge(entry)}>
+              {entry.status === 'PENDING' ? 'Registrar pagamento' : 'Alterar pagamento'}
+            </Button>}
           </>
         )}
       </DialogFooter>

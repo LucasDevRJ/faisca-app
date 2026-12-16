@@ -10,7 +10,9 @@ import { getApiError } from '../features/auth/auth-api';
 import { PracticeAccess } from '../features/practice/practice-access';
 import { fetchPracticeConsultations, type PracticeConsultation } from '../features/practice/practice-agenda-api';
 import { practiceKey } from '../features/practice/practice-api';
+import { ChargeDialog } from '../features/practice/practice-charge-dialog';
 import { ConsultationDetails, ConsultationForm } from '../features/practice/practice-consultation-dialog';
+import type { PracticeFinanceEntry } from '../features/practice/practice-finance-api';
 
 const inviteLabel = {
   PRIVATE: 'Só no Consultório',
@@ -19,7 +21,8 @@ const inviteLabel = {
   DECLINED: 'Convite recusado',
   EXPIRED: 'Convite expirado',
 };
-type ShowDialog = { kind: 'new' } | { kind: 'detail' | 'move'; item: PracticeConsultation };
+type ShowDialog = { kind: 'new' } | { kind: 'detail' | 'move'; item: PracticeConsultation }
+  | { kind: 'charge'; item: PracticeConsultation; entry: PracticeFinanceEntry };
 
 function ConsultationSlot({ item, onOpen }: { item: PracticeConsultation; onOpen: (button: HTMLButtonElement) => void }) {
   const time = `${nowTimeInAppZone(new Date(item.startsAt))}–${nowTimeInAppZone(new Date(item.endsAt))}`;
@@ -129,7 +132,11 @@ function PracticeAgenda({ userId }: { userId: string }) {
       {dialog?.kind === 'new' && <ConsultationForm userId={userId} date={date < todayInAppZone() ? todayInAppZone() : date} onClose={close} onSaved={saved} />}
       {dialog?.kind === 'detail' && <ConsultationDetails userId={userId} item={dialog.item}
         status={inviteLabel[dialog.item.status]} onEdit={() => setDialog({ kind: 'move', item: dialog.item })}
-        onClose={close} onCancelled={() => saved(date, 'Consulta desmarcada.')} />}
+        onClose={close} onCancelled={() => saved(date, 'Consulta desmarcada.')}
+        onCharge={(entry) => setDialog({ kind: 'charge', item: dialog.item, entry })} />}
+      {dialog?.kind === 'charge' && <ChargeDialog entry={dialog.entry} userId={userId}
+        onClose={() => setDialog({ kind: 'detail', item: dialog.item })}
+        onSaved={(label) => { setFeedback(label); close(); }} />}
       {dialog?.kind === 'move' && <ConsultationForm userId={userId} date={date} existing={dialog.item} onClose={close} onSaved={saved} />}
     </>
   );
