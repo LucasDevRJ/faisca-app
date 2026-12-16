@@ -91,7 +91,7 @@ export function ChargeDialog({ entry, userId, onClose, onSaved }: {
           <>
             <TextField label="Valor pago (R$)" inputMode="decimal" autoComplete="off" value={amount} placeholder="150,00"
               onChange={(event) => setAmount(event.target.value)} error={shown('amount') ?? apiError?.fields.amountCents} />
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1.5">
               <label htmlFor={paidOnId} className="font-medium">Data do pagamento</label>
               <input id={paidOnId} type="date" className={`${fieldClasses} min-h-11`} value={paidOn} min={earliest} max={today}
                 aria-invalid={!!paidOnError} aria-describedby={paidOnError ? paidOnErrorId : undefined}

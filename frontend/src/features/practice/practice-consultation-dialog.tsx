@@ -71,9 +71,9 @@ export function ConsultationForm({ userId, date, existing, onClose, onSaved }: {
     <Dialog title={existing ? 'Remarcar consulta' : 'Nova consulta'} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         {!existing && (
-          <label className="flex flex-col gap-1 font-medium">
+          <label className="flex flex-col gap-1.5 font-medium">
             Ficha do paciente
-            <select className={fieldClasses} value={patientId} onChange={(event) => setPatientId(event.target.value)}
+            <select className={`min-h-11 ${fieldClasses}`} value={patientId} onChange={(event) => setPatientId(event.target.value)}
               required disabled={!patients.isSuccess || patients.data.length === 0}>
               <option value="">Selecione uma ficha</option>
               {patients.data?.map(({ id, name, linkStatus }) => (
@@ -88,34 +88,34 @@ export function ConsultationForm({ userId, date, existing, onClose, onSaved }: {
           <Link to={PRACTICE_PATIENTS_PATH} className="inline-flex min-h-11 items-center self-start text-primary-text underline">Crie uma ficha para marcar a consulta</Link>
         )}
         <div className="grid min-w-0 grid-cols-2 gap-3">
-          <label className="flex min-w-0 flex-col gap-1 font-medium">
+          <label className="flex min-w-0 flex-col gap-1.5 font-medium">
             Data
             <input name="date" type="date" value={chosenDay} min={today} max={lastDay}
-              onChange={(event) => setChosenDay(event.target.value)} required className={`${fieldClasses} min-w-0`} />
+              onChange={(event) => setChosenDay(event.target.value)} required className={`min-h-11 ${fieldClasses} min-w-0`} />
           </label>
-          <label className="flex min-w-0 flex-col gap-1 font-medium">
+          <label className="flex min-w-0 flex-col gap-1.5 font-medium">
             Hora de início
-            <input name="time" type="time" required className={`${fieldClasses} min-w-0`}
+            <input name="time" type="time" required className={`min-h-11 ${fieldClasses} min-w-0`}
               defaultValue={existing ? nowTimeInAppZone(new Date(existing.startsAt)) : undefined} />
           </label>
-          <label className="flex min-w-0 flex-col gap-1 font-medium">
+          <label className="flex min-w-0 flex-col gap-1.5 font-medium">
             Duração em minutos
-            <input name="duration" type="number" required min={15} max={180} className={`${fieldClasses} min-w-0`}
+            <input name="duration" type="number" required min={15} max={180} className={`min-h-11 ${fieldClasses} min-w-0`}
               defaultValue={existing ? (Date.parse(existing.endsAt) - Date.parse(existing.startsAt)) / 60_000 : 50} />
           </label>
           {!existing && (
-            <label className="flex min-w-0 flex-col gap-1 font-medium">
+            <label className="flex min-w-0 flex-col gap-1.5 font-medium">
               Repetição
-              <select className={`${fieldClasses} min-w-0`} value={frequency}
+              <select className={`min-h-11 ${fieldClasses} min-w-0`} value={frequency}
                 onChange={(event) => setFrequency(event.target.value as PracticeFrequency | '')}>
                 <option value="">Uma vez</option><option value="SEMANAL">Semanal</option><option value="QUINZENAL">Quinzenal</option>
               </select>
             </label>
           )}
           {frequency && (
-            <label className="col-span-2 flex flex-col gap-1 font-medium">
+            <label className="col-span-2 flex flex-col gap-1.5 font-medium">
               Última data
-              <input name="until" type="date" min={chosenDay} max={lastDay} required className={fieldClasses} />
+              <input name="until" type="date" min={chosenDay} max={lastDay} required className={`min-h-11 ${fieldClasses}`} />
             </label>
           )}
         </div>

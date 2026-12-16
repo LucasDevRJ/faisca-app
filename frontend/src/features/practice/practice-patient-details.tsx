@@ -35,9 +35,9 @@ function PracticeLinkForm({ userId, onSave, onCancel, pending }: {
       {links.isPending && <p role="status" className="text-muted">Carregando vínculos…</p>}
       {links.isError && <Alert tone="attention">{getApiError(links.error).message}</Alert>}
       {links.isSuccess && (links.data.length ? (
-        <label className="flex flex-col gap-1 font-medium">
+        <label className="flex flex-col gap-1.5 font-medium">
           Vínculo ativo
-          <select ref={selectRef} className={fieldClasses} value={linkId} onChange={(event) => setLinkId(event.target.value)} required>
+          <select ref={selectRef} className={`min-h-11 ${fieldClasses}`} value={linkId} onChange={(event) => setLinkId(event.target.value)} required>
             <option value="">Selecione uma pessoa</option>
             {links.data.map((link) => <option key={link.id} value={link.id}>{link.name}</option>)}
           </select>
