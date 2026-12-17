@@ -271,6 +271,24 @@ describe('/tensao/novo', () => {
     expect(screen.getByLabelText('Hora (opcional)')).toHaveAccessibleDescription('Pode deixar em branco se não lembrar.');
   });
 
+  it('guarda link de qualquer site com o tipo escolhido (DEC-180)', async () => {
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute('/tensao/novo');
+
+    await fillRequired(user);
+    await user.type(screen.getByLabelText('Link do que aconteceu (opcional)'), 'http://Podcast.Example.com/ep/3#min-10');
+    expect(screen.getByText(/Link reconhecido/)).toHaveTextContent('podcast.example.com');
+    await user.click(screen.getByRole('button', { name: 'Podcast' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar episódio' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({
+      externalVideoUrl: 'https://podcast.example.com/ep/3',
+      externalLinkKind: 'PODCAST',
+    });
+  });
+
   it('salva sem hora (null) e volta para a semana com o aviso', async () => {
     const writes = recordWrites();
     const user = userEvent.setup();
@@ -356,6 +374,30 @@ describe('/tensao/:id/editar', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({ method: 'PATCH', body: { episodeTime: null, tensionLevel: 8 } });
     expect(await screen.findByText('Alterações salvas.')).toBeInTheDocument();
+  });
+
+  it('link com tipo já salvo: o tipo aparece marcado e desmarcar envia null (DEC-180)', async () => {
+    const episode = fakeTensionEpisode({
+      episodeDate: '2026-09-23',
+      externalVideoUrl: 'https://musica.example.com/faixa/1',
+      externalLinkKind: 'MUSICA',
+    });
+    server.use(http.get('*/api/tension-episodes/:id', () => HttpResponse.json({ tensionEpisode: episode })));
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute(`/tensao/${episode.id}/editar`);
+
+    const music = await screen.findByRole('button', { name: 'Música' });
+    expect(music).toHaveAttribute('aria-pressed', 'true');
+    await user.click(music);
+    expect(music).toHaveAttribute('aria-pressed', 'false');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({
+      externalVideoUrl: 'https://musica.example.com/faixa/1',
+      externalLinkKind: null,
+    });
   });
 
   it('fora do prazo: explica e não mostra o formulário', async () => {

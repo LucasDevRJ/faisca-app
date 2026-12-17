@@ -30,7 +30,7 @@ import {
   useUpdateThoughtRecord,
 } from '../features/thought-records/use-thought-records';
 import type { ThoughtsPageState } from './thoughts-page';
-import { parseExternalVideoUrl } from '../features/external-videos/external-video';
+import { parseExternalLink } from '../features/external-videos/external-video';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
 
@@ -74,7 +74,7 @@ export function NewThoughtRecordPage() {
   const day = searchParams.get('dia');
   const initialDate = isValidDateOnly(day) && day <= today ? day : today;
   const videoParam = searchParams.get('video');
-  const initialExternalVideoUrl = videoParam ? parseExternalVideoUrl(videoParam)?.normalizedUrl : undefined;
+  const initialExternalVideoUrl = videoParam ? parseExternalLink(videoParam)?.normalizedUrl : undefined;
   const repeatFromId = searchParams.get('repetir') ?? '';
   const repeated = useThoughtRecord(repeatFromId, Boolean(repeatFromId));
   const repeatInitial: ThoughtRecord | undefined = repeated.data ? {
@@ -82,6 +82,7 @@ export function NewThoughtRecordPage() {
     situationDate: today,
     situation: '',
     externalVideoUrl: null,
+    externalLinkKind: null,
     alternativeExplanation: null,
     alternativeAddedAt: null,
     editable: true,

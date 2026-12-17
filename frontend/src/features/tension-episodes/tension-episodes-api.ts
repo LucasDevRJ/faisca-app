@@ -1,3 +1,4 @@
+import type { ExternalLinkKind } from '../external-videos/external-video';
 import { api } from '../../lib/api';
 
 // Chamadas às rotas /tension-episodes (DEC-042). O backend decide o dono pela sessão:
@@ -10,6 +11,8 @@ export type TensionEpisode = {
   episodeTime: string | null;
   situation: string;
   externalVideoUrl?: string | null;
+  // Tipo do link (DEC-180); opcional, só com link.
+  externalLinkKind?: ExternalLinkKind | null;
   tensionLevel: number;
   vocalizeUrge: number;
   behavior: string;
@@ -25,6 +28,8 @@ export type TensionEpisodeInput = {
   episodeTime: string | null;
   situation: string;
   externalVideoUrl?: string | null;
+  // Tipo do link (DEC-180); opcional, só com link.
+  externalLinkKind?: ExternalLinkKind | null;
   tensionLevel: number;
   vocalizeUrge: number;
   behavior: string;

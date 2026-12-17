@@ -41,9 +41,9 @@ export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
         <Field label={FIELD_TEXT.situation.label} text={episode.situation} />
         {episode.externalVideoUrl && (
           <div className="flex flex-col gap-0.5">
-            <dt className="sr-only">Vídeo externo</dt>
+            <dt className="sr-only">Link</dt>
             <dd>
-              <ExternalVideoCard url={episode.externalVideoUrl} />
+              <ExternalVideoCard url={episode.externalVideoUrl} kind={episode.externalLinkKind} />
             </dd>
           </div>
         )}

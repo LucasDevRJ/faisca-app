@@ -22,7 +22,11 @@ import {
 import type { Emotion, ThoughtRecord, ThoughtRecordInput } from './thought-records-api';
 import { choiceCardClasses } from '../../components/ui/field-styles';
 import { FieldError } from '../../components/ui/field-error';
-import { INVALID_EXTERNAL_VIDEO_MESSAGE, parseExternalVideoUrl } from '../external-videos/external-video';
+import {
+  INVALID_EXTERNAL_LINK_MESSAGE,
+  parseExternalLink,
+  type ExternalLinkKind,
+} from '../external-videos/external-video';
 import { ExternalVideoField } from '../external-videos/external-video-field';
 
 type TextKey = 'situation' | 'automaticThought' | 'behavior' | 'consequence';
@@ -73,6 +77,7 @@ export function ThoughtRecordForm({
     consequence: initial?.consequence ?? '',
   });
   const [externalVideoUrl, setExternalVideoUrl] = useState(initial?.externalVideoUrl ?? initialExternalVideoUrl ?? '');
+  const [linkKind, setLinkKind] = useState<ExternalLinkKind | null>(initial?.externalLinkKind ?? null);
   const [belief, setBelief] = useState<number | null>(initial?.beliefLevel ?? null);
   const [emotions, setEmotions] = useState<Partial<Record<Emotion, EmotionState>>>(() =>
     Object.fromEntries(
@@ -107,8 +112,8 @@ export function ThoughtRecordForm({
       else if (value.length > TEXT_MAX) next[key] = `Este campo pode ter até ${TEXT_MAX} caracteres.`;
     }
     const videoTrimmed = externalVideoUrl.trim();
-    if (videoTrimmed && !parseExternalVideoUrl(videoTrimmed)) {
-      next.externalVideoUrl = INVALID_EXTERNAL_VIDEO_MESSAGE;
+    if (videoTrimmed && !parseExternalLink(videoTrimmed)) {
+      next.externalVideoUrl = INVALID_EXTERNAL_LINK_MESSAGE;
     }
     if (belief === null) next.beliefLevel = 'Escolha um número de 0 a 10.';
     if (selected.length === 0) next.emotions = 'Escolha pelo menos uma emoção.';
@@ -161,11 +166,14 @@ export function ThoughtRecordForm({
 
     const alternativeText = alternative.text.trim();
     const after = emotionsAfter(alternative, selected);
-    const parsedVideo = externalVideoUrl.trim() ? parseExternalVideoUrl(externalVideoUrl.trim()) : null;
+    const parsedVideo = externalVideoUrl.trim() ? parseExternalLink(externalVideoUrl.trim()) : null;
     onSubmit({
       situationDate: date,
       situation: texts.situation.trim(),
-      ...(parsedVideo ? { externalVideoUrl: parsedVideo.normalizedUrl } : initial && { externalVideoUrl: null }),
+      // Sem link, a API apaga o tipo junto (DEC-180).
+      ...(parsedVideo
+        ? { externalVideoUrl: parsedVideo.normalizedUrl, externalLinkKind: linkKind }
+        : initial && { externalVideoUrl: null }),
       automaticThought: texts.automaticThought.trim(),
       beliefLevel: belief!,
       emotions: selected.map((emotion) => {
@@ -245,6 +253,8 @@ export function ThoughtRecordForm({
           <ExternalVideoField
             value={externalVideoUrl}
             onChange={setExternalVideoUrl}
+            kind={linkKind}
+            onKindChange={setLinkKind}
             error={fieldError('externalVideoUrl')}
           />
         </>

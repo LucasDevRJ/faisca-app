@@ -1,3 +1,4 @@
+import type { ExternalLinkKind } from '../external-videos/external-video';
 import { api } from '../../lib/api';
 
 // Chamadas às rotas /thought-records (DEC-039). O backend decide o dono pela sessão:
@@ -27,6 +28,8 @@ export type ThoughtRecord = {
   situationDate: string;
   situation: string;
   externalVideoUrl?: string | null;
+  // Tipo do link (DEC-180); opcional, só com link.
+  externalLinkKind?: ExternalLinkKind | null;
   automaticThought: string;
   beliefLevel: number;
   emotions: EmotionEntry[];
@@ -48,6 +51,8 @@ export type ThoughtRecordInput = {
   situationDate: string;
   situation: string;
   externalVideoUrl?: string | null;
+  // Tipo do link (DEC-180); opcional, só com link.
+  externalLinkKind?: ExternalLinkKind | null;
   automaticThought: string;
   beliefLevel: number;
   emotions: { emotion: Emotion; intensity: number; intensityAfter?: number; otherLabel?: string }[];

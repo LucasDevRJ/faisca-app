@@ -1,22 +1,31 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { buttonClasses } from '../../components/ui/button-styles';
+import { Dialog, DialogFooter } from '../../components/ui/dialog';
 import { useAccessibility } from '../profile/use-profile';
-import { parseExternalVideoUrl } from './external-video';
+import {
+  EXTERNAL_LINK_KIND_LABEL,
+  parseExternalLink,
+  type ExternalLinkKind,
+  type ExternalVideoInfo,
+} from './external-video';
 
 type ExternalVideoCardProps = {
   url: string | null | undefined;
+  kind?: ExternalLinkKind | null;
 };
 
-// Cartão de vídeo externo sob demanda (DEC-176): nunca faz requisição à plataforma externa
-// antes do toque em "Carregar vídeo externo", protegendo contra gatilhos e rastreamento.
-export function ExternalVideoCard({ url }: ExternalVideoCardProps) {
+// Cartão do link do registro. Vídeo de plataforma conhecida (DEC-176): nunca faz requisição à
+// plataforma antes do toque em "Carregar vídeo externo". Link de qualquer site (DEC-180): nada do
+// site carrega aqui; mostra o domínio inteiro e pede confirmação antes de abrir fora do Faísca.
+export function ExternalVideoCard({ url, kind }: ExternalVideoCardProps) {
   const [loaded, setLoaded] = useState(false);
   const { directLanguage } = useAccessibility();
 
   if (!url) return null;
-  const info = parseExternalVideoUrl(url);
+  const info = parseExternalLink(url);
   if (!info) return null;
+  if (info.provider === 'site') return <SiteLinkCard info={info} kind={kind ?? null} />;
 
   const openLabel = `Abrir no ${info.providerLabel}`;
   const privacyNotice = info.embedUrl
@@ -34,6 +43,11 @@ export function ExternalVideoCard({ url }: ExternalVideoCardProps) {
           <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-text">
             {info.providerLabel}
           </span>
+          {kind && kind !== 'VIDEO' && (
+            <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-text">
+              {EXTERNAL_LINK_KIND_LABEL[kind]}
+            </span>
+          )}
           <span className="truncate text-xs text-muted">{info.displayUrl}</span>
         </div>
         {loaded && (
@@ -100,6 +114,75 @@ export function ExternalVideoCard({ url }: ExternalVideoCardProps) {
             </div>
           </div>
         )
+      )}
+    </div>
+  );
+}
+
+// Link de qualquer site (DEC-180): só o domínio e o caminho, sem prévia, imagem nem ícone do site.
+// "Abrir em <domínio>" confirma antes de sair; o link abre em outra aba sem dizer de onde veio.
+function SiteLinkCard({ info, kind }: { info: ExternalVideoInfo; kind: ExternalLinkKind | null }) {
+  const [confirming, setConfirming] = useState(false);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const { directLanguage } = useAccessibility();
+  // Ao fechar a confirmação, o foco volta ao botão que a abriu.
+  const closeConfirm = () => {
+    setConfirming(false);
+    requestAnimationFrame(() => openButton.current?.focus());
+  };
+  const openLabel = `Abrir em ${info.host}`;
+
+  return (
+    <div className="flex flex-col gap-2.5 rounded-md border border-border bg-bg p-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-text">
+          {kind ? EXTERNAL_LINK_KIND_LABEL[kind] : 'Link'}
+        </span>
+        <span className="min-w-0 truncate text-xs text-muted" title={info.displayUrl}>
+          {info.displayUrl}
+        </span>
+      </div>
+      <p className="text-xs leading-relaxed text-muted">
+        {directLanguage
+          ? 'Nada deste site carrega no Faísca. O link abre no navegador.'
+          : 'Nada deste site carrega aqui. O link abre fora do Faísca, quando você quiser.'}
+      </p>
+      <Button
+        ref={openButton}
+        variant="secondary"
+        type="button"
+        className="max-w-full self-start break-all"
+        onClick={() => setConfirming(true)}
+      >
+        {openLabel}
+      </Button>
+      {confirming && (
+        <Dialog
+          title="Abrir fora do Faísca?"
+          description={
+            <>
+              Você vai abrir <strong className="font-medium break-all text-text">{info.host}</strong> no navegador. O
+              Faísca não sabe o que há nesse site.
+            </>
+          }
+          onClose={closeConfirm}
+        >
+          <DialogFooter>
+            <Button type="button" variant="secondary" onClick={closeConfirm}>
+              Voltar
+            </Button>
+            <a
+              href={info.normalizedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+              className={buttonClasses('primary')}
+              onClick={() => setConfirming(false)}
+            >
+              Abrir
+            </a>
+          </DialogFooter>
+        </Dialog>
       )}
     </div>
   );

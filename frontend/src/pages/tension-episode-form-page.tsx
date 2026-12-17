@@ -15,7 +15,7 @@ import {
 } from '../features/tension-episodes/use-tension-episodes';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
 import type { TensionPageState } from './tension-page';
-import { parseExternalVideoUrl } from '../features/external-videos/external-video';
+import { parseExternalLink } from '../features/external-videos/external-video';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
 
@@ -59,7 +59,7 @@ export function NewTensionEpisodePage() {
   const day = searchParams.get('dia');
   const initialDate = isValidDateOnly(day) && day <= today ? day : today;
   const videoParam = searchParams.get('video');
-  const initialExternalVideoUrl = videoParam ? parseExternalVideoUrl(videoParam)?.normalizedUrl : undefined;
+  const initialExternalVideoUrl = videoParam ? parseExternalLink(videoParam)?.normalizedUrl : undefined;
   const repeatFromId = searchParams.get('repetir') ?? '';
   const repeated = useTensionEpisode(repeatFromId, Boolean(repeatFromId));
 
