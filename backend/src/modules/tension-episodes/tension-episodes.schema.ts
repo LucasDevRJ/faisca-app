@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { externalLinkKindSchema, externalVideoUrlSchema, LINK_KIND_REFINE } from '../../lib/external-video.js';
+import {
+  externalLinkKindSchema,
+  externalLinkSensitiveReasonSchema,
+  externalLinkSensitiveSchema,
+  externalVideoUrlSchema,
+  LINK_KIND_REFINE,
+  REASON_NEEDS_WARNING_REFINE,
+  SENSITIVE_NEEDS_LINK_REFINE,
+} from '../../lib/external-video.js';
 import { LIST_MAX_DAYS, THERAPIST_LIST_MAX_DAYS, listQuerySchema } from '../activities/activities.schema.js';
 
 // Limite da DEC-042, em 5000 pela DEC-053. O mesmo valor está no CHECK do banco.
@@ -34,13 +42,16 @@ const fields = {
   situation: textSchema('Conte o que estava acontecendo.'),
   externalVideoUrl: externalVideoUrlSchema,
   externalLinkKind: externalLinkKindSchema,
+  externalLinkSensitive: externalLinkSensitiveSchema,
+  externalLinkSensitiveReason: externalLinkSensitiveReasonSchema,
   tensionLevel: scoreSchema,
   vocalizeUrge: scoreSchema,
   behavior: textSchema('Conte o que você fez.'),
   consequence: textSchema('Conte o que aconteceu depois.'),
 };
 
-// Tudo obrigatório, menos a hora (SPEC), o link (DEC-176, DEC-180) e o tipo dele. Objetos estritos:
+// Tudo obrigatório, menos a hora (SPEC), o link (DEC-176, DEC-180), o tipo dele e o aviso de
+// conteúdo sensível com o motivo (DEC-181). Objetos estritos:
 // campo a mais é 400.
 export const createTensionEpisodeSchema = z
   .strictObject({
@@ -48,12 +59,17 @@ export const createTensionEpisodeSchema = z
     episodeTime: fields.episodeTime.optional(),
     externalVideoUrl: fields.externalVideoUrl.optional(),
     externalLinkKind: fields.externalLinkKind.optional(),
+    externalLinkSensitive: fields.externalLinkSensitive.optional(),
+    externalLinkSensitiveReason: fields.externalLinkSensitiveReason.optional(),
     repeatFromId: z.uuid().optional(),
   })
-  .refine(LINK_KIND_REFINE.check, LINK_KIND_REFINE.params);
+  .refine(LINK_KIND_REFINE.check, LINK_KIND_REFINE.params)
+  .refine(SENSITIVE_NEEDS_LINK_REFINE.check, SENSITIVE_NEEDS_LINK_REFINE.params)
+  .refine(REASON_NEEDS_WARNING_REFINE.check, REASON_NEEDS_WARNING_REFINE.params);
 
 // Na edição, manda só o que mudou. episodeTime: null apaga a hora; externalVideoUrl: null apaga o link
-// e o tipo dele; externalLinkKind: null apaga só o tipo (DEC-180).
+// e o tipo, o aviso e o motivo; externalLinkKind: null apaga só o tipo (DEC-180);
+// externalLinkSensitive: false apaga o aviso e o motivo (DEC-181).
 export const updateTensionEpisodeSchema = z
   .strictObject({
     episodeDate: fields.episodeDate.optional(),
@@ -61,6 +77,8 @@ export const updateTensionEpisodeSchema = z
     situation: fields.situation.optional(),
     externalVideoUrl: fields.externalVideoUrl.optional(),
     externalLinkKind: fields.externalLinkKind.optional(),
+    externalLinkSensitive: fields.externalLinkSensitive.optional(),
+    externalLinkSensitiveReason: fields.externalLinkSensitiveReason.optional(),
     tensionLevel: fields.tensionLevel.optional(),
     vocalizeUrge: fields.vocalizeUrge.optional(),
     behavior: fields.behavior.optional(),

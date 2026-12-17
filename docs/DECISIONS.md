@@ -4082,3 +4082,33 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   guardado (um endereço) é o mesmo da DEC-176. O filtro de rede local é só pelo nome (um nome
   público pode apontar para IP interno): se um dia o servidor buscar o link (prévia com título ou
   imagem), será preciso conferir o IP de destino, e não só o nome, para não abrir um SSRF.
+
+## DEC-181 — Aviso de conteúdo sensível no link do registro (#514) (17/12/2026)
+
+- **Decisão:** no link de Pensamentos e de Episódios de tensão (DEC-176, DEC-180), a pessoa pode
+  ligar um **aviso de conteúdo sensível**, com um **motivo opcional** escrito por ela (até 100
+  caracteres; sugestões tocáveis como "Violência", "Morte ou luto", "Autolesão", "Comida e corpo").
+  Com o aviso, o cartão mostra o motivo e o tipo do link no lugar do conteúdo; o domínio fica
+  escondido até a pessoa tocar em **Ver mesmo assim**. A revelação vale só para aquela visita, não é
+  gravada e ninguém é avisado; ao voltar à tela, o link aparece escondido de novo. Vale também na
+  visão da profissional, que vê o motivo primeiro.
+- **Quem decide:** sempre a pessoa. Desligado por padrão, sem detecção automática nem IA.
+- **Banco e API:** colunas novas `externalLinkSensitive` (booleano, padrão `false`) e
+  `externalLinkSensitiveReason` (texto opcional) nas duas tabelas. O aviso só existe com link; o
+  motivo, só com o aviso e com 1 a 100 caracteres (Zod, service e `CHECK`). Motivo em branco vira
+  `null`; caracteres invisíveis e de direção do texto saem, e quebras de linha viram um espaço, porque
+  o motivo aparece no cartão da profissional. Apagar o link apaga o tipo, o aviso e o motivo; desligar
+  o aviso apaga o motivo; trocar o link mantém os dois (a tela envia tudo junto). Esses nulos são
+  gravados sempre, sem confiar no que foi lido antes; quando a mudança depende do que já está guardado
+  (o link ou o aviso), a gravação confere isso no próprio `UPDATE`. Assim, duas edições ao mesmo
+  tempo dão **200** ou **400**, nunca um erro do `CHECK`. O mesmo vale agora para o tipo (DEC-180).
+- **Dado de saúde:** o motivo e o aviso entram em `SENSITIVE_KEYS` (regra 7) e nunca vai para notificação
+  (regra 3). Mesmas permissões da área (regra 1) e travado depois do dia do registro (regra 2, **409**).
+- **Aviso de privacidade sem versão nova:** o motivo é um texto curto escrito pela própria pessoa,
+  dentro de áreas que ela já aceitou (Pensamentos e Tensão), com as mesmas permissões dos outros
+  campos, como o tipo do link na DEC-180.
+- **Motivo:** o link pode ser difícil de rever. O aviso protege a pessoa ao reler o histórico, sem
+  topar com o gatilho de surpresa, e prepara a profissional antes de abrir.
+- **Limite conhecido:** o aviso vale só para o link; imagem anexada (#513) reaproveita o mesmo
+  desenho, e o registro inteiro com aviso fica para depois, se fizer falta. O texto do registro
+  (situação, pensamento) continua visível como hoje.

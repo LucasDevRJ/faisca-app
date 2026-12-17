@@ -9,12 +9,7 @@ import {
   timeOnlyToDate,
   todayInAppZone,
 } from '../../lib/dates.js';
-import {
-  kindNeedsStoredLink,
-  linkKindChange,
-  linkKindWithoutLink,
-  type ExternalLinkKind,
-} from '../../lib/external-video.js';
+import { linkDetailsChange, linkDetailsGuardError, type ExternalLinkKind } from '../../lib/external-video.js';
 import { prisma } from '../../lib/prisma.js';
 import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
 import {
@@ -34,6 +29,9 @@ export type PublicTensionEpisode = {
   situation: string;
   externalVideoUrl: string | null;
   externalLinkKind: ExternalLinkKind | null;
+  // Aviso de conteúdo sensível no link (DEC-181): a tela esconde o link até a pessoa pedir.
+  externalLinkSensitive: boolean;
+  externalLinkSensitiveReason: string | null;
   tensionLevel: number;
   vocalizeUrge: number;
   behavior: string;
@@ -71,6 +69,8 @@ export function toPublicTensionEpisode(episode: TensionEpisode, now: Date = new 
     situation: episode.situation,
     externalVideoUrl: episode.externalVideoUrl,
     externalLinkKind: episode.externalLinkKind,
+    externalLinkSensitive: episode.externalLinkSensitive,
+    externalLinkSensitiveReason: episode.externalLinkSensitiveReason,
     tensionLevel: episode.tensionLevel,
     vocalizeUrge: episode.vocalizeUrge,
     behavior: episode.behavior,
@@ -184,9 +184,14 @@ export function createTensionEpisodesService() {
     const episode = await findOwned(userId, id);
     if (!isEditable(episode.createdAt)) throw tensionEpisodeLocked();
 
-    const { episodeDate, episodeTime, externalLinkKind, ...rest } = input;
-    const kindChange = linkKindChange(episode, { externalVideoUrl: rest.externalVideoUrl, externalLinkKind });
-    const needsLink = kindNeedsStoredLink(kindChange, rest);
+    const { episodeDate, episodeTime, externalLinkKind, externalLinkSensitive, externalLinkSensitiveReason, ...rest } =
+      input;
+    const linkChange = linkDetailsChange(episode, {
+      externalVideoUrl: rest.externalVideoUrl,
+      externalLinkKind,
+      externalLinkSensitive,
+      externalLinkSensitiveReason,
+    });
     // Dia e hora valem juntos: mudar só um deles ainda não pode levar o episódio para o futuro.
     if (episodeDate !== undefined || episodeTime !== undefined) {
       const current = toPublicTensionEpisode(episode);
@@ -197,17 +202,20 @@ export function createTensionEpisodesService() {
     }
 
     const { count } = await prisma.tensionEpisode.updateMany({
-      where: { ...stillEditable(userId, id), ...(needsLink ? { externalVideoUrl: { not: null } } : {}) },
+      where: { ...stillEditable(userId, id), ...linkChange.guard },
       data: {
         ...rest,
-        ...kindChange,
+        ...linkChange.data,
         episodeDate: episodeDate ? dateOnlyToDate(episodeDate) : undefined,
         episodeTime: timeColumn(episodeTime),
       },
     });
     if (count === 0) {
-      const linkGone = needsLink && (await prisma.tensionEpisode.count({ where: { ...stillEditable(userId, id), externalVideoUrl: null } }));
-      throw linkGone ? linkKindWithoutLink() : await conflictAfterRace(id);
+      const current = await prisma.tensionEpisode.findFirst({
+        where: stillEditable(userId, id),
+        select: { externalVideoUrl: true, externalLinkSensitive: true },
+      });
+      throw linkDetailsGuardError(linkChange, current) ?? (await conflictAfterRace(id));
     }
 
     return toPublicTensionEpisode(await prisma.tensionEpisode.findUniqueOrThrow({ where: { id } }));
