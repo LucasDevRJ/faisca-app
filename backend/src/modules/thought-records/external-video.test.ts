@@ -372,3 +372,213 @@ describe('link de qualquer site e tipo do link (DEC-180)', () => {
     expect((await prisma.thoughtRecord.findUniqueOrThrow({ where: { id: created.body.thoughtRecord.id } })).externalLinkKind).toBe('NOTICIA');
   });
 });
+
+describe('aviso de conteúdo sensível no link (DEC-181)', () => {
+  const LINK = 'https://noticias.example.com/materia-ficticia';
+
+  it('guarda aviso e motivo nas duas áreas; motivo em branco vira null', async () => {
+    const agent = await loginAgent(PATIENT);
+
+    const thought = await agent.post('/thought-records').send(
+      thoughtBody({ externalVideoUrl: LINK, externalLinkSensitive: true, externalLinkSensitiveReason: '  Morte ou luto  ' }),
+    );
+    expect(thought.status).toBe(201);
+    expect(thought.body.thoughtRecord).toMatchObject({
+      externalLinkSensitive: true,
+      externalLinkSensitiveReason: 'Morte ou luto',
+    });
+
+    const tension = await agent
+      .post('/tension-episodes')
+      .send(tensionBody({ externalVideoUrl: LINK, externalLinkSensitive: true, externalLinkSensitiveReason: '   ' }));
+    expect(tension.status).toBe(201);
+    expect(tension.body.tensionEpisode).toMatchObject({ externalLinkSensitive: true, externalLinkSensitiveReason: null });
+
+    const plain = await agent.post('/thought-records').send(thoughtBody({ externalVideoUrl: LINK }));
+    expect(plain.body.thoughtRecord).toMatchObject({ externalLinkSensitive: false, externalLinkSensitiveReason: null });
+  });
+
+  it('na edição: liga, troca o motivo, desliga (apaga o motivo) e apagar o link apaga tudo', async () => {
+    const agent = await loginAgent(PATIENT);
+    const created = await agent.post('/tension-episodes').send(tensionBody({ externalVideoUrl: LINK }));
+    const id = created.body.tensionEpisode.id;
+
+    const on = await agent
+      .patch(`/tension-episodes/${id}`)
+      .send({ externalLinkSensitive: true, externalLinkSensitiveReason: 'Violência' });
+    expect(on.status).toBe(200);
+    expect(on.body.tensionEpisode).toMatchObject({ externalLinkSensitive: true, externalLinkSensitiveReason: 'Violência' });
+
+    const reason = await agent.patch(`/tension-episodes/${id}`).send({ externalLinkSensitiveReason: 'Cena forte' });
+    expect(reason.body.tensionEpisode.externalLinkSensitiveReason).toBe('Cena forte');
+
+    const off = await agent.patch(`/tension-episodes/${id}`).send({ externalLinkSensitive: false });
+    expect(off.body.tensionEpisode).toMatchObject({ externalLinkSensitive: false, externalLinkSensitiveReason: null });
+
+    await agent.patch(`/tension-episodes/${id}`).send({ externalLinkSensitive: true, externalLinkSensitiveReason: 'Luto' });
+    const cleared = await agent.patch(`/tension-episodes/${id}`).send({ externalVideoUrl: null });
+    expect(cleared.body.tensionEpisode).toMatchObject({
+      externalVideoUrl: null,
+      externalLinkSensitive: false,
+      externalLinkSensitiveReason: null,
+    });
+  });
+
+  it('aviso sem link, motivo sem aviso e motivo longo são 400, e nada é gravado', async () => {
+    const agent = await loginAgent(PATIENT);
+
+    const noLink = await agent.post('/thought-records').send(thoughtBody({ externalLinkSensitive: true }));
+    expect(noLink.status).toBe(400);
+    expect(noLink.body.error.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: 'externalLinkSensitive' })]),
+    );
+    const reasonAlone = await agent
+      .post('/thought-records')
+      .send(thoughtBody({ externalVideoUrl: LINK, externalLinkSensitiveReason: 'Violência' }));
+    expect(reasonAlone.status).toBe(400);
+    const tooLong = await agent.post('/tension-episodes').send(
+      tensionBody({ externalVideoUrl: LINK, externalLinkSensitive: true, externalLinkSensitiveReason: 'a'.repeat(101) }),
+    );
+    expect(tooLong.status).toBe(400);
+    const notBoolean = await agent
+      .post('/tension-episodes')
+      .send(tensionBody({ externalVideoUrl: LINK, externalLinkSensitive: 'sim' }));
+    expect(notBoolean.status).toBe(400);
+    expect(await prisma.thoughtRecord.count()).toBe(0);
+    expect(await prisma.tensionEpisode.count()).toBe(0);
+
+    const empty = await agent.post('/thought-records').send(thoughtBody());
+    const onEmpty = await agent.patch(`/thought-records/${empty.body.thoughtRecord.id}`).send({ externalLinkSensitive: true });
+    expect(onEmpty.status).toBe(400);
+    expect(onEmpty.body.error.code).toBe('SENSITIVE_WITHOUT_LINK');
+    const withLink = await agent.post('/thought-records').send(thoughtBody({ externalVideoUrl: LINK }));
+    const reasonNoWarning = await agent
+      .patch(`/thought-records/${withLink.body.thoughtRecord.id}`)
+      .send({ externalLinkSensitiveReason: 'Violência' });
+    expect(reasonNoWarning.status).toBe(400);
+    expect(reasonNoWarning.body.error.code).toBe('SENSITIVE_REASON_WITHOUT_WARNING');
+  });
+
+  it('edições ao mesmo tempo (apagar o link ou tirar o aviso e trocar o motivo) nunca dão 500', async () => {
+    const agent = await loginAgent(PATIENT);
+    for (let round = 0; round < 4; round += 1) {
+      const created = await agent.post('/thought-records').send(
+        thoughtBody({ externalVideoUrl: LINK, externalLinkSensitive: true, externalLinkSensitiveReason: 'Luto' }),
+      );
+      const id = created.body.thoughtRecord.id;
+      const undo = round % 2 === 0 ? { externalVideoUrl: null } : { externalLinkSensitive: false };
+      const [first, second] = await Promise.all([
+        agent.patch(`/thought-records/${id}`).send(undo),
+        agent.patch(`/thought-records/${id}`).send({ externalLinkSensitiveReason: 'Violência' }),
+      ]);
+      expect(first.status).toBe(200);
+      expect([200, 400]).toContain(second.status);
+      const saved = await prisma.thoughtRecord.findUniqueOrThrow({ where: { id } });
+      expect(saved.externalLinkSensitiveReason === null || saved.externalLinkSensitive).toBe(true);
+      expect(!saved.externalLinkSensitive || saved.externalVideoUrl !== null).toBe(true);
+    }
+  });
+
+  it('edições ao mesmo tempo começando sem aviso (ligar ou escrever o motivo contra apagar ou desligar) nunca dão 500', async () => {
+    const agent = await loginAgent(PATIENT);
+    for (let round = 0; round < 6; round += 1) {
+      const startWarned = round % 2 === 1;
+      const created = await agent.post('/tension-episodes').send(
+        tensionBody({ externalVideoUrl: LINK, ...(startWarned ? { externalLinkSensitive: true } : {}) }),
+      );
+      const id = created.body.tensionEpisode.id;
+      const add = startWarned ? { externalLinkSensitiveReason: 'Violência' } : { externalLinkSensitive: true, externalLinkKind: 'POST' };
+      const undo = round % 3 === 0 ? { externalVideoUrl: null } : { externalLinkSensitive: false };
+      const [first, second] = await Promise.all([
+        agent.patch(`/tension-episodes/${id}`).send(add),
+        agent.patch(`/tension-episodes/${id}`).send(undo),
+      ]);
+      expect([200, 400]).toContain(first.status);
+      expect(second.status).toBe(200);
+      const saved = await prisma.tensionEpisode.findUniqueOrThrow({ where: { id } });
+      expect(saved.externalLinkSensitiveReason === null || saved.externalLinkSensitive).toBe(true);
+      expect(!saved.externalLinkSensitive || saved.externalVideoUrl !== null).toBe(true);
+    }
+  });
+
+  it('o banco recusa aviso sem link e motivo sem aviso (CHECK)', async () => {
+    const row = {
+      userId: patientId,
+      situationDate: dateOnlyToDate(today()),
+      situation: 'Situação',
+      automaticThought: 'Pensamento',
+      beliefLevel: 5,
+      behavior: 'Comportamento',
+      consequence: 'Consequência',
+    };
+    await expect(prisma.thoughtRecord.create({ data: { ...row, externalLinkSensitive: true } })).rejects.toThrow();
+    await expect(
+      prisma.thoughtRecord.create({ data: { ...row, externalVideoUrl: LINK, externalLinkSensitiveReason: 'Luto' } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.thoughtRecord.create({
+        data: { ...row, externalVideoUrl: LINK, externalLinkSensitive: true, externalLinkSensitiveReason: 'a'.repeat(101) },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.thoughtRecord.create({
+        data: { ...row, externalVideoUrl: LINK, externalLinkSensitive: true, externalLinkSensitiveReason: 'Luto' },
+      }),
+    ).resolves.toBeTruthy();
+  });
+
+  it('imutabilidade (regra 2): mudar o aviso depois do dia é 409', async () => {
+    const agent = await loginAgent(PATIENT);
+    const old = await prisma.tensionEpisode.create({
+      data: {
+        userId: patientId,
+        episodeDate: dateOnlyToDate(today()),
+        situation: 'Situação antiga',
+        externalVideoUrl: LINK,
+        externalLinkSensitive: true,
+        externalLinkSensitiveReason: 'Luto',
+        tensionLevel: 6,
+        vocalizeUrge: 4,
+        behavior: 'Comportamento',
+        consequence: 'Consequência',
+        createdAt: yesterday(),
+      },
+    });
+    const res = await agent.patch(`/tension-episodes/${old.id}`).send({ externalLinkSensitive: false });
+    expect(res.status).toBe(409);
+    const saved = await prisma.tensionEpisode.findUniqueOrThrow({ where: { id: old.id } });
+    expect(saved).toMatchObject({ externalLinkSensitive: true, externalLinkSensitiveReason: 'Luto' });
+  });
+
+  it('autorização (regra 1): a profissional lê aviso e motivo só com vínculo e área, e não altera', async () => {
+    const patientAgent = await loginAgent(PATIENT);
+    const created = await patientAgent
+      .post('/tension-episodes')
+      .send(tensionBody({ externalVideoUrl: LINK, externalLinkSensitive: true, externalLinkSensitiveReason: 'Luto' }));
+    const link = await prisma.therapistLink.create({
+      data: { patientId, therapistId, method: 'CODE', kind: 'PSICOLOGIA', sharedAreas: ['TENSION_EPISODES'] },
+    });
+    const range = { from: today(), to: today() };
+
+    const therapistAgent = await loginAgent(THERAPIST);
+    const allowed = await therapistAgent.get(`/therapist/patients/${patientId}/tension-episodes`).query(range);
+    expect(allowed.status).toBe(200);
+    expect(allowed.body.tensionEpisodes[0]).toMatchObject({ externalLinkSensitive: true, externalLinkSensitiveReason: 'Luto' });
+
+    // Área desmarcada pelo paciente fecha na hora.
+    await prisma.therapistLink.update({ where: { id: link.id }, data: { sharedAreas: ['THOUGHT_RECORDS'] } });
+    const closed = await therapistAgent.get(`/therapist/patients/${patientId}/tension-episodes`).query(range);
+    expect(closed.status).toBe(403);
+
+    const otherAgent = await loginAgent(OTHER_THERAPIST);
+    const denied = await otherAgent.get(`/therapist/patients/${patientId}/tension-episodes`).query(range);
+    expect(denied.status).toBe(403);
+
+    const write = await therapistAgent
+      .patch(`/tension-episodes/${created.body.tensionEpisode.id}`)
+      .send({ externalLinkSensitive: false });
+    expect(write.status).toBe(403);
+    const saved = await prisma.tensionEpisode.findUniqueOrThrow({ where: { id: created.body.tensionEpisode.id } });
+    expect(saved).toMatchObject({ externalLinkSensitive: true, externalLinkSensitiveReason: 'Luto' });
+  });
+});

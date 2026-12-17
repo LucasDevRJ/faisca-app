@@ -7,12 +7,7 @@ import {
   startOfDayInAppZone,
   todayInAppZone,
 } from '../../lib/dates.js';
-import {
-  kindNeedsStoredLink,
-  linkKindChange,
-  linkKindWithoutLink,
-  type ExternalLinkKind,
-} from '../../lib/external-video.js';
+import { linkDetailsChange, linkDetailsGuardError, type ExternalLinkKind } from '../../lib/external-video.js';
 import { prisma } from '../../lib/prisma.js';
 import { loadAgenda } from '../appointments/appointments.service.js';
 import { firstSessionAfter, hasStarted, scheduledSessionsFrom, type Session } from '../appointments/sessions.js';
@@ -40,6 +35,9 @@ export type PublicThoughtRecord = {
   situation: string;
   externalVideoUrl: string | null;
   externalLinkKind: ExternalLinkKind | null;
+  // Aviso de conteúdo sensível no link (DEC-181): a tela esconde o link até a pessoa pedir.
+  externalLinkSensitive: boolean;
+  externalLinkSensitiveReason: string | null;
   automaticThought: string;
   beliefLevel: number;
   emotions: {
@@ -118,6 +116,8 @@ export function toPublicThoughtRecord(
     situation: record.situation,
     externalVideoUrl: record.externalVideoUrl,
     externalLinkKind: record.externalLinkKind,
+    externalLinkSensitive: record.externalLinkSensitive,
+    externalLinkSensitiveReason: record.externalLinkSensitiveReason,
     automaticThought: record.automaticThought,
     beliefLevel: record.beliefLevel,
     emotions: emotions.map(({ emotion, intensity, intensityAfter, otherLabel }) => ({
@@ -341,19 +341,31 @@ export function createThoughtRecordsService() {
     if (input.situationDate && isFutureDate(input.situationDate, todayInAppZone())) throw futureDate();
 
     // A reavaliação depende da alternativa que vai ficar: a que veio ou a que já estava (DEC-054).
-    const { emotions, situationDate, alternativeExplanation, externalLinkKind, ...rest } = input;
-    const kindChange = linkKindChange(record, { externalVideoUrl: rest.externalVideoUrl, externalLinkKind });
-    const needsLink = kindNeedsStoredLink(kindChange, rest);
+    const {
+      emotions,
+      situationDate,
+      alternativeExplanation,
+      externalLinkKind,
+      externalLinkSensitive,
+      externalLinkSensitiveReason,
+      ...rest
+    } = input;
+    const linkChange = linkDetailsChange(record, {
+      externalVideoUrl: rest.externalVideoUrl,
+      externalLinkKind,
+      externalLinkSensitive,
+      externalLinkSensitiveReason,
+    });
     const finalAlternative =
       alternativeExplanation === undefined ? record.alternativeExplanation : alternativeExplanation;
     if (finalAlternative === null && emotions?.some((e) => e.intensityAfter !== undefined)) throw needsAlternative();
 
     await prisma.$transaction(async (tx) => {
       const { count } = await tx.thoughtRecord.updateMany({
-        where: { ...stillEditable(userId, id), ...(needsLink ? { externalVideoUrl: { not: null } } : {}) },
+        where: { ...stillEditable(userId, id), ...linkChange.guard },
         data: {
           ...rest,
-          ...kindChange,
+          ...linkChange.data,
           situationDate: situationDate ? dateOnlyToDate(situationDate) : undefined,
           ...alternativeChange(record, alternativeExplanation),
           // Explícito: as emoções ficam noutra tabela, e uma edição só delas não mudaria o
@@ -362,8 +374,11 @@ export function createThoughtRecordsService() {
         },
       });
       if (count === 0) {
-        const linkGone = needsLink && (await tx.thoughtRecord.count({ where: { ...stillEditable(userId, id), externalVideoUrl: null } }));
-        throw linkGone ? linkKindWithoutLink() : await conflictAfterRace(id, tx);
+        const current = await tx.thoughtRecord.findFirst({
+          where: stillEditable(userId, id),
+          select: { externalVideoUrl: true, externalLinkSensitive: true },
+        });
+        throw linkDetailsGuardError(linkChange, current) ?? (await conflictAfterRace(id, tx));
       }
 
       // A lista nova substitui a antiga inteira.

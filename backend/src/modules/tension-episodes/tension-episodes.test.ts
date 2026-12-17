@@ -194,6 +194,8 @@ describe('POST /tension-episodes', () => {
       situation: 'Situação fictícia na fila do mercado',
       externalVideoUrl: null,
       externalLinkKind: null,
+      externalLinkSensitive: false,
+      externalLinkSensitiveReason: null,
       tensionLevel: 8,
       vocalizeUrge: 6,
       behavior: 'Comportamento fictício',

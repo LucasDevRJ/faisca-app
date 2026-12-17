@@ -187,6 +187,8 @@ describe('POST /thought-records', () => {
       situation: 'Situação fictícia no trabalho',
       externalVideoUrl: null,
       externalLinkKind: null,
+      externalLinkSensitive: false,
+      externalLinkSensitiveReason: null,
       automaticThought: 'Pensamento fictício',
       beliefLevel: 7,
       emotions: [

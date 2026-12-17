@@ -449,33 +449,37 @@ enum Emotion {
 // faixa da crença (0–10) são garantidos por CHECK na migration, além do Zod (DEC-039).
 // Editar e excluir só no dia (São Paulo) em que foi registrado, conferido pelo createdAt.
 model ThoughtRecord {
-  id                     String            @id @default(uuid()) @db.Uuid
+  id                          String            @id @default(uuid()) @db.Uuid
   // O paciente dono do registro.
-  userId                 String            @db.Uuid
+  userId                      String            @db.Uuid
   // Dia da situação, no fuso America/Sao_Paulo (DEC-007). Só até hoje; separado do createdAt.
-  situationDate          DateTime          @db.Date
-  situation              String
+  situationDate               DateTime          @db.Date
+  situation                   String
   // Link opcional associado à situação (DEC-176): vídeo de Instagram, TikTok, YouTube ou Vimeo e,
   // desde a DEC-180, link de qualquer site https. O nome da coluna ficou o mesmo.
-  externalVideoUrl       String?
+  externalVideoUrl            String?
   // Tipo do link escolhido pela pessoa (DEC-180), opcional; só existe com link (CHECK).
-  externalLinkKind       ExternalLinkKind?
-  automaticThought       String
+  externalLinkKind            ExternalLinkKind?
+  // Aviso de conteúdo sensível no link (DEC-181), ligado pela pessoa; só existe com link (CHECK).
+  externalLinkSensitive       Boolean           @default(false)
+  // Motivo do aviso, opcional e escrito pela pessoa (até 100 caracteres); só com o aviso (CHECK).
+  externalLinkSensitiveReason String?
+  automaticThought            String
   // O quanto acredita no pensamento (0–10).
-  beliefLevel            Int
-  behavior               String
-  consequence            String
+  beliefLevel                 Int
+  behavior                    String
+  consequence                 String
   // Explicação alternativa (DEC-054): opcional. Depois do dia do registro, pode ser adicionada uma
   // vez, até a hora da próxima consulta. alternativeAddedAt diz quando entrou (CHECK: os dois
   // juntos), para a terapeuta saber se veio no dia ou depois.
-  alternativeExplanation String?
-  alternativeAddedAt     DateTime?
+  alternativeExplanation      String?
+  alternativeAddedAt          DateTime?
   // Prazo congelado no momento do registro: a hora da próxima consulta naquele momento. Vale o que
   // vier primeiro, ele ou a agenda atual, para mexer no passado da agenda não reabrir o prazo.
   // null = sem consulta agendada quando o registro foi feito (ou registro de antes do prazo).
-  alternativeDeadlineAt  DateTime?
-  createdAt              DateTime          @default(now())
-  updatedAt              DateTime          @updatedAt
+  alternativeDeadlineAt       DateTime?
+  createdAt                   DateTime          @default(now())
+  updatedAt                   DateTime          @updatedAt
 
   user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   emotions          ThoughtRecordEmotion[]
@@ -506,27 +510,31 @@ model ThoughtRecordEmotion {
 // hora. Tamanhos e a faixa das notas (0–10) são garantidos por CHECK na migration, além do Zod.
 // Editar e excluir só no dia (São Paulo) em que foi registrado, conferido pelo createdAt.
 model TensionEpisode {
-  id               String            @id @default(uuid()) @db.Uuid
+  id                          String            @id @default(uuid()) @db.Uuid
   // O paciente dono do registro.
-  userId           String            @db.Uuid
+  userId                      String            @db.Uuid
   // Dia do episódio, no fuso America/Sao_Paulo (DEC-007). Só até hoje; separado do createdAt.
-  episodeDate      DateTime          @db.Date
+  episodeDate                 DateTime          @db.Date
   // Hora do episódio no relógio de São Paulo, sem segundos. Opcional: a pessoa pode não lembrar.
-  episodeTime      DateTime?         @db.Time(0)
-  situation        String
+  episodeTime                 DateTime?         @db.Time(0)
+  situation                   String
   // Link opcional associado à situação (DEC-176): vídeo de Instagram, TikTok, YouTube ou Vimeo e,
   // desde a DEC-180, link de qualquer site https. O nome da coluna ficou o mesmo.
-  externalVideoUrl String?
+  externalVideoUrl            String?
   // Tipo do link escolhido pela pessoa (DEC-180), opcional; só existe com link (CHECK).
-  externalLinkKind ExternalLinkKind?
+  externalLinkKind            ExternalLinkKind?
+  // Aviso de conteúdo sensível no link (DEC-181), ligado pela pessoa; só existe com link (CHECK).
+  externalLinkSensitive       Boolean           @default(false)
+  // Motivo do aviso, opcional e escrito pela pessoa (até 100 caracteres); só com o aviso (CHECK).
+  externalLinkSensitiveReason String?
   // Tensão e vontade de vocalizar (tique vocal ou de ansiedade: falar, gritar, se mexer), 0–10.
-  tensionLevel     Int
-  vocalizeUrge     Int
+  tensionLevel                Int
+  vocalizeUrge                Int
   // O que a pessoa fez e o que aconteceu depois.
-  behavior         String
-  consequence      String
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  behavior                    String
+  consequence                 String
+  createdAt                   DateTime          @default(now())
+  updatedAt                   DateTime          @updatedAt
 
   user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   readMarks         ReadMark[]

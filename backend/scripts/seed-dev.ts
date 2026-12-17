@@ -174,9 +174,15 @@ await prisma.$transaction(async (tx) => {
         behavior,
         consequence,
         createdAt,
-        // Link de site qualquer com o tipo (DEC-180), num registro só; domínio de exemplo.
+        // Link de site qualquer com o tipo (DEC-180) e o aviso de conteúdo sensível com motivo
+        // (DEC-181), num registro só; domínio de exemplo.
         ...(offset === THOUGHT_RECORDS[0]?.[0]
-          ? { externalVideoUrl: 'https://noticias.example.com/materia-ficticia', externalLinkKind: 'NOTICIA' as const }
+          ? {
+              externalVideoUrl: 'https://noticias.example.com/materia-ficticia',
+              externalLinkKind: 'NOTICIA' as const,
+              externalLinkSensitive: true,
+              externalLinkSensitiveReason: 'Notícia triste',
+            }
           : {}),
         alternativeExplanation: alternative?.[0] ?? null,
         alternativeAddedAt: alternative ? at(offset + alternative[1]) : null,

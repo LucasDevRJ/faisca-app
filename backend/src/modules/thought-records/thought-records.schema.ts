@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { Emotion } from '../../generated/prisma/enums.js';
-import { externalLinkKindSchema, externalVideoUrlSchema, LINK_KIND_REFINE } from '../../lib/external-video.js';
+import {
+  externalLinkKindSchema,
+  externalLinkSensitiveReasonSchema,
+  externalLinkSensitiveSchema,
+  externalVideoUrlSchema,
+  LINK_KIND_REFINE,
+  REASON_NEEDS_WARNING_REFINE,
+  SENSITIVE_NEEDS_LINK_REFINE,
+} from '../../lib/external-video.js';
 import { LIST_MAX_DAYS, THERAPIST_LIST_MAX_DAYS, listQuerySchema } from '../activities/activities.schema.js';
 
 // Limites da DEC-039, com o texto em 5000 pela DEC-053. Os mesmos valores estão nos CHECKs do banco.
@@ -70,6 +78,8 @@ const fields = {
   situation: textSchema('Conte qual foi a situação.'),
   externalVideoUrl: externalVideoUrlSchema,
   externalLinkKind: externalLinkKindSchema,
+  externalLinkSensitive: externalLinkSensitiveSchema,
+  externalLinkSensitiveReason: externalLinkSensitiveReasonSchema,
   automaticThought: textSchema('Conte qual pensamento veio.'),
   beliefLevel: scoreSchema,
   emotions: emotionsSchema,
@@ -84,16 +94,20 @@ const NEEDS_ALTERNATIVE = {
 };
 
 // Todos os campos são obrigatórios (SPEC), menos a explicação alternativa (DEC-054), o link
-// (DEC-176, DEC-180) e o tipo dele. Objetos estritos: campo a mais é 400.
+// (DEC-176, DEC-180), o tipo dele e o aviso de conteúdo sensível com o motivo (DEC-181). Objetos estritos: campo a mais é 400.
 export const createThoughtRecordSchema = z
   .strictObject({
     ...fields,
     externalVideoUrl: fields.externalVideoUrl.optional(),
     externalLinkKind: fields.externalLinkKind.optional(),
+    externalLinkSensitive: fields.externalLinkSensitive.optional(),
+    externalLinkSensitiveReason: fields.externalLinkSensitiveReason.optional(),
     alternativeExplanation: fields.alternativeExplanation.optional(),
     repeatFromId: z.uuid().optional(),
   })
   .refine(LINK_KIND_REFINE.check, LINK_KIND_REFINE.params)
+  .refine(SENSITIVE_NEEDS_LINK_REFINE.check, SENSITIVE_NEEDS_LINK_REFINE.params)
+  .refine(REASON_NEEDS_WARNING_REFINE.check, REASON_NEEDS_WARNING_REFINE.params)
   .refine(
     (data) => data.alternativeExplanation !== undefined || data.emotions.every((e) => e.intensityAfter === undefined),
     NEEDS_ALTERNATIVE,
@@ -101,13 +115,16 @@ export const createThoughtRecordSchema = z
 
 // Na edição, manda só o que mudou. As emoções, se vierem, substituem a lista inteira. A
 // alternativa em null apaga a alternativa e a reavaliação. externalVideoUrl em null apaga o link e
-// o tipo dele; externalLinkKind em null apaga só o tipo (DEC-180).
+// o tipo, o aviso e o motivo; externalLinkKind em null apaga só o tipo (DEC-180);
+// externalLinkSensitive em false apaga o aviso e o motivo (DEC-181).
 export const updateThoughtRecordSchema = z
   .strictObject({
     situationDate: fields.situationDate.optional(),
     situation: fields.situation.optional(),
     externalVideoUrl: fields.externalVideoUrl.optional(),
     externalLinkKind: fields.externalLinkKind.optional(),
+    externalLinkSensitive: fields.externalLinkSensitive.optional(),
+    externalLinkSensitiveReason: fields.externalLinkSensitiveReason.optional(),
     automaticThought: fields.automaticThought.optional(),
     beliefLevel: fields.beliefLevel.optional(),
     emotions: fields.emotions.optional(),

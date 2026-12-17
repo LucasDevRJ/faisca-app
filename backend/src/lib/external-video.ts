@@ -246,15 +246,6 @@ export function linkKindWithoutLink(): AppError {
   return new AppError(400, 'LINK_KIND_WITHOUT_LINK', LINK_KIND_NEEDS_LINK_MESSAGE);
 }
 
-// O tipo novo depende do link que já estava guardado: a gravação confere que ele continua lá, para
-// uma edição ao mesmo tempo que apaga o link não esbarrar no CHECK (500).
-export function kindNeedsStoredLink(
-  change: { externalLinkKind?: ExternalLinkKind | null },
-  input: { externalVideoUrl?: string | null },
-): boolean {
-  return Boolean(change.externalLinkKind) && input.externalVideoUrl === undefined;
-}
-
 export function linkKindChange(
   stored: { externalVideoUrl: string | null; externalLinkKind: ExternalLinkKind | null },
   input: { externalVideoUrl?: string | null; externalLinkKind?: ExternalLinkKind | null },
@@ -262,7 +253,124 @@ export function linkKindChange(
   const finalUrl = input.externalVideoUrl === undefined ? stored.externalVideoUrl : input.externalVideoUrl;
   if (finalUrl === null) {
     if (input.externalLinkKind) throw linkKindWithoutLink();
-    return stored.externalLinkKind === null ? {} : { externalLinkKind: null };
+    // Apagando o link, grava o tipo em null sempre, sem confiar no que foi lido: uma edição ao mesmo
+    // tempo pode ter escolhido um tipo depois da leitura, e sobraria tipo sem link (CHECK, 500).
+    return input.externalVideoUrl === null || stored.externalLinkKind !== null ? { externalLinkKind: null } : {};
   }
   return input.externalLinkKind === undefined ? {} : { externalLinkKind: input.externalLinkKind };
+}
+
+// Aviso de conteúdo sensível no link (DEC-181). A pessoa decide pôr o aviso; o motivo é opcional,
+// curto e escrito por ela (dado de saúde: fica fora dos logs). Os dois só existem com um link, e o
+// motivo só com o aviso. Os mesmos limites estão nos CHECKs do banco.
+export const SENSITIVE_REASON_MAX = 100;
+export const SENSITIVE_NEEDS_LINK_MESSAGE = 'Para pôr o aviso de conteúdo sensível, cole também o link.';
+export const REASON_NEEDS_WARNING_MESSAGE = 'Para escrever o motivo, marque o aviso de conteúdo sensível.';
+
+export const externalLinkSensitiveSchema = z.boolean({ error: 'Diga se o link tem aviso de conteúdo sensível.' });
+
+// O motivo aparece para a profissional: tira caracteres invisíveis e de direção do texto (que
+// podem embaralhar o cartão) e junta quebras de linha e espaços num espaço só. Em branco vira null:
+// o aviso continua, só sem motivo.
+export const externalLinkSensitiveReasonSchema = z
+  .string()
+  .transform((value) => value.replace(/\p{Cf}/gu, '').replace(/[\s\p{Cc}]+/gu, ' ').trim())
+  .pipe(z.string().max(SENSITIVE_REASON_MAX, { error: `O motivo pode ter até ${SENSITIVE_REASON_MAX} caracteres.` }))
+  .transform((value) => (value === '' ? null : value))
+  .nullable();
+
+type LinkDetailsInput = {
+  externalVideoUrl?: string | null;
+  externalLinkKind?: ExternalLinkKind | null;
+  externalLinkSensitive?: boolean;
+  externalLinkSensitiveReason?: string | null;
+};
+
+// Na criação: aviso só com link; motivo só com aviso.
+export const SENSITIVE_NEEDS_LINK_REFINE = {
+  check: (data: LinkDetailsInput) => !data.externalLinkSensitive || Boolean(data.externalVideoUrl),
+  params: { error: SENSITIVE_NEEDS_LINK_MESSAGE, path: ['externalLinkSensitive'] },
+};
+
+export const REASON_NEEDS_WARNING_REFINE = {
+  check: (data: LinkDetailsInput) => !data.externalLinkSensitiveReason || data.externalLinkSensitive === true,
+  params: { error: REASON_NEEDS_WARNING_MESSAGE, path: ['externalLinkSensitiveReason'] },
+};
+
+export function sensitiveWithoutLink(): AppError {
+  return new AppError(400, 'SENSITIVE_WITHOUT_LINK', SENSITIVE_NEEDS_LINK_MESSAGE);
+}
+
+export function reasonWithoutWarning(): AppError {
+  return new AppError(400, 'SENSITIVE_REASON_WITHOUT_WARNING', REASON_NEEDS_WARNING_MESSAGE);
+}
+
+type StoredLinkDetails = {
+  externalVideoUrl: string | null;
+  externalLinkKind: ExternalLinkKind | null;
+  externalLinkSensitive: boolean;
+  externalLinkSensitiveReason: string | null;
+};
+
+type LinkDetailsData = {
+  externalLinkKind?: ExternalLinkKind | null;
+  externalLinkSensitive?: boolean;
+  externalLinkSensitiveReason?: string | null;
+};
+
+// Na edição: o link e o aviso que ficam decidem. Apagar o link apaga o tipo, o aviso e o motivo;
+// tirar o aviso apaga o motivo. Devolve só o que muda no banco e as condições que a gravação confere
+// no próprio UPDATE (`guard`), para uma edição simultânea nunca esbarrar no CHECK (500).
+export function linkDetailsChange(
+  stored: StoredLinkDetails,
+  input: LinkDetailsInput,
+): { data: LinkDetailsData; guard: { externalVideoUrl?: { not: null }; externalLinkSensitive?: true } } {
+  const data: LinkDetailsData = { ...linkKindChange(stored, input) };
+  const finalUrl = input.externalVideoUrl === undefined ? stored.externalVideoUrl : input.externalVideoUrl;
+
+  if (finalUrl === null) {
+    if (input.externalLinkSensitive) throw sensitiveWithoutLink();
+    if (input.externalLinkSensitiveReason) throw reasonWithoutWarning();
+    // Apagando o link, zera aviso e motivo sempre, sem confiar no que foi lido (edição ao mesmo tempo).
+    if (input.externalVideoUrl === null || stored.externalLinkSensitive || stored.externalLinkSensitiveReason !== null) {
+      data.externalLinkSensitive = false;
+      data.externalLinkSensitiveReason = null;
+    }
+    return { data, guard: {} };
+  }
+
+  const finalSensitive = input.externalLinkSensitive ?? stored.externalLinkSensitive;
+  if (input.externalLinkSensitiveReason && !finalSensitive) throw reasonWithoutWarning();
+  if (input.externalLinkSensitive !== undefined) data.externalLinkSensitive = input.externalLinkSensitive;
+  // Tirando o aviso, zera o motivo sempre (outra edição pode ter escrito um depois da leitura).
+  if (input.externalLinkSensitive === false && input.externalLinkSensitiveReason === undefined) {
+    data.externalLinkSensitiveReason = null;
+  }
+  if (input.externalLinkSensitiveReason !== undefined) data.externalLinkSensitiveReason = input.externalLinkSensitiveReason;
+
+  // O que depende de algo já guardado (e não enviado agora) é conferido na gravação.
+  const linkFromStore = input.externalVideoUrl === undefined;
+  const needsLink =
+    linkFromStore && Boolean(data.externalLinkKind || data.externalLinkSensitive || data.externalLinkSensitiveReason);
+  const needsWarning = input.externalLinkSensitive === undefined && Boolean(data.externalLinkSensitiveReason);
+  return {
+    data,
+    guard: {
+      ...(needsLink ? { externalVideoUrl: { not: null } } : {}),
+      ...(needsWarning ? { externalLinkSensitive: true as const } : {}),
+    },
+  };
+}
+
+// Quando a gravação não acha a linha por causa do `guard`, explica o motivo com um 400 em vez de 409.
+export function linkDetailsGuardError(
+  change: ReturnType<typeof linkDetailsChange>,
+  current: { externalVideoUrl: string | null; externalLinkSensitive: boolean } | null,
+): AppError | null {
+  if (!current) return null;
+  if (change.guard.externalVideoUrl && current.externalVideoUrl === null) {
+    return change.data.externalLinkKind ? linkKindWithoutLink() : sensitiveWithoutLink();
+  }
+  if (change.guard.externalLinkSensitive && !current.externalLinkSensitive) return reasonWithoutWarning();
+  return null;
 }

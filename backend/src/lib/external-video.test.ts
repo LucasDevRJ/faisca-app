@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  externalLinkSensitiveReasonSchema,
   externalVideoUrlSchema,
+  linkDetailsChange,
+  linkDetailsGuardError,
   linkKindChange,
   parseExternalLinkUrl,
   parseExternalVideoUrl,
@@ -168,5 +171,96 @@ describe('linkKindChange', () => {
     expect(linkKindChange(withoutLink, { externalVideoUrl: 'https://example.com/', externalLinkKind: 'POST' })).toEqual({
       externalLinkKind: 'POST',
     });
+  });
+});
+
+// Aviso de conteúdo sensível no link (DEC-181). Domínios de exemplo.
+describe('linkDetailsChange (aviso de conteúdo sensível)', () => {
+  const base = {
+    externalVideoUrl: 'https://example.com/',
+    externalLinkKind: null,
+    externalLinkSensitive: false,
+    externalLinkSensitiveReason: null,
+  };
+  const warned = { ...base, externalLinkSensitive: true, externalLinkSensitiveReason: 'Morte ou luto' };
+  const noLink = { ...base, externalVideoUrl: null };
+
+  it('liga o aviso com motivo e confere na gravação que o link continua lá', () => {
+    expect(linkDetailsChange(base, { externalLinkSensitive: true, externalLinkSensitiveReason: 'Violência' })).toEqual({
+      data: { externalLinkSensitive: true, externalLinkSensitiveReason: 'Violência' },
+      guard: { externalVideoUrl: { not: null } },
+    });
+    // Mandando o link junto, não precisa conferir o guardado.
+    expect(
+      linkDetailsChange(noLink, { externalVideoUrl: 'https://example.com/', externalLinkSensitive: true }).guard,
+    ).toEqual({});
+  });
+
+  it('só o motivo exige o aviso já ligado, conferido na gravação', () => {
+    expect(linkDetailsChange(warned, { externalLinkSensitiveReason: 'Outro motivo' })).toEqual({
+      data: { externalLinkSensitiveReason: 'Outro motivo' },
+      guard: { externalVideoUrl: { not: null }, externalLinkSensitive: true },
+    });
+    expect(() => linkDetailsChange(base, { externalLinkSensitiveReason: 'Violência' })).toThrow(/marque o aviso/);
+    expect(() =>
+      linkDetailsChange(warned, { externalLinkSensitive: false, externalLinkSensitiveReason: 'Violência' }),
+    ).toThrow(/marque o aviso/);
+  });
+
+  it('tirar o aviso apaga o motivo; apagar o link apaga aviso e motivo', () => {
+    expect(linkDetailsChange(warned, { externalLinkSensitive: false }).data).toEqual({
+      externalLinkSensitive: false,
+      externalLinkSensitiveReason: null,
+    });
+    expect(linkDetailsChange(warned, { externalVideoUrl: null }).data).toEqual({
+      externalLinkKind: null,
+      externalLinkSensitive: false,
+      externalLinkSensitiveReason: null,
+    });
+    expect(() => linkDetailsChange(noLink, { externalLinkSensitive: true })).toThrow(/cole também o link/);
+    expect(() => linkDetailsChange(warned, { externalVideoUrl: null, externalLinkSensitive: true })).toThrow(
+      /cole também o link/,
+    );
+    // Nada a mudar: sem gravação extra.
+    expect(linkDetailsChange(base, {})).toEqual({ data: {}, guard: {} });
+  });
+
+  it('apagar o link ou tirar o aviso grava os nulos sempre, sem confiar na leitura (edição ao mesmo tempo)', () => {
+    expect(linkDetailsChange(base, { externalVideoUrl: null }).data).toEqual({
+      externalLinkKind: null,
+      externalLinkSensitive: false,
+      externalLinkSensitiveReason: null,
+    });
+    expect(linkDetailsChange({ ...base, externalLinkSensitive: true }, { externalLinkSensitive: false }).data).toEqual({
+      externalLinkSensitive: false,
+      externalLinkSensitiveReason: null,
+    });
+  });
+
+  it('explica a gravação recusada pelo guard com o 400 certo', () => {
+    const reasonOnly = linkDetailsChange(warned, { externalLinkSensitiveReason: 'Outro motivo' });
+    expect(linkDetailsGuardError(reasonOnly, { externalVideoUrl: null, externalLinkSensitive: false })?.code).toBe(
+      'SENSITIVE_WITHOUT_LINK',
+    );
+    expect(
+      linkDetailsGuardError(reasonOnly, { externalVideoUrl: 'https://example.com/', externalLinkSensitive: false })?.code,
+    ).toBe('SENSITIVE_REASON_WITHOUT_WARNING');
+    const kind = linkDetailsChange(base, { externalLinkKind: 'POST' });
+    expect(linkDetailsGuardError(kind, { externalVideoUrl: null, externalLinkSensitive: false })?.code).toBe(
+      'LINK_KIND_WITHOUT_LINK',
+    );
+    expect(linkDetailsGuardError(kind, null)).toBeNull();
+  });
+});
+
+describe('externalLinkSensitiveReasonSchema', () => {
+  it('tira invisíveis e marcas de direção, junta quebras de linha e trata em branco como sem motivo', () => {
+    expect(externalLinkSensitiveReasonSchema.parse('  Morte\n\n ou\tluto ')).toBe('Morte ou luto');
+    expect(externalLinkSensitiveReasonSchema.parse('Cena\u202E forte\u200B')).toBe('Cena forte');
+    expect(externalLinkSensitiveReasonSchema.parse('\u200B \u2066')).toBeNull();
+    expect(externalLinkSensitiveReasonSchema.parse(null)).toBeNull();
+    expect(externalLinkSensitiveReasonSchema.safeParse('a'.repeat(101)).success).toBe(false);
+    // Os invisíveis não contam no limite.
+    expect(externalLinkSensitiveReasonSchema.parse(`${'a'.repeat(100)}\u200B`)).toHaveLength(100);
   });
 });

@@ -82,6 +82,10 @@ const SENSITIVE_KEYS = [
   'externalVideoUrl',
   // Tipo do link (DEC-180): junto com o registro, também diz algo sobre o gatilho.
   'externalLinkKind',
+  // Motivo do aviso de conteúdo sensível (DEC-181), escrito pela pessoa.
+  'externalLinkSensitiveReason',
+  // Ligado, diz que o link do registro é um gatilho para a pessoa (DEC-181).
+  'externalLinkSensitive',
   'syntheses',
   'sections',
   'sensitive',
