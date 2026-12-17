@@ -174,6 +174,10 @@ await prisma.$transaction(async (tx) => {
         behavior,
         consequence,
         createdAt,
+        // Link de site qualquer com o tipo (DEC-180), num registro só; domínio de exemplo.
+        ...(offset === THOUGHT_RECORDS[0]?.[0]
+          ? { externalVideoUrl: 'https://noticias.example.com/materia-ficticia', externalLinkKind: 'NOTICIA' as const }
+          : {}),
         alternativeExplanation: alternative?.[0] ?? null,
         alternativeAddedAt: alternative ? at(offset + alternative[1]) : null,
         emotions: {
@@ -189,8 +193,10 @@ await prisma.$transaction(async (tx) => {
   }
   await tx.tensionEpisode.deleteMany({ where: { userId: patient.id } });
   await tx.tensionEpisode.createMany({
-    data: TENSION_EPISODES.map(([offset, time, situation, tensionLevel, vocalizeUrge, behavior, consequence]) => ({
+    data: TENSION_EPISODES.map(([offset, time, situation, tensionLevel, vocalizeUrge, behavior, consequence], index) => ({
       userId: patient.id,
+      // Link de música com o tipo (DEC-180) no primeiro episódio; domínio de exemplo.
+      ...(index === 0 ? { externalVideoUrl: 'https://musica.example.com/faixa/ficticia', externalLinkKind: 'MUSICA' as const } : {}),
       episodeDate: dateOnlyToDate(addDays(today, offset)),
       episodeTime: time ? timeOnlyToDate(time) : null,
       situation,

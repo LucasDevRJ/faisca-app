@@ -7,6 +7,12 @@ import {
   startOfDayInAppZone,
   todayInAppZone,
 } from '../../lib/dates.js';
+import {
+  kindNeedsStoredLink,
+  linkKindChange,
+  linkKindWithoutLink,
+  type ExternalLinkKind,
+} from '../../lib/external-video.js';
 import { prisma } from '../../lib/prisma.js';
 import { loadAgenda } from '../appointments/appointments.service.js';
 import { firstSessionAfter, hasStarted, scheduledSessionsFrom, type Session } from '../appointments/sessions.js';
@@ -33,6 +39,7 @@ export type PublicThoughtRecord = {
   situationDate: string;
   situation: string;
   externalVideoUrl: string | null;
+  externalLinkKind: ExternalLinkKind | null;
   automaticThought: string;
   beliefLevel: number;
   emotions: {
@@ -110,6 +117,7 @@ export function toPublicThoughtRecord(
     situationDate: dateToDateOnly(record.situationDate),
     situation: record.situation,
     externalVideoUrl: record.externalVideoUrl,
+    externalLinkKind: record.externalLinkKind,
     automaticThought: record.automaticThought,
     beliefLevel: record.beliefLevel,
     emotions: emotions.map(({ emotion, intensity, intensityAfter, otherLabel }) => ({
@@ -333,16 +341,19 @@ export function createThoughtRecordsService() {
     if (input.situationDate && isFutureDate(input.situationDate, todayInAppZone())) throw futureDate();
 
     // A reavaliação depende da alternativa que vai ficar: a que veio ou a que já estava (DEC-054).
-    const { emotions, situationDate, alternativeExplanation, ...rest } = input;
+    const { emotions, situationDate, alternativeExplanation, externalLinkKind, ...rest } = input;
+    const kindChange = linkKindChange(record, { externalVideoUrl: rest.externalVideoUrl, externalLinkKind });
+    const needsLink = kindNeedsStoredLink(kindChange, rest);
     const finalAlternative =
       alternativeExplanation === undefined ? record.alternativeExplanation : alternativeExplanation;
     if (finalAlternative === null && emotions?.some((e) => e.intensityAfter !== undefined)) throw needsAlternative();
 
     await prisma.$transaction(async (tx) => {
       const { count } = await tx.thoughtRecord.updateMany({
-        where: stillEditable(userId, id),
+        where: { ...stillEditable(userId, id), ...(needsLink ? { externalVideoUrl: { not: null } } : {}) },
         data: {
           ...rest,
+          ...kindChange,
           situationDate: situationDate ? dateOnlyToDate(situationDate) : undefined,
           ...alternativeChange(record, alternativeExplanation),
           // Explícito: as emoções ficam noutra tabela, e uma edição só delas não mudaria o
@@ -350,7 +361,10 @@ export function createThoughtRecordsService() {
           updatedAt: new Date(),
         },
       });
-      if (count === 0) throw await conflictAfterRace(id, tx);
+      if (count === 0) {
+        const linkGone = needsLink && (await tx.thoughtRecord.count({ where: { ...stillEditable(userId, id), externalVideoUrl: null } }));
+        throw linkGone ? linkKindWithoutLink() : await conflictAfterRace(id, tx);
+      }
 
       // A lista nova substitui a antiga inteira.
       if (emotions) {

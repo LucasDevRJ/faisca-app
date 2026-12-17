@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { AppError } from '../errors/app-error.js';
 
 // Limite da URL normalizada guardada no banco (CHECK + Zod, DEC-176).
 export const EXTERNAL_VIDEO_URL_MAX = 500;
 
-export const INVALID_EXTERNAL_VIDEO_MESSAGE =
-  'Use um link válido de Instagram Reels, TikTok, YouTube ou Vimeo.';
+// Desde a DEC-180 (#512) o campo aceita link de qualquer site, não só de vídeo.
+export const INVALID_EXTERNAL_LINK_MESSAGE = 'Use o link de um site, como https://exemplo.com.br.';
 
 export type ExternalVideoProvider = 'instagram' | 'tiktok' | 'youtube' | 'vimeo';
 
@@ -127,18 +128,141 @@ export function parseExternalVideoUrl(raw: string): ParsedExternalVideo | null {
   return null;
 }
 
-// Schema Zod reutilizado por ThoughtRecord e TensionEpisode.
+// Parâmetros de rastreio removidos de qualquer link (DEC-180). A chave é comparada sem caixa.
+const TRACKING_PARAMS = new Set([
+  'fbclid', 'gclid', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'yclid', 'twclid', 'ttclid', 'li_fat_id',
+  'mc_cid', 'mc_eid', 'igsh', 'igshid', 'si', '_t', '_hsenc', '_hsmi', 'mkt_tok', 'ref_src', 'ref_url',
+]);
+const TRACKING_PREFIXES = ['utm_'];
+// Nome de site comum: rótulos de letras, números e hífen; o último é um domínio de topo de letras
+// (ou IDN em punycode). IP, "localhost" e nomes de rede local não passam.
+const HOST_LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
+const TOP_LEVEL = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
+// test, example, invalid e localhost são reservados (RFC 2606) e nunca são sites de verdade.
+const LOCAL_TOP_LEVELS = new Set([
+  'localhost', 'local', 'internal', 'invalid', 'test', 'example', 'arpa', 'lan', 'home', 'corp', 'intranet',
+]);
+
+// Redirecionadores conhecidos (DEC-180): mostrariam um domínio confiável no cartão e levariam a
+// outro site. Encurtadores em geral continuam passando (limite da DEC-180).
+const REDIRECT_HOSTS = new Set([
+  'l.instagram.com', 'l.facebook.com', 'lm.facebook.com', 'l.messenger.com', 'l.threads.net', 'out.reddit.com',
+]);
+const GOOGLE_HOST = /^(?:www\.)?google\.[a-z]{2,3}(?:\.[a-z]{2})?$/;
+
+function isKnownRedirect(host: string, path: string): boolean {
+  const lowerPath = path.toLowerCase();
+  if (REDIRECT_HOSTS.has(host)) return true;
+  if (YOUTUBE_HOSTS.has(host) && (lowerPath === '/redirect' || lowerPath === '/attribution_link')) return true;
+  if (GOOGLE_HOST.test(host) && lowerPath === '/url') return true;
+  if ((host === 'www.facebook.com' || host === 'm.facebook.com' || host === 'facebook.com') && lowerPath === '/l.php') {
+    return true;
+  }
+  return false;
+}
+
+function isTrackingParam(rawKey: string): boolean {
+  let key = rawKey;
+  try {
+    key = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+  } catch {
+    // Chave com % solto: compara do jeito que veio.
+  }
+  key = key.toLowerCase();
+  return TRACKING_PARAMS.has(key) || TRACKING_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
+
+// Link de qualquer site (DEC-180): só valida e normaliza o texto, sem nenhuma requisição (sem SSRF).
+// Força HTTPS, tira credenciais, porta, fragmento e parâmetros de rastreio; o resto da busca fica
+// como veio, sem recodificar.
+export function parseExternalLinkUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > EXTERNAL_VIDEO_URL_MAX * 2) return null;
+
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  if (url.username || url.password || url.port) return null;
+
+  const labels = url.hostname.split('.');
+  const topLevel = labels.at(-1) ?? '';
+  if (labels.length < 2 || !labels.every((label) => HOST_LABEL.test(label))) return null;
+  if (!TOP_LEVEL.test(topLevel) || LOCAL_TOP_LEVELS.has(topLevel)) return null;
+  if (isKnownRedirect(url.hostname, url.pathname)) return null;
+
+  const query = url.search
+    .slice(1)
+    .split('&')
+    .filter((part) => part !== '' && !isTrackingParam(part.split('=')[0] ?? ''))
+    .join('&');
+  return `https://${url.hostname}${url.pathname}${query ? `?${query}` : ''}`;
+}
+
+// Vídeo de plataforma conhecida fica no formato da DEC-176; qualquer outro site, no da DEC-180.
+export function normalizeExternalLink(raw: string): string | null {
+  return parseExternalVideoUrl(raw)?.normalizedUrl ?? parseExternalLinkUrl(raw);
+}
+
+// Schema Zod reutilizado por ThoughtRecord e TensionEpisode. O nome continua "Video" para não mudar
+// a coluna nem o contrato da API (DEC-180).
 // Aceita null (apagar link na edição) ou URL válida, devolvendo a versão normalizada.
 export const externalVideoUrlSchema = z
   .string()
   .trim()
-  .min(1, { error: INVALID_EXTERNAL_VIDEO_MESSAGE })
+  .min(1, { error: INVALID_EXTERNAL_LINK_MESSAGE })
   .transform((value, ctx) => {
-    const parsed = parseExternalVideoUrl(value);
-    if (!parsed || parsed.normalizedUrl.length > EXTERNAL_VIDEO_URL_MAX) {
-      ctx.addIssue({ code: 'custom', message: INVALID_EXTERNAL_VIDEO_MESSAGE });
+    const normalized = normalizeExternalLink(value);
+    if (!normalized || normalized.length > EXTERNAL_VIDEO_URL_MAX) {
+      ctx.addIssue({ code: 'custom', message: INVALID_EXTERNAL_LINK_MESSAGE });
       return z.NEVER;
     }
-    return parsed.normalizedUrl;
+    return normalized;
   })
   .nullable();
+
+// Tipo do link (DEC-180), escolhido pela pessoa e opcional. Só existe junto com um link.
+export const EXTERNAL_LINK_KINDS = ['VIDEO', 'NOTICIA', 'POST', 'MUSICA', 'PODCAST', 'OUTRO'] as const;
+export type ExternalLinkKind = (typeof EXTERNAL_LINK_KINDS)[number];
+export const LINK_KIND_NEEDS_LINK_MESSAGE = 'Para escolher o tipo, cole também o link.';
+
+export const externalLinkKindSchema = z
+  .enum(EXTERNAL_LINK_KINDS, { error: 'Escolha um tipo de link da lista.' })
+  .nullable();
+
+// Na criação: o tipo só vale com o link.
+export const LINK_KIND_REFINE = {
+  check: (data: { externalVideoUrl?: string | null; externalLinkKind?: ExternalLinkKind | null }) =>
+    !data.externalLinkKind || Boolean(data.externalVideoUrl),
+  params: { error: LINK_KIND_NEEDS_LINK_MESSAGE, path: ['externalLinkKind'] },
+};
+
+// Na edição: o link que fica decide. Apagar o link apaga o tipo; mandar só o tipo exige um link
+// já guardado. Devolve só o que precisa mudar no banco.
+export function linkKindWithoutLink(): AppError {
+  return new AppError(400, 'LINK_KIND_WITHOUT_LINK', LINK_KIND_NEEDS_LINK_MESSAGE);
+}
+
+// O tipo novo depende do link que já estava guardado: a gravação confere que ele continua lá, para
+// uma edição ao mesmo tempo que apaga o link não esbarrar no CHECK (500).
+export function kindNeedsStoredLink(
+  change: { externalLinkKind?: ExternalLinkKind | null },
+  input: { externalVideoUrl?: string | null },
+): boolean {
+  return Boolean(change.externalLinkKind) && input.externalVideoUrl === undefined;
+}
+
+export function linkKindChange(
+  stored: { externalVideoUrl: string | null; externalLinkKind: ExternalLinkKind | null },
+  input: { externalVideoUrl?: string | null; externalLinkKind?: ExternalLinkKind | null },
+): { externalLinkKind?: ExternalLinkKind | null } {
+  const finalUrl = input.externalVideoUrl === undefined ? stored.externalVideoUrl : input.externalVideoUrl;
+  if (finalUrl === null) {
+    if (input.externalLinkKind) throw linkKindWithoutLink();
+    return stored.externalLinkKind === null ? {} : { externalLinkKind: null };
+  }
+  return input.externalLinkKind === undefined ? {} : { externalLinkKind: input.externalLinkKind };
+}

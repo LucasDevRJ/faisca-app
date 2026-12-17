@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Emotion } from '../../generated/prisma/enums.js';
-import { externalVideoUrlSchema } from '../../lib/external-video.js';
+import { externalLinkKindSchema, externalVideoUrlSchema, LINK_KIND_REFINE } from '../../lib/external-video.js';
 import { LIST_MAX_DAYS, THERAPIST_LIST_MAX_DAYS, listQuerySchema } from '../activities/activities.schema.js';
 
 // Limites da DEC-039, com o texto em 5000 pela DEC-053. Os mesmos valores estão nos CHECKs do banco.
@@ -69,6 +69,7 @@ const fields = {
   situationDate: dateSchema,
   situation: textSchema('Conte qual foi a situação.'),
   externalVideoUrl: externalVideoUrlSchema,
+  externalLinkKind: externalLinkKindSchema,
   automaticThought: textSchema('Conte qual pensamento veio.'),
   beliefLevel: scoreSchema,
   emotions: emotionsSchema,
@@ -82,27 +83,31 @@ const NEEDS_ALTERNATIVE = {
   path: ['emotions'],
 };
 
-// Todos os campos são obrigatórios (SPEC), menos a explicação alternativa (DEC-054) e o link de
-// vídeo externo (DEC-176). Objetos estritos: campo a mais é 400.
+// Todos os campos são obrigatórios (SPEC), menos a explicação alternativa (DEC-054), o link
+// (DEC-176, DEC-180) e o tipo dele. Objetos estritos: campo a mais é 400.
 export const createThoughtRecordSchema = z
   .strictObject({
     ...fields,
     externalVideoUrl: fields.externalVideoUrl.optional(),
+    externalLinkKind: fields.externalLinkKind.optional(),
     alternativeExplanation: fields.alternativeExplanation.optional(),
     repeatFromId: z.uuid().optional(),
   })
+  .refine(LINK_KIND_REFINE.check, LINK_KIND_REFINE.params)
   .refine(
     (data) => data.alternativeExplanation !== undefined || data.emotions.every((e) => e.intensityAfter === undefined),
     NEEDS_ALTERNATIVE,
   );
 
 // Na edição, manda só o que mudou. As emoções, se vierem, substituem a lista inteira. A
-// alternativa em null apaga a alternativa e a reavaliação. externalVideoUrl em null apaga o link.
+// alternativa em null apaga a alternativa e a reavaliação. externalVideoUrl em null apaga o link e
+// o tipo dele; externalLinkKind em null apaga só o tipo (DEC-180).
 export const updateThoughtRecordSchema = z
   .strictObject({
     situationDate: fields.situationDate.optional(),
     situation: fields.situation.optional(),
     externalVideoUrl: fields.externalVideoUrl.optional(),
+    externalLinkKind: fields.externalLinkKind.optional(),
     automaticThought: fields.automaticThought.optional(),
     beliefLevel: fields.beliefLevel.optional(),
     emotions: fields.emotions.optional(),

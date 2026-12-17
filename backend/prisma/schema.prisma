@@ -12,6 +12,16 @@ datasource db {
   provider = "postgresql"
 }
 
+// Tipo do link de um registro de Pensamentos ou de Tensão (DEC-180), escolhido pela pessoa.
+enum ExternalLinkKind {
+  VIDEO
+  NOTICIA
+  POST
+  MUSICA
+  PODCAST
+  OUTRO
+}
+
 enum AnnouncementEmailStatus {
   PENDING
   SENDING
@@ -439,14 +449,17 @@ enum Emotion {
 // faixa da crença (0–10) são garantidos por CHECK na migration, além do Zod (DEC-039).
 // Editar e excluir só no dia (São Paulo) em que foi registrado, conferido pelo createdAt.
 model ThoughtRecord {
-  id                     String    @id @default(uuid()) @db.Uuid
+  id                     String            @id @default(uuid()) @db.Uuid
   // O paciente dono do registro.
-  userId                 String    @db.Uuid
+  userId                 String            @db.Uuid
   // Dia da situação, no fuso America/Sao_Paulo (DEC-007). Só até hoje; separado do createdAt.
-  situationDate          DateTime  @db.Date
+  situationDate          DateTime          @db.Date
   situation              String
-  // Link opcional de vídeo externo associado à situação (DEC-176): Instagram, TikTok, YouTube ou Vimeo.
+  // Link opcional associado à situação (DEC-176): vídeo de Instagram, TikTok, YouTube ou Vimeo e,
+  // desde a DEC-180, link de qualquer site https. O nome da coluna ficou o mesmo.
   externalVideoUrl       String?
+  // Tipo do link escolhido pela pessoa (DEC-180), opcional; só existe com link (CHECK).
+  externalLinkKind       ExternalLinkKind?
   automaticThought       String
   // O quanto acredita no pensamento (0–10).
   beliefLevel            Int
@@ -461,8 +474,8 @@ model ThoughtRecord {
   // vier primeiro, ele ou a agenda atual, para mexer no passado da agenda não reabrir o prazo.
   // null = sem consulta agendada quando o registro foi feito (ou registro de antes do prazo).
   alternativeDeadlineAt  DateTime?
-  createdAt              DateTime  @default(now())
-  updatedAt              DateTime  @updatedAt
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
 
   user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   emotions          ThoughtRecordEmotion[]
@@ -493,24 +506,27 @@ model ThoughtRecordEmotion {
 // hora. Tamanhos e a faixa das notas (0–10) são garantidos por CHECK na migration, além do Zod.
 // Editar e excluir só no dia (São Paulo) em que foi registrado, conferido pelo createdAt.
 model TensionEpisode {
-  id               String    @id @default(uuid()) @db.Uuid
+  id               String            @id @default(uuid()) @db.Uuid
   // O paciente dono do registro.
-  userId           String    @db.Uuid
+  userId           String            @db.Uuid
   // Dia do episódio, no fuso America/Sao_Paulo (DEC-007). Só até hoje; separado do createdAt.
-  episodeDate      DateTime  @db.Date
+  episodeDate      DateTime          @db.Date
   // Hora do episódio no relógio de São Paulo, sem segundos. Opcional: a pessoa pode não lembrar.
-  episodeTime      DateTime? @db.Time(0)
+  episodeTime      DateTime?         @db.Time(0)
   situation        String
-  // Link opcional de vídeo externo associado à situação (DEC-176): Instagram, TikTok, YouTube ou Vimeo.
+  // Link opcional associado à situação (DEC-176): vídeo de Instagram, TikTok, YouTube ou Vimeo e,
+  // desde a DEC-180, link de qualquer site https. O nome da coluna ficou o mesmo.
   externalVideoUrl String?
+  // Tipo do link escolhido pela pessoa (DEC-180), opcional; só existe com link (CHECK).
+  externalLinkKind ExternalLinkKind?
   // Tensão e vontade de vocalizar (tique vocal ou de ansiedade: falar, gritar, se mexer), 0–10.
   tensionLevel     Int
   vocalizeUrge     Int
   // O que a pessoa fez e o que aconteceu depois.
   behavior         String
   consequence      String
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
   user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   readMarks         ReadMark[]

@@ -9,6 +9,12 @@ import {
   timeOnlyToDate,
   todayInAppZone,
 } from '../../lib/dates.js';
+import {
+  kindNeedsStoredLink,
+  linkKindChange,
+  linkKindWithoutLink,
+  type ExternalLinkKind,
+} from '../../lib/external-video.js';
 import { prisma } from '../../lib/prisma.js';
 import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
 import {
@@ -27,6 +33,7 @@ export type PublicTensionEpisode = {
   episodeTime: string | null;
   situation: string;
   externalVideoUrl: string | null;
+  externalLinkKind: ExternalLinkKind | null;
   tensionLevel: number;
   vocalizeUrge: number;
   behavior: string;
@@ -63,6 +70,7 @@ export function toPublicTensionEpisode(episode: TensionEpisode, now: Date = new 
     episodeTime: episode.episodeTime ? dateToTimeOnly(episode.episodeTime) : null,
     situation: episode.situation,
     externalVideoUrl: episode.externalVideoUrl,
+    externalLinkKind: episode.externalLinkKind,
     tensionLevel: episode.tensionLevel,
     vocalizeUrge: episode.vocalizeUrge,
     behavior: episode.behavior,
@@ -176,7 +184,9 @@ export function createTensionEpisodesService() {
     const episode = await findOwned(userId, id);
     if (!isEditable(episode.createdAt)) throw tensionEpisodeLocked();
 
-    const { episodeDate, episodeTime, ...rest } = input;
+    const { episodeDate, episodeTime, externalLinkKind, ...rest } = input;
+    const kindChange = linkKindChange(episode, { externalVideoUrl: rest.externalVideoUrl, externalLinkKind });
+    const needsLink = kindNeedsStoredLink(kindChange, rest);
     // Dia e hora valem juntos: mudar só um deles ainda não pode levar o episódio para o futuro.
     if (episodeDate !== undefined || episodeTime !== undefined) {
       const current = toPublicTensionEpisode(episode);
@@ -187,14 +197,18 @@ export function createTensionEpisodesService() {
     }
 
     const { count } = await prisma.tensionEpisode.updateMany({
-      where: stillEditable(userId, id),
+      where: { ...stillEditable(userId, id), ...(needsLink ? { externalVideoUrl: { not: null } } : {}) },
       data: {
         ...rest,
+        ...kindChange,
         episodeDate: episodeDate ? dateOnlyToDate(episodeDate) : undefined,
         episodeTime: timeColumn(episodeTime),
       },
     });
-    if (count === 0) throw await conflictAfterRace(id);
+    if (count === 0) {
+      const linkGone = needsLink && (await prisma.tensionEpisode.count({ where: { ...stillEditable(userId, id), externalVideoUrl: null } }));
+      throw linkGone ? linkKindWithoutLink() : await conflictAfterRace(id);
+    }
 
     return toPublicTensionEpisode(await prisma.tensionEpisode.findUniqueOrThrow({ where: { id } }));
   }
