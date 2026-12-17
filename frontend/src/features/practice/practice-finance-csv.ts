@@ -1,5 +1,7 @@
 import { formatFullDate, nowTimeInAppZone, todayInAppZone } from '../activities/week';
-import { centsToInput, chargeStatusLabel, paymentMethodLabel, type PracticeFinanceEntry } from './practice-finance-api';
+import {
+  centsToInput, chargeStatusLabel, paymentMethodLabel, type PracticeFinanceEntry, type PracticeYearPayment,
+} from './practice-finance-api';
 
 // Planilha do financeiro (DEC-177): montada no aparelho, sem rota nem cópia no servidor.
 // Uma célula que começa com = + - @ (ou TAB e quebra de linha, mesmo depois de espaços, e as
@@ -31,14 +33,40 @@ export function buildFinanceCsv(entries: PracticeFinanceEntry[]) {
   return '\uFEFF' + [header, ...rows].map((row) => row.map(neutralizeCell).join(';')).join('\r\n') + '\r\n';
 }
 
+const toCsv = (rows: string[][]) =>
+  '\uFEFF' + rows.map((row) => row.map(neutralizeCell).join(';')).join('\r\n') + '\r\n';
+
+// Planilha do ano (DEC-178, DEC-179): os pagamentos pela data do pagamento, com a coluna Paciente como
+// a do mês. O nome é texto livre da profissional e passa pela mesma neutralização.
+const yearHeader = ['Data do pagamento', 'Data da consulta', 'Paciente', 'Valor (R$)', 'Forma'];
+
+export function buildYearCsv(payments: PracticeYearPayment[]) {
+  return toCsv([yearHeader, ...payments.map((payment) => [
+    formatFullDate(payment.paidOn),
+    formatFullDate(todayInAppZone(new Date(payment.startsAt))),
+    payment.name ?? '',
+    centsToInput(payment.amountCents),
+    // Forma desconhecida (API mais nova que o front) fica vazia, sem impedir o download.
+    (payment.method && paymentMethodLabel[payment.method]) || '',
+  ])]);
+}
+
 // O nome do arquivo não leva nome de paciente: ele fica no histórico de downloads.
-export function downloadFinanceCsv(month: string, entries: PracticeFinanceEntry[]) {
-  const url = URL.createObjectURL(new Blob([buildFinanceCsv(entries)], { type: 'text/csv;charset=utf-8' }));
+function download(name: string, csv: string) {
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `faisca-financeiro-${month}.csv`;
+  link.download = name;
   document.body.append(link);
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+export function downloadFinanceCsv(month: string, entries: PracticeFinanceEntry[]) {
+  download(`faisca-financeiro-${month}.csv`, buildFinanceCsv(entries));
+}
+
+export function downloadYearCsv(year: string, payments: PracticeYearPayment[]) {
+  download(`faisca-financeiro-${year}.csv`, buildYearCsv(payments));
 }
