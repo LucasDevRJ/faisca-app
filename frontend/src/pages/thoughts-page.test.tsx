@@ -329,6 +329,45 @@ describe('/pensamentos/novo', () => {
     expect(await screen.findByText('Registro salvo.')).toBeInTheDocument();
   });
 
+  it('guarda link de qualquer site com o tipo escolhido; Limpar tira os dois (DEC-180)', async () => {
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute('/pensamentos/novo?dia=2026-09-23');
+
+    await fillAll(user);
+    const linkField = screen.getByLabelText('Link do que aconteceu (opcional)');
+    await user.type(linkField, 'https://noticias.example.com/materia?utm_source=zap');
+    expect(screen.getByText(/noticias\.example\.com\. Fica salvo/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Notícia' }));
+    expect(screen.getByRole('button', { name: 'Notícia' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Limpar link' }));
+    expect(screen.queryByRole('button', { name: 'Notícia' })).not.toBeInTheDocument();
+    await user.type(linkField, 'https://musica.example.com/faixa/1');
+    expect(screen.getByRole('button', { name: 'Música' })).toHaveAttribute('aria-pressed', 'false');
+    await user.click(screen.getByRole('button', { name: 'Música' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({
+      externalVideoUrl: 'https://musica.example.com/faixa/1',
+      externalLinkKind: 'MUSICA',
+    });
+  });
+
+  it('link que não é de site aparece como erro e não é enviado', async () => {
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute('/pensamentos/novo');
+
+    await fillAll(user);
+    await user.type(screen.getByLabelText('Link do que aconteceu (opcional)'), 'https://192.168.0.10/painel');
+    await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+
+    expect((await screen.findAllByText('Use o link de um site, como https://exemplo.com.br.')).length).toBeGreaterThan(0);
+    expect(writes).toEqual([]);
+  });
+
   it('erro da API aparece no formulário, sem perder o que foi escrito', async () => {
     recordWrites({ 'POST /thought-records': () => apiError(400, 'DATE_IN_FUTURE', 'A situação precisa ser de hoje ou de um dia anterior.') });
     const user = userEvent.setup();

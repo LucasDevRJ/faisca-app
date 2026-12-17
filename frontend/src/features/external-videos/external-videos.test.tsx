@@ -1,9 +1,9 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderRoute } from '../../test/render';
 import { loggedIn, server } from '../../test/server';
-import { extractSharedVideoUrl, parseExternalVideoUrl } from './external-video';
+import { extractSharedLink, parseExternalLink, parseExternalVideoUrl } from './external-video';
 import { ExternalVideoCard } from './external-video-card';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,7 +17,7 @@ function renderWithQuery(ui: React.ReactElement) {
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-describe('parseExternalVideoUrl e extractSharedVideoUrl', () => {
+describe('parseExternalVideoUrl e extractSharedLink', () => {
   it('normaliza links de Instagram Reels, TikTok, YouTube e Vimeo e monta embedUrl segura', () => {
     const ig = parseExternalVideoUrl('https://www.instagram.com/reel/C8xExemplo123/?igsh=abc');
     expect(ig?.provider).toBe('instagram');
@@ -33,7 +33,7 @@ describe('parseExternalVideoUrl e extractSharedVideoUrl', () => {
   });
 
   it('extrai link válido misturado com texto vindo do menu Compartilhar do celular', () => {
-    const shared = extractSharedVideoUrl({
+    const shared = extractSharedLink({
       text: 'Olha esse vídeo https://www.instagram.com/reel/C8xExemplo123/?igsh=xyz incrível',
     });
     expect(shared?.normalizedUrl).toBe('https://www.instagram.com/reel/C8xExemplo123/');
@@ -89,9 +89,93 @@ describe('/compartilhar (Web Share Target)', () => {
     );
   });
 
-  it('avisa quando o conteúdo compartilhado não tem um link de vídeo aceito', async () => {
-    renderRoute('/compartilhar?url=https%3A%2F%2Fexample.com%2Fartigo');
+  it('aceita link de qualquer site compartilhado, sem o rastreio (DEC-180)', async () => {
+    renderRoute('/compartilhar?text=Li+isso+https%3A%2F%2Fnoticias.example.com%2Fmateria%3Futm_source%3Dzap');
 
-    expect(await screen.findByText(/Não encontramos um link compatível/i)).toBeInTheDocument();
+    expect(await screen.findByText('Link')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Registrar com link' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Novo registro de pensamento' })).toHaveAttribute(
+      'href',
+      '/pensamentos/novo?video=https%3A%2F%2Fnoticias.example.com%2Fmateria',
+    );
+  });
+
+  it('avisa quando o conteúdo compartilhado não tem link de site', async () => {
+    renderRoute('/compartilhar?text=s%C3%B3+um+texto+sem+link');
+
+    expect(await screen.findByText(/Não encontramos um link de site/i)).toBeInTheDocument();
+  });
+});
+
+// Link de qualquer site e tipo do link (DEC-180, #512). Domínios de exemplo.
+describe('parseExternalLink (qualquer site)', () => {
+  it('normaliza como a API: https, sem rastreio, porta, credencial nem fragmento', () => {
+    const site = parseExternalLink('http://Noticias.Example.com/materia?id=7&utm_source=zap&fbclid=x#topo');
+    expect(site).toMatchObject({
+      provider: 'site',
+      host: 'noticias.example.com',
+      normalizedUrl: 'https://noticias.example.com/materia?id=7',
+      displayUrl: 'noticias.example.com/materia?…',
+      embedUrl: null,
+    });
+    // Vídeo conhecido continua como vídeo.
+    expect(parseExternalLink('https://youtu.be/dQw4w9WgXcQ')?.provider).toBe('youtube');
+    // Domínio com acento aparece em punycode, o endereço de verdade.
+    expect(parseExternalLink('https://exemplo-ação.example.com/a')?.host).toBe('xn--exemplo-ao-n5a1c.example.com');
+  });
+
+  it('recusa o que a API recusa', () => {
+    for (const url of [
+      'javascript:alert(1)',
+      'exemplo.com',
+      'https://usuario:senha@example.com/',
+      'https://example.com:8443/',
+      'https://192.168.0.10/',
+      'https://localhost/',
+      'https://impressora.local/',
+      'https://site.test/',
+      'https://www.youtube.com/redirect?q=https%3A%2F%2Fsite-falso.example.com',
+      'https://l.instagram.com/?u=https%3A%2F%2Fsite-falso.example.com',
+      'https://www.google.com.br/url?q=https%3A%2F%2Fsite-falso.example.com',
+    ]) {
+      expect(parseExternalLink(url), url).toBeNull();
+    }
+  });
+});
+
+describe('ExternalVideoCard com link de site (DEC-180)', () => {
+  it('mostra o tipo e o domínio, não carrega nada do site e confirma antes de abrir', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<ExternalVideoCard url="https://noticias.example.com/materia" kind="NOTICIA" />);
+
+    expect(screen.getByText('Notícia')).toBeInTheDocument();
+    expect(screen.getByText('noticias.example.com/materia')).toBeInTheDocument();
+    expect(document.querySelector('iframe, img')).toBeNull();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Abrir em noticias.example.com' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Abrir fora do Faísca?' });
+    const open = within(dialog).getByRole('link', { name: 'Abrir' });
+    expect(open).toHaveAttribute('href', 'https://noticias.example.com/materia');
+    expect(open).toHaveAttribute('target', '_blank');
+    expect(open).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(open).toHaveAttribute('referrerpolicy', 'no-referrer');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // O foco volta ao botão que abriu a confirmação.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir em noticias.example.com' })).toHaveFocus());
+  });
+
+  it('sem tipo, o selo diz Link; em vídeo, o tipo aparece ao lado da plataforma', () => {
+    renderWithQuery(
+      <>
+        <ExternalVideoCard url="https://musica.example.com/faixa/1" />
+        <ExternalVideoCard url="https://youtu.be/dQw4w9WgXcQ" kind="MUSICA" />
+      </>,
+    );
+    expect(screen.getByText('Link')).toBeInTheDocument();
+    expect(screen.getByText('YouTube')).toBeInTheDocument();
+    expect(screen.getByText('Música')).toBeInTheDocument();
   });
 });

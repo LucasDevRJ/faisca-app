@@ -1,12 +1,13 @@
-// Validação, normalização e montagem do player oficial de vídeos externos (DEC-176).
-// Espelha as regras do backend (backend/src/lib/external-video.ts) sem fazer requisições externas.
+// Validação, normalização e montagem do player oficial de vídeos externos (DEC-176) e, desde a
+// DEC-180 (#512), de link de qualquer site. Espelha as regras do backend
+// (backend/src/lib/external-video.ts) sem fazer requisições externas.
 
 export const EXTERNAL_VIDEO_URL_MAX = 500;
 
-export const INVALID_EXTERNAL_VIDEO_MESSAGE =
-  'Use um link válido de Instagram Reels, TikTok, YouTube ou Vimeo.';
+export const INVALID_EXTERNAL_LINK_MESSAGE = 'Use o link de um site, como https://exemplo.com.br.';
 
-export type ExternalVideoProvider = 'instagram' | 'tiktok' | 'youtube' | 'vimeo';
+// 'site' é link de qualquer outro site (DEC-180): só abre fora do Faísca, nunca carrega aqui.
+export type ExternalVideoProvider = 'instagram' | 'tiktok' | 'youtube' | 'vimeo' | 'site';
 
 export type ExternalVideoInfo = {
   provider: ExternalVideoProvider;
@@ -15,6 +16,20 @@ export type ExternalVideoInfo = {
   displayUrl: string;
   embedUrl: string | null;
   aspect: 'vertical' | 'horizontal';
+  // Domínio inteiro, em punycode quando tem acento: é o que a pessoa vê antes de abrir (DEC-180).
+  host: string;
+};
+
+// Tipo do link (DEC-180), escolhido pela pessoa e opcional.
+export const EXTERNAL_LINK_KINDS = ['VIDEO', 'NOTICIA', 'POST', 'MUSICA', 'PODCAST', 'OUTRO'] as const;
+export type ExternalLinkKind = (typeof EXTERNAL_LINK_KINDS)[number];
+export const EXTERNAL_LINK_KIND_LABEL: Record<ExternalLinkKind, string> = {
+  VIDEO: 'Vídeo',
+  NOTICIA: 'Notícia',
+  POST: 'Post',
+  MUSICA: 'Música',
+  PODCAST: 'Podcast',
+  OUTRO: 'Outro',
 };
 
 const INSTAGRAM_HOSTS = new Set(['instagram.com', 'www.instagram.com', 'm.instagram.com']);
@@ -35,6 +50,11 @@ function pathSegments(url: URL): string[] {
 }
 
 export function parseExternalVideoUrl(raw: string): ExternalVideoInfo | null {
+  const info = parseKnownVideo(raw);
+  return info && { ...info, host: new URL(info.normalizedUrl).hostname };
+}
+
+function parseKnownVideo(raw: string): Omit<ExternalVideoInfo, 'host'> | null {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > EXTERNAL_VIDEO_URL_MAX * 2) return null;
 
@@ -180,11 +200,95 @@ export function parseExternalVideoUrl(raw: string): ExternalVideoInfo | null {
   return null;
 }
 
+// Link de qualquer site (DEC-180), com as mesmas regras do backend: força https, tira credenciais,
+// porta, fragmento e rastreio; recusa IP, rede local, domínios reservados e redirecionadores.
+const TRACKING_PARAMS = new Set([
+  'fbclid', 'gclid', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'yclid', 'twclid', 'ttclid', 'li_fat_id',
+  'mc_cid', 'mc_eid', 'igsh', 'igshid', 'si', '_t', '_hsenc', '_hsmi', 'mkt_tok', 'ref_src', 'ref_url',
+]);
+const HOST_LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
+const TOP_LEVEL = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
+const LOCAL_TOP_LEVELS = new Set([
+  'localhost', 'local', 'internal', 'invalid', 'test', 'example', 'arpa', 'lan', 'home', 'corp', 'intranet',
+]);
+const REDIRECT_HOSTS = new Set([
+  'l.instagram.com', 'l.facebook.com', 'lm.facebook.com', 'l.messenger.com', 'l.threads.net', 'out.reddit.com',
+]);
+const GOOGLE_HOST = /^(?:www\.)?google\.[a-z]{2,3}(?:\.[a-z]{2})?$/;
+const FACEBOOK_HOSTS = new Set(['facebook.com', 'www.facebook.com', 'm.facebook.com']);
+
+function isKnownRedirect(host: string, path: string): boolean {
+  const lowerPath = path.toLowerCase();
+  return (
+    REDIRECT_HOSTS.has(host) ||
+    (YOUTUBE_HOSTS.has(host) && (lowerPath === '/redirect' || lowerPath === '/attribution_link')) ||
+    (GOOGLE_HOST.test(host) && lowerPath === '/url') ||
+    (FACEBOOK_HOSTS.has(host) && lowerPath === '/l.php')
+  );
+}
+
+function isTrackingParam(rawKey: string): boolean {
+  let key = rawKey;
+  try {
+    key = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+  } catch {
+    // Chave com % solto: compara do jeito que veio.
+  }
+  key = key.toLowerCase();
+  return TRACKING_PARAMS.has(key) || key.startsWith('utm_');
+}
+
+function parseSiteLink(raw: string): ExternalVideoInfo | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > EXTERNAL_VIDEO_URL_MAX * 2) return null;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  if (url.username || url.password || url.port) return null;
+
+  const host = url.hostname;
+  const labels = host.split('.');
+  const topLevel = labels.at(-1) ?? '';
+  if (labels.length < 2 || !labels.every((label) => HOST_LABEL.test(label))) return null;
+  if (!TOP_LEVEL.test(topLevel) || LOCAL_TOP_LEVELS.has(topLevel)) return null;
+  if (isKnownRedirect(host, url.pathname)) return null;
+
+  const query = url.search
+    .slice(1)
+    .split('&')
+    .filter((part) => part !== '' && !isTrackingParam(part.split('=')[0] ?? ''))
+    .join('&');
+  const normalizedUrl = `https://${host}${url.pathname}${query ? `?${query}` : ''}`;
+  if (normalizedUrl.length > EXTERNAL_VIDEO_URL_MAX) return null;
+  const path = url.pathname === '/' ? '' : url.pathname;
+  return {
+    provider: 'site',
+    providerLabel: host,
+    normalizedUrl,
+    displayUrl: `${host}${path}${query ? '?…' : ''}`,
+    embedUrl: null,
+    aspect: 'horizontal',
+    host,
+  };
+}
+
+// Vídeo de plataforma conhecida primeiro (DEC-176); senão, link de qualquer site (DEC-180).
+export function parseExternalLink(raw: string): ExternalVideoInfo | null {
+  return parseExternalVideoUrl(raw) ?? parseSiteLink(raw);
+}
+
 const URL_IN_TEXT = /https?:\/\/[^\s<>()]+/gi;
 
-// Extrai o primeiro link de vídeo aceito vindo do Web Share Target (url, text ou title).
-// Apps como Instagram e TikTok no Android costumam enviar o link misturado com texto em `text`.
-export function extractSharedVideoUrl(params: {
+// Extrai o primeiro link aceito vindo do Web Share Target (url, text ou title): vídeo conhecido
+// ou qualquer site (DEC-180). Apps no Android costumam enviar o link misturado com texto em `text`.
+// Folga sobre o limite de 500 do link guardado, para a pontuação colada no fim do texto.
+const MAX_SHARED_MATCH = 1000;
+
+export function extractSharedLink(params: {
   url?: string | null;
   text?: string | null;
   title?: string | null;
@@ -192,12 +296,15 @@ export function extractSharedVideoUrl(params: {
   const candidates = [params.url, params.text, params.title];
   for (const candidate of candidates) {
     if (!candidate) continue;
-    const direct = parseExternalVideoUrl(candidate);
+    const direct = parseExternalLink(candidate);
     if (direct) return direct;
     const matches = candidate.match(URL_IN_TEXT) ?? [];
     for (const rawMatch of matches) {
-      const cleaned = rawMatch.replace(/[.,;!?)]+$/, '');
-      const parsed = parseExternalVideoUrl(cleaned);
+      // Link grande demais nunca é aceito; pular antes evita trabalho à toa com texto montado.
+      if (rawMatch.length > MAX_SHARED_MATCH) continue;
+      let cleaned = rawMatch;
+      while (/[.,;!?)]$/.test(cleaned)) cleaned = cleaned.slice(0, -1);
+      const parsed = parseExternalLink(cleaned);
       if (parsed) return parsed;
     }
   }

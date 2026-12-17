@@ -52,9 +52,9 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
         <Field label={FIELD_TEXT.situation.label} text={record.situation} />
         {record.externalVideoUrl && (
           <div className="flex flex-col gap-0.5">
-            <dt className="sr-only">Vídeo externo</dt>
+            <dt className="sr-only">Link</dt>
             <dd>
-              <ExternalVideoCard url={record.externalVideoUrl} />
+              <ExternalVideoCard url={record.externalVideoUrl} kind={record.externalLinkKind} />
             </dd>
           </div>
         )}

@@ -10,7 +10,11 @@ import { isValidDateOnly, nowTimeInAppZone, todayInAppZone } from '../activities
 import { useAccessibility } from '../profile/use-profile';
 import { FIELD_TEXT, TEXT_MAX } from './tension-episode-labels';
 import type { TensionEpisode, TensionEpisodeInput } from './tension-episodes-api';
-import { INVALID_EXTERNAL_VIDEO_MESSAGE, parseExternalVideoUrl } from '../external-videos/external-video';
+import {
+  INVALID_EXTERNAL_LINK_MESSAGE,
+  parseExternalLink,
+  type ExternalLinkKind,
+} from '../external-videos/external-video';
 import { ExternalVideoField } from '../external-videos/external-video-field';
 
 type TextKey = 'situation' | 'behavior' | 'consequence';
@@ -62,6 +66,7 @@ export function TensionEpisodeForm({
     consequence: initial?.consequence ?? '',
   });
   const [externalVideoUrl, setExternalVideoUrl] = useState(initial?.externalVideoUrl ?? initialExternalVideoUrl ?? '');
+  const [linkKind, setLinkKind] = useState<ExternalLinkKind | null>(initial?.externalLinkKind ?? null);
   const [scores, setScores] = useState<Record<ScoreKey, number | null>>({
     tensionLevel: initial?.tensionLevel ?? null,
     vocalizeUrge: initial?.vocalizeUrge ?? null,
@@ -82,8 +87,8 @@ export function TensionEpisodeForm({
       else if (value.length > TEXT_MAX) next[key] = `Este campo pode ter até ${TEXT_MAX} caracteres.`;
     }
     const videoTrimmed = externalVideoUrl.trim();
-    if (videoTrimmed && !parseExternalVideoUrl(videoTrimmed)) {
-      next.externalVideoUrl = INVALID_EXTERNAL_VIDEO_MESSAGE;
+    if (videoTrimmed && !parseExternalLink(videoTrimmed)) {
+      next.externalVideoUrl = INVALID_EXTERNAL_LINK_MESSAGE;
     }
     for (const key of ['tensionLevel', 'vocalizeUrge'] as const) {
       if (scores[key] === null) next[key] = 'Escolha um número de 0 a 10.';
@@ -124,12 +129,15 @@ export function TensionEpisodeForm({
       return;
     }
 
-    const parsedVideo = externalVideoUrl.trim() ? parseExternalVideoUrl(externalVideoUrl.trim()) : null;
+    const parsedVideo = externalVideoUrl.trim() ? parseExternalLink(externalVideoUrl.trim()) : null;
     onSubmit({
       episodeDate: date,
       episodeTime: time || null,
       situation: texts.situation.trim(),
-      ...(parsedVideo ? { externalVideoUrl: parsedVideo.normalizedUrl } : initial && { externalVideoUrl: null }),
+      // Sem link, a API apaga o tipo junto (DEC-180).
+      ...(parsedVideo
+        ? { externalVideoUrl: parsedVideo.normalizedUrl, externalLinkKind: linkKind }
+        : initial && { externalVideoUrl: null }),
       tensionLevel: scores.tensionLevel!,
       vocalizeUrge: scores.vocalizeUrge!,
       behavior: texts.behavior.trim(),
@@ -198,6 +206,8 @@ export function TensionEpisodeForm({
           <ExternalVideoField
             value={externalVideoUrl}
             onChange={setExternalVideoUrl}
+            kind={linkKind}
+            onKindChange={setLinkKind}
             error={fieldError('externalVideoUrl')}
           />
         </>

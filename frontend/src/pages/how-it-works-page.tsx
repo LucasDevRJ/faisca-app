@@ -233,11 +233,17 @@ export function HowItWorksPage() {
         <RecordGuide id="pensamentos" title="Pensamentos — Registro de Pensamentos (RPD)" clinical>
           <p>Organize uma situação, o pensamento que veio, as emoções, o que fez e o que aconteceu depois. Se quiser, acrescente uma explicação alternativa.</p>
           <p><strong>Quem vê:</strong> você e as profissionais a quem liberar Pensamentos. Uma explicação alternativa pode ter prazo próprio.</p>
+          <p>
+            Se algo que você viu ou ouviu fez parte da situação, guarde o <strong>link do que aconteceu</strong>: vídeo,
+            post, notícia, música ou outro site, com o tipo, se quiser. Nada dele carrega sozinho: o vídeo só aparece se
+            você tocar, e os outros sites abrem fora do Faísca depois de você confirmar.
+          </p>
           <Link to="#exemplo-pensamento" className={linkClass}>Ver um exemplo preenchido</Link>
         </RecordGuide>
         <RecordGuide id="tensao" title="Tensão" clinical>
           <p>Anote episódios de tensão, o que estava acontecendo, a intensidade, o que você fez e o que veio depois.</p>
           <p><strong>Quem vê:</strong> você e as profissionais a quem liberar Tensão. A tela também organiza os episódios por semana.</p>
+          <p>Também dá para guardar o link do que aconteceu, como em Pensamentos.</p>
         </RecordGuide>
         <RecordGuide id="acao" title="Ação" clinical>
           <p>Planeje uma ação de prazer, conexão ou realização e, depois, compare o que esperava com o que sentiu.</p>
