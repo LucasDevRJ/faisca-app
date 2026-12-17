@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFinanceCsv, neutralizeCell } from './practice-finance-csv';
+import { buildFinanceCsv, buildYearCsv, neutralizeCell } from './practice-finance-csv';
 import { centsToInput, formatCents, parseAmount, shiftMonth, type PracticeFinanceEntry } from './practice-finance-api';
 
 describe('valores do Financeiro', () => {
@@ -42,5 +42,16 @@ describe('planilha do Financeiro (DEC-177)', () => {
     const csv = buildFinanceCsv([entry]);
     expect(csv.startsWith('﻿"Data";"Horário";"Paciente"')).toBe(true);
     expect(csv).toContain(`"01/12/2026";"14:00";"'=Ficha Fictícia";"Pago";"150,00";"02/12/2026";"Pix"`);
+  });
+
+  it('monta a planilha do ano pela data do pagamento, com o nome neutralizado', () => {
+    const csv = buildYearCsv([
+      { consultationId: 'c1', paidOn: '2026-01-05', startsAt: '2025-12-30T17:00:00Z', name: '=HYPERLINK("http://exemplo.test")', amountCents: 15000, method: 'PIX' },
+      { consultationId: 'c2', paidOn: '2026-01-06', startsAt: '2026-01-06T17:00:00Z', amountCents: 9000, method: null },
+    ]);
+    expect(csv.startsWith('\uFEFF"Data do pagamento";"Data da consulta";"Paciente";"Valor (R$)";"Forma"\r\n')).toBe(true);
+    expect(csv).toContain('"05/01/2026";"30/12/2025";"\'=HYPERLINK(""http://exemplo.test"")";"150,00";"Pix"');
+    // Sem nome (API anterior ainda no ar), a célula fica vazia.
+    expect(csv).toContain('"06/01/2026";"06/01/2026";"";"90,00";""');
   });
 });

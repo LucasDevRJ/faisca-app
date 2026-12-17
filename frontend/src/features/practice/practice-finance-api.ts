@@ -30,6 +30,28 @@ export type PracticeFinance = {
   openBalance: { count: number; cents: number; withoutAmount: number; overdueCount: number };
 };
 
+// Resumo do ano (DEC-178, DEC-179): só o que está pago, pela data do pagamento, com o nome da ficha.
+export type PracticeYearPayment = {
+  consultationId: string;
+  paidOn: string;
+  startsAt: string;
+  // Opcional enquanto a API anterior ainda estiver no ar (o front sobe antes, DEC-056).
+  name?: string;
+  amountCents: number;
+  method: PracticePaymentMethod | null;
+};
+
+export type PracticeFinanceYear = {
+  year: string;
+  totalCents: number;
+  paidCount: number;
+  months: { month: string; receivedCents: number; paidCount: number }[];
+  payments: PracticeYearPayment[];
+};
+
+// O primeiro ano aceito pela API (o mesmo limite do mês).
+export const FIRST_FINANCE_YEAR = 2020;
+
 export type PracticeChargeInput =
   | { status: 'PENDING'; amountCents: number | null }
   | { status: 'PAID'; amountCents: number; paidOn: string; method: PracticePaymentMethod }
@@ -55,6 +77,11 @@ export const paymentMethodLabel: Record<PracticePaymentMethod, string> = {
 export async function fetchPracticeFinance(month: string, practicePatientId?: string, signal?: AbortSignal) {
   const params = practicePatientId ? { month, practicePatientId } : { month };
   const { data } = await api.get<PracticeFinance>('/practice/finance', { params, signal });
+  return data;
+}
+
+export async function fetchPracticeFinanceYear(year: number, signal?: AbortSignal) {
+  const { data } = await api.get<PracticeFinanceYear>('/practice/finance/year', { params: { year: String(year) }, signal });
   return data;
 }
 

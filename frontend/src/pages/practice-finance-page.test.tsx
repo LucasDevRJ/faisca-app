@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { todayInAppZone } from '../features/activities/week';
-import { shiftMonth, type PracticeFinance, type PracticeFinanceEntry } from '../features/practice/practice-finance-api';
+import {
+  shiftMonth, type PracticeFinance, type PracticeFinanceEntry, type PracticeFinanceYear,
+} from '../features/practice/practice-finance-api';
 import { DEFAULT_ACCESSIBILITY, type AccessibilitySettings } from '../features/profile/accessibility';
 import { renderRoute } from '../test/render';
 import { fakeUser, server } from '../test/server';
@@ -152,5 +154,104 @@ describe('Consultório → Financeiro', () => {
     renderRoute(`/consultorio/financeiro?ficha=${fichaId}`);
     expect(await screen.findByText('Você não tem acesso a esta ficha.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: /Consultas de/ })).not.toBeInTheDocument();
+  });
+});
+
+// Resumo do ano (DEC-178): pela data do pagamento, todas as fichas, sem nome de paciente.
+const year = Number(month.slice(0, 4));
+const yearSummary = (paidCount: number): PracticeFinanceYear => ({
+  year: String(year),
+  totalCents: paidCount ? 27000 : 0,
+  paidCount,
+  months: Array.from({ length: 12 }, (_, index) => ({
+    month: `${year}-${String(index + 1).padStart(2, '0')}`,
+    receivedCents: paidCount && index === 0 ? 27000 : 0,
+    paidCount: paidCount && index === 0 ? paidCount : 0,
+  })),
+  payments: paidCount
+    ? [{ consultationId: 'consulta-2', paidOn: `${year}-01-05`, startsAt: `${year}-01-02T17:00:00Z`, name: 'Lia Fictícia', amountCents: 27000, method: 'PIX' }]
+    : [],
+});
+
+describe('Consultório → Financeiro → Ano', () => {
+  it('mostra o total e os 12 meses, anda de ano em ano e baixa a planilha do ano', async () => {
+    const user = userEvent.setup();
+    const years: string[] = [];
+    server.use(
+      http.get(base + '/finance', () => HttpResponse.json(finance([pending, paid]))),
+      http.get(base + '/finance/year', ({ request }) => {
+        const asked = new URL(request.url).searchParams.get('year')!;
+        years.push(asked);
+        return HttpResponse.json({ ...yearSummary(2), year: asked });
+      }),
+    );
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:planilha');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    let fileName = '';
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { fileName = this.download; });
+    renderRoute('/consultorio/financeiro');
+
+    const view = await screen.findByRole('group', { name: 'Visão' });
+    expect(within(view).getByRole('button', { name: 'Mês' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(within(view).getByRole('button', { name: 'Ano' }));
+
+    const total = await screen.findByText(`Recebido em ${year}`);
+    expect(total.parentElement).toHaveTextContent(/R\$\s270,00/);
+    expect(total.parentElement).toHaveTextContent('2 pagamentos · somados pela data do pagamento');
+    const months = screen.getByRole('list', { name: `Recebido por mês em ${year}` });
+    expect(within(months).getAllByRole('listitem')).toHaveLength(12);
+    expect(within(months).getAllByRole('listitem')[0]).toHaveTextContent(/janeiro.*R\$\s270,00, 2 pagamentos/);
+    expect(screen.getByText(/pela data do pagamento\. Na visão Mês/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Próximo ano' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Baixar planilha do ano' }));
+    expect(fileName).toBe(`faisca-financeiro-${year}.csv`);
+    await user.click(screen.getByRole('button', { name: 'Ano anterior' }));
+    expect(await screen.findByText(`Recebido em ${year - 1}`)).toBeInTheDocument();
+    expect(years).toEqual(expect.arrayContaining([String(year), String(year - 1)]));
+
+    await user.click(within(view).getByRole('button', { name: 'Mês' }));
+    expect(await screen.findByText('Recebido no mês')).toBeInTheDocument();
+  });
+
+  it('ano sem pagamentos mostra o estado vazio e a planilha fica desligada', async () => {
+    server.use(http.get(base + '/finance/year', () => HttpResponse.json(yearSummary(0))));
+    renderRoute('/consultorio/financeiro?visao=ano');
+    expect(await screen.findByText(`Nenhum pagamento registrado em ${year}.`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Baixar planilha do ano' })).toBeDisabled();
+    expect(screen.queryByRole('list', { name: `Recebido por mês em ${year}` })).not.toBeInTheDocument();
+  });
+
+  it('com uma ficha escolhida, só o mês: sem a escolha de visão', async () => {
+    const requested: string[] = [];
+    server.use(
+      http.get(base + '/finance', () => HttpResponse.json(finance([pending]))),
+      http.get(base + '/finance/year', ({ request }) => { requested.push(request.url); return HttpResponse.json(yearSummary(1)); }),
+    );
+    renderRoute(`/consultorio/financeiro?ficha=${fichaId}&visao=ano`);
+    expect(await screen.findByText('Lia Fictícia', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Visão' })).not.toBeInTheDocument();
+    expect(requested).toEqual([]);
+  });
+
+  it('não volta antes de 2020, o primeiro ano aceito pela API', async () => {
+    const user = userEvent.setup();
+    server.use(http.get(base + '/finance/year', ({ request }) =>
+      HttpResponse.json({ ...yearSummary(0), year: new URL(request.url).searchParams.get('year')! })));
+    renderRoute('/consultorio/financeiro?visao=ano');
+    await screen.findByText(`Recebido em ${year}`);
+    for (let shown = year; shown > 2020; shown -= 1) {
+      await user.click(screen.getByRole('button', { name: 'Ano anterior' }));
+      await screen.findByText(`Recebido em ${shown - 1}`);
+    }
+    expect(screen.getByRole('button', { name: 'Ano anterior' })).toBeDisabled();
+  });
+
+  it('erro da API aparece sem quebrar a tela', async () => {
+    server.use(http.get(base + '/finance/year', () => HttpResponse.json(
+      { error: { code: 'PRACTICE_INVALID_YEAR', message: 'Escolha um ano até o atual.' } }, { status: 400 },
+    )));
+    renderRoute('/consultorio/financeiro?visao=ano');
+    expect(await screen.findByText('Escolha um ano até o atual.')).toBeInTheDocument();
   });
 });

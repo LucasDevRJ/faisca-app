@@ -908,6 +908,15 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   data do pagamento, a soma dos meses na visão Mês pode ser diferente do total do ano (consulta de
   dezembro paga em janeiro). Não calcula imposto, não emite recibo nem nota e não preenche o
   carnê-leão: só soma o que a profissional registrou.
+- Em **Consultório → Financeiro**, a escolha **Mês | Ano** (`?visao=ano`; com uma ficha escolhida, só
+  o mês). A visão Ano navega de ano em ano (de 2020 até o atual) e mostra o cartão **Recebido em AAAA**,
+  com a quantidade de pagamentos, e os 12 meses com o valor e uma barra proporcional (decorativa; o
+  leitor de tela ouve o valor e a quantidade). Uma linha explica que a soma é pela data do pagamento e
+  que, por isso, pode ser diferente da soma dos meses na visão Mês. **Baixar planilha do ano** gera
+  `faisca-financeiro-AAAA.csv` no aparelho (o nome do arquivo não leva nome de paciente), com data do
+  pagamento, data da consulta, paciente, valor e forma (DEC-179), com a mesma neutralização de células
+  da planilha do mês. Ano sem pagamento mostra
+  um estado vazio neutro, com a planilha desligada.
 - Na **Agenda** (#495), o detalhe de uma consulta que já começou mostra a seção **Pagamento** (A
   receber, Pago ou Sem cobrança, com valor, data e forma) e o botão **Registrar pagamento** ou
   **Alterar pagamento**, que abre a mesma janela do Financeiro. Os dados vêm das rotas do Financeiro

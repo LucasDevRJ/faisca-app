@@ -11,10 +11,10 @@ import { PracticeAccess } from '../features/practice/practice-access';
 import { useAccessibility } from '../features/profile/use-profile';
 import { practiceKey } from '../features/practice/practice-api';
 import { ChargeDialog } from '../features/practice/practice-charge-dialog';
-import { downloadFinanceCsv } from '../features/practice/practice-finance-csv';
+import { downloadFinanceCsv, downloadYearCsv } from '../features/practice/practice-finance-csv';
 import {
-  chargeStatusLabel, fetchPracticeFinance, formatCents, formatMonth, paymentMethodLabel, PRACTICE_FINANCE_PATH, shiftMonth,
-  type PracticeFinanceEntry,
+  chargeStatusLabel, fetchPracticeFinance, fetchPracticeFinanceYear, FIRST_FINANCE_YEAR, formatCents, formatMonth,
+  paymentMethodLabel, PRACTICE_FINANCE_PATH, shiftMonth, type PracticeFinanceEntry,
 } from '../features/practice/practice-finance-api';
 
 type Filter = 'ALL' | 'PENDING' | 'PAID';
@@ -64,9 +64,105 @@ function EntryRow({ entry, onOpen }: { entry: PracticeFinanceEntry; onOpen: (but
   );
 }
 
+// Resumo do ano (DEC-178): o que foi recebido em cada mês, pela data do pagamento.
+const monthOnly = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', month: 'long' });
+
+function YearView({ userId }: { userId: string }) {
+  const currentYear = Number(todayInAppZone().slice(0, 4));
+  const [year, setYear] = useState(currentYear);
+  const client = useQueryClient();
+  const summary = useQuery({
+    queryKey: [...practiceKey(userId), 'finance-year', year],
+    queryFn: ({ signal }) => fetchPracticeFinanceYear(year, signal),
+    retry: false,
+    gcTime: 0,
+  });
+  const denied = summary.isError && getApiError(summary.error).status === 403;
+  useEffect(() => {
+    if (denied) void client.invalidateQueries({ queryKey: [...practiceKey(userId), 'notice'] });
+  }, [denied, client, userId]);
+
+  const data = summary.data;
+  const highest = Math.max(1, ...(data?.months.map((item) => item.receivedCents) ?? []));
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" className="min-w-11 px-0" aria-label="Ano anterior" disabled={year <= FIRST_FINANCE_YEAR}
+            onClick={() => setYear(year - 1)}>‹</Button>
+          <Button variant="secondary" className="min-w-11 px-0" aria-label="Próximo ano" disabled={year >= currentYear}
+            onClick={() => setYear(year + 1)}>›</Button>
+          <p className="font-semibold tabular-nums" aria-live="polite">{year}</p>
+        </div>
+        <Button variant="secondary" disabled={!data?.payments.length}
+          onClick={() => { if (data) downloadYearCsv(data.year, data.payments); }}>Baixar planilha do ano</Button>
+      </div>
+      {summary.isPending && <ListLoading />}
+      {summary.isError && <Alert tone="attention">{getApiError(summary.error).message}</Alert>}
+      {data && (
+        <>
+          <dl className="grid gap-3">
+            <SummaryCard title={`Recebido em ${data.year}`} value={formatCents(data.totalCents)}
+              detail={`${plural(data.paidCount, 'pagamento', 'pagamentos')} · somados pela data do pagamento`} />
+          </dl>
+          {data.paidCount === 0 ? (
+            <EmptyState>Nenhum pagamento registrado em {data.year}.</EmptyState>
+          ) : (
+            <ul className="flex flex-col rounded-lg border border-border bg-surface px-4 py-2 shadow-soft" aria-label={`Recebido por mês em ${data.year}`}>
+              {data.months.map((item) => (
+                <li key={item.month}
+                  className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 border-t border-border py-2 first:border-t-0 sm:grid-cols-[7rem_minmax(0,1fr)_auto]">
+                  <span className="first-letter:uppercase">{monthOnly.format(new Date(`${item.month}-01T12:00:00Z`))}</span>
+                  {/* A barra só repete o valor ao lado, para quem vê. */}
+                  <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-primary/15">
+                    <span className="block h-full rounded-full bg-primary" style={{ width: `${(item.receivedCents / highest) * 100}%` }} />
+                  </span>
+                  <span className={`text-right tabular-nums ${item.receivedCents ? 'font-semibold' : 'text-muted'}`}>
+                    {formatCents(item.receivedCents)}
+                    <span className="sr-only">, {plural(item.paidCount, 'pagamento', 'pagamentos')}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-sm text-muted">
+            Só soma o que você registrou como pago, pela data do pagamento. Na visão Mês, as consultas contam pela
+            data da consulta, por isso os totais podem ser diferentes. Não calcula imposto nem emite recibo.
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
 function PracticeFinanceView({ userId }: { userId: string }) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const fichaId = params.get('ficha') ?? undefined;
+  // A visão Ano soma todas as fichas; com uma ficha escolhida, só o mês.
+  const yearView = !fichaId && params.get('visao') === 'ano';
+
+  function chooseView(year: boolean) {
+    const next = new URLSearchParams(params);
+    if (year) next.set('visao', 'ano');
+    else next.delete('visao');
+    setParams(next);
+  }
+
+  return (
+    <>
+      {!fichaId && (
+        <div role="group" aria-label="Visão" className="grid grid-cols-2 gap-2 sm:flex">
+          <Button variant={yearView ? 'secondary' : 'primary'} aria-pressed={!yearView} onClick={() => chooseView(false)}>Mês</Button>
+          <Button variant={yearView ? 'primary' : 'secondary'} aria-pressed={yearView} onClick={() => chooseView(true)}>Ano</Button>
+        </div>
+      )}
+      {yearView ? <YearView userId={userId} /> : <MonthView userId={userId} fichaId={fichaId} />}
+    </>
+  );
+}
+
+function MonthView({ userId, fichaId }: { userId: string; fichaId: string | undefined }) {
   const [month, setMonth] = useState(() => todayInAppZone().slice(0, 7));
   const [filter, setFilter] = useState<Filter>('ALL');
   const [editing, setEditing] = useState<PracticeFinanceEntry>();
