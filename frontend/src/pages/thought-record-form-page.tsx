@@ -83,6 +83,8 @@ export function NewThoughtRecordPage() {
     situation: '',
     externalVideoUrl: null,
     externalLinkKind: null,
+    externalLinkSensitive: false,
+    externalLinkSensitiveReason: null,
     alternativeExplanation: null,
     alternativeAddedAt: null,
     editable: true,
