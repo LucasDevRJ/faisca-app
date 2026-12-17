@@ -111,8 +111,8 @@ export async function getPracticeFinance(professionalId: string, query: Practice
 
 // Resumo do ano (DEC-178): os pagamentos registrados como pagos, pela data do pagamento, de todas as
 // fichas da dona da sessão (inclusive arquivadas). Consulta desmarcada fica fora, como no mês. Só soma
-// o que a profissional registrou: não calcula imposto nem emite recibo. Sem nome de paciente, como a
-// planilha do mês (DEC-177): a lista serve para a planilha do ano, que também sai sem nome.
+// o que a profissional registrou: não calcula imposto nem emite recibo. A lista traz o nome da ficha,
+// como a planilha do mês (DEC-179, que corrige a DEC-178), só para a própria profissional.
 export async function getPracticeFinanceYear(professionalId: string, query: PracticeFinanceYearQuery) {
   const year = Number(query.year);
   if (year > Number(todayInAppZone().slice(0, 4))) {
@@ -130,7 +130,7 @@ export async function getPracticeFinanceYear(professionalId: string, query: Prac
       amountCents: true,
       paidOn: true,
       method: true,
-      consultation: { select: { startsAt: true } },
+      consultation: { select: { startsAt: true, practicePatient: { select: { name: true } } } },
     },
   });
 
@@ -143,6 +143,7 @@ export async function getPracticeFinanceYear(professionalId: string, query: Prac
     consultationId,
     paidOn: dateToDateOnly(paidOn as Date),
     startsAt: consultation.startsAt,
+    name: consultation.practicePatient.name,
     amountCents: amountCents ?? 0,
     method,
   }));

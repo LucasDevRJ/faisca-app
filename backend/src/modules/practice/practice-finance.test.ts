@@ -238,7 +238,7 @@ type Year = {
   totalCents: number;
   paidCount: number;
   months: { month: string; receivedCents: number; paidCount: number }[];
-  payments: { consultationId: string; paidOn: string; amountCents: number; method: string }[];
+  payments: { consultationId: string; paidOn: string; name: string; amountCents: number; method: string }[];
 };
 const currentYear = () => Number(todayInAppZone().slice(0, 4));
 
@@ -283,6 +283,19 @@ describe('financeiro do Consultório: resumo do ano (regra 1, DEC-178)', () => {
     expect(summary.months).toHaveLength(12);
   });
 
+  it('com pagamentos das duas no mesmo ano, cada uma só vê os nomes das próprias fichas', async () => {
+    const owner = await professional();
+    const other = await professional(PSYCHIATRIST, 'PSIQUIATRIA');
+    await paidCharge(await ficha(owner, 'Ana Fictícia'), `${currentYear()}-01-10`, 15000);
+    await paidCharge(await ficha(other, 'Caio Fictício'), `${currentYear()}-01-11`, 9000);
+    const mine = await yearSummary(owner.agent, currentYear());
+    const theirs = await yearSummary(other.agent, currentYear());
+    expect(mine.payments.map((payment) => payment.name)).toEqual(['Ana Fictícia']);
+    expect(mine.totalCents).toBe(15000);
+    expect(theirs.payments.map((payment) => payment.name)).toEqual(['Caio Fictício']);
+    expect(theirs.totalCents).toBe(9000);
+  });
+
   it('ano inválido, depois do atual ou campo a mais são 400', async () => {
     const owner = await professional();
     for (const year of ['2019', '2026-12', 'abc', '20260', String(currentYear() + 1)]) {
@@ -314,8 +327,8 @@ describe('financeiro do Consultório: resumo do ano (regra 1, DEC-178)', () => {
     expect(summary.months[1]).toEqual({ month: `${year}-02`, receivedCents: 0, paidCount: 0 });
     expect(summary.months[2]).toEqual({ month: `${year}-03`, receivedCents: 20000, paidCount: 1 });
     expect(summary.payments.map((payment) => payment.consultationId)[0]).toBe(first);
-    expect(summary.payments.at(-1)).toMatchObject({ consultationId: march, paidOn: `${year}-03-05`, method: 'PIX' });
-    expect(Object.keys(summary.payments[0]!).sort()).toEqual(['amountCents', 'consultationId', 'method', 'paidOn', 'startsAt']);
+    expect(summary.payments.at(-1)).toMatchObject({ consultationId: march, name: 'Bruno Fictício', paidOn: `${year}-03-05`, method: 'PIX' });
+    expect(Object.keys(summary.payments[0]!).sort()).toEqual(['amountCents', 'consultationId', 'method', 'name', 'paidOn', 'startsAt']);
 
     const previous = await yearSummary(owner.agent, year - 1);
     expect(previous).toMatchObject({ totalCents: 9000, paidCount: 1 });

@@ -4034,3 +4034,17 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   na API a cada leitura. A soma dos meses na visão Mês pode ser diferente do total do ano, e a tela
   diz isso.
 - **Entrega:** API antes das telas (DEC-056).
+
+## DEC-179 — Planilha do ano com o nome do paciente, como a do mês (#496) (16/12/2026)
+
+- **Decisão:** a lista de pagamentos de `GET /practice/finance/year` (DEC-178) passa a trazer o nome
+  da ficha, e a planilha do ano ganha a coluna **Paciente**, como a planilha do mês (DEC-177). Corrige
+  a DEC-178, que tirou o nome por engano: a SPEC dizia que a planilha do mês sai "sem nome de
+  paciente" sobre o **nome do arquivo**, e não sobre o conteúdo. O nome do arquivo continua sem nome
+  de paciente (`faisca-financeiro-AAAA.csv`).
+- **Autorização:** nada muda. A dona vem da sessão e a lista só traz fichas dela; o nome já aparece
+  para ela no Financeiro do mês. `payments` e `name` continuam fora do log (regra 7).
+- **Motivo:** o desenho aprovado pelo usuário tinha a coluna Paciente, e conferir quem pagou é o uso
+  principal da planilha. As duas planilhas ficam iguais.
+- **Limite conhecido:** o mesmo da DEC-177: a planilha com nomes fica no aparelho de quem baixa, que
+  responde por guardá-la.
