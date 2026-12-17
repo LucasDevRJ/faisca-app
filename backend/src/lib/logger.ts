@@ -80,6 +80,8 @@ const SENSITIVE_KEYS = [
   'reviewedText',
   // Vídeos externos em registros (DEC-176): o link pode indicar gatilhos ou temas clínicos.
   'externalVideoUrl',
+  // Tipo do link (DEC-180): junto com o registro, também diz algo sobre o gatilho.
+  'externalLinkKind',
   'syntheses',
   'sections',
   'sensitive',

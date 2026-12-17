@@ -202,3 +202,173 @@ describe('vídeos externos em Pensamentos e Tensão (DEC-176)', () => {
     expect(deniedWrite.status).toBe(403);
   });
 });
+
+// Link de qualquer site e tipo do link (DEC-180, #512). Domínios fictícios ou de exemplo.
+describe('link de qualquer site e tipo do link (DEC-180)', () => {
+  const NEWS = 'https://noticias.example.com/materia-ficticia?id=7&utm_source=zap&fbclid=abc#topo';
+  const NEWS_SAVED = 'https://noticias.example.com/materia-ficticia?id=7';
+
+  it('guarda link de site qualquer, sem rastreio, com o tipo escolhido, nas duas áreas', async () => {
+    const agent = await loginAgent(PATIENT);
+
+    const thought = await agent
+      .post('/thought-records')
+      .send(thoughtBody({ externalVideoUrl: NEWS, externalLinkKind: 'NOTICIA' }));
+    expect(thought.status).toBe(201);
+    expect(thought.body.thoughtRecord).toMatchObject({ externalVideoUrl: NEWS_SAVED, externalLinkKind: 'NOTICIA' });
+
+    const tension = await agent
+      .post('/tension-episodes')
+      .send(tensionBody({ externalVideoUrl: 'https://musica.example.com/faixa/1?si=x', externalLinkKind: 'MUSICA' }));
+    expect(tension.status).toBe(201);
+    expect(tension.body.tensionEpisode).toMatchObject({
+      externalVideoUrl: 'https://musica.example.com/faixa/1',
+      externalLinkKind: 'MUSICA',
+    });
+
+    // Sem tipo, o campo vem null.
+    const plain = await agent.post('/thought-records').send(thoughtBody({ externalVideoUrl: NEWS }));
+    expect(plain.body.thoughtRecord.externalLinkKind).toBeNull();
+  });
+
+  it('na edição troca só o tipo, e apagar o link apaga o tipo', async () => {
+    const agent = await loginAgent(PATIENT);
+    const created = await agent
+      .post('/thought-records')
+      .send(thoughtBody({ externalVideoUrl: NEWS, externalLinkKind: 'NOTICIA' }));
+    const id = created.body.thoughtRecord.id;
+
+    const onlyKind = await agent.patch(`/thought-records/${id}`).send({ externalLinkKind: 'POST' });
+    expect(onlyKind.status).toBe(200);
+    expect(onlyKind.body.thoughtRecord).toMatchObject({ externalVideoUrl: NEWS_SAVED, externalLinkKind: 'POST' });
+
+    const otherLink = await agent.patch(`/thought-records/${id}`).send({ externalVideoUrl: 'https://outro.example.com/' });
+    expect(otherLink.body.thoughtRecord).toMatchObject({ externalVideoUrl: 'https://outro.example.com/', externalLinkKind: 'POST' });
+
+    const cleared = await agent.patch(`/thought-records/${id}`).send({ externalVideoUrl: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.thoughtRecord).toMatchObject({ externalVideoUrl: null, externalLinkKind: null });
+
+    const tension = await agent
+      .post('/tension-episodes')
+      .send(tensionBody({ externalVideoUrl: NEWS, externalLinkKind: 'NOTICIA' }));
+    const tensionCleared = await agent
+      .patch(`/tension-episodes/${tension.body.tensionEpisode.id}`)
+      .send({ externalLinkKind: null });
+    expect(tensionCleared.body.tensionEpisode).toMatchObject({ externalVideoUrl: NEWS_SAVED, externalLinkKind: null });
+  });
+
+  it('tipo sem link, tipo fora da lista e link de rede local são 400, e nada é gravado', async () => {
+    const agent = await loginAgent(PATIENT);
+
+    const kindAlone = await agent.post('/thought-records').send(thoughtBody({ externalLinkKind: 'NOTICIA' }));
+    expect(kindAlone.status).toBe(400);
+    expect(kindAlone.body.error.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: 'externalLinkKind' })]),
+    );
+    const unknownKind = await agent
+      .post('/tension-episodes')
+      .send(tensionBody({ externalVideoUrl: NEWS, externalLinkKind: 'FOFOCA' }));
+    expect(unknownKind.status).toBe(400);
+    const localLink = await agent
+      .post('/thought-records')
+      .send(thoughtBody({ externalVideoUrl: 'https://192.168.0.10/painel' }));
+    expect(localLink.status).toBe(400);
+    expect(await prisma.thoughtRecord.count()).toBe(0);
+    expect(await prisma.tensionEpisode.count()).toBe(0);
+
+    const noLink = await agent.post('/tension-episodes').send(tensionBody());
+    const kindOnEmpty = await agent
+      .patch(`/tension-episodes/${noLink.body.tensionEpisode.id}`)
+      .send({ externalLinkKind: 'POST' });
+    expect(kindOnEmpty.status).toBe(400);
+    expect(kindOnEmpty.body.error.code).toBe('LINK_KIND_WITHOUT_LINK');
+    expect((await prisma.tensionEpisode.findUniqueOrThrow({ where: { id: noLink.body.tensionEpisode.id } })).externalLinkKind).toBeNull();
+  });
+
+  it('edições ao mesmo tempo (apagar o link e escolher o tipo) nunca dão 500', async () => {
+    const agent = await loginAgent(PATIENT);
+    for (let round = 0; round < 5; round += 1) {
+      const created = await agent
+        .post('/thought-records')
+        .send(thoughtBody({ externalVideoUrl: NEWS, externalLinkKind: 'NOTICIA' }));
+      const id = created.body.thoughtRecord.id;
+      const [clear, kind] = await Promise.all([
+        agent.patch(`/thought-records/${id}`).send({ externalVideoUrl: null }),
+        agent.patch(`/thought-records/${id}`).send({ externalLinkKind: 'POST' }),
+      ]);
+      expect(clear.status).toBe(200);
+      expect([200, 400]).toContain(kind.status);
+      const saved = await prisma.thoughtRecord.findUniqueOrThrow({ where: { id } });
+      expect(saved.externalLinkKind === null || saved.externalVideoUrl !== null).toBe(true);
+    }
+  });
+
+  it('o banco recusa tipo sem link (CHECK)', async () => {
+    await expect(
+      prisma.thoughtRecord.create({
+        data: {
+          userId: patientId,
+          situationDate: dateOnlyToDate(today()),
+          situation: 'Situação',
+          automaticThought: 'Pensamento',
+          beliefLevel: 5,
+          behavior: 'Comportamento',
+          consequence: 'Consequência',
+          externalLinkKind: 'NOTICIA',
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('imutabilidade (regra 2): trocar o tipo depois do dia é 409', async () => {
+    const agent = await loginAgent(PATIENT);
+    const old = await prisma.tensionEpisode.create({
+      data: {
+        userId: patientId,
+        episodeDate: dateOnlyToDate(today()),
+        situation: 'Situação antiga',
+        externalVideoUrl: NEWS_SAVED,
+        externalLinkKind: 'NOTICIA',
+        tensionLevel: 6,
+        vocalizeUrge: 4,
+        behavior: 'Comportamento',
+        consequence: 'Consequência',
+        createdAt: yesterday(),
+      },
+    });
+    const res = await agent.patch(`/tension-episodes/${old.id}`).send({ externalLinkKind: 'POST' });
+    expect(res.status).toBe(409);
+    expect((await prisma.tensionEpisode.findUniqueOrThrow({ where: { id: old.id } })).externalLinkKind).toBe('NOTICIA');
+  });
+
+  it('autorização (regra 1): a profissional lê link e tipo só com vínculo e área, e não altera', async () => {
+    const patientAgent = await loginAgent(PATIENT);
+    const created = await patientAgent
+      .post('/thought-records')
+      .send(thoughtBody({ externalVideoUrl: NEWS, externalLinkKind: 'NOTICIA' }));
+    await prisma.therapistLink.create({
+      data: { patientId, therapistId, method: 'CODE', kind: 'PSICOLOGIA', sharedAreas: ['THOUGHT_RECORDS'] },
+    });
+    const range = { from: today(), to: today() };
+
+    const therapistAgent = await loginAgent(THERAPIST);
+    const allowed = await therapistAgent.get(`/therapist/patients/${patientId}/thought-records`).query(range);
+    expect(allowed.status).toBe(200);
+    expect(allowed.body.thoughtRecords[0]).toMatchObject({ externalVideoUrl: NEWS_SAVED, externalLinkKind: 'NOTICIA' });
+
+    const otherAgent = await loginAgent(OTHER_THERAPIST);
+    const denied = await otherAgent.get(`/therapist/patients/${patientId}/thought-records`).query(range);
+    expect(denied.status).toBe(403);
+
+    const write = await therapistAgent
+      .patch(`/therapist/patients/${patientId}/thought-records/${created.body.thoughtRecord.id}`)
+      .send({ externalLinkKind: 'POST' });
+    expect(write.status).toBe(403);
+    const ownRoute = await therapistAgent
+      .patch(`/thought-records/${created.body.thoughtRecord.id}`)
+      .send({ externalLinkKind: 'POST' });
+    expect(ownRoute.status).toBe(403);
+    expect((await prisma.thoughtRecord.findUniqueOrThrow({ where: { id: created.body.thoughtRecord.id } })).externalLinkKind).toBe('NOTICIA');
+  });
+});

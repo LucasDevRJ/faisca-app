@@ -186,6 +186,7 @@ describe('POST /thought-records', () => {
       situationDate: today(),
       situation: 'Situação fictícia no trabalho',
       externalVideoUrl: null,
+      externalLinkKind: null,
       automaticThought: 'Pensamento fictício',
       beliefLevel: 7,
       emotions: [

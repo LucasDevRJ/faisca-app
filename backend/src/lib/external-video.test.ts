@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { externalVideoUrlSchema, parseExternalVideoUrl } from './external-video.js';
+import {
+  externalVideoUrlSchema,
+  linkKindChange,
+  parseExternalLinkUrl,
+  parseExternalVideoUrl,
+} from './external-video.js';
 
 describe('parseExternalVideoUrl', () => {
   it('aceita e normaliza Instagram Reels e publicações removendo rastreio', () => {
@@ -63,7 +68,7 @@ describe('parseExternalVideoUrl', () => {
     });
   });
 
-  it('rejeita domínios não aceitos, protocolos perigosos, credenciais e URLs malformadas', () => {
+  it('não reconhece como vídeo domínios parecidos, credenciais, porta e páginas sem vídeo', () => {
     const invalid = [
       '',
       'texto solto',
@@ -78,11 +83,90 @@ describe('parseExternalVideoUrl', () => {
     ];
     for (const url of invalid) {
       expect(parseExternalVideoUrl(url), url).toBeNull();
-      expect(externalVideoUrlSchema.safeParse(url).success, url).toBe(false);
     }
   });
 
   it('schema aceita null para remover o link', () => {
     expect(externalVideoUrlSchema.parse(null)).toBeNull();
+  });
+});
+
+// Link de qualquer site e tipo do link (DEC-180, #512). Domínios fictícios ou de exemplo.
+describe('parseExternalLinkUrl', () => {
+  it('aceita qualquer site https, força https e tira rastreio, fragmento e nada mais', () => {
+    expect(parseExternalLinkUrl('https://noticias.example.com/economia/materia-ficticia?id=42&utm_source=zap&fbclid=abc#comentarios'))
+      .toBe('https://noticias.example.com/economia/materia-ficticia?id=42');
+    expect(parseExternalLinkUrl('http://Blog.Example.com/post')).toBe('https://blog.example.com/post');
+    expect(parseExternalLinkUrl('https://musica.example.com/track/1a2b?si=xyz')).toBe('https://musica.example.com/track/1a2b');
+    expect(parseExternalLinkUrl('https://example.com')).toBe('https://example.com/');
+    // A busca que fica não é recodificada.
+    expect(parseExternalLinkUrl('https://busca.example.com/?q=caf%C3%A9%20quente&UTM_Medium=x')).toBe(
+      'https://busca.example.com/?q=caf%C3%A9%20quente',
+    );
+    // Domínio com acento vira punycode, que mostra o endereço de verdade.
+    expect(parseExternalLinkUrl('https://exemplo-ação.example.com/a')).toBe('https://xn--exemplo-ao-n5a1c.example.com/a');
+  });
+
+  it('recusa protocolo perigoso, credenciais, porta, IP, rede local e domínio reservado', () => {
+    const invalid = [
+      '',
+      'texto solto',
+      'example.com',
+      'javascript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'ftp://example.com/arquivo',
+      'https://usuario:senha@example.com/',
+      'https://example.com:8443/',
+      'https://192.168.0.10/painel',
+      'https://[::1]/',
+      'https://localhost/',
+      'https://impressora.local/',
+      'https://site-invalido.test/video',
+      'https://servidor/',
+      'https://-ruim.com/',
+      // Redirecionadores conhecidos mostrariam um domínio confiável e levariam a outro site.
+      'https://www.youtube.com/redirect?q=https%3A%2F%2Fsite-falso.example.com',
+      'https://l.instagram.com/?u=https%3A%2F%2Fsite-falso.example.com',
+      'https://l.facebook.com/l.php?u=https%3A%2F%2Fsite-falso.example.com',
+      'https://www.facebook.com/l.php?u=https%3A%2F%2Fsite-falso.example.com',
+      'https://www.google.com/url?q=https%3A%2F%2Fsite-falso.example.com',
+      'https://www.google.com.br/url?q=https%3A%2F%2Fsite-falso.example.com',
+    ];
+    for (const url of invalid) {
+      expect(parseExternalLinkUrl(url), url).toBeNull();
+      expect(externalVideoUrlSchema.safeParse(url).success, url).toBe(false);
+    }
+  });
+
+  it('o schema guarda vídeo conhecido no formato antigo e qualquer outro site no novo', () => {
+    expect(externalVideoUrlSchema.parse('https://youtu.be/dQw4w9WgXcQ?si=abc')).toBe('https://youtu.be/dQw4w9WgXcQ');
+    // Página do YouTube que não é vídeo vira link comum.
+    expect(externalVideoUrlSchema.parse('https://www.youtube.com/@canal-ficticio?utm_source=x')).toBe(
+      'https://www.youtube.com/@canal-ficticio',
+    );
+    expect(externalVideoUrlSchema.safeParse(`https://example.com/${'a'.repeat(500)}`).success).toBe(false);
+  });
+});
+
+describe('linkKindChange', () => {
+  const withLink = { externalVideoUrl: 'https://example.com/', externalLinkKind: 'NOTICIA' as const };
+  const withoutLink = { externalVideoUrl: null, externalLinkKind: null };
+
+  it('troca, apaga ou mantém o tipo quando há link', () => {
+    expect(linkKindChange(withLink, { externalLinkKind: 'MUSICA' })).toEqual({ externalLinkKind: 'MUSICA' });
+    expect(linkKindChange(withLink, { externalLinkKind: null })).toEqual({ externalLinkKind: null });
+    expect(linkKindChange(withLink, { externalVideoUrl: 'https://outro.example.com/' })).toEqual({});
+  });
+
+  it('apagar o link apaga o tipo, e tipo sem link é recusado', () => {
+    expect(linkKindChange(withLink, { externalVideoUrl: null })).toEqual({ externalLinkKind: null });
+    expect(linkKindChange(withoutLink, { externalLinkKind: null })).toEqual({});
+    expect(() => linkKindChange(withoutLink, { externalLinkKind: 'POST' })).toThrow(/cole também o link/);
+    expect(() => linkKindChange(withLink, { externalVideoUrl: null, externalLinkKind: 'POST' })).toThrow(
+      /cole também o link/,
+    );
+    expect(linkKindChange(withoutLink, { externalVideoUrl: 'https://example.com/', externalLinkKind: 'POST' })).toEqual({
+      externalLinkKind: 'POST',
+    });
   });
 });

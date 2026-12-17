@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { externalVideoUrlSchema } from '../../lib/external-video.js';
+import { externalLinkKindSchema, externalVideoUrlSchema, LINK_KIND_REFINE } from '../../lib/external-video.js';
 import { LIST_MAX_DAYS, THERAPIST_LIST_MAX_DAYS, listQuerySchema } from '../activities/activities.schema.js';
 
 // Limite da DEC-042, em 5000 pela DEC-053. O mesmo valor está no CHECK do banco.
@@ -33,27 +33,34 @@ const fields = {
   episodeTime: timeSchema,
   situation: textSchema('Conte o que estava acontecendo.'),
   externalVideoUrl: externalVideoUrlSchema,
+  externalLinkKind: externalLinkKindSchema,
   tensionLevel: scoreSchema,
   vocalizeUrge: scoreSchema,
   behavior: textSchema('Conte o que você fez.'),
   consequence: textSchema('Conte o que aconteceu depois.'),
 };
 
-// Tudo obrigatório, menos a hora (SPEC) e o link de vídeo externo (DEC-176). Objetos estritos: campo a mais é 400.
-export const createTensionEpisodeSchema = z.strictObject({
-  ...fields,
-  episodeTime: fields.episodeTime.optional(),
-  externalVideoUrl: fields.externalVideoUrl.optional(),
-  repeatFromId: z.uuid().optional(),
-});
+// Tudo obrigatório, menos a hora (SPEC), o link (DEC-176, DEC-180) e o tipo dele. Objetos estritos:
+// campo a mais é 400.
+export const createTensionEpisodeSchema = z
+  .strictObject({
+    ...fields,
+    episodeTime: fields.episodeTime.optional(),
+    externalVideoUrl: fields.externalVideoUrl.optional(),
+    externalLinkKind: fields.externalLinkKind.optional(),
+    repeatFromId: z.uuid().optional(),
+  })
+  .refine(LINK_KIND_REFINE.check, LINK_KIND_REFINE.params);
 
-// Na edição, manda só o que mudou. episodeTime: null apaga a hora; externalVideoUrl: null apaga o link.
+// Na edição, manda só o que mudou. episodeTime: null apaga a hora; externalVideoUrl: null apaga o link
+// e o tipo dele; externalLinkKind: null apaga só o tipo (DEC-180).
 export const updateTensionEpisodeSchema = z
   .strictObject({
     episodeDate: fields.episodeDate.optional(),
     episodeTime: fields.episodeTime.optional(),
     situation: fields.situation.optional(),
     externalVideoUrl: fields.externalVideoUrl.optional(),
+    externalLinkKind: fields.externalLinkKind.optional(),
     tensionLevel: fields.tensionLevel.optional(),
     vocalizeUrge: fields.vocalizeUrge.optional(),
     behavior: fields.behavior.optional(),

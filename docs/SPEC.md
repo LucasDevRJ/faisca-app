@@ -196,7 +196,7 @@ Registro da TCC, independente das atividades. O paciente alterna entre as abas *
 - Campos, **todos obrigatórios**, menos o link de vídeo externo, a explicação alternativa e o "como me sinto agora":
   - **dia da situação** (sem horário, até hoje), separado de quando foi registrado;
   - **situação**, **pensamento automático**, **comportamento** e **consequência**: texto de 1 a 5000 caracteres (DEC-053);
-  - **link de vídeo externo** (opcional, DEC-176): URL de Instagram Reels/publicações, TikTok, YouTube ou Vimeo (até 500 caracteres após normalização, sem parâmetros de rastreio e sem requisição HTTP pelo servidor). Exibido logo abaixo da **Situação** sem reprodução automática nem carregamento antes do toque em **Carregar vídeo externo**, com **Abrir na plataforma** sempre disponível; no PWA instalado, o destino `/compartilhar` (Web Share Target) pré-preenche o link. Segue as mesmas permissões de compartilhamento da área e a regra de imutabilidade após o dia do registro (**409**).
+  - **link** (opcional, DEC-176 e DEC-180): vídeo de Instagram Reels/publicações, TikTok, YouTube ou Vimeo, ou **link de qualquer site** `https` (notícia, post, música, podcast…). Até 500 caracteres após normalização: força `https`, sem usuário, senha, porta, fragmento ou parâmetros de rastreio (`utm_*`, `fbclid`, `gclid`, `si`…); recusa IP, `localhost`, rede local e domínios reservados; sem requisição HTTP pelo servidor. Com o link, a pessoa pode escolher o **tipo** (Vídeo, Notícia, Post, Música, Podcast ou Outro), opcional; tipo sem link é **400**, e apagar o link apaga o tipo. Na API o campo continua `externalVideoUrl`, com o tipo em `externalLinkKind`. Exibido logo abaixo da **Situação** sem reprodução automática nem carregamento antes do toque em **Carregar vídeo externo**, com **Abrir na plataforma** sempre disponível; no PWA instalado, o destino `/compartilhar` (Web Share Target) pré-preenche o link. Segue as mesmas permissões de compartilhamento da área e a regra de imutabilidade após o dia do registro (**409**).
   - **o quanto acredito nesse pensamento**: inteiro de 0 a 10;
   - **emoções**: uma ou mais, cada uma com **intensidade** inteira de 0 a 10, sem repetir.
     Lista: tristeza, ansiedade, medo, raiva, culpa, vergonha, frustração, solidão, alegria, alívio e
@@ -227,7 +227,7 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
     hora não pode ser depois de agora;
   - **situação** (o que estava acontecendo), **o que fez** e **o que aconteceu depois**: texto de 1 a
     5000 caracteres (DEC-053);
-  - **link de vídeo externo** (opcional, DEC-176): mesmas regras de validação, privacidade, carregamento sob demanda, abertura externa, Web Share Target, compartilhamento da área e imutabilidade (**409**) descritas em **Pensamentos**.
+  - **link** (opcional, DEC-176 e DEC-180), com o **tipo** opcional: mesmas regras de validação, privacidade, carregamento sob demanda, abertura externa, Web Share Target, compartilhamento da área e imutabilidade (**409**) descritas em **Pensamentos**.
   - **tensão**: inteiro de 0 a 10 ("nenhuma" a "muito forte");
   - **vontade de vocalizar**: inteiro de 0 a 10 ("nenhuma" a "muito forte"). Cobre o tique vocal ou
     de ansiedade, a forma de expressar a ansiedade: falando, gritando ou se movimentando.

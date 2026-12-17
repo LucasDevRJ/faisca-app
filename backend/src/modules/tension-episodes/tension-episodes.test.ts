@@ -193,6 +193,7 @@ describe('POST /tension-episodes', () => {
       episodeTime: '14:30',
       situation: 'Situação fictícia na fila do mercado',
       externalVideoUrl: null,
+      externalLinkKind: null,
       tensionLevel: 8,
       vocalizeUrge: 6,
       behavior: 'Comportamento fictício',

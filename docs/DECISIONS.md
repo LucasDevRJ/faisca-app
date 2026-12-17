@@ -4048,3 +4048,37 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   principal da planilha. As duas planilhas ficam iguais.
 - **Limite conhecido:** o mesmo da DEC-177: a planilha com nomes fica no aparelho de quem baixa, que
   responde por guardá-la.
+
+## DEC-180 — Link de qualquer site no registro, com o tipo do link (#512) (17/12/2026)
+
+- **Decisão:** o link de Pensamentos e de Episódios de tensão (DEC-176) passa a aceitar **qualquer
+  site `https`**, não só vídeo de Instagram, TikTok, YouTube ou Vimeo. Vídeo dessas plataformas
+  continua no formato e no carregamento sob demanda da DEC-176; qualquer outro link é guardado
+  normalizado e aparece como cartão com o domínio e "Abrir em <domínio>", com confirmação antes de
+  sair do Faísca, também na visão da profissional.
+- **Normalização, sem requisição:** o servidor só lê o texto do link, nunca o busca (sem SSRF). Força
+  `https`, tira usuário, senha, porta, fragmento e parâmetros de rastreio (`utm_*`, `fbclid`, `gclid`,
+  `si` e outros); o resto da busca fica como veio. Recusa IP, `localhost`, nomes sem ponto, rede
+  local (`.local`, `.internal`…) e domínios reservados (`.test`, `.example`, `.invalid`). Domínio com
+  acento é guardado em punycode, que mostra o endereço de verdade. Limite de 500 caracteres, como antes.
+- **Tipo do link:** coluna nova e opcional `externalLinkKind` (Vídeo, Notícia, Post, Música, Podcast
+  ou Outro), escolhida pela pessoa. Só existe com link (Zod, service e `CHECK`); apagar o link apaga o
+  tipo. Entra em `SENSITIVE_KEYS` (regra 7), porque junto do registro diz algo sobre o gatilho.
+- **Contrato e banco:** a coluna e o campo da API continuam `externalVideoUrl`, para não renomear em
+  duas etapas; a migration só acrescenta o enum, a coluna do tipo e o `CHECK`. O front que está no
+  ar continua funcionando e só passa a mostrar links comuns no PR das telas (DEC-056).
+- **Autorização:** nada muda. Regra 1 (a profissional só lê, com vínculo ativo, área liberada e
+  aceites) e regra 2 (link e tipo travados depois do dia do registro, **409**).
+- **Motivo:** na TCC, o gatilho nem sempre é um vídeo: pode ser uma notícia, um post, uma música ou
+  um podcast. Imagem e GIF por link não são carregados dentro do Faísca (rastreio, troca do conteúdo e
+  reexposição ao gatilho); imagem dentro do registro é a #513, por anexo.
+- **Redirecionadores:** endereços conhecidos que mostram um domínio confiável e levam a outro site
+  (`youtube.com/redirect`, `l.instagram.com`, `l.facebook.com`, `facebook.com/l.php`, `google.*/url` e
+  semelhantes) são recusados. Encurtadores em geral passam, com o domínio do encurtador à mostra.
+- **Edição ao mesmo tempo:** quando o tipo novo depende do link já guardado, a gravação confere que
+  ele continua lá; se outra edição o apagou, a resposta é **400**, e não um erro do `CHECK`.
+- **Limite conhecido:** o Faísca não sabe o que há no site; o domínio visível e a confirmação antes
+  de abrir são a proteção. O aviso de privacidade não muda: o texto não fala só em vídeo, e o dado
+  guardado (um endereço) é o mesmo da DEC-176. O filtro de rede local é só pelo nome (um nome
+  público pode apontar para IP interno): se um dia o servidor buscar o link (prévia com título ou
+  imagem), será preciso conferir o IP de destino, e não só o nome, para não abrir um SSRF.
