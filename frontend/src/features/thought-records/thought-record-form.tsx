@@ -25,6 +25,8 @@ import { FieldError } from '../../components/ui/field-error';
 import {
   INVALID_EXTERNAL_LINK_MESSAGE,
   parseExternalLink,
+  normalizeSensitiveReason,
+  SENSITIVE_REASON_MAX,
   type ExternalLinkKind,
 } from '../external-videos/external-video';
 import { ExternalVideoField } from '../external-videos/external-video-field';
@@ -78,6 +80,8 @@ export function ThoughtRecordForm({
   });
   const [externalVideoUrl, setExternalVideoUrl] = useState(initial?.externalVideoUrl ?? initialExternalVideoUrl ?? '');
   const [linkKind, setLinkKind] = useState<ExternalLinkKind | null>(initial?.externalLinkKind ?? null);
+  const [linkSensitive, setLinkSensitive] = useState(initial?.externalLinkSensitive ?? false);
+  const [sensitiveReason, setSensitiveReason] = useState(initial?.externalLinkSensitiveReason ?? '');
   const [belief, setBelief] = useState<number | null>(initial?.beliefLevel ?? null);
   const [emotions, setEmotions] = useState<Partial<Record<Emotion, EmotionState>>>(() =>
     Object.fromEntries(
@@ -115,6 +119,9 @@ export function ThoughtRecordForm({
     if (videoTrimmed && !parseExternalLink(videoTrimmed)) {
       next.externalVideoUrl = INVALID_EXTERNAL_LINK_MESSAGE;
     }
+    if (videoTrimmed && linkSensitive && normalizeSensitiveReason(sensitiveReason).length > SENSITIVE_REASON_MAX) {
+      next.externalLinkSensitiveReason = `O motivo pode ter até ${SENSITIVE_REASON_MAX} caracteres.`;
+    }
     if (belief === null) next.beliefLevel = 'Escolha um número de 0 a 10.';
     if (selected.length === 0) next.emotions = 'Escolha pelo menos uma emoção.';
     for (const emotion of selected) {
@@ -130,7 +137,7 @@ export function ThoughtRecordForm({
   }
 
   function stepBelongsToKey(key: string): number {
-    if (key === 'situationDate' || key === 'situation' || key === 'externalVideoUrl') return 0;
+    if (key === 'situationDate' || key === 'situation' || key.startsWith('external')) return 0;
     if (key === 'automaticThought' || key === 'beliefLevel') return 1;
     if (key === 'emotions' || key === 'otherLabel' || key.startsWith('intensity.')) return 2;
     if (key === 'behavior' || key === 'consequence') return 3;
@@ -172,7 +179,12 @@ export function ThoughtRecordForm({
       situation: texts.situation.trim(),
       // Sem link, a API apaga o tipo junto (DEC-180).
       ...(parsedVideo
-        ? { externalVideoUrl: parsedVideo.normalizedUrl, externalLinkKind: linkKind }
+        ? {
+            externalVideoUrl: parsedVideo.normalizedUrl,
+            externalLinkKind: linkKind,
+            externalLinkSensitive: linkSensitive,
+            externalLinkSensitiveReason: linkSensitive ? normalizeSensitiveReason(sensitiveReason) || null : null,
+          }
         : initial && { externalVideoUrl: null }),
       automaticThought: texts.automaticThought.trim(),
       beliefLevel: belief!,
@@ -255,6 +267,11 @@ export function ThoughtRecordForm({
             onChange={setExternalVideoUrl}
             kind={linkKind}
             onKindChange={setLinkKind}
+            sensitive={linkSensitive}
+            onSensitiveChange={setLinkSensitive}
+            reason={sensitiveReason}
+            onReasonChange={setSensitiveReason}
+            reasonError={fieldError('externalLinkSensitiveReason')}
             error={fieldError('externalVideoUrl')}
           />
         </>

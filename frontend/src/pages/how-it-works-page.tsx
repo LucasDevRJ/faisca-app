@@ -238,6 +238,11 @@ export function HowItWorksPage() {
             post, notícia, música ou outro site, com o tipo, se quiser. Nada dele carrega sozinho: o vídeo só aparece se
             você tocar, e os outros sites abrem fora do Faísca depois de você confirmar.
           </p>
+          <p>
+            Se o conteúdo pode ser pesado para rever, marque o <strong>aviso de conteúdo sensível</strong> e, se quiser,
+            escreva o motivo. O link fica escondido, para você e para a profissional, até alguém tocar em{' '}
+            <strong>Ver mesmo assim</strong>.
+          </p>
           <Link to="#exemplo-pensamento" className={linkClass}>Ver um exemplo preenchido</Link>
         </RecordGuide>
         <RecordGuide id="tensao" title="Tensão" clinical>

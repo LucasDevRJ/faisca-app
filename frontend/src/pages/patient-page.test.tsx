@@ -334,6 +334,29 @@ describe('/pacientes/:id: aba Registro de Pensamentos (DEC-040)', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?semana=2026-09-14'));
   });
 
+  it('registro com aviso de conteúdo sensível: a profissional vê o motivo e escolhe ver o link, sem gravar nada (DEC-181)', async () => {
+    const { writes } = patientApi();
+    thoughtsApi([
+      fakeThoughtRecord({
+        situation: 'Situação da paciente',
+        situationDate: '2026-09-22',
+        externalVideoUrl: 'https://noticias.example.com/materia',
+        externalLinkSensitive: true,
+        externalLinkSensitiveReason: 'Morte ou luto',
+      }),
+    ]);
+    const user = userEvent.setup();
+    renderRoute(`${path}?aba=pensamentos`);
+
+    const card = await screen.findByRole('article', { name: 'Registro: Situação da paciente' });
+    expect(within(card).getByText('Conteúdo sensível')).toBeInTheDocument();
+    expect(within(card).getByText('Morte ou luto')).toBeInTheDocument();
+    expect(within(card).queryByText(/noticias\.example\.com/)).not.toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Ver mesmo assim' }));
+    expect(within(card).getByRole('button', { name: 'Abrir em noticias.example.com' })).toBeInTheDocument();
+    expect(writes).toEqual([]);
+  });
+
   it('terapeuta sem o aceite da versão atual: pedido de aceite, sem buscar os registros', async () => {
     server.use(
       http.get('*/api/auth/me', () =>

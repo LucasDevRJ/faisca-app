@@ -179,3 +179,45 @@ describe('ExternalVideoCard com link de site (DEC-180)', () => {
     expect(screen.getByText('Música')).toBeInTheDocument();
   });
 });
+
+describe('ExternalVideoCard com aviso de conteúdo sensível (DEC-181)', () => {
+  it('esconde o link e mostra o motivo; "Ver mesmo assim" revela e "Ocultar de novo" esconde', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(
+      <ExternalVideoCard
+        url="https://noticias.example.com/materia"
+        kind="NOTICIA"
+        sensitive
+        sensitiveReason="Morte ou luto"
+      />,
+    );
+
+    expect(screen.getByText('Conteúdo sensível')).toBeInTheDocument();
+    expect(screen.getByText('Notícia')).toBeInTheDocument();
+    expect(screen.getByText('Morte ou luto')).toBeInTheDocument();
+    expect(screen.queryByText(/noticias\.example\.com/)).not.toBeInTheDocument();
+    expect(document.querySelector('iframe, img, a')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Ver mesmo assim' }));
+    expect(screen.getByRole('button', { name: 'Abrir em noticias.example.com' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ocultar de novo' })).toHaveFocus());
+
+    await user.click(screen.getByRole('button', { name: 'Ocultar de novo' }));
+    expect(screen.queryByText(/noticias\.example\.com/)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ver mesmo assim' })).toHaveFocus());
+  });
+
+  it('a revelação vale só nesta visita: ao voltar, o link está escondido de novo', async () => {
+    const user = userEvent.setup();
+    const card = <ExternalVideoCard url="https://youtu.be/dQw4w9WgXcQ" sensitive sensitiveReason={null} />;
+    const { unmount } = renderWithQuery(card);
+    expect(screen.queryByText('Motivo:', { exact: false })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ver mesmo assim' }));
+    expect(screen.getByRole('button', { name: 'Carregar vídeo externo' })).toBeInTheDocument();
+    unmount();
+
+    renderWithQuery(card);
+    expect(screen.getByRole('button', { name: 'Ver mesmo assim' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Carregar vídeo externo' })).not.toBeInTheDocument();
+  });
+});

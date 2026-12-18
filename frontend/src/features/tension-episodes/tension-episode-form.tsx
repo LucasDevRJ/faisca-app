@@ -13,6 +13,8 @@ import type { TensionEpisode, TensionEpisodeInput } from './tension-episodes-api
 import {
   INVALID_EXTERNAL_LINK_MESSAGE,
   parseExternalLink,
+  normalizeSensitiveReason,
+  SENSITIVE_REASON_MAX,
   type ExternalLinkKind,
 } from '../external-videos/external-video';
 import { ExternalVideoField } from '../external-videos/external-video-field';
@@ -67,6 +69,8 @@ export function TensionEpisodeForm({
   });
   const [externalVideoUrl, setExternalVideoUrl] = useState(initial?.externalVideoUrl ?? initialExternalVideoUrl ?? '');
   const [linkKind, setLinkKind] = useState<ExternalLinkKind | null>(initial?.externalLinkKind ?? null);
+  const [linkSensitive, setLinkSensitive] = useState(initial?.externalLinkSensitive ?? false);
+  const [sensitiveReason, setSensitiveReason] = useState(initial?.externalLinkSensitiveReason ?? '');
   const [scores, setScores] = useState<Record<ScoreKey, number | null>>({
     tensionLevel: initial?.tensionLevel ?? null,
     vocalizeUrge: initial?.vocalizeUrge ?? null,
@@ -90,6 +94,9 @@ export function TensionEpisodeForm({
     if (videoTrimmed && !parseExternalLink(videoTrimmed)) {
       next.externalVideoUrl = INVALID_EXTERNAL_LINK_MESSAGE;
     }
+    if (videoTrimmed && linkSensitive && normalizeSensitiveReason(sensitiveReason).length > SENSITIVE_REASON_MAX) {
+      next.externalLinkSensitiveReason = `O motivo pode ter até ${SENSITIVE_REASON_MAX} caracteres.`;
+    }
     for (const key of ['tensionLevel', 'vocalizeUrge'] as const) {
       if (scores[key] === null) next[key] = 'Escolha um número de 0 a 10.';
     }
@@ -97,7 +104,7 @@ export function TensionEpisodeForm({
   }
 
   function stepBelongsToKey(key: string): number {
-    if (key === 'episodeDate' || key === 'episodeTime' || key === 'situation' || key === 'externalVideoUrl') return 0;
+    if (key === 'episodeDate' || key === 'episodeTime' || key === 'situation' || key.startsWith('external')) return 0;
     if (key === 'tensionLevel' || key === 'vocalizeUrge') return 1;
     return 2;
   }
@@ -136,7 +143,12 @@ export function TensionEpisodeForm({
       situation: texts.situation.trim(),
       // Sem link, a API apaga o tipo junto (DEC-180).
       ...(parsedVideo
-        ? { externalVideoUrl: parsedVideo.normalizedUrl, externalLinkKind: linkKind }
+        ? {
+            externalVideoUrl: parsedVideo.normalizedUrl,
+            externalLinkKind: linkKind,
+            externalLinkSensitive: linkSensitive,
+            externalLinkSensitiveReason: linkSensitive ? normalizeSensitiveReason(sensitiveReason) || null : null,
+          }
         : initial && { externalVideoUrl: null }),
       tensionLevel: scores.tensionLevel!,
       vocalizeUrge: scores.vocalizeUrge!,
@@ -208,6 +220,11 @@ export function TensionEpisodeForm({
             onChange={setExternalVideoUrl}
             kind={linkKind}
             onKindChange={setLinkKind}
+            sensitive={linkSensitive}
+            onSensitiveChange={setLinkSensitive}
+            reason={sensitiveReason}
+            onReasonChange={setSensitiveReason}
+            reasonError={fieldError('externalLinkSensitiveReason')}
             error={fieldError('externalVideoUrl')}
           />
         </>

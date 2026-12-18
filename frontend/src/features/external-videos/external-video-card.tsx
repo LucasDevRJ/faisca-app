@@ -13,19 +13,89 @@ import {
 type ExternalVideoCardProps = {
   url: string | null | undefined;
   kind?: ExternalLinkKind | null;
+  // Aviso de conteúdo sensível (DEC-181): o link começa escondido.
+  sensitive?: boolean;
+  sensitiveReason?: string | null;
 };
 
-// Cartão do link do registro. Vídeo de plataforma conhecida (DEC-176): nunca faz requisição à
-// plataforma antes do toque em "Carregar vídeo externo". Link de qualquer site (DEC-180): nada do
-// site carrega aqui; mostra o domínio inteiro e pede confirmação antes de abrir fora do Faísca.
-export function ExternalVideoCard({ url, kind }: ExternalVideoCardProps) {
-  const [loaded, setLoaded] = useState(false);
+// Cartão do link do registro. Com o aviso de conteúdo sensível (DEC-181), mostra só o motivo e o
+// tipo até alguém tocar em "Ver mesmo assim". A revelação fica só nesta tela: não é gravada nem
+// avisada, e ao voltar o link aparece escondido de novo. Vale igual na visão da profissional.
+export function ExternalVideoCard({ url, kind, sensitive = false, sensitiveReason = null }: ExternalVideoCardProps) {
+  const [revealed, setRevealed] = useState(false);
+  const revealButton = useRef<HTMLButtonElement>(null);
+  const hideButton = useRef<HTMLButtonElement>(null);
   const { directLanguage } = useAccessibility();
 
   if (!url) return null;
   const info = parseExternalLink(url);
   if (!info) return null;
-  if (info.provider === 'site') return <SiteLinkCard info={info} kind={kind ?? null} />;
+  if (!sensitive) return <LinkContent info={info} kind={kind ?? null} />;
+
+  if (!revealed) {
+    return (
+      <div className="flex flex-col gap-2 rounded-md border border-dashed border-field-border bg-bg p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">Conteúdo sensível</span>
+          {kind && (
+            <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-text">
+              {EXTERNAL_LINK_KIND_LABEL[kind]}
+            </span>
+          )}
+        </div>
+        {sensitiveReason && (
+          <p className="text-sm break-words">
+            Motivo: <bdi dir="auto">{sensitiveReason}</bdi>
+          </p>
+        )}
+        <p className="text-xs leading-relaxed text-muted">
+          {directLanguage
+            ? 'O link está escondido. Toque em "Ver mesmo assim" para mostrar.'
+            : 'O link está escondido. Você escolhe se quer ver agora.'}
+        </p>
+        <Button
+          ref={revealButton}
+          type="button"
+          variant="secondary"
+          className="self-start"
+          onClick={() => {
+            setRevealed(true);
+            requestAnimationFrame(() => hideButton.current?.focus());
+          }}
+        >
+          Ver mesmo assim
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <LinkContent info={info} kind={kind ?? null} />
+      <Button
+        ref={hideButton}
+        type="button"
+        variant="ghost"
+        className="self-start"
+        onClick={() => {
+          setRevealed(false);
+          requestAnimationFrame(() => revealButton.current?.focus());
+        }}
+      >
+        Ocultar de novo
+      </Button>
+    </div>
+  );
+}
+
+// Vídeo de plataforma conhecida (DEC-176): nunca faz requisição à plataforma antes do toque em
+// "Carregar vídeo externo". Link de qualquer site (DEC-180): nada do site carrega aqui; mostra o
+// domínio inteiro e pede confirmação antes de abrir fora do Faísca.
+function LinkContent({ info, kind }: { info: ExternalVideoInfo; kind: ExternalLinkKind | null }) {
+  const [loaded, setLoaded] = useState(false);
+  const { directLanguage } = useAccessibility();
+
+  if (info.provider === 'site') return <SiteLinkCard info={info} kind={kind} />;
 
   const openLabel = `Abrir no ${info.providerLabel}`;
   const privacyNotice = info.embedUrl

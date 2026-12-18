@@ -54,7 +54,12 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
           <div className="flex flex-col gap-0.5">
             <dt className="sr-only">Link</dt>
             <dd>
-              <ExternalVideoCard url={record.externalVideoUrl} kind={record.externalLinkKind} />
+              <ExternalVideoCard
+                url={record.externalVideoUrl}
+                kind={record.externalLinkKind}
+                sensitive={record.externalLinkSensitive}
+                sensitiveReason={record.externalLinkSensitiveReason}
+              />
             </dd>
           </div>
         )}

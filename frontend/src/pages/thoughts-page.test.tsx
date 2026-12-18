@@ -355,6 +355,51 @@ describe('/pensamentos/novo', () => {
     });
   });
 
+  it('aviso de conteúdo sensível com motivo sugerido vai junto do link; desmarcar tira o motivo (DEC-181)', async () => {
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute('/pensamentos/novo?dia=2026-09-23');
+
+    await fillAll(user);
+    expect(screen.queryByRole('checkbox', { name: /Pôr aviso de conteúdo sensível/ })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Link do que aconteceu (opcional)'), 'https://noticias.example.com/materia');
+    const warning = screen.getByRole('checkbox', { name: /Pôr aviso de conteúdo sensível/ });
+    await user.click(warning);
+    await user.click(screen.getByRole('button', { name: 'Morte ou luto' }));
+    expect(screen.getByLabelText('Motivo do aviso (opcional)')).toHaveValue('Morte ou luto');
+
+    // Desmarcar e marcar de novo começa sem motivo.
+    await user.click(warning);
+    expect(screen.queryByLabelText('Motivo do aviso (opcional)')).not.toBeInTheDocument();
+    await user.click(warning);
+    expect(screen.getByLabelText('Motivo do aviso (opcional)')).toHaveValue('');
+    await user.type(screen.getByLabelText('Motivo do aviso (opcional)'), 'Notícia de acidente');
+    await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({
+      externalVideoUrl: 'https://noticias.example.com/materia',
+      externalLinkSensitive: true,
+      externalLinkSensitiveReason: 'Notícia de acidente',
+    });
+  });
+
+  it('motivo do aviso com mais de 100 caracteres aparece como erro e não é enviado', async () => {
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute('/pensamentos/novo?dia=2026-09-23');
+
+    await fillAll(user);
+    await user.type(screen.getByLabelText('Link do que aconteceu (opcional)'), 'https://noticias.example.com/materia');
+    await user.click(screen.getByRole('checkbox', { name: /Pôr aviso de conteúdo sensível/ }));
+    await user.click(screen.getByLabelText('Motivo do aviso (opcional)'));
+    await user.paste('a'.repeat(101));
+    await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+
+    expect(await screen.findByText('O motivo pode ter até 100 caracteres.')).toBeInTheDocument();
+    expect(writes).toHaveLength(0);
+  });
+
   it('link que não é de site aparece como erro e não é enviado', async () => {
     const writes = recordWrites();
     const user = userEvent.setup();

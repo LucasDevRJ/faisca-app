@@ -400,6 +400,44 @@ describe('/tensao/:id/editar', () => {
     });
   });
 
+  it('aviso já salvo: vem marcado com o motivo; desmarcar envia sem aviso e sem motivo (DEC-181)', async () => {
+    const episode = fakeTensionEpisode({
+      episodeDate: '2026-09-23',
+      externalVideoUrl: 'https://noticias.example.com/materia',
+      externalLinkSensitive: true,
+      externalLinkSensitiveReason: 'Cena forte',
+    });
+    server.use(http.get('*/api/tension-episodes/:id', () => HttpResponse.json({ tensionEpisode: episode })));
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute(`/tensao/${episode.id}/editar`);
+
+    const warning = await screen.findByRole('checkbox', { name: /Pôr aviso de conteúdo sensível/ });
+    expect(warning).toBeChecked();
+    expect(screen.getByLabelText('Motivo do aviso (opcional)')).toHaveValue('Cena forte');
+    expect(screen.getByRole('button', { name: 'Cena forte' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(warning);
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({ externalLinkSensitive: false, externalLinkSensitiveReason: null });
+  });
+
+  it('na semana, o episódio com aviso mostra o motivo e esconde o link', async () => {
+    weekHandler([
+      fakeTensionEpisode({
+        externalVideoUrl: 'https://noticias.example.com/materia',
+        externalLinkSensitive: true,
+        externalLinkSensitiveReason: 'Cena forte',
+      }),
+    ]);
+    renderRoute('/tensao');
+
+    expect(await screen.findByText('Conteúdo sensível')).toBeInTheDocument();
+    expect(screen.getByText('Cena forte')).toBeInTheDocument();
+    expect(screen.queryByText(/noticias\.example\.com/)).not.toBeInTheDocument();
+  });
+
   it('fora do prazo: explica e não mostra o formulário', async () => {
     const episode = fakeTensionEpisode({ editable: false });
     server.use(http.get('*/api/tension-episodes/:id', () => HttpResponse.json({ tensionEpisode: episode })));

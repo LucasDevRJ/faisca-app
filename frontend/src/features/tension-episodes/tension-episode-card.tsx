@@ -43,7 +43,12 @@ export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
           <div className="flex flex-col gap-0.5">
             <dt className="sr-only">Link</dt>
             <dd>
-              <ExternalVideoCard url={episode.externalVideoUrl} kind={episode.externalLinkKind} />
+              <ExternalVideoCard
+                url={episode.externalVideoUrl}
+                kind={episode.externalLinkKind}
+                sensitive={episode.externalLinkSensitive}
+                sensitiveReason={episode.externalLinkSensitiveReason}
+              />
             </dd>
           </div>
         )}

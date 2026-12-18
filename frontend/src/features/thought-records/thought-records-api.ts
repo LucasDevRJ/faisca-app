@@ -30,6 +30,9 @@ export type ThoughtRecord = {
   externalVideoUrl?: string | null;
   // Tipo do link (DEC-180); opcional, só com link.
   externalLinkKind?: ExternalLinkKind | null;
+  // Aviso de conteúdo sensível no link e motivo (DEC-181).
+  externalLinkSensitive?: boolean;
+  externalLinkSensitiveReason?: string | null;
   automaticThought: string;
   beliefLevel: number;
   emotions: EmotionEntry[];
@@ -53,6 +56,9 @@ export type ThoughtRecordInput = {
   externalVideoUrl?: string | null;
   // Tipo do link (DEC-180); opcional, só com link.
   externalLinkKind?: ExternalLinkKind | null;
+  // Aviso de conteúdo sensível no link e motivo (DEC-181).
+  externalLinkSensitive?: boolean;
+  externalLinkSensitiveReason?: string | null;
   automaticThought: string;
   beliefLevel: number;
   emotions: { emotion: Emotion; intensity: number; intensityAfter?: number; otherLabel?: string }[];

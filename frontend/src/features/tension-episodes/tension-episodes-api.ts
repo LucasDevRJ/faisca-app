@@ -13,6 +13,9 @@ export type TensionEpisode = {
   externalVideoUrl?: string | null;
   // Tipo do link (DEC-180); opcional, só com link.
   externalLinkKind?: ExternalLinkKind | null;
+  // Aviso de conteúdo sensível no link e motivo (DEC-181).
+  externalLinkSensitive?: boolean;
+  externalLinkSensitiveReason?: string | null;
   tensionLevel: number;
   vocalizeUrge: number;
   behavior: string;
@@ -30,6 +33,9 @@ export type TensionEpisodeInput = {
   externalVideoUrl?: string | null;
   // Tipo do link (DEC-180); opcional, só com link.
   externalLinkKind?: ExternalLinkKind | null;
+  // Aviso de conteúdo sensível no link e motivo (DEC-181).
+  externalLinkSensitive?: boolean;
+  externalLinkSensitiveReason?: string | null;
   tensionLevel: number;
   vocalizeUrge: number;
   behavior: string;

@@ -310,3 +310,14 @@ export function extractSharedLink(params: {
   }
   return null;
 }
+
+// Aviso de conteúdo sensível no link (DEC-181): o motivo é opcional, curto e escrito pela pessoa.
+// As sugestões só preenchem o campo; dá para escrever outro. Mesmo limite da API.
+export const SENSITIVE_REASON_MAX = 100;
+export const SENSITIVE_REASON_SUGGESTIONS = ['Violência', 'Morte ou luto', 'Autolesão', 'Comida e corpo', 'Cena forte'] as const;
+
+// Mesma limpeza da API: sem caracteres invisíveis e de direção, quebras de linha viram espaço.
+// Assim o contador e o limite do front batem com o que a API guarda.
+export function normalizeSensitiveReason(value: string): string {
+  return value.replace(/\p{Cf}/gu, '').replace(/[\s\p{Cc}]+/gu, ' ').trim();
+}
