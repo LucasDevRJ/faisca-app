@@ -632,7 +632,8 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   valores fixos em texto ("Não consegui fazer"), nunca o código interno (#305). O realce cobre a
   palavra inteira, no título ou no trecho; quando a palavra só aparece no título, não há trecho. O
   trecho corta só entre palavras. A interface permite expandir o registro completo no contexto da
-  busca.
+  busca. O link "Ir ao registro original" abre a área e o registro correspondente, respeitando as
+  permissões da conta que realizou a busca.
   Quando os resultados são de mais de um ano, um título com o ano separa cada grupo (DEC-120).
 - A comparação ignora caixa e acentos. Também aproxima flexões comuns de gênero terminadas em “a”
   ou “o” (por exemplo, “ansiosa” encontra “ansioso”), sem IA nem envio a serviço externo.

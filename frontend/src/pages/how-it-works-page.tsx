@@ -302,6 +302,7 @@ export function HowItWorksPage() {
         <RecordGuide id="buscar-ligar" title="Buscar e ligar registros">
           <h4 id="buscar-registros" tabIndex={-1} className="scroll-mt-6 font-semibold">Buscar e filtrar registros</h4>
           <p>Busque seus registros por palavra, período e alguns filtros.</p>
+          <p>Em cada resultado, toque em <strong>Abrir registro completo</strong> para ler ali mesmo ou em <strong>Ir ao registro original</strong> para abrir o registro na área correspondente.</p>
           <h4 id="ligar-registros" tabIndex={-1} className="scroll-mt-6 font-semibold">Ligar registros</h4>
           <p>Se você é paciente, procure <strong>Registros relacionados</strong> no cartão e toque em <strong>Ligar a outro registro</strong>. Escolha o registro que quer ligar. Para desfazer a ligação, toque em <strong>Desligar</strong>.</p>
           <p><strong>Quem vê:</strong> a busca é privada. A profissional só vê uma ligação quando as duas áreas estão liberadas para ela.</p>

@@ -29,6 +29,7 @@ describe('buscar nos registros', () => {
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
 
     expect(await screen.findByRole('heading', { name: 'Resultados' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ir ao registro original: Pensamentos, 18\/11\/2026/ })).toHaveAttribute('href', `/pensamentos?semana=2026-11-16#registro-${searchResult.id}`);
     expect(screen.getByText('Abrir registro completo').closest('details')).not.toHaveAttribute('open');
     await user.click(screen.getByText('Abrir registro completo'));
     expect(await screen.findByText('Não vou conseguir conversar.', { selector: 'dd' })).toBeVisible();
@@ -82,6 +83,7 @@ describe('buscar nos registros', () => {
     expect(longCard!.querySelector('p')!.textContent!.startsWith('…')).toBe(true);
     // No trecho aparece uma resposta só: o rótulo vai para o singular.
     expect(planCard).toHaveTextContent('Resposta: Liguei para um amigo');
+    expect(planCard!.querySelector('a')).toHaveAttribute('href', `/planos/x?semana=2026-11-16#registro-${planEntry.id}`);
   });
 
   it('com resultados de mais de um ano, separa por ano; de um ano só, sem título de ano (DEC-120)', async () => {
@@ -130,7 +132,7 @@ describe('buscar nos registros', () => {
       http.get('*/api/auth/me', () => HttpResponse.json({ user: therapist })),
       http.post('*/api/therapist/patients/:patientId/records/search', async ({ request, params }) => {
         bodies.push({ url: request.url, patientId: params.patientId, body: await request.json() });
-        return HttpResponse.json({ results: [], page: 1, pageSize: 20, total: 0, hasMore: false });
+        return HttpResponse.json({ results: [searchResult], page: 1, pageSize: 20, total: 1, hasMore: false });
       }),
     );
     const user = userEvent.setup();
@@ -141,6 +143,8 @@ describe('buscar nos registros', () => {
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));
+    const link = await screen.findByRole('link', { name: /Ir ao registro original: Pensamentos, 18\/11\/2026/ });
+    expect(link).toHaveAttribute('href', `/pacientes/00000000-0000-4000-8000-000000000045?semana=2026-11-16&meses=3&ate=2026-11-18&aba=pensamentos#registro-${searchResult.id}`);
     expect(bodies[0]).toMatchObject({
       url: 'http://localhost:3000/api/therapist/patients/00000000-0000-4000-8000-000000000045/records/search',
       patientId: '00000000-0000-4000-8000-000000000045', body: { term: 'ansiosa', onlyUnread: true },
