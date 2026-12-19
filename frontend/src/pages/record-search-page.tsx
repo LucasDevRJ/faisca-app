@@ -7,6 +7,7 @@ import { getApiError } from '../features/auth/auth-api';
 import { SEARCH_TYPES, searchPatientRecords, searchTherapistPatientRecords, type RecordSearchInput, type SearchResult, type SearchType } from '../features/record-search/record-search-api';
 import { todayInAppZone } from '../features/activities/week';
 import { cropAround } from '../features/record-search/crop-around';
+import { recordLinkHref, recordTitlePreview } from '../features/record-links/record-links-format';
 import { EMOTION_LABEL } from '../features/thought-records/thought-record-labels';
 import type { Emotion } from '../features/thought-records/thought-records-api';
 
@@ -82,7 +83,7 @@ function TitleHighlight({ title, match }: { title: string; match: { start: numbe
 
 // Os resultados vêm do mais novo para o mais antigo. Quando são de mais de um ano, um título com o
 // ano separa cada grupo (DEC-120); de um ano só, a lista segue sem título.
-function ResultsByYear({ results }: { results: SearchResult[] }) {
+function ResultsByYear({ results, patientId }: { results: SearchResult[]; patientId?: string }) {
   const groups: { year: string; items: SearchResult[] }[] = [];
   for (const result of results) {
     const year = result.date.slice(0, 4);
@@ -93,7 +94,7 @@ function ResultsByYear({ results }: { results: SearchResult[] }) {
   const grouped = groups.length > 1;
   // Com o título do ano (h3), o título de cada cartão desce para h4, para a ordem dos títulos fazer sentido.
   const cards = (items: SearchResult[]) =>
-    items.map((result) => <ResultCard key={`${result.type}:${result.id}`} result={result} nested={grouped} />);
+    items.map((result) => <ResultCard key={`${result.type}:${result.id}`} result={result} nested={grouped} patientId={patientId} />);
   if (!grouped) return <>{cards(results)}</>;
   return (
     <>
@@ -109,9 +110,13 @@ function ResultsByYear({ results }: { results: SearchResult[] }) {
   );
 }
 
-function ResultCard({ result, nested = false }: { result: SearchResult; nested?: boolean }) {
+function ResultCard({ result, nested = false, patientId }: { result: SearchResult; nested?: boolean; patientId?: string }) {
   const Heading = nested ? 'h4' : 'h2';
   const field = result.excerptField ? EXCERPT_LABELS[result.excerptField] ?? fieldLabel(result.excerptField) : null;
+  const href = recordLinkHref({
+    type: result.type, id: result.id, date: result.date,
+    parentId: typeof result.content.planId === 'string' ? result.content.planId : undefined,
+  }, patientId);
   return (
     <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-soft">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -126,6 +131,7 @@ function ResultCard({ result, nested = false }: { result: SearchResult; nested?:
         {field && <span className="font-medium text-text">{field}: </span>}
         <Highlighted text={result.excerpt} start={result.matchStart} length={result.matchLength} />
       </p>}
+      <Link to={href} className={BACK_CLASS} aria-label={`Ir ao registro original: ${TITLES[result.type]}, ${dateLabel(result.date)}, ${recordTitlePreview(result.title)}`}>Ir ao registro original</Link>
       <details className="rounded-md border border-border px-3 py-2">
         <summary className="min-h-11 cursor-pointer py-2 font-medium text-primary-text">Abrir registro completo</summary>
         <dl className="grid gap-3 pt-2 sm:grid-cols-2">
@@ -228,7 +234,7 @@ export function RecordSearchPage({ audience = 'patient' }: { audience?: 'patient
       {results.length > 0 && <section aria-labelledby="search-results-title" className="flex flex-col gap-3">
         <h2 id="search-results-title" className="text-xl font-semibold">Resultados</h2>
         <p className="text-sm text-muted">{total} {total === 1 ? 'registro encontrado' : 'registros encontrados'}</p>
-        <ResultsByYear results={results} />
+        <ResultsByYear results={results} patientId={audience === 'therapist' ? patientId : undefined} />
         {hasMore && <Button variant="secondary" disabled={pending} onClick={() => lastInput && void runSearch({ ...lastInput, page: lastInput.page + 1 }, true)}>Carregar mais</Button>}
       </section>}
       {results.length === 0 && lastInput && !pending && !error && <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-muted">Nenhum registro encontrado com esses critérios.</p>}

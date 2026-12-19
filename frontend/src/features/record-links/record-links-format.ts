@@ -27,7 +27,8 @@ const THERAPIST_TAB: Partial<Record<LinkedRecordType, string>> = {
   PLAN_ENTRY: 'planos', TASK: 'tarefas', SLEEP_MOOD: 'sono-humor', MEDICATION: 'sono-humor',
 };
 
-export function recordLinkHref(record: RecordLocation, patientId?: string): string {
+export function recordLinkHref(record: Omit<RecordLocation, 'type'> & { type: LinkedRecordType | 'ABOUT_ME' }, patientId?: string): string {
+  if (record.type === 'ABOUT_ME') return patientId ? `/pacientes/${encodeURIComponent(patientId)}#patient-about-title` : '/conta#sobre-mim';
   const anchor = record.type === 'SLEEP_MOOD' || record.type === 'MEDICATION'
     ? dayRecordAnchorId(record.date)
     : recordAnchorId(record.id);

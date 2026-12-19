@@ -39,4 +39,10 @@ test('paciente encontra e expande um registro sem guardar o termo na URL', async
   await expect(result.locator('details')).toHaveAttribute('open', '');
   await expect(result.getByText('Planejada')).toBeVisible();
   expect(new URL(page.url()).search).toBe('');
+
+  await result.getByRole('link', { name: /Ir ao registro original/ }).click();
+  await expect(page).toHaveURL(/\/registros\?semana=2026-09-21#registro-/);
+  const anchor = new URL(page.url()).hash;
+  await expect(page.locator(anchor)).toContainText('Ensaio fictício de canto');
+  await expect(page.locator(anchor)).toBeInViewport();
 });
