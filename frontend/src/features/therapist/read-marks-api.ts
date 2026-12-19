@@ -48,9 +48,16 @@ export function isPending(record: ReadInfo): boolean {
   return record.readStatus !== 'LIDO';
 }
 
-export async function fetchPatientUnread(patientId: string, cursor?: string): Promise<UnreadResponse> {
+export async function fetchPatientUnread(
+  patientId: string,
+  cursor?: string,
+  type?: ReadType,
+): Promise<UnreadResponse> {
+  const params: Record<string, string> = {};
+  if (cursor) params.cursor = cursor;
+  if (type) params.type = type;
   const { data } = await api.get<UnreadResponse>(`/therapist/patients/${patientId}/unread`, {
-    params: cursor ? { cursor } : undefined,
+    params: Object.keys(params).length > 0 ? params : undefined,
   });
   return data;
 }

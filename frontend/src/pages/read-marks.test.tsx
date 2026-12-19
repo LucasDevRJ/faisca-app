@@ -649,3 +649,127 @@ describe('lista de pacientes e Novidades', () => {
     expect(screen.queryByRole('region', { name: /Novidade/ })).not.toBeInTheDocument();
   });
 });
+
+describe('filtro por tipo em Para ler (DEC-184)', () => {
+  it('esconde a barra de filtros quando só há um tipo pendente', async () => {
+    const thought = withRead(fakeThoughtRecord({ situation: 'Só pensamento' }), 'NAO_LIDO');
+    therapistApi({
+      unread: {
+        ...emptyUnread,
+        thoughtRecords: [thought],
+        counts: { ...emptyUnread.counts, thoughtRecords: 1 },
+      },
+    });
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
+
+    await screen.findByRole('article', { name: 'Registro: Só pensamento' });
+    expect(screen.queryByRole('group', { name: 'Filtrar por tipo de registro' })).not.toBeInTheDocument();
+  });
+
+  it('filtra por tipo na API e marca como lidos apenas os registros filtrados', async () => {
+    const thought = withRead(fakeThoughtRecord({ id: '00000000-0000-4000-8000-000000000011', situation: 'Pensamento pendente' }), 'NAO_LIDO');
+    const tension = withRead(fakeTensionEpisode({ id: '00000000-0000-4000-8000-000000000022', situation: 'Tensão pendente' }), 'NAO_LIDO');
+    const requestedTypes: (string | null)[] = [];
+    const writes = therapistApi();
+    server.use(
+      http.get(`${BASE}/unread`, ({ request }) => {
+        const type = new URL(request.url).searchParams.get('type');
+        requestedTypes.push(type);
+        const counts = { ...emptyUnread.counts, thoughtRecords: 1, tensionEpisodes: 1 };
+        if (type === 'TENSION_EPISODE') {
+          return HttpResponse.json({ ...emptyUnread, tensionEpisodes: [tension], counts });
+        }
+        return HttpResponse.json({ ...emptyUnread, thoughtRecords: [thought], tensionEpisodes: [tension], counts });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
+
+    const group = await screen.findByRole('group', { name: 'Filtrar por tipo de registro' });
+    expect(within(group).getByRole('button', { name: /Todos/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByRole('button', { name: /Pensamentos/ })).toBeInTheDocument();
+
+    await user.click(within(group).getByRole('button', { name: /Tensão/ }));
+
+    await waitFor(() => expect(requestedTypes).toContain('TENSION_EPISODE'));
+    await screen.findByRole('article', { name: 'Episódio: Tensão pendente' });
+    expect(screen.queryByRole('article', { name: 'Registro: Pensamento pendente' })).not.toBeInTheDocument();
+
+    const markFiltered = screen.getByRole('button', { name: 'Marcar Tensão como lidos (1)' });
+    await user.click(markFiltered);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Marcar 1 registro de Tensão como lido?')).toBeInTheDocument();
+    expect(within(dialog).getByText(/Os outros tipos continuam pendentes/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como lidos' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toEqual({ method: 'PUT', body: { items: [{ type: 'TENSION_EPISODE', id: tension.id }] } });
+  });
+
+  it('trocar o filtro durante "Selecionar registros" limpa a seleção e mantém o modo aberto', async () => {
+    const thought = withRead(fakeThoughtRecord({ id: '00000000-0000-4000-8000-000000000031', situation: 'Pensamento 1' }), 'NAO_LIDO');
+    const tension = withRead(fakeTensionEpisode({ id: '00000000-0000-4000-8000-000000000032', situation: 'Tensão 1' }), 'NAO_LIDO');
+    therapistApi();
+    server.use(
+      http.get(`${BASE}/unread`, ({ request }) => {
+        const type = new URL(request.url).searchParams.get('type');
+        const counts = { ...emptyUnread.counts, thoughtRecords: 1, tensionEpisodes: 1 };
+        if (type === 'THOUGHT_RECORD') return HttpResponse.json({ ...emptyUnread, thoughtRecords: [thought], counts });
+        if (type === 'TENSION_EPISODE') return HttpResponse.json({ ...emptyUnread, tensionEpisodes: [tension], counts });
+        return HttpResponse.json({ ...emptyUnread, thoughtRecords: [thought], tensionEpisodes: [tension], counts });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
+
+    await screen.findByRole('article', { name: 'Registro: Pensamento 1' });
+    await user.click(screen.getByRole('button', { name: 'Selecionar registros' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Selecionar: Pensamento: Pensamento 1' }));
+    expect(screen.getByText('1 selecionado')).toBeInTheDocument();
+
+    const group = screen.getByRole('group', { name: 'Filtrar por tipo de registro' });
+    await user.click(within(group).getByRole('button', { name: /Tensão/ }));
+
+    await screen.findByRole('article', { name: 'Episódio: Tensão 1' });
+    expect(screen.getByText('0 selecionados')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancelar seleção' })).toBeInTheDocument();
+  });
+
+  it('volta automaticamente para Todos quando o tipo filtrado zera', async () => {
+    const thought = withRead(fakeThoughtRecord({ id: '00000000-0000-4000-8000-000000000041', situation: 'Pensamento restante' }), 'NAO_LIDO');
+    const tension = withRead(fakeTensionEpisode({ id: '00000000-0000-4000-8000-000000000042', situation: 'Tensão única' }), 'NAO_LIDO');
+    let tensionPending = true;
+    therapistApi();
+    server.use(
+      http.get(`${BASE}/unread`, ({ request }) => {
+        const type = new URL(request.url).searchParams.get('type');
+        const counts = { ...emptyUnread.counts, thoughtRecords: 1, tensionEpisodes: tensionPending ? 1 : 0 };
+        if (type === 'TENSION_EPISODE') {
+          return HttpResponse.json({ ...emptyUnread, tensionEpisodes: tensionPending ? [tension] : [], counts });
+        }
+        return HttpResponse.json({
+          ...emptyUnread,
+          thoughtRecords: [thought],
+          tensionEpisodes: tensionPending ? [tension] : [],
+          counts,
+        });
+      }),
+      http.put(MARKS, async () => {
+        tensionPending = false;
+        return HttpResponse.json({ marked: 1, readAt: '2026-09-24T18:00:00.000Z' });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler&tipo=tensao`);
+
+    const card = await screen.findByRole('article', { name: 'Episódio: Tensão única' });
+    await user.click(within(card).getByRole('button', { name: 'Marcar como lido: Tensão única' }));
+
+    await screen.findByRole('article', { name: 'Registro: Pensamento restante' });
+    expect(screen.getByText('Não há mais registros de Tensão para ler. Mostrando todos os tipos.')).toBeInTheDocument();
+  });
+});

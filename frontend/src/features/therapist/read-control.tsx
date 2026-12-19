@@ -98,11 +98,12 @@ export function ReadSelectionCheckbox({ item, label }: { item: ReadItem; label: 
 
 // "Marcar todos como lidos": marca exatamente a lista aberta, depois de confirmar. Some quando
 // não há nada para ler.
-export function MarkAllRead({ patientId, items, remainingOnly = false, selectedOnly = false, onMarked }: {
+export function MarkAllRead({ patientId, items, remainingOnly = false, selectedOnly = false, filterLabel, onMarked }: {
   patientId: string;
   items: ReadItem[];
   remainingOnly?: boolean;
   selectedOnly?: boolean;
+  filterLabel?: string;
   onMarked?: () => void;
 }) {
   const { mark } = useReadMarks(patientId);
@@ -132,12 +133,31 @@ export function MarkAllRead({ patientId, items, remainingOnly = false, selectedO
       {(count > 0 || selectedOnly) && (
         <>
           <Button variant={selectedOnly ? 'primary' : 'secondary'} className={`self-start max-w-full whitespace-normal ${selectedOnly ? 'w-full sm:w-auto' : ''}`} disabled={count === 0 || mark.isPending} onClick={() => { mark.reset(); setRequested(items); setOpen(true); }}>
-            {selectedOnly ? 'Marcar selecionados como lidos' : remainingOnly ? 'Marcar demais como lidos' : 'Marcar todos como lidos'} ({count})
+            {selectedOnly
+              ? 'Marcar selecionados como lidos'
+              : filterLabel
+                ? `Marcar ${filterLabel} como lidos`
+                : remainingOnly
+                  ? 'Marcar demais como lidos'
+                  : 'Marcar todos como lidos'}{' '}
+            ({count})
           </Button>
           {open && (
             <Dialog
-              title={count === 1 ? 'Marcar 1 registro como lido?' : `Marcar ${count} registros como lidos?`}
-              description="Depois, dá para desfazer em cada registro."
+              title={
+                !selectedOnly && filterLabel
+                  ? count === 1
+                    ? `Marcar 1 registro de ${filterLabel} como lido?`
+                    : `Marcar ${count} registros de ${filterLabel} como lidos?`
+                  : count === 1
+                    ? 'Marcar 1 registro como lido?'
+                    : `Marcar ${count} registros como lidos?`
+              }
+              description={
+                !selectedOnly && filterLabel
+                  ? 'Os outros tipos continuam pendentes em "Para ler". Depois, dá para desfazer em cada registro.'
+                  : 'Depois, dá para desfazer em cada registro.'
+              }
               preventClose={mark.isPending}
               onClose={() => { if (!mark.isPending) setOpen(false); }}
             >

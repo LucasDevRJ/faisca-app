@@ -440,10 +440,12 @@ export function createReadMarksService(
       );
     }
 
-    const allPending = [...pendingByType.values()].flat().sort(compareUnreadCursor);
+    const matchingPending = query.type
+      ? (pendingByType.get(query.type) ?? []).slice().sort(compareUnreadCursor)
+      : [...pendingByType.values()].flat().sort(compareUnreadCursor);
     const afterCursor = query.cursor
-      ? allPending.filter((item) => compareUnreadCursor(item, query.cursor!) > 0)
-      : allPending;
+      ? matchingPending.filter((item) => compareUnreadCursor(item, query.cursor!) > 0)
+      : matchingPending;
     const page = afterCursor.slice(0, UNREAD_PAGE_SIZE);
     const last = page[page.length - 1];
     const nextCursor =

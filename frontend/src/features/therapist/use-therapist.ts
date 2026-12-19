@@ -9,7 +9,7 @@ import {
 import { fetchPatientAboutMe } from '../about-me/about-me-api';
 import { PATIENTS_KEY } from '../links/use-links';
 import { fetchPatientPeriodSummary } from '../summary/summary-api';
-import { fetchPatientUnread, markRead, unmarkRead, type ReadItem, type UnreadResponse } from './read-marks-api';
+import { fetchPatientUnread, markRead, unmarkRead, type ReadItem, type ReadType, type UnreadResponse } from './read-marks-api';
 import { cycleRefreshInterval, type CycleResponse } from '../cycle/cycle-api';
 import { getApiError } from '../auth/auth-api';
 import {
@@ -57,10 +57,10 @@ function mergeUnreadList<K extends UnreadListKey>(pages: UnreadResponse[], key: 
 
 // Os registros para ler (DEC-058, DEC-123, DEC-139). enabled = false quando a terapeuta não aceitou
 // nenhuma das áreas: nem pergunta. Paginado por cursor (50 por página), juntando as páginas carregadas.
-export function usePatientUnread(patientId: string, enabled: boolean) {
+export function usePatientUnread(patientId: string, enabled: boolean, type?: ReadType) {
   return useInfiniteQuery({
-    queryKey: [...THERAPIST_KEY, patientId, 'unread'],
-    queryFn: ({ pageParam }) => fetchPatientUnread(patientId, pageParam),
+    queryKey: type ? [...THERAPIST_KEY, patientId, 'unread', type] : [...THERAPIST_KEY, patientId, 'unread'],
+    queryFn: ({ pageParam }) => fetchPatientUnread(patientId, pageParam, type),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled,
