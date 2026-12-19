@@ -15,6 +15,7 @@ export async function resetDatabase() {
   await prisma.aiJourneyUsage.deleteMany();
   await prisma.recordShare.deleteMany();
   await prisma.recordLink.deleteMany();
+  await prisma.recordExternalLink.deleteMany();
   await prisma.activityPhoto.deleteMany();
   await prisma.activity.deleteMany();
   // As emoções saem em cascata.

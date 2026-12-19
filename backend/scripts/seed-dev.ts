@@ -21,6 +21,7 @@ import sharp from 'sharp';
 import type { ActivityStatus, Emotion } from '../src/generated/prisma/client.js';
 import { processImage } from '../src/lib/images.js';
 import { processPhoto } from '../src/lib/photos.js';
+import { createLinkData } from '../src/lib/record-external-links.js';
 import { toAvatarImage } from '../src/modules/profile/profile.service.js';
 
 // Dados fictícios (regra 5). A senha é pública de propósito: as contas só existem no banco local.
@@ -174,15 +175,19 @@ await prisma.$transaction(async (tx) => {
         behavior,
         consequence,
         createdAt,
-        // Link de site qualquer com o tipo (DEC-180) e o aviso de conteúdo sensível com motivo
-        // (DEC-181), num registro só; domínio de exemplo.
+        // Dois links num registro só (DEC-185): um vídeo e uma notícia com tipo (DEC-180) e aviso de
+        // conteúdo sensível com motivo (DEC-181); domínios de exemplo.
+        // createLinkData repete o primeiro link nas colunas antigas, como a API, até a limpeza.
         ...(offset === THOUGHT_RECORDS[0]?.[0]
-          ? {
-              externalVideoUrl: 'https://noticias.example.com/materia-ficticia',
-              externalLinkKind: 'NOTICIA' as const,
-              externalLinkSensitive: true,
-              externalLinkSensitiveReason: 'Notícia triste',
-            }
+          ? createLinkData([
+              { url: 'https://video.example.com/assistir/ficticio', kind: 'VIDEO', sensitive: false, sensitiveReason: null },
+              {
+                url: 'https://noticias.example.com/materia-ficticia',
+                kind: 'NOTICIA',
+                sensitive: true,
+                sensitiveReason: 'Notícia triste',
+              },
+            ])
           : {}),
         alternativeExplanation: alternative?.[0] ?? null,
         alternativeAddedAt: alternative ? at(offset + alternative[1]) : null,
@@ -199,10 +204,8 @@ await prisma.$transaction(async (tx) => {
   }
   await tx.tensionEpisode.deleteMany({ where: { userId: patient.id } });
   await tx.tensionEpisode.createMany({
-    data: TENSION_EPISODES.map(([offset, time, situation, tensionLevel, vocalizeUrge, behavior, consequence], index) => ({
+    data: TENSION_EPISODES.map(([offset, time, situation, tensionLevel, vocalizeUrge, behavior, consequence]) => ({
       userId: patient.id,
-      // Link de música com o tipo (DEC-180) no primeiro episódio; domínio de exemplo.
-      ...(index === 0 ? { externalVideoUrl: 'https://musica.example.com/faixa/ficticia', externalLinkKind: 'MUSICA' as const } : {}),
       episodeDate: dateOnlyToDate(addDays(today, offset)),
       episodeTime: time ? timeOnlyToDate(time) : null,
       situation,
@@ -212,6 +215,19 @@ await prisma.$transaction(async (tx) => {
       consequence,
     })),
   });
+  // Link de música com o tipo (DEC-180) no primeiro episódio (DEC-185); domínio de exemplo.
+  const musicEpisode = await tx.tensionEpisode.findFirst({
+    where: { userId: patient.id, situation: TENSION_EPISODES[0]?.[2] },
+    select: { id: true },
+  });
+  if (musicEpisode) {
+    await tx.tensionEpisode.update({
+      where: { id: musicEpisode.id },
+      data: createLinkData([
+        { url: 'https://musica.example.com/faixa/ficticia', kind: 'MUSICA', sensitive: false, sensitiveReason: null },
+      ]),
+    });
+  }
   // Sono, humor e remédio (DEC-107): 3 semanas fictícias, com alguns dias em branco (esquecer é normal).
   await tx.dailyCheckIn.deleteMany({ where: { userId: patient.id } });
   await tx.user.update({ where: { id: patient.id }, data: { tracksMedication: true } });

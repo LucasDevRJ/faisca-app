@@ -189,6 +189,7 @@ describe('POST /thought-records', () => {
       externalLinkKind: null,
       externalLinkSensitive: false,
       externalLinkSensitiveReason: null,
+      externalLinks: [],
       automaticThought: 'Pensamento fictício',
       beliefLevel: 7,
       emotions: [

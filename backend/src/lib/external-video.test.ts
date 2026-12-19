@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applySingleLinkChange,
   externalLinkSensitiveReasonSchema,
+  externalLinksSchema,
   externalVideoUrlSchema,
   linkDetailsChange,
-  linkDetailsGuardError,
   linkKindChange,
+  singleLinkToList,
+  type ExternalLink,
   parseExternalLinkUrl,
   parseExternalVideoUrl,
 } from './external-video.js';
@@ -185,21 +188,15 @@ describe('linkDetailsChange (aviso de conteúdo sensível)', () => {
   const warned = { ...base, externalLinkSensitive: true, externalLinkSensitiveReason: 'Morte ou luto' };
   const noLink = { ...base, externalVideoUrl: null };
 
-  it('liga o aviso com motivo e confere na gravação que o link continua lá', () => {
+  it('liga o aviso com motivo', () => {
     expect(linkDetailsChange(base, { externalLinkSensitive: true, externalLinkSensitiveReason: 'Violência' })).toEqual({
       data: { externalLinkSensitive: true, externalLinkSensitiveReason: 'Violência' },
-      guard: { externalVideoUrl: { not: null } },
     });
-    // Mandando o link junto, não precisa conferir o guardado.
-    expect(
-      linkDetailsChange(noLink, { externalVideoUrl: 'https://example.com/', externalLinkSensitive: true }).guard,
-    ).toEqual({});
   });
 
-  it('só o motivo exige o aviso já ligado, conferido na gravação', () => {
+  it('só o motivo exige o aviso já ligado', () => {
     expect(linkDetailsChange(warned, { externalLinkSensitiveReason: 'Outro motivo' })).toEqual({
       data: { externalLinkSensitiveReason: 'Outro motivo' },
-      guard: { externalVideoUrl: { not: null }, externalLinkSensitive: true },
     });
     expect(() => linkDetailsChange(base, { externalLinkSensitiveReason: 'Violência' })).toThrow(/marque o aviso/);
     expect(() =>
@@ -222,7 +219,7 @@ describe('linkDetailsChange (aviso de conteúdo sensível)', () => {
       /cole também o link/,
     );
     // Nada a mudar: sem gravação extra.
-    expect(linkDetailsChange(base, {})).toEqual({ data: {}, guard: {} });
+    expect(linkDetailsChange(base, {})).toEqual({ data: {} });
   });
 
   it('apagar o link ou tirar o aviso grava os nulos sempre, sem confiar na leitura (edição ao mesmo tempo)', () => {
@@ -236,21 +233,6 @@ describe('linkDetailsChange (aviso de conteúdo sensível)', () => {
       externalLinkSensitiveReason: null,
     });
   });
-
-  it('explica a gravação recusada pelo guard com o 400 certo', () => {
-    const reasonOnly = linkDetailsChange(warned, { externalLinkSensitiveReason: 'Outro motivo' });
-    expect(linkDetailsGuardError(reasonOnly, { externalVideoUrl: null, externalLinkSensitive: false })?.code).toBe(
-      'SENSITIVE_WITHOUT_LINK',
-    );
-    expect(
-      linkDetailsGuardError(reasonOnly, { externalVideoUrl: 'https://example.com/', externalLinkSensitive: false })?.code,
-    ).toBe('SENSITIVE_REASON_WITHOUT_WARNING');
-    const kind = linkDetailsChange(base, { externalLinkKind: 'POST' });
-    expect(linkDetailsGuardError(kind, { externalVideoUrl: null, externalLinkSensitive: false })?.code).toBe(
-      'LINK_KIND_WITHOUT_LINK',
-    );
-    expect(linkDetailsGuardError(kind, null)).toBeNull();
-  });
 });
 
 describe('externalLinkSensitiveReasonSchema', () => {
@@ -262,5 +244,70 @@ describe('externalLinkSensitiveReasonSchema', () => {
     expect(externalLinkSensitiveReasonSchema.safeParse('a'.repeat(101)).success).toBe(false);
     // Os invisíveis não contam no limite.
     expect(externalLinkSensitiveReasonSchema.parse(`${'a'.repeat(100)}\u200B`)).toHaveLength(100);
+  });
+});
+
+// Até 3 links por registro (DEC-185). Domínios de exemplo.
+describe('externalLinksSchema', () => {
+  it('normaliza cada link, completa tipo e aviso e só guarda o motivo com o aviso', () => {
+    expect(
+      externalLinksSchema.parse([
+        { url: 'https://noticias.example.com/materia?utm_source=x' },
+        { url: 'https://example.com/post', kind: 'POST', sensitive: true, sensitiveReason: ' Cena\n forte ' },
+      ]),
+    ).toEqual([
+      { url: 'https://noticias.example.com/materia', kind: null, sensitive: false, sensitiveReason: null },
+      { url: 'https://example.com/post', kind: 'POST', sensitive: true, sensitiveReason: 'Cena forte' },
+    ]);
+    expect(externalLinksSchema.parse([])).toEqual([]);
+  });
+
+  it('recusa mais de 3, link repetido (mesmo normalizado), motivo sem aviso e campo a mais', () => {
+    const four = ['a', 'b', 'c', 'd'].map((path) => ({ url: `https://example.com/${path}` }));
+    expect(externalLinksSchema.safeParse(four).success).toBe(false);
+    const repeated = externalLinksSchema.safeParse([
+      { url: 'https://example.com/materia' },
+      { url: 'https://example.com/materia?utm_source=x' },
+    ]);
+    expect(repeated.success).toBe(false);
+    expect(repeated.error?.issues[0]).toMatchObject({ path: [1, 'url'], message: 'Esse link já está no registro.' });
+    expect(externalLinksSchema.safeParse([{ url: 'https://example.com/', sensitiveReason: 'Violência' }]).success).toBe(false);
+    expect(externalLinksSchema.safeParse([{ url: 'https://example.com/', extra: 1 }]).success).toBe(false);
+    expect(externalLinksSchema.safeParse([{ url: 'http://localhost/' }]).success).toBe(false);
+  });
+});
+
+describe('formato de um link só (app ainda não atualizado, DEC-185)', () => {
+  const video: ExternalLink = { url: 'https://example.com/video', kind: 'VIDEO', sensitive: false, sensitiveReason: null };
+  const news: ExternalLink = { url: 'https://example.com/materia', kind: 'NOTICIA', sensitive: true, sensitiveReason: 'Morte ou luto' };
+
+  it('na criação vira uma lista de um, ou vazia', () => {
+    expect(singleLinkToList({})).toEqual([]);
+    expect(
+      singleLinkToList({ externalVideoUrl: 'https://example.com/video', externalLinkKind: 'VIDEO', externalLinkSensitiveReason: 'x' }),
+    ).toEqual([video]);
+  });
+
+  it('na edição muda só o primeiro link e mantém os outros', () => {
+    expect(applySingleLinkChange([video, news], {})).toBeUndefined();
+    expect(applySingleLinkChange([video, news], { externalLinkSensitive: true })).toEqual([
+      { ...video, sensitive: true },
+      news,
+    ]);
+    expect(applySingleLinkChange([video, news], { externalVideoUrl: 'https://example.com/outro' })).toEqual([
+      { ...video, url: 'https://example.com/outro' },
+      news,
+    ]);
+    expect(applySingleLinkChange([], { externalVideoUrl: 'https://example.com/video', externalLinkKind: 'VIDEO' })).toEqual([
+      video,
+    ]);
+  });
+
+  it('apagar o primeiro sobe os outros; repetido, tipo sem link e motivo sem aviso são recusados', () => {
+    expect(applySingleLinkChange([video, news], { externalVideoUrl: null })).toEqual([news]);
+    expect(applySingleLinkChange([], { externalVideoUrl: null })).toEqual([]);
+    expect(() => applySingleLinkChange([video, news], { externalVideoUrl: news.url })).toThrow(/já está no registro/);
+    expect(() => applySingleLinkChange([], { externalLinkKind: 'POST' })).toThrow(/cole também o link/);
+    expect(() => applySingleLinkChange([video], { externalLinkSensitiveReason: 'Violência' })).toThrow(/marque o aviso/);
   });
 });

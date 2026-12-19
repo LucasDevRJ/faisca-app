@@ -1,5 +1,5 @@
 import { AppError } from '../../errors/app-error.js';
-import type { Prisma, ThoughtRecord, ThoughtRecordEmotion } from '../../generated/prisma/client.js';
+import type { Prisma, RecordExternalLink, ThoughtRecord, ThoughtRecordEmotion } from '../../generated/prisma/client.js';
 import {
   dateOnlyToDate,
   dateToDateOnly,
@@ -7,8 +7,15 @@ import {
   startOfDayInAppZone,
   todayInAppZone,
 } from '../../lib/dates.js';
-import { linkDetailsChange, linkDetailsGuardError, type ExternalLinkKind } from '../../lib/external-video.js';
+import { singleLinkToList, type ExternalLink, type ExternalLinkKind } from '../../lib/external-video.js';
 import { prisma } from '../../lib/prisma.js';
+import {
+  createLinkData,
+  externalLinksInclude,
+  recordLinks,
+  saveRecordLinks,
+  singleLinkFields,
+} from '../../lib/record-external-links.js';
 import { loadAgenda } from '../appointments/appointments.service.js';
 import { firstSessionAfter, hasStarted, scheduledSessionsFrom, type Session } from '../appointments/sessions.js';
 import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
@@ -24,7 +31,7 @@ import {
 
 // Registro de Pensamentos (SPEC, "Registro de Pensamentos"; DEC-039).
 
-type RecordWithEmotions = ThoughtRecord & { emotions: ThoughtRecordEmotion[] };
+type RecordWithEmotions = ThoughtRecord & { emotions: ThoughtRecordEmotion[]; externalLinks: RecordExternalLink[] };
 
 // A sessão que fecha o prazo da explicação alternativa (DEC-054): dia e hora em São Paulo.
 export type AlternativeDeadline = { date: string; time: string | null };
@@ -33,9 +40,11 @@ export type PublicThoughtRecord = {
   id: string;
   situationDate: string;
   situation: string;
+  // Até 3 links, na ordem da tela, cada um com tipo e aviso próprios (DEC-185).
+  externalLinks: ExternalLink[];
+  // O primeiro link nos campos de um link só, para o app ainda não atualizado (DEC-180, DEC-181).
   externalVideoUrl: string | null;
   externalLinkKind: ExternalLinkKind | null;
-  // Aviso de conteúdo sensível no link (DEC-181): a tela esconde o link até a pessoa pedir.
   externalLinkSensitive: boolean;
   externalLinkSensitiveReason: string | null;
   automaticThought: string;
@@ -110,14 +119,13 @@ export function toPublicThoughtRecord(
   const emotions = [...record.emotions].sort((a, b) => EMOTIONS.indexOf(a.emotion) - EMOTIONS.indexOf(b.emotion));
   const editable = isEditable(record.createdAt, now);
   const alternativeDeadline = effectiveDeadline(record.alternativeDeadlineAt, deadlineFor(sessions, record.createdAt));
+  const externalLinks = recordLinks(record);
   return {
     id: record.id,
     situationDate: dateToDateOnly(record.situationDate),
     situation: record.situation,
-    externalVideoUrl: record.externalVideoUrl,
-    externalLinkKind: record.externalLinkKind,
-    externalLinkSensitive: record.externalLinkSensitive,
-    externalLinkSensitiveReason: record.externalLinkSensitiveReason,
+    externalLinks,
+    ...singleLinkFields(externalLinks),
     automaticThought: record.automaticThought,
     beliefLevel: record.beliefLevel,
     emotions: emotions.map(({ emotion, intensity, intensityAfter, otherLabel }) => ({
@@ -193,7 +201,8 @@ function emotionsMismatch() {
   return new AppError(400, 'EMOTIONS_MISMATCH', 'Reavalie todas as emoções deste registro, uma vez cada.');
 }
 
-const withEmotions = { emotions: true } as const;
+// As emoções e os links (DEC-185) vêm sempre juntos do registro.
+const withEmotions = { emotions: true, ...externalLinksInclude } as const;
 
 function emotionRows(emotions: EmotionInput[]) {
   return emotions.map(({ emotion, intensity, intensityAfter, otherLabel }) => ({
@@ -298,7 +307,20 @@ export function createThoughtRecordsService() {
     const sessions = await sessionsSince(userId, [{ createdAt }]);
     const deadline = deadlineFor(sessions, createdAt);
 
-    const { emotions, situationDate, repeatFromId, ...rest } = input;
+    const {
+      emotions,
+      situationDate,
+      repeatFromId,
+      externalLinks,
+      externalVideoUrl,
+      externalLinkKind,
+      externalLinkSensitive,
+      externalLinkSensitiveReason,
+      ...rest
+    } = input;
+    const links =
+      externalLinks ??
+      singleLinkToList({ externalVideoUrl, externalLinkKind, externalLinkSensitive, externalLinkSensitiveReason });
     const record = await prisma.$transaction(async (tx) => {
       await lockRecordLinksForPatient(tx, userId);
       // Trava a conta antes de contar (DEC-123): pedidos concorrentes não passam juntos do teto.
@@ -323,6 +345,7 @@ export function createThoughtRecordsService() {
           alternativeAddedAt: rest.alternativeExplanation === undefined ? null : createdAt,
           alternativeDeadlineAt: deadline && deadlineInstant(deadline),
           emotions: { create: emotionRows(emotions) },
+          ...createLinkData(links),
         },
         include: withEmotions,
       });
@@ -345,41 +368,33 @@ export function createThoughtRecordsService() {
       emotions,
       situationDate,
       alternativeExplanation,
+      externalLinks,
+      externalVideoUrl,
       externalLinkKind,
       externalLinkSensitive,
       externalLinkSensitiveReason,
       ...rest
     } = input;
-    const linkChange = linkDetailsChange(record, {
-      externalVideoUrl: rest.externalVideoUrl,
-      externalLinkKind,
-      externalLinkSensitive,
-      externalLinkSensitiveReason,
-    });
+    const singleLink = { externalVideoUrl, externalLinkKind, externalLinkSensitive, externalLinkSensitiveReason };
     const finalAlternative =
       alternativeExplanation === undefined ? record.alternativeExplanation : alternativeExplanation;
     if (finalAlternative === null && emotions?.some((e) => e.intensityAfter !== undefined)) throw needsAlternative();
 
     await prisma.$transaction(async (tx) => {
+      // A escrita condicional também trava a linha: outra edição ao mesmo tempo espera esta terminar.
       const { count } = await tx.thoughtRecord.updateMany({
-        where: { ...stillEditable(userId, id), ...linkChange.guard },
+        where: stillEditable(userId, id),
         data: {
           ...rest,
-          ...linkChange.data,
           situationDate: situationDate ? dateOnlyToDate(situationDate) : undefined,
           ...alternativeChange(record, alternativeExplanation),
-          // Explícito: as emoções ficam noutra tabela, e uma edição só delas não mudaria o
+          // Explícito: as emoções e os links ficam noutras tabelas, e uma edição só deles não mudaria o
           // updatedAt. A marca de leitura da terapeuta depende dele (DEC-057).
           updatedAt: new Date(),
         },
       });
-      if (count === 0) {
-        const current = await tx.thoughtRecord.findFirst({
-          where: stillEditable(userId, id),
-          select: { externalVideoUrl: true, externalLinkSensitive: true },
-        });
-        throw linkDetailsGuardError(linkChange, current) ?? (await conflictAfterRace(id, tx));
-      }
+      if (count === 0) throw await conflictAfterRace(id, tx);
+      await saveRecordLinks(tx, { thoughtRecordId: id }, externalLinks, singleLink);
 
       // A lista nova substitui a antiga inteira.
       if (emotions) {

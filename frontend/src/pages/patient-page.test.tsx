@@ -718,7 +718,7 @@ describe('/pacientes/:id: aba Ação (DEC-052)', () => {
   });
 });
 
-describe('/pacientes/:id: contagem do período nas abas (DEC-183)', () => {
+describe('/pacientes/:id: contagem do período nas abas (DEC-184)', () => {
   it('mostra em cada aba o total de registros do período selecionado, e oculta quando é zero', async () => {
     patientApi({ cycle: CYCLE });
     server.use(
