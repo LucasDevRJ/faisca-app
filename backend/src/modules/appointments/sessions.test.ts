@@ -192,20 +192,57 @@ describe('cycleFor (DEC-049)', () => {
     expect(cycleFor(agenda(), '2026-10-14', TODAY)).toMatchObject({ from: '2026-10-07', to: '2026-10-14', isCurrent: true });
   });
 
-  it('vira na hora da sessão e mantém a data na consulta explícita da URL', () => {
+  it('vira 2 horas depois do horário da sessão (DEC-182) e mantém a data na consulta explícita da URL', () => {
     const before = cycleFor(agenda(), '2026-10-14', '2026-10-14', '13:59', true)!;
     expect(before).toMatchObject({ from: '2026-10-07', to: '2026-10-14', isCurrent: true, completedSessionToday: null });
 
-    const atSessionTime = cycleFor(agenda(), '2026-10-14', '2026-10-14', '14:00', true)!;
-    expect(atSessionTime).toMatchObject({
+    // Durante a consulta (14:00 até 15:59), continua no ciclo que termina hoje.
+    const duringSession = cycleFor(agenda(), '2026-10-14', '2026-10-14', '14:00', true)!;
+    expect(duringSession).toMatchObject({
+      from: '2026-10-07',
+      to: '2026-10-14',
+      isCurrent: true,
+      completedSessionToday: null,
+    });
+    const justBeforeTurn = cycleFor(agenda(), '2026-10-14', '2026-10-14', '15:59', true)!;
+    expect(justBeforeTurn).toMatchObject({
+      from: '2026-10-07',
+      to: '2026-10-14',
+      isCurrent: true,
+      completedSessionToday: null,
+    });
+
+    const afterTurn = cycleFor(agenda(), '2026-10-14', '2026-10-14', '16:00', true)!;
+    expect(afterTurn).toMatchObject({
       from: '2026-10-14',
       to: '2026-10-21',
       isCurrent: true,
       completedSessionToday: { time: '14:00' },
+      previous: '2026-10-14',
     });
 
-    const explicitlySelected = cycleFor(agenda(), '2026-10-14', '2026-10-14', '14:00', false)!;
+    const explicitlySelected = cycleFor(agenda(), '2026-10-14', '2026-10-14', '16:00', false)!;
     expect(explicitlySelected).toMatchObject({ from: '2026-10-07', to: '2026-10-14', isCurrent: false });
+  });
+
+  it('sessão noturna cuja folga passa da meia-noite só vira no dia seguinte', () => {
+    const data = agenda({
+      schedules: [],
+      extras: [{ id: 'a1', date: '2026-10-14', time: '22:30' }],
+    });
+    expect(cycleFor(data, '2026-10-14', '2026-10-14', '23:59', true)).toMatchObject({
+      from: '2026-10-08',
+      to: '2026-10-14',
+      isCurrent: true,
+      completedSessionToday: null,
+    });
+    expect(cycleFor(data, '2026-10-15', '2026-10-15', '00:00', true)).toMatchObject({
+      from: '2026-10-14',
+      to: '2026-10-15',
+      session: null,
+      isCurrent: true,
+      completedSessionToday: null,
+    });
   });
 
   it('sessão sem horário só deixa de fechar o ciclo no dia seguinte', () => {
@@ -249,12 +286,12 @@ describe('cycleFor (DEC-049)', () => {
       ],
     });
     expect(cycleFor(data, '2026-10-15', TODAY)).toMatchObject({ from: '2026-10-07', to: '2026-10-16' });
-    expect(cycleFor(data, '2026-10-16', '2026-10-16', '08:59', true)).toMatchObject({
+    expect(cycleFor(data, '2026-10-16', '2026-10-16', '10:59', true)).toMatchObject({
       from: '2026-10-07',
       to: '2026-10-16',
       isCurrent: true,
     });
-    expect(cycleFor(data, '2026-10-16', '2026-10-16', '09:00', true)).toMatchObject({
+    expect(cycleFor(data, '2026-10-16', '2026-10-16', '11:00', true)).toMatchObject({
       from: '2026-10-16',
       to: '2026-10-21',
       completedSessionToday: { time: '09:00' },
@@ -270,8 +307,8 @@ describe('cycleFor (DEC-049)', () => {
       session: { date: '2026-10-10', kind: 'AVULSA' },
     });
     expect(cycleFor(data, '2026-10-11', TODAY)).toMatchObject({ from: '2026-10-10', to: '2026-10-14' });
-    expect(cycleFor(data, '2026-10-10', '2026-10-10', '17:59', true)).toMatchObject({ to: '2026-10-10' });
-    expect(cycleFor(data, '2026-10-10', '2026-10-10', '18:00', true)).toMatchObject({
+    expect(cycleFor(data, '2026-10-10', '2026-10-10', '19:59', true)).toMatchObject({ to: '2026-10-10' });
+    expect(cycleFor(data, '2026-10-10', '2026-10-10', '20:00', true)).toMatchObject({
       from: '2026-10-10',
       to: '2026-10-14',
       completedSessionToday: { time: '18:00' },
@@ -306,8 +343,8 @@ describe('cycleFor (DEC-049)', () => {
   });
 });
 
-describe('nextCycleChangeAt (DEC-109)', () => {
-  it('converte a hora marcada e a meia-noite de São Paulo para UTC', () => {
+describe('nextCycleChangeAt (DEC-109, DEC-182)', () => {
+  it('converte a virada (+2h) e a meia-noite de São Paulo para UTC', () => {
     const scheduled: Cycle = {
       from: '2026-10-07',
       to: '2026-10-14',
@@ -318,7 +355,10 @@ describe('nextCycleChangeAt (DEC-109)', () => {
       previous: null,
       next: '2026-10-15',
     };
-    expect(nextCycleChangeAt(scheduled, '2026-10-14')).toBe('2026-10-14T17:00:00.000Z');
+    expect(nextCycleChangeAt(scheduled, '2026-10-14')).toBe('2026-10-14T19:00:00.000Z');
+    expect(nextCycleChangeAt({ ...scheduled, session: { ...scheduled.session!, time: '22:30' } }, '2026-10-14')).toBe(
+      '2026-10-15T03:00:00.000Z',
+    );
     expect(nextCycleChangeAt({ ...scheduled, session: { ...scheduled.session!, time: null } }, '2026-10-14')).toBe(
       '2026-10-15T03:00:00.000Z',
     );

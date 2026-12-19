@@ -244,12 +244,38 @@ export type Cycle = {
   next: string | null;
 };
 
-// Momento em que a API precisa recalcular o ciclo atual. Um dia sem horário vira à meia-noite
-// seguinte; uma sessão com horário vira naquele minuto, ambos no relógio de São Paulo.
+// Folga após o início marcado da sessão para o ciclo virar (DEC-182): durante a consulta,
+// paciente e psicóloga continuam vendo o ciclo que acabou de passar e a pauta dessa sessão.
+export const CYCLE_TURN_DELAY_MINUTES = 120;
+
+const MINUTES_PER_DAY = 24 * 60;
+
+function timeToMinutes(time: string): number {
+  const [hours, mins] = time.split(':').map(Number);
+  return hours! * 60 + mins!;
+}
+
+// A sessão de hoje já atingiu o momento da virada do ciclo? Com horário, vira após
+// CYCLE_TURN_DELAY_MINUTES (com teto na meia-noite seguinte); sem horário, só no dia seguinte.
+function hasSessionCycleTurnedToday(
+  session: Pick<Session, 'date' | 'time'>,
+  today: string,
+  nowTime: string,
+): boolean {
+  if (session.date !== today || session.time === null) return false;
+  const turnMinutes = timeToMinutes(session.time) + CYCLE_TURN_DELAY_MINUTES;
+  if (turnMinutes >= MINUTES_PER_DAY) return false;
+  return timeToMinutes(nowTime) >= turnMinutes;
+}
+
+// Momento em que a API precisa recalcular o ciclo atual. Um dia sem horário (ou sessão cuja folga
+// passa da meia-noite) vira à meia-noite seguinte; uma sessão com horário vira após a folga de
+// duração da consulta (DEC-182), ambos no relógio de São Paulo.
 export function sessionCycleBoundaryAt(session: Pick<Session, 'date' | 'time'>): Date {
   if (!session.time) return startOfDayInAppZone(addDays(session.date, 1));
-  const minutes = session.time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
-  return new Date(startOfDayInAppZone(session.date).getTime() + minutes * 60_000);
+  const turnMinutes = timeToMinutes(session.time) + CYCLE_TURN_DELAY_MINUTES;
+  if (turnMinutes >= MINUTES_PER_DAY) return startOfDayInAppZone(addDays(session.date, 1));
+  return new Date(startOfDayInAppZone(session.date).getTime() + turnMinutes * 60_000);
 }
 
 export function nextCycleChangeAt(cycle: Cycle, today: string): string | null {
@@ -282,14 +308,14 @@ export function cycleFor(
   }
   if (sessions.length === 0) return null;
 
-  const justStartedToday = sessions.find((s) => s.date === today && s.time !== null && s.time <= nowTime);
+  const turnedToday = sessions.find((s) => hasSessionCycleTurnedToday(s, today, nowTime));
   const currentEndIndex = sessions.findIndex(
-    (s) => s.date > today || (s.date === today && (s.time === null || s.time > nowTime)),
+    (s) => s.date > today || (s.date === today && !hasSessionCycleTurnedToday(s, today, nowTime)),
   );
   // A data explícita da URL escolhe o ciclo que termina na consulta desse dia. Sem `date`,
-  // a sessão de hoje só deixa de fechar o ciclo atual a partir da hora marcada.
+  // a sessão de hoje só deixa de fechar o ciclo atual 2 horas depois do horário marcado (DEC-182).
   const endIndex = sessions.findIndex(
-    (s) => s.date >= date && !(current && s.date === today && s.time !== null && s.time <= nowTime),
+    (s) => s.date >= date && !(current && hasSessionCycleTurnedToday(s, today, nowTime)),
   );
   let from: string;
   let to: string;
@@ -320,7 +346,7 @@ export function cycleFor(
     from,
     to,
     session,
-    completedSessionToday: current && justStartedToday ? { time: justStartedToday.time! } : null,
+    completedSessionToday: current && turnedToday ? { time: turnedToday.time! } : null,
     isCurrent: endIndex === currentEndIndex && from <= today && today <= to,
     truncated,
     previous,
