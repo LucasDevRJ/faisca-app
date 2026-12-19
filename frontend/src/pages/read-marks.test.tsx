@@ -284,6 +284,129 @@ describe('registros para ler', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''));
   });
 
+  it('marca somente os selecionados, incluindo a pauta atual, sem retirar a prioridade', async () => {
+    const priority = fakeThoughtRecord({ situation: 'Experiência prioritária fictícia' });
+    const alreadyRead = fakeThoughtRecord({ situation: 'Prioridade já lida' });
+    const writes = therapistApi({ unread });
+    let marked = false;
+    server.use(
+      http.get(`${BASE}/session-priorities`, () => HttpResponse.json({ records: [
+        { type: 'THOUGHT_RECORD', id: priority.id, date: priority.situationDate, title: priority.situation, readStatus: marked ? 'LIDO' : 'NAO_LIDO', readAt: marked ? '2026-09-24T18:00:00.000Z' : null },
+        { type: 'THOUGHT_RECORD', id: alreadyRead.id, date: alreadyRead.situationDate, title: alreadyRead.situation, readStatus: 'LIDO', readAt: '2026-09-24T18:00:00.000Z' },
+      ], history: [], nextChangeAt: null })),
+      http.get(`${BASE}/unread`, () => HttpResponse.json(marked ? { ...unread, tensionEpisodes: [], counts: { ...unread.counts, tensionEpisodes: 0 } } : unread)),
+      http.put(MARKS, async ({ request }) => {
+        const body = await request.json();
+        writes.push({ method: 'PUT', body });
+        marked = true;
+        return HttpResponse.json({ marked: 2, readAt: '2026-09-24T18:00:00.000Z' });
+      }),
+    );
+    const user = userEvent.setup();
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
+    await screen.findByRole('link', { name: /Experiência prioritária fictícia/ });
+    await user.click(await screen.findByRole('button', { name: 'Selecionar registros' }));
+    expect(screen.getByRole('button', { name: 'Marcar selecionados como lidos (0)' })).toBeDisabled();
+    expect(screen.queryByRole('checkbox', { name: /Prioridade já lida/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Experiência prioritária fictícia/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Tensão do meio/ }));
+    expect(screen.getByRole('checkbox', { name: /Pensamento antigo/ })).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Marcar selecionados como lidos (2)' }));
+    expect(writes).toEqual([]);
+    await user.click(within(await screen.findByRole('dialog', { name: 'Marcar 2 registros como lidos?' })).getByRole('button', { name: 'Marcar como lidos' }));
+
+    await waitFor(() => expect(writes).toEqual([{ method: 'PUT', body: { items: [
+      { type: 'THOUGHT_RECORD', id: priority.id }, { type: 'TENSION_EPISODE', id: episode.id },
+    ] } }]));
+    expect(await screen.findByRole('button', { name: 'Selecionar registros' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Experiência prioritária fictícia/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Marcar como lido: Pensamento antigo' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Marcar como lido: Tensão do meio' })).not.toBeInTheDocument();
+  });
+
+  it('mantém a seleção após falha e permite cancelá-la sem marcar outros registros', async () => {
+    therapistApi({ unread });
+    let attempts = 0;
+    server.use(http.put(MARKS, () => {
+      attempts += 1;
+      return HttpResponse.json({ error: { code: 'ERR', message: 'Falha' } }, { status: 500 });
+    }));
+    const user = userEvent.setup();
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
+    await user.click(await screen.findByRole('button', { name: 'Selecionar registros' }));
+    await user.click(screen.getByRole('checkbox', { name: /Pensamento antigo/ }));
+    await user.click(screen.getByRole('button', { name: 'Marcar selecionados como lidos (1)' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como lidos' }));
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('checkbox', { name: /Pensamento antigo/ })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Cancelar seleção' }));
+    expect(screen.queryByRole('checkbox', { name: /Pensamento antigo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Marcar todos como lidos (2)' })).toBeInTheDocument();
+    expect(attempts).toBe(1);
+  });
+
+  it('não fecha a confirmação nem permite outro envio enquanto a marcação está em andamento', async () => {
+    therapistApi({ unread });
+    let finish!: () => void;
+    const saving = new Promise<void>((resolve) => { finish = resolve; });
+    let marked = false;
+    server.use(
+      http.put(MARKS, async () => {
+        await saving;
+        marked = true;
+        return HttpResponse.json({ marked: 1, readAt: '2026-09-24T18:00:00.000Z' });
+      }),
+      http.get(`${BASE}/unread`, () => HttpResponse.json(marked ? { ...unread, thoughtRecords: [], counts: { ...unread.counts, thoughtRecords: 0 } } : unread)),
+    );
+    const user = userEvent.setup();
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
+    await user.click(await screen.findByRole('button', { name: 'Selecionar registros' }));
+    await user.click(screen.getByRole('checkbox', { name: /Pensamento antigo/ }));
+    await user.click(screen.getByRole('button', { name: 'Marcar selecionados como lidos (1)' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como lidos' }));
+    try {
+      const confirming = await within(dialog).findByRole('button', { name: 'Marcando…' });
+      expect(confirming).toHaveAttribute('aria-disabled', 'true');
+      expect(confirming).toHaveFocus();
+      expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+      const cancel = new Event('cancel', { cancelable: true });
+      dialog.dispatchEvent(cancel);
+      expect(cancel.defaultPrevented).toBe(true);
+      expect(dialog).toBeInTheDocument();
+    } finally {
+      finish();
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByRole('button', { name: 'Selecionar registros' })).toBeInTheDocument();
+  });
+
+  it('retira escolhas que ficaram indisponíveis enquanto a confirmação estava aberta', async () => {
+    const writes = therapistApi({ unread });
+    let shared = true;
+    server.use(http.get(`${BASE}/unread`, () => HttpResponse.json(shared ? unread : {
+      ...unread, thoughtRecords: null, counts: { ...unread.counts, thoughtRecords: null },
+    })));
+    const user = userEvent.setup();
+    const { queryClient } = renderRoute(`/pacientes/${PATIENT_ID}?aba=para-ler`);
+    await user.click(await screen.findByRole('button', { name: 'Selecionar registros' }));
+    await user.click(screen.getByRole('checkbox', { name: /Pensamento antigo/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Tensão do meio/ }));
+    await user.click(screen.getByRole('button', { name: 'Marcar selecionados como lidos (2)' }));
+    const dialog = await screen.findByRole('dialog');
+    shared = false;
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: ['therapist', PATIENT_ID, 'unread'] }); });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('A seleção mudou');
+    expect(within(dialog).getByRole('button', { name: 'Marcar como lidos' })).toBeDisabled();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('checkbox', { name: /Pensamento antigo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Tensão do meio/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Marcar selecionados como lidos (1)' })).toBeInTheDocument();
+    expect(writes).toEqual([]);
+  });
+
   it('sem nada para ler: sem card nem contador no ciclo', async () => {
     therapistApi();
     let unreadAnswered = false;
@@ -373,13 +496,17 @@ describe('registros para ler', () => {
     const region = await screen.findByRole('region', { name: 'Para ler' });
     expect(within(region).getAllByRole('article')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Marcar todos como lidos (1)' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Selecionar registros' }));
+    await user.click(screen.getByRole('checkbox', { name: /Pensamento antigo/ }));
 
     await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
 
     await waitFor(() => expect(within(region).getAllByRole('article')).toHaveLength(2));
     expect(cursors).toEqual([null, 'cursor-p2']);
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Marcar todos como lidos (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Marcar selecionados como lidos (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Pensamento antigo/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Tensão do meio/ })).not.toBeChecked();
     expect(screen.getByText('Tensão · ter, 01/09').closest('li')).toHaveFocus();
   });
 

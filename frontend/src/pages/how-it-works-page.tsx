@@ -326,7 +326,7 @@ export function HowItWorksPage() {
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li><strong>Ciclo da consulta:</strong> para a psicóloga, organiza o período entre sessões quando a agenda está liberada.</li>
-          <li><strong>Para ler:</strong> reúne registros que ainda não foram marcados como lidos ou que mudaram depois da leitura. Para a psicóloga, as prioridades do paciente aparecem no topo, entre os registros que ela pode ver. Marcar como lido mantém o registro na pauta até o ciclo virar.</li>
+          <li><strong>Para ler:</strong> reúne registros que ainda não foram marcados como lidos ou que mudaram depois da leitura. Toque em <strong>Selecionar registros</strong>, escolha os itens e confirme em <strong>Marcar selecionados como lidos</strong>. Para a psicóloga, as prioridades do paciente aparecem no topo, entre os registros que ela pode ver. Marcar como lido mantém o registro na pauta até o ciclo virar.</li>
           {AI_SYNTHESIS_SHOWN && (
             <li id="sintese-ia"><strong>Síntese do período:</strong> só para a psicóloga, quando ela e o paciente aceitam o aviso de privacidade e o paciente liga a opção em Conta. Aparece na página do paciente depois da madrugada de segunda-feira, se houver consulta marcada, com links para os registros de origem. Não traz diagnóstico nem fala de remédios, não identifica situações de crise e não substitui a sua avaliação.</li>
           )}

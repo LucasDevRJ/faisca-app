@@ -7,6 +7,8 @@ type DialogProps = {
   title: string;
   description?: ReactNode;
   onClose: () => void;
+  // Durante uma gravação, impede fechar pelo Esc até o pedido terminar.
+  preventClose?: boolean;
   children: ReactNode;
   // wide: no computador, janela larga e mais alta (ex.: a foto grande da Ação). No celular, igual.
   // side: painel encostado na borda direita, de cima a baixo, com cabeçalho enxuto e "×" (Faísquinha).
@@ -25,7 +27,7 @@ const DESKTOP_SIZE = {
 // <dialog> nativo em modo modal (DEC-029): o navegador cuida do foco preso dentro dele,
 // do Esc para fechar e de deixar o resto da página inerte. Monte só enquanto estiver aberto.
 // Sem padding embaixo: o rodapé com os botões (DialogFooter) fica grudado na base do painel.
-export function Dialog({ id, title, description, onClose, children, size = 'default', icon }: DialogProps) {
+export function Dialog({ id, title, description, onClose, preventClose = false, children, size = 'default', icon }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -50,6 +52,7 @@ export function Dialog({ id, title, description, onClose, children, size = 'defa
       aria-describedby={description ? descriptionId : undefined}
       // Esc dispara "cancel" e depois "close": quem abriu decide fechar.
       onClose={onClose}
+      onCancel={(event) => { if (preventClose) event.preventDefault(); }}
       // No celular, painel embaixo na largura toda. No computador, central ou lateral.
       // A rolagem fica no painel interno; o <dialog> nativo não ganha uma segunda barra.
       className={`mx-0 mt-auto mb-0 w-full max-w-full overflow-clip rounded-t-xl border border-border bg-surface p-0 text-text shadow-soft backdrop:bg-text/40 ${DESKTOP_SIZE[size].frame}`}
@@ -66,7 +69,7 @@ export function Dialog({ id, title, description, onClose, children, size = 'defa
               <h2 id={titleId} className={`font-bold break-words ${DESKTOP_SIZE.side.title}`}>{title}</h2>
               {description && <div id={descriptionId} className="text-sm text-muted">{description}</div>}
             </div>
-            <Button ref={closeRef} variant="ghost" aria-label="Fechar" className="size-11 shrink-0 rounded-full! px-0! hover:bg-bg" onClick={() => ref.current?.close()}>
+            <Button ref={closeRef} variant="ghost" aria-label="Fechar" className="size-11 shrink-0 rounded-full! px-0! hover:bg-bg" disabled={preventClose} onClick={() => ref.current?.close()}>
               <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6 6 18" />
               </svg>

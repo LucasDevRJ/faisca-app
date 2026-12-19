@@ -1,11 +1,12 @@
-import { useId, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/button';
 import { getApiError } from '../auth/auth-api';
 import { useSession } from '../auth/use-session';
 import { formatShortRecordDate, recordLinkHref, recordTitlePreview, TYPE_LABEL } from '../record-links/record-links-format';
-import { ReadControl } from '../therapist/read-control';
+import { ReadControl, ReadSelectionCheckbox } from '../therapist/read-control';
+import { readItemKey, ReadSelectionContext } from '../therapist/read-selection-context';
 import type { ReadItem } from '../therapist/read-marks-api';
 import { PRIORITIES_KEY, setSessionPriority, type PriorityRecord, type SessionPriorities } from './session-priorities-api';
 import { useSessionPriorities } from './use-session-priorities';
@@ -53,13 +54,17 @@ function PriorityRecords({ records, patientId, archived = false }: {
   patientId?: string;
   archived?: boolean;
 }) {
+  const selection = useContext(ReadSelectionContext);
   return (
     <ul role="list" className="flex flex-col gap-2">
       {records.map((record) => {
         const type = record.type === 'ABOUT_ME' ? 'Sobre mim' : TYPE_LABEL[record.type];
         const title = recordTitlePreview(record.title, 140) || type;
+        const selectable = Boolean(patientId && !archived && record.readStatus && record.readStatus !== 'LIDO');
+        const selected = selectable && selection?.selected.has(readItemKey(record));
         return (
-          <li key={`${record.type}:${record.id}`} className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-surface px-3 py-2">
+          <li key={`${record.type}:${record.id}`} className={`flex min-w-0 flex-col gap-2 rounded-md border px-3 py-2 ${selected ? 'border-primary bg-primary/10' : 'border-border bg-surface'}`}>
+            {selectable && selection && <div className="flex justify-end"><ReadSelectionCheckbox item={record} label={`${type}: ${title}`} /></div>}
             <Link to={source(record, patientId)} className="flex min-h-11 flex-col justify-center rounded-sm text-primary-text underline underline-offset-4">
               <span className="text-sm text-muted no-underline">{type} · {formatShortRecordDate(record.date)}</span>
               <span className="[overflow-wrap:anywhere]">{title}</span>

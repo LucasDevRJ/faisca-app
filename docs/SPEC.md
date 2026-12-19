@@ -672,7 +672,10 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   própria pauta e seu histórico. Não há IA nem notificações.
 - **Período**: a psicóloga abre no **ciclo da consulta** (seção "Ciclo da consulta"), o mesmo que o paciente vê, em todas as abas; dá para alternar para a semana e navegar entre ciclos ou semanas. O ciclo substitui o antigo destaque e o filtro "desde a última consulta" (DEC-050). Sem a agenda liberada, a semana. A **psiquiatra** vê por **meses** (1, 2 ou 3 até hoje, começando em 3), com setas para voltar no tempo (DEC-099).
 - **Lido** (DEC-057): a terapeuta marca cada Pensamento, Episódio de tensão, Ação, o "Sobre mim" (DEC-081), registro do Meus Planos (DEC-094), resposta de Tarefa (DEC-106) ou atividade que o paciente pediu para ler (DEC-147) como **lido**
-  (e desfaz), ou **todos da lista aberta** de uma vez. Nunca marca sozinho ao abrir. Um registro
+  (e desfaz), ou **todos da lista aberta** de uma vez. Em **Para ler**, a opção **Selecionar registros**
+  permite confirmar apenas os itens escolhidos, inclusive prioridades atuais pendentes (DEC-183).
+  A seleção continua ao carregar mais, perde itens que deixam de estar disponíveis e é limpa ao sair
+  da visão ou trocar de paciente. Nunca marca sozinho ao abrir. Um registro
   que muda depois de lido (edição no dia, explicação alternativa adicionada, ação avaliada, resposta de tarefa editada) volta
   a contar, como **atualizado**. A visão **Para ler** junta as áreas liberadas fora do ciclo, do mais
   antigo ao mais novo, paginada na API em blocos de **50 registros por vez** com cursor (`nextCursor`),

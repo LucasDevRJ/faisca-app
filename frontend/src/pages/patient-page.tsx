@@ -33,7 +33,8 @@ import { useSession } from '../features/auth/use-session';
 import { formatDate } from '../features/links/link-format';
 import { PATIENTS_KEY, useLinkedPatients } from '../features/links/use-links';
 import { daysInRange, type DateRange } from '../features/therapist/period';
-import { MarkAllRead, ReadControl } from '../features/therapist/read-control';
+import { MarkAllRead, ReadControl, ReadSelectionCheckbox } from '../features/therapist/read-control';
+import { MAX_SELECTED_READ_ITEMS, readItemKey, ReadSelectionContext } from '../features/therapist/read-selection-context';
 import { toReadLabel, unreadBreakdown, unreadTotal } from '../features/therapist/read-format';
 import {
   isPending,
@@ -377,6 +378,7 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
 
       {tab === 'para-ler' ? (
         <ToReadView
+          key={patientId}
           patientId={patientId}
           firstName={firstName ?? patient.name}
           query={unread}
@@ -769,6 +771,7 @@ type ToReadEntry = {
   date: string;
   createdAt: string;
   item: ReadItem;
+  label: string;
   card: ReactNode;
 };
 
@@ -789,6 +792,8 @@ function ToReadView({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const focusFromIndexRef = useRef<number | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const { thoughtRecords, tensionEpisodes, actions, aboutMe, planEntries, tasks, activities } = query.data ?? {};
   const priorityKeys = new Set(priorities?.records.map(({ type, id }) => `${type}:${id}`));
   const entries: ToReadEntry[] = [
@@ -799,11 +804,13 @@ function ToReadView({
       date: activity.activityDate,
       createdAt: activity.createdAt,
       item: { type: 'ACTIVITY' as const, id: activity.id },
+      label: activity.name,
       card: <ActivityCard activity={activity} readOnly patientId={patientId} patientFirstName={firstName} />,
     })),
     ...(tasks ?? []).map((task) => ({
       key: `task-${task.id}`, area: 'Tarefa', date: todayInAppZone(new Date(task.respondedAt ?? task.updatedAt)), createdAt: task.updatedAt,
       item: { type: 'TASK' as const, id: task.id },
+      label: task.title ?? 'Tarefa',
       card: <TaskCard task={task} readOnly patientId={patientId} footer={<ReadControl patientId={patientId} type="TASK" record={task} label={task.title ?? 'Tarefa'} />} />,
     })),
     ...(thoughtRecords ?? []).map((record) => ({
@@ -812,6 +819,7 @@ function ToReadView({
       date: record.situationDate,
       createdAt: record.createdAt,
       item: { type: 'THOUGHT_RECORD' as const, id: record.id },
+      label: record.situation,
       card: (
         <ThoughtRecordCard
           record={record}
@@ -826,6 +834,7 @@ function ToReadView({
       date: episode.episodeDate,
       createdAt: episode.createdAt,
       item: { type: 'TENSION_EPISODE' as const, id: episode.id },
+      label: episode.situation,
       card: (
         <TensionEpisodeCard
           episode={episode}
@@ -842,6 +851,7 @@ function ToReadView({
       date: action.actionDate,
       createdAt: action.createdAt,
       item: { type: 'ACTION' as const, id: action.id },
+      label: action.name,
       card: (
         <ActionCard
           action={action}
@@ -858,6 +868,7 @@ function ToReadView({
       date: todayInAppZone(new Date(about.updatedAt)),
       createdAt: about.updatedAt,
       item: { type: 'ABOUT_ME' as const, id: about.id },
+      label: 'Sobre mim',
       card: (
         <AboutMeCard
           aboutMe={about}
@@ -872,6 +883,7 @@ function ToReadView({
       date: entry.entryDate,
       createdAt: entry.createdAt,
       item: { type: 'PLAN_ENTRY' as const, id: entry.id },
+      label: entry.planTitle,
       card: (
         <PlanEntryCard
           entry={entry}
@@ -883,6 +895,33 @@ function ToReadView({
       ),
     })),
   ].filter(({ item: { type, id } }) => !priorityKeys.has(`${type}:${id}`)).sort((a, b) => (a.date === b.date ? a.createdAt.localeCompare(b.createdAt) : a.date.localeCompare(b.date)));
+
+  const eligible: ReadItem[] = [
+    ...(priorities?.records ?? []).filter((record) => record.readStatus && record.readStatus !== 'LIDO').map(({ type, id }) => ({ type, id })),
+    ...entries.map(({ item }) => item),
+  ];
+  const selectedItems = eligible.filter((item) => selected.has(readItemKey(item)));
+  // Descarte escolhas que saíram da lista durante uma atualização ou mudança de permissão.
+  if (selectedItems.length !== selected.size) {
+    setSelected(new Set(selectedItems.map(readItemKey)));
+  }
+  const stopSelection = () => {
+    setSelecting(false);
+    setSelected(new Set());
+    titleRef.current?.focus();
+  };
+  const toggleSelection = (item: ReadItem) => {
+    const key = readItemKey(item);
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else if (next.size < MAX_SELECTED_READ_ITEMS) next.add(key);
+      return next;
+    });
+  };
+  useEffect(() => {
+    if (selecting) titleRef.current?.focus();
+  }, [selecting]);
 
   const pendingCount = entries.length;
   const previousCount = useRef(pendingCount);
@@ -945,7 +984,8 @@ function ToReadView({
   }
 
   return (
-    <section aria-labelledby="to-read-view-title" className="flex flex-col gap-4 sm:gap-6">
+    <ReadSelectionContext.Provider value={selecting ? { selected, toggle: toggleSelection } : null}>
+    <section aria-labelledby="to-read-view-title" className={`flex flex-col gap-4 sm:gap-6 ${selecting ? '[&_*]:scroll-mt-48 sm:[&_*]:scroll-mt-32' : ''}`}>
       {back}
       <div className="flex flex-col gap-1">
         <h2 id="to-read-view-title" ref={titleRef} tabIndex={-1} className="text-2xl font-bold focus:outline-none">
@@ -953,9 +993,19 @@ function ToReadView({
         </h2>
         <p className="text-muted">Os registros para ler, ou que mudaram depois que você leu, de qualquer data.</p>
       </div>
+      <div className={selecting ? 'sticky top-2 z-10 flex flex-col items-stretch gap-2 rounded-lg border border-border bg-surface p-3 shadow-soft sm:flex-row sm:flex-wrap sm:items-center' : 'flex flex-wrap items-center gap-2'}>
+        {selecting && <p role="status" className="w-full text-sm font-medium sm:w-auto sm:flex-1">{selectedItems.length} {selectedItems.length === 1 ? 'selecionado' : 'selecionados'}</p>}
+        <MarkAllRead patientId={patientId} items={selecting ? selectedItems : entries.map((entry) => entry.item)}
+          remainingOnly={Boolean(priorities?.records.length)} selectedOnly={selecting} onMarked={selecting ? stopSelection : undefined} />
+        {selecting ? (
+          <Button variant="ghost" className="w-full max-w-full whitespace-normal sm:w-auto" onClick={stopSelection}>Cancelar seleção</Button>
+        ) : eligible.length > 0 && (
+          <Button variant="secondary" onClick={() => setSelecting(true)}>Selecionar registros</Button>
+        )}
+        {selecting && selectedItems.length === MAX_SELECTED_READ_ITEMS && <p className="w-full text-sm text-muted">Até {MAX_SELECTED_READ_ITEMS} registros por vez.</p>}
+      </div>
       {priorityPanel}
       {Boolean(priorities?.records.length) && entries.length > 0 && <h3 className="font-semibold">Demais registros</h3>}
-      <MarkAllRead patientId={patientId} items={entries.map((entry) => entry.item)} remainingOnly={Boolean(priorities?.records.length)} />
       {entries.length === 0 && !query.hasNextPage && !query.isFetchNextPageError ? (
         <EmptyState>
           {priorities?.records.length ? 'Os registros desta lista estão na pauta acima.' : `Você já leu todos os registros de ${firstName}.`}
@@ -967,11 +1017,14 @@ function ToReadView({
               <li
                 key={entry.key}
                 tabIndex={-1}
-                className="flex flex-col gap-2 focus:outline-none"
+                className={`flex flex-col gap-2 focus:outline-none ${selecting && selected.has(readItemKey(entry.item)) ? 'rounded-lg bg-primary/10 ring-1 ring-primary' : ''}`}
               >
-                <p className="text-sm font-medium text-muted first-letter:uppercase">
-                  {entry.area} · {formatShortDay(entry.date)}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-muted first-letter:uppercase">
+                    {entry.area} · {formatShortDay(entry.date)}
+                  </p>
+                  <ReadSelectionCheckbox item={entry.item} label={`${entry.area}: ${entry.label}`} />
+                </div>
                 {entry.card}
               </li>
             ))}
@@ -1011,6 +1064,7 @@ function ToReadView({
         </>
       )}
     </section>
+    </ReadSelectionContext.Provider>
   );
 }
 
