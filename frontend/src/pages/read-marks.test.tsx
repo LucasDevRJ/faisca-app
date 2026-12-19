@@ -257,13 +257,13 @@ describe('registros para ler', () => {
     counts: { thoughtRecords: 1, tensionEpisodes: 1, actions: 0, aboutMe: 0, planEntries: 0, tasks: 0 },
   };
 
-  it('o card acima das abas, com a divisão e o contador nas abas', async () => {
+  it('o card acima das abas mostra a divisão "para ler" sem misturar no contador das abas do ciclo', async () => {
     therapistApi({ unread });
     renderRoute(`/pacientes/${PATIENT_ID}`);
 
     const card = await screen.findByRole('region', { name: '2 registros para ler' });
     expect(within(card).getByText('1 pensamento · 1 episódio de tensão')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Pensamentos\s*, 1 para ler$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pensamentos' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ação' })).toBeInTheDocument();
   });
 

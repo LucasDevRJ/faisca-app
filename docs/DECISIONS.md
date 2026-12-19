@@ -4112,3 +4112,33 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** o aviso vale só para o link; imagem anexada (#513) reaproveita o mesmo
   desenho, e o registro inteiro com aviso fica para depois, se fizer falta. O texto do registro
   (situação, pensamento) continua visível como hoje.
+
+## DEC-183 — Contagem do período selecionado nas abas da profissional (19/12/2026)
+
+- **Decisão:** na página do paciente (`/pacientes/:id`), os números discretos exibidos nas abas de
+  tipo de registro passam a mostrar o **total de registros feitos no período selecionado** (ciclo,
+  semana ou meses), e não mais o total histórico de registros "para ler" (que ficava na DEC-058):
+  - **Atividades:** todas as atividades do período (feitas, não realizadas e planejadas/pendentes);
+  - **Pensamentos:** total de registros de pensamento do período;
+  - **Tensão:** total de episódios de tensão do período;
+  - **Ação:** total de ações do período (avaliadas, não realizadas e planejadas);
+  - **Meus Planos:** total de registros (`PlanEntry`) feitos nos planos dentro do período;
+  - **Tarefas:** total de tarefas criadas ou respondidas dentro do período (sem duplicar), calculado
+    na API em `/period-summary` e `/therapist/patients/:patientId/period-summary` quando a área
+    `TASKS` está liberada e coberta pelo aceite de privacidade;
+  - **Sono e humor:** dias com registro de sono/humor/remédio no período (ou mudanças/sintomas novos
+    quando só `MEDICATIONS` está liberada).
+  - Quando o total no período é zero (ou a área não tem aceite / ainda carrega), o número não
+    aparece. O texto para leitor de tela passa a ser `", N registro(s) no período"`.
+  - O cartão **Para ler** acima do resumo e a visão **Para ler** (`?aba=para-ler`) continuam
+    mostrando todos os registros pendentes de leitura, de qualquer data.
+- **Autorização:** `tasks` no resumo do período segue a regra 1 (na profissional: vínculo ativo,
+  área `TASKS` em `sharedAreas` e aceite da profissional cobrindo `tasks`; no paciente: aceite
+  próprio). Só devolve números, sem título ou texto da tarefa (regra 7).
+- **Motivo:** exibir o acumulado histórico de "para ler" nas abas logo acima do seletor de ciclo
+  contradizia o resumo do período (por exemplo, "Pensamentos 15" com "0 pensamentos registrados" no
+  ciclo aberto) e levava a cliques em falso em abas vazias. Como o cartão **Para ler** já cobre o
+  histórico pendente, as abas ficam coerentes com o período escolhido.
+- **Limite conhecido:** na aba **Tarefas**, a lista interna ainda exibe todas as tarefas do paciente
+  (sem filtro por ciclo), embora o badge da aba indique quantas tiveram criação ou resposta no
+  período selecionado.

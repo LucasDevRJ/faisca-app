@@ -70,6 +70,7 @@ import { PatientSleepMoodTab } from '../features/daily-check-ins/patient-sleep-m
 import { TaskCard } from '../features/tasks/task-card';
 import { PatientPlansTab } from '../features/plans/patient-plans-tab';
 import { PatientPeriodSummaryCard } from '../features/summary/period-summary-card';
+import type { PeriodSummary } from '../features/summary/summary-api';
 import { AREA_TITLE, summaryLinkClass, type SummaryArea } from '../features/summary/summary-format';
 import { PlanEntryCard } from '../features/plans/plan-entry-card';
 import { Avatar } from '../features/profile/avatar';
@@ -414,7 +415,7 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
             <RecordTabs
               tab={tab}
               onSelect={selectTab}
-              counts={unread.data?.counts}
+              summary={periodSummary.data}
               showPlans={showPlans}
               allowed={allowedTabs}
             />
@@ -677,25 +678,50 @@ const TAB_AREA: Record<NonNullable<RecordTab> | 'atividades', SharedArea> = {
   'para-ler': 'ACTIVITIES',
 };
 
-// Quantos registros para ler em cada aba (DEC-058): um número discreto, sem cor de alerta.
-const TAB_COUNT: Partial<Record<NonNullable<RecordTab>, keyof UnreadResponse['counts']>> = {
-  pensamentos: 'thoughtRecords',
-  tensao: 'tensionEpisodes',
-  acao: 'actions',
-  planos: 'planEntries',
-  tarefas: 'tasks',
-};
+// Total de registros de cada aba no período selecionado (DEC-183): o card "Para ler" acima já
+// mostra o total pendente de qualquer data; aqui cada aba reflete o ciclo/semana/meses aberto.
+function tabPeriodCount(tab: RecordTab, summary: PeriodSummary | undefined): number | null {
+  if (!summary) return null;
+  switch (tab) {
+    case null:
+      return summary.activities
+        ? summary.activities.current.done + summary.activities.current.notDone + summary.activities.current.open
+        : null;
+    case 'pensamentos':
+      return summary.thoughtRecords ? summary.thoughtRecords.current.count : null;
+    case 'tensao':
+      return summary.tensionEpisodes ? summary.tensionEpisodes.current.count : null;
+    case 'acao':
+      return summary.actions
+        ? summary.actions.current.evaluated + summary.actions.current.notDone + summary.actions.current.planned
+        : null;
+    case 'planos':
+      return summary.plans ? summary.plans.current.entries : null;
+    case 'tarefas':
+      return summary.tasks ? summary.tasks.current.count : null;
+    case 'sono-humor': {
+      const checkInDays = Math.max(summary.sleepMood?.current.series.length ?? 0, summary.medication?.current.days ?? 0);
+      if (summary.sleepMood || summary.medication) return checkInDays;
+      if (summary.medications) {
+        return summary.medications.current.changes.length + summary.medications.current.newSymptoms;
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
 
 type RecordTabsProps = {
   tab: RecordTab;
   onSelect: (tab: RecordTab) => void;
-  counts: UnreadResponse['counts'] | undefined;
+  summary: PeriodSummary | undefined;
   showPlans: boolean;
   // As abas que o paciente liberou para esta profissional (DEC-099).
   allowed: RecordTab[];
 };
 
-function RecordTabs({ tab, onSelect, counts, showPlans, allowed }: RecordTabsProps) {
+function RecordTabs({ tab, onSelect, summary, showPlans, allowed }: RecordTabsProps) {
   const labels = TAB_LABELS.filter((item) => allowed.includes(item.tab) && (item.tab !== 'planos' || showPlans));
   return (
     <div
@@ -707,9 +733,7 @@ function RecordTabs({ tab, onSelect, counts, showPlans, allowed }: RecordTabsPro
       className={`grid min-w-0 ${labels.length > 4 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:flex sm:flex-wrap`}
     >
       {labels.map((item) => {
-        // A aba Atividades (tab null) conta só as destacadas (DEC-147).
-        const key = item.tab ? TAB_COUNT[item.tab] : 'activities';
-        const count = key && counts ? counts[key] : null;
+        const count = tabPeriodCount(item.tab, summary);
         return (
           <Button
             key={item.label}
@@ -732,7 +756,9 @@ function RecordTabs({ tab, onSelect, counts, showPlans, allowed }: RecordTabsPro
                 >
                   {count}
                 </span>
-                <span className="sr-only">, {count} para ler</span>
+                <span className="sr-only">
+                  , {count} {count === 1 ? 'registro' : 'registros'} no período
+                </span>
               </>
             ) : null}
           </Button>
