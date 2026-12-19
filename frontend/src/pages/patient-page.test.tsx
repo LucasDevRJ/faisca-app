@@ -8,7 +8,18 @@ import type { TensionEpisode } from '../features/tension-episodes/tension-episod
 import type { PatientSummary, SessionWhen } from '../features/therapist/therapist-api';
 import type { ThoughtRecord } from '../features/thought-records/thought-records-api';
 import { renderRoute } from '../test/render';
-import { apiError, fakeActivity, fakeAgenda, fakeSession, fakeTensionEpisode, fakeThoughtRecord, fakeUser, outdatedPrivacy, server } from '../test/server';
+import {
+  apiError,
+  fakeActivity,
+  fakeAgenda,
+  fakePeriodSummary,
+  fakeSession,
+  fakeTensionEpisode,
+  fakeThoughtRecord,
+  fakeUser,
+  outdatedPrivacy,
+  server,
+} from '../test/server';
 import { SHARED_AREAS } from '../features/links/links-api';
 
 // Terapeuta e paciente fictícios (regra 5). "Hoje" fixo: quinta, 24/09/2026.
@@ -704,5 +715,102 @@ describe('/pacientes/:id: aba Ação (DEC-052)', () => {
     renderRoute(`${path}?aba=acao`);
 
     expect(await screen.findByText(/Para ver a Ação dos seus pacientes/)).toBeInTheDocument();
+  });
+});
+
+describe('/pacientes/:id: contagem do período nas abas (DEC-183)', () => {
+  it('mostra em cada aba o total de registros do período selecionado, e oculta quando é zero', async () => {
+    patientApi({ cycle: CYCLE });
+    server.use(
+      // Mesmo com registros "para ler" antigos, as abas mostram só o período selecionado.
+      http.get(`${BASE}/unread`, () =>
+        HttpResponse.json({
+          thoughtRecords: [],
+          tensionEpisodes: [],
+          actions: [],
+          activities: [],
+          aboutMe: null,
+          planEntries: [],
+          tasks: [],
+          counts: { thoughtRecords: 15, tensionEpisodes: 10, actions: 5, aboutMe: 0, planEntries: 6, tasks: 2 },
+        }),
+      ),
+      http.get(`${BASE}/period-summary`, () =>
+        HttpResponse.json(
+          fakePeriodSummary({
+            activities: {
+              current: { done: 2, notDone: 1, open: 1, avgWantBefore: null, avgPleasure: null, avgAchievement: null },
+              previous: { done: 0, notDone: 0, open: 0, avgWantBefore: null, avgPleasure: null, avgAchievement: null },
+            },
+            thoughtRecords: {
+              current: { count: 0, topEmotions: [], avgBelief: null, withAlternative: 0, alternativeEffect: null },
+              previous: { count: 3, topEmotions: [], avgBelief: null, withAlternative: 0, alternativeEffect: null },
+            },
+            tensionEpisodes: {
+              current: { count: 1, avgTension: 6, maxTension: 6, avgVocalize: 2 },
+              previous: { count: 0, avgTension: null, maxTension: null, avgVocalize: null },
+            },
+            actions: {
+              current: {
+                evaluated: 1,
+                notDone: 1,
+                planned: 1,
+                byCategory: { PRAZER: 1, CONEXAO: 0, REALIZACAO: 0 },
+                avgExpectation: null,
+                avgPleasure: null,
+                avgAchievement: null,
+              },
+              previous: {
+                evaluated: 0,
+                notDone: 0,
+                planned: 0,
+                byCategory: { PRAZER: 0, CONEXAO: 0, REALIZACAO: 0 },
+                avgExpectation: null,
+                avgPleasure: null,
+                avgAchievement: null,
+              },
+            },
+            plans: { current: { entries: 2, plans: 1 }, previous: { entries: 0, plans: 0 } },
+            tasks: { current: { count: 1 }, previous: { count: 0 } },
+            sleepMood: {
+              current: {
+                nights: 2,
+                avgSleepMinutes: 420,
+                avgSleepQuality: 4,
+                moodDays: 3,
+                avgMood: 4,
+                minMood: 3,
+                maxMood: 5,
+                series: [
+                  { date: '2026-09-21', sleepMinutes: 420, sleepQuality: 4, mood: 4 },
+                  { date: '2026-09-22', sleepMinutes: 420, sleepQuality: 4, mood: 3 },
+                  { date: '2026-09-23', sleepMinutes: null, sleepQuality: null, mood: 5 },
+                ],
+              },
+              previous: {
+                nights: 0,
+                avgSleepMinutes: null,
+                avgSleepQuality: null,
+                moodDays: 0,
+                avgMood: null,
+                minMood: null,
+                maxMood: null,
+                series: [],
+              },
+            },
+          }),
+        ),
+      ),
+    );
+    renderRoute(path);
+
+    const tabs = await screen.findByRole('group', { name: 'Tipo de registro' });
+    expect(await within(tabs).findByRole('button', { name: 'Atividades, 4 registros no período' })).toBeInTheDocument();
+    expect(within(tabs).getByRole('button', { name: 'Pensamentos' })).toBeInTheDocument();
+    expect(within(tabs).getByRole('button', { name: 'Tensão, 1 registro no período' })).toBeInTheDocument();
+    expect(within(tabs).getByRole('button', { name: 'Ação, 3 registros no período' })).toBeInTheDocument();
+    expect(within(tabs).getByRole('button', { name: 'Meus Planos, 2 registros no período' })).toBeInTheDocument();
+    expect(within(tabs).getByRole('button', { name: 'Tarefas, 1 registro no período' })).toBeInTheDocument();
+    expect(within(tabs).getByRole('button', { name: 'Sono e humor, 3 registros no período' })).toBeInTheDocument();
   });
 });

@@ -43,6 +43,8 @@ export type ActionsStats = {
 
 export type PlansStats = { entries: number; plans: number };
 
+export type TasksStats = { count: number };
+
 // Sono e humor (DEC-107): a série vai para o gráfico, sem a palavra do dia.
 export type SleepMoodStats = {
   nights: number;
@@ -75,6 +77,7 @@ export type PeriodSummary = {
   tensionEpisodes: Comparison<TensionEpisodesStats> | null;
   actions: Comparison<ActionsStats> | null;
   plans: Comparison<PlansStats> | null;
+  tasks: Comparison<TasksStats> | null;
   sleepMood: Comparison<SleepMoodStats> | null;
   medication: Comparison<MedicationStats> | null;
   medications: Comparison<MedicationsStats> | null;

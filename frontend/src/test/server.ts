@@ -139,6 +139,7 @@ export function fakePeriodSummary(overrides: Partial<PeriodSummary> = {}): Perio
     tensionEpisodes: null,
     actions: null,
     plans: null,
+    tasks: null,
     sleepMood: null,
     medication: null,
     medications: null,
