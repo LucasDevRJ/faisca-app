@@ -483,6 +483,9 @@ model ThoughtRecord {
 
   user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   emotions          ThoughtRecordEmotion[]
+  // Até 3 links do registro (DEC-185). As colunas externalVideoUrl e as do tipo e do aviso acima
+  // ficam só até a limpeza, espelhando o primeiro link para a API antiga: a lista vale aqui.
+  externalLinks     RecordExternalLink[]
   readMarks         ReadMark[]
   sessionPriorities SessionPriority[]
 
@@ -536,11 +539,41 @@ model TensionEpisode {
   createdAt                   DateTime          @default(now())
   updatedAt                   DateTime          @updatedAt
 
-  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Até 3 links do registro (DEC-185). As colunas externalVideoUrl e as do tipo e do aviso acima
+  // ficam só até a limpeza, espelhando o primeiro link para a API antiga: a lista vale aqui.
+  externalLinks     RecordExternalLink[]
   readMarks         ReadMark[]
   sessionPriorities SessionPriority[]
 
   @@index([userId, episodeDate])
+}
+
+// Links de um registro de Pensamentos ou de Tensão (DEC-185): até 3, na ordem da tela, cada um com
+// o próprio tipo (DEC-180) e aviso de conteúdo sensível com motivo (DEC-181). Exatamente um dono,
+// posição de 0 a 2, link sem repetição no mesmo registro e motivo só com o aviso (CHECKs e únicos
+// na migration). Some junto com o registro.
+model RecordExternalLink {
+  id               String            @id @default(uuid()) @db.Uuid
+  thoughtRecordId  String?           @db.Uuid
+  tensionEpisodeId String?           @db.Uuid
+  // Ordem na tela: 0, 1 ou 2.
+  position         Int
+  // Link normalizado (DEC-176, DEC-180), até 500 caracteres.
+  url              String
+  kind             ExternalLinkKind?
+  sensitive        Boolean           @default(false)
+  // Motivo do aviso, escrito pela pessoa (até 100 caracteres): dado de saúde, fora dos logs.
+  sensitiveReason  String?
+  createdAt        DateTime          @default(now())
+
+  thoughtRecord  ThoughtRecord?  @relation(fields: [thoughtRecordId], references: [id], onDelete: Cascade)
+  tensionEpisode TensionEpisode? @relation(fields: [tensionEpisodeId], references: [id], onDelete: Cascade)
+
+  @@unique([thoughtRecordId, position])
+  @@unique([tensionEpisodeId, position])
+  @@unique([thoughtRecordId, url])
+  @@unique([tensionEpisodeId, url])
 }
 
 // Meus Planos (DEC-094): um plano de ação do paciente, com o gatilho no título ("Quando surgir

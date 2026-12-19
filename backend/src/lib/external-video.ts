@@ -210,7 +210,7 @@ export function normalizeExternalLink(raw: string): string | null {
 // Schema Zod reutilizado por ThoughtRecord e TensionEpisode. O nome continua "Video" para não mudar
 // a coluna nem o contrato da API (DEC-180).
 // Aceita null (apagar link na edição) ou URL válida, devolvendo a versão normalizada.
-export const externalVideoUrlSchema = z
+const externalLinkUrlSchema = z
   .string()
   .trim()
   .min(1, { error: INVALID_EXTERNAL_LINK_MESSAGE })
@@ -221,8 +221,9 @@ export const externalVideoUrlSchema = z
       return z.NEVER;
     }
     return normalized;
-  })
-  .nullable();
+  });
+
+export const externalVideoUrlSchema = externalLinkUrlSchema.nullable();
 
 // Tipo do link (DEC-180), escolhido pela pessoa e opcional. Só existe junto com um link.
 export const EXTERNAL_LINK_KINDS = ['VIDEO', 'NOTICIA', 'POST', 'MUSICA', 'PODCAST', 'OUTRO'] as const;
@@ -318,59 +319,136 @@ type LinkDetailsData = {
   externalLinkSensitiveReason?: string | null;
 };
 
-// Na edição: o link e o aviso que ficam decidem. Apagar o link apaga o tipo, o aviso e o motivo;
-// tirar o aviso apaga o motivo. Devolve só o que muda no banco e as condições que a gravação confere
-// no próprio UPDATE (`guard`), para uma edição simultânea nunca esbarrar no CHECK (500).
-export function linkDetailsChange(
-  stored: StoredLinkDetails,
-  input: LinkDetailsInput,
-): { data: LinkDetailsData; guard: { externalVideoUrl?: { not: null }; externalLinkSensitive?: true } } {
+// Na edição no formato de um link só: o link e o aviso que ficam decidem. Apagar o link apaga o
+// tipo, o aviso e o motivo; tirar o aviso apaga o motivo. Devolve só o que muda.
+export function linkDetailsChange(stored: StoredLinkDetails, input: LinkDetailsInput): { data: LinkDetailsData } {
   const data: LinkDetailsData = { ...linkKindChange(stored, input) };
   const finalUrl = input.externalVideoUrl === undefined ? stored.externalVideoUrl : input.externalVideoUrl;
 
   if (finalUrl === null) {
     if (input.externalLinkSensitive) throw sensitiveWithoutLink();
     if (input.externalLinkSensitiveReason) throw reasonWithoutWarning();
-    // Apagando o link, zera aviso e motivo sempre, sem confiar no que foi lido (edição ao mesmo tempo).
     if (input.externalVideoUrl === null || stored.externalLinkSensitive || stored.externalLinkSensitiveReason !== null) {
       data.externalLinkSensitive = false;
       data.externalLinkSensitiveReason = null;
     }
-    return { data, guard: {} };
+    return { data };
   }
 
   const finalSensitive = input.externalLinkSensitive ?? stored.externalLinkSensitive;
   if (input.externalLinkSensitiveReason && !finalSensitive) throw reasonWithoutWarning();
   if (input.externalLinkSensitive !== undefined) data.externalLinkSensitive = input.externalLinkSensitive;
-  // Tirando o aviso, zera o motivo sempre (outra edição pode ter escrito um depois da leitura).
   if (input.externalLinkSensitive === false && input.externalLinkSensitiveReason === undefined) {
     data.externalLinkSensitiveReason = null;
   }
   if (input.externalLinkSensitiveReason !== undefined) data.externalLinkSensitiveReason = input.externalLinkSensitiveReason;
-
-  // O que depende de algo já guardado (e não enviado agora) é conferido na gravação.
-  const linkFromStore = input.externalVideoUrl === undefined;
-  const needsLink =
-    linkFromStore && Boolean(data.externalLinkKind || data.externalLinkSensitive || data.externalLinkSensitiveReason);
-  const needsWarning = input.externalLinkSensitive === undefined && Boolean(data.externalLinkSensitiveReason);
-  return {
-    data,
-    guard: {
-      ...(needsLink ? { externalVideoUrl: { not: null } } : {}),
-      ...(needsWarning ? { externalLinkSensitive: true as const } : {}),
-    },
-  };
+  return { data };
 }
 
-// Quando a gravação não acha a linha por causa do `guard`, explica o motivo com um 400 em vez de 409.
-export function linkDetailsGuardError(
-  change: ReturnType<typeof linkDetailsChange>,
-  current: { externalVideoUrl: string | null; externalLinkSensitive: boolean } | null,
-): AppError | null {
-  if (!current) return null;
-  if (change.guard.externalVideoUrl && current.externalVideoUrl === null) {
-    return change.data.externalLinkKind ? linkKindWithoutLink() : sensitiveWithoutLink();
-  }
-  if (change.guard.externalLinkSensitive && !current.externalLinkSensitive) return reasonWithoutWarning();
-  return null;
+// Até 3 links por registro (DEC-185), cada um com o próprio tipo (DEC-180) e aviso com motivo
+// (DEC-181). A lista enviada substitui a guardada inteira, na ordem em que veio.
+export const EXTERNAL_LINKS_MAX = 3;
+export const DUPLICATE_LINK_MESSAGE = 'Esse link já está no registro.';
+export const LINKS_AND_SINGLE_LINK_MESSAGE = 'Mande os links só na lista de links.';
+
+export type ExternalLink = {
+  url: string;
+  kind: ExternalLinkKind | null;
+  sensitive: boolean;
+  sensitiveReason: string | null;
+};
+
+const externalLinkSchema = z
+  .strictObject({
+    url: externalLinkUrlSchema,
+    kind: externalLinkKindSchema.optional(),
+    sensitive: externalLinkSensitiveSchema.optional(),
+    sensitiveReason: externalLinkSensitiveReasonSchema.optional(),
+  })
+  .refine((link) => !link.sensitiveReason || link.sensitive === true, {
+    error: REASON_NEEDS_WARNING_MESSAGE,
+    path: ['sensitiveReason'],
+  })
+  .transform(
+    (link): ExternalLink => ({
+      url: link.url,
+      kind: link.kind ?? null,
+      sensitive: link.sensitive ?? false,
+      sensitiveReason: link.sensitive ? (link.sensitiveReason ?? null) : null,
+    }),
+  );
+
+export const externalLinksSchema = z
+  .array(externalLinkSchema)
+  .max(EXTERNAL_LINKS_MAX, { error: `Cada registro pode ter até ${EXTERNAL_LINKS_MAX} links.` })
+  .superRefine((links, ctx) => {
+    // Compara já normalizado: o mesmo link com e sem parâmetros de rastreio conta como repetido.
+    const seen = new Set<string>();
+    links.forEach((link, index) => {
+      if (seen.has(link.url)) ctx.addIssue({ code: 'custom', message: DUPLICATE_LINK_MESSAGE, path: [index, 'url'] });
+      seen.add(link.url);
+    });
+  });
+
+type SingleLinkInput = LinkDetailsInput & { externalLinks?: ExternalLink[] };
+
+function hasSingleLinkInput(input: LinkDetailsInput): boolean {
+  return (
+    input.externalVideoUrl !== undefined ||
+    input.externalLinkKind !== undefined ||
+    input.externalLinkSensitive !== undefined ||
+    input.externalLinkSensitiveReason !== undefined
+  );
+}
+
+// A lista e o formato antigo de um link só não vêm juntos.
+export const LINKS_OR_SINGLE_LINK_REFINE = {
+  check: (data: SingleLinkInput) => data.externalLinks === undefined || !hasSingleLinkInput(data),
+  params: { error: LINKS_AND_SINGLE_LINK_MESSAGE, path: ['externalLinks'] },
+};
+
+export function duplicateLink(): AppError {
+  return new AppError(400, 'EXTERNAL_LINK_DUPLICATE', DUPLICATE_LINK_MESSAGE);
+}
+
+// Criação no formato antigo, de um link só (app ainda não atualizado): vira uma lista de um.
+export function singleLinkToList(input: LinkDetailsInput): ExternalLink[] {
+  if (!input.externalVideoUrl) return [];
+  const sensitive = input.externalLinkSensitive ?? false;
+  return [
+    {
+      url: input.externalVideoUrl,
+      kind: input.externalLinkKind ?? null,
+      sensitive,
+      sensitiveReason: sensitive ? (input.externalLinkSensitiveReason ?? null) : null,
+    },
+  ];
+}
+
+// Edição no formato antigo: muda só o primeiro link, com as regras de antes, e mantém os outros.
+// Apagar o primeiro sobe os outros uma posição. Devolve a lista inteira, ou undefined se o pedido
+// não mexe em link.
+export function applySingleLinkChange(current: ExternalLink[], input: LinkDetailsInput): ExternalLink[] | undefined {
+  if (!hasSingleLinkInput(input)) return undefined;
+  const first = current[0];
+  const stored: StoredLinkDetails = {
+    externalVideoUrl: first?.url ?? null,
+    externalLinkKind: first?.kind ?? null,
+    externalLinkSensitive: first?.sensitive ?? false,
+    externalLinkSensitiveReason: first?.sensitiveReason ?? null,
+  };
+  const { data } = linkDetailsChange(stored, input);
+  const url = input.externalVideoUrl === undefined ? stored.externalVideoUrl : input.externalVideoUrl;
+  if (url === null) return current.slice(1);
+  const next: ExternalLink = {
+    url,
+    kind: data.externalLinkKind === undefined ? stored.externalLinkKind : data.externalLinkKind,
+    sensitive: data.externalLinkSensitive ?? stored.externalLinkSensitive,
+    sensitiveReason:
+      data.externalLinkSensitiveReason === undefined ? stored.externalLinkSensitiveReason : data.externalLinkSensitiveReason,
+  };
+  const rest = current.slice(1);
+  // O primeiro link trocado por um que já está entre os outros.
+  if (rest.some((link) => link.url === next.url)) throw duplicateLink();
+  return [next, ...rest];
 }

@@ -4149,3 +4149,52 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** a folga é fixa em 2 horas, independente da duração combinada de cada sessão;
   quem registrar algo logo depois da sessão (ainda dentro das 2 horas) continua vendo o registro no
   ciclo seguinte porque o dia da consulta é compartilhado pelos dois ciclos (DEC-109).
+
+## DEC-185 — Até 3 links por registro em Pensamentos e Tensão (#523) (19/12/2026)
+
+- **Decisão:** cada registro de Pensamentos e de Episódios de tensão pode guardar **até 3 links**,
+  na ordem escolhida pela pessoa, cada um com o próprio tipo (DEC-180) e o próprio aviso de conteúdo
+  sensível com motivo (DEC-181). O formulário ganha **+ Adicionar outro link** e **Remover este
+  link**. O cartão mostra um bloco por link, e cada aviso esconde só o seu link. Link repetido no
+  mesmo registro, comparado depois da normalização, é **400** "Esse link já está no registro."
+- **Banco:** tabela nova `RecordExternalLink`, apagada junto com o registro. Cada linha tem um dono
+  (um registro de Pensamentos **ou** um episódio de tensão), `position` de 0 a 2, `url`, `kind`,
+  `sensitive` e `sensitiveReason`. Os `CHECK`s repetem as regras do Zod: um dono só, posição de 0 a
+  2, link `https://` de 1 a 500 caracteres e motivo só com o aviso, de 1 a 100. Índices únicos
+  impedem posição ou link repetidos no mesmo registro. A migration copia os links que já existem
+  para a posição 0.
+- **Colunas antigas como espelho do primeiro link:** até a limpeza, toda gravação repete o primeiro
+  link nas colunas antigas. Assim, a API antiga continua vendo o primeiro link, durante o deploy ou
+  numa volta de versão. Se as colunas não batem com o primeiro link da tabela, quem gravou foi a
+  API antiga, e a mudança vale para o primeiro link, como no formato de um link só. Por exemplo,
+  ligar o aviso pela API antiga esconde o primeiro link também para a profissional, e apagar o
+  link apaga o primeiro.
+- **Em três PRs** (expandir e depois contrair, skill `nova-migration`):
+  1. **API:** aceita e devolve `externalLinks`, a lista inteira. Na edição, a lista substitui a
+     guardada, e `[]` apaga todos. A API continua aceitando os campos de um link só
+     (`externalVideoUrl`, `externalLinkKind`, `externalLinkSensitive` e
+     `externalLinkSensitiveReason`), usados pelo app ainda no ar:
+     - na criação, esses campos viram uma lista de um;
+     - na edição, mudam só o primeiro link e mantêm os outros; apagar "o link" apaga o primeiro e
+       sobe os outros;
+     - as respostas trazem a lista e, nesses campos, o primeiro link;
+     - mandar a lista e os campos de um link só juntos é **400**.
+
+     Um registro criado pela API antiga durante o deploy, com o link só nas colunas antigas,
+     aparece pela mesma leitura e passa para a tabela na primeira edição.
+  2. **Telas** com a lista.
+  3. **Limpeza:** aplica o que sobrou nas colunas antigas (registro sem linhas na tabela ou com
+     colunas diferentes do primeiro link) e as remove.
+- **Edições ao mesmo tempo:** a edição trava a linha do registro com a escrita condicional, a mesma
+  que confere o dia (regra 2). Só depois lê e troca a lista, na mesma transação. Duas edições
+  terminam com uma das listas inteiras, nunca misturadas e nunca com erro 500.
+- **Mesmas regras:** a profissional só lê, com vínculo, área e aceites (regra 1). A edição fica
+  travada depois do dia do registro (**409**, regra 2). Os links e os motivos ficam fora dos logs
+  (`SENSITIVE_KEYS`, regra 7) e das notificações (regra 3).
+- **Aviso de privacidade sem versão nova:** os links são o mesmo dado que a pessoa já guarda nessas
+  áreas (DEC-176, DEC-180, DEC-181), só em maior número.
+- **Motivo:** uma situação costuma ter mais de um gatilho, como o vídeo e a notícia ou o post e os
+  comentários. Com um link só, a pessoa precisava escolher ou contar o resto por escrito. Três links
+  dão conta disso sem virar uma coleção.
+- **Limite conhecido:** a API antiga só enxerga e muda o primeiro link. O limite de 3 é fixo; mais
+  links ficam para depois, se fizer falta. Imagem anexada (#513) fica fora desta lista.
