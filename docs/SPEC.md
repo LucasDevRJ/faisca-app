@@ -182,10 +182,13 @@ O período que cada sessão olha: o que a pessoa viveu desde a sessão anterior 
   **remarcada** fecha no dia novo. Consulta **avulsa** também fecha um ciclo.
 - A **primeira sessão** (sem anterior) olha os 7 dias que terminam nela (14 na quinzenal).
 - **Teto de 42 dias** (depois de uma pausa longa, por exemplo): ficam os dias mais recentes, com aviso.
-- No dia da consulta, o **ciclo atual vira na hora marcada**, no relógio de São Paulo. Antes dela, o
-  ciclo termina na consulta de hoje; a partir do horário, começa o ciclo seguinte, no mesmo dia. Uma
-  sessão sem horário só vira o ciclo no dia seguinte. Sem próxima sessão, o ciclo fica **aberto** a
-  partir do dia da última sessão até hoje. Sem nenhuma sessão, não há ciclo, e as telas usam a semana.
+- No dia da consulta, o **ciclo atual vira 2 horas depois do horário marcado**, no relógio de São
+  Paulo (DEC-182). Antes e durante a sessão, o ciclo em destaque continua sendo o que termina na
+  consulta de hoje; 2 horas depois do horário marcado, começa o ciclo seguinte, no mesmo dia (com
+  atalho **Ver ciclo dessa consulta** no cabeçalho para voltar ao ciclo encerrado). Se a folga de 2
+  horas passar da meia-noite, ou se a sessão não tiver horário, o ciclo só vira à meia-noite do dia
+  seguinte. Sem próxima sessão, o ciclo fica **aberto** a partir do dia da última sessão até hoje.
+  Sem nenhuma sessão, não há ciclo, e as telas usam a semana.
 - Na URL, `?ciclo=AAAA-MM-DD` com a data de uma sessão escolhe o ciclo que **termina** nela; as setas
   usam o dia seguinte para abrir o ciclo seguinte. Isso deixa possível navegar entre os dois ciclos
   que compartilham o dia da consulta.
@@ -632,7 +635,8 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   valores fixos em texto ("Não consegui fazer"), nunca o código interno (#305). O realce cobre a
   palavra inteira, no título ou no trecho; quando a palavra só aparece no título, não há trecho. O
   trecho corta só entre palavras. A interface permite expandir o registro completo no contexto da
-  busca.
+  busca. O link "Ir ao registro original" abre a área e o registro correspondente, respeitando as
+  permissões da conta que realizou a busca.
   Quando os resultados são de mais de um ano, um título com o ano separa cada grupo (DEC-120).
 - A comparação ignora caixa e acentos. Também aproxima flexões comuns de gênero terminadas em “a”
   ou “o” (por exemplo, “ansiosa” encontra “ansioso”), sem IA nem envio a serviço externo.
@@ -661,9 +665,9 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
 - **Prioridades para a próxima sessão** (#218, DEC-153): o paciente pode marcar e desmarcar vários
   registros próprios com **Quero conversar na próxima sessão**. A psicóloga encontra a pauta no topo
   de **Para ler**, em ordem cronológica dos registros. Marcar como lido conserva o registro na pauta
-  até o início da sessão. Na virada do ciclo, a pauta anterior fica acessível no histórico e o paciente
+  até a virada do ciclo (2 horas depois do início da sessão, DEC-182). Na virada do ciclo, a pauta anterior fica acessível no histórico e o paciente
   pode marcar o mesmo registro para a sessão seguinte. Sem consulta, a pauta segue aberta. Cancelar
-  ou remarcar uma consulta afeta o ciclo conforme a agenda (DEC-109).
+  ou remarcar uma consulta afeta o ciclo conforme a agenda (DEC-109, DEC-182).
   A pauta contempla Pensamentos, Tensão, Ação, Sobre mim, registros de plano, tarefas respondidas e
   Atividades. A marca é separada do conteúdo e do estado de leitura, e desaparece com o registro.
   A psicóloga só recebe registros de áreas compartilhadas, com vínculo ativo e os aceites aplicáveis.

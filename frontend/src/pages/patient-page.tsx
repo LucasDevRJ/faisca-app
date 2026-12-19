@@ -1343,7 +1343,7 @@ function PatientAboutMe({
 
   return (
     <section aria-labelledby="patient-about-title" className="flex flex-col gap-3">
-      <h2 id="patient-about-title" className="text-lg font-semibold break-words">
+      <h2 id="patient-about-title" tabIndex={-1} className="text-lg font-semibold break-words">
         Sobre {firstName}
       </h2>
       {!consented ? (

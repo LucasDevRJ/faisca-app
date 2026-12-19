@@ -49,6 +49,12 @@ describe('formatação das ligações entre registros', () => {
     expect(recordLinkHref({ type: 'MEDICATION', id: 'id', date: '2026-09-23' }))
       .toBe(`/sono-humor?semana=2026-09-21#${dayRecordAnchorId('2026-09-23')}`);
   });
+
+  it('abre Sobre mim na área correspondente à conta', () => {
+    const record = { type: 'ABOUT_ME' as const, id: 'id', date: '2026-09-23' };
+    expect(recordLinkHref(record)).toBe('/conta#sobre-mim');
+    expect(recordLinkHref(record, 'patient-id')).toBe('/pacientes/patient-id#patient-about-title');
+  });
 });
 
 describe('formatShortRecordDate', () => {
