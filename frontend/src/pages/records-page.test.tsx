@@ -621,8 +621,8 @@ describe('RecordsPage: ciclo da consulta (DEC-050)', () => {
     await waitFor(() => expect(calls).toContainEqual({ from: '2026-09-21', to: '2026-09-28' }));
   });
 
-  it('atualiza o cabeçalho após a sessão de hoje, sem recarregar a tela', async () => {
-    vi.setSystemTime(new Date('2026-09-28T16:59:00.000Z')); // 13:59 em São Paulo.
+  it('atualiza o cabeçalho após a virada do ciclo e oferece atalho para o ciclo da consulta de hoje', async () => {
+    vi.setSystemTime(new Date('2026-09-28T18:59:00.000Z')); // 15:59 em São Paulo (antes da virada das 16:00).
     const afterSession = {
       from: '2026-09-28',
       to: '2026-10-05',
@@ -635,29 +635,42 @@ describe('RecordsPage: ciclo da consulta (DEC-050)', () => {
       next: '2026-10-06',
     };
     server.use(
-      http.get('*/api/appointments/cycle', () =>
-        HttpResponse.json({
+      http.get('*/api/appointments/cycle', ({ request }) => {
+        const requestedDate = new URL(request.url).searchParams.get('date');
+        if (requestedDate === '2026-09-28') {
+          return HttpResponse.json({
+            today: '2026-09-28',
+            cycle: { ...cycle, isCurrent: false, completedSessionToday: null, nextChangeAt: null },
+          });
+        }
+        return HttpResponse.json({
           today: '2026-09-28',
           cycle:
-            Date.now() >= new Date('2026-09-28T17:00:00.000Z').getTime()
+            Date.now() >= new Date('2026-09-28T19:00:00.000Z').getTime()
               ? afterSession
-              : { ...cycle, nextChangeAt: '2026-09-28T17:00:00.000Z' },
-        }),
-      ),
+              : { ...cycle, nextChangeAt: '2026-09-28T19:00:00.000Z' },
+        });
+      }),
     );
     weekHandler([]);
-    const { queryClient } = renderRoute('/registros');
+    const user = userEvent.setup();
+    const { queryClient, router } = renderRoute('/registros');
 
     expect(await screen.findByRole('heading', { name: 'Consulta de 28/09' })).toBeInTheDocument();
     expect(screen.getByText('Sua consulta é hoje, às 14:00.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver ciclo dessa consulta' })).not.toBeInTheDocument();
 
-    vi.setSystemTime(new Date('2026-09-28T17:01:00.000Z')); // 14:01 em São Paulo.
+    vi.setSystemTime(new Date('2026-09-28T19:01:00.000Z')); // 16:01 em São Paulo (após a virada).
     await act(async () => {
       await queryClient.refetchQueries({ queryKey: ['appointments', 'cycle', null] });
     });
 
     expect(await screen.findByRole('heading', { name: 'Consulta de 05/10' })).toBeInTheDocument();
     expect(await screen.findByText('Sua consulta foi hoje, às 14:00.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Ver ciclo dessa consulta' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?ciclo=2026-09-28'));
+    expect(await screen.findByRole('heading', { name: 'Consulta de 28/09' })).toBeInTheDocument();
   });
 
   it('setas e alternância ficam na URL, e trocar de aba mantém o período', async () => {

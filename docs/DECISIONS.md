@@ -4112,3 +4112,27 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** o aviso vale só para o link; imagem anexada (#513) reaproveita o mesmo
   desenho, e o registro inteiro com aviso fica para depois, se fizer falta. O texto do registro
   (situação, pensamento) continua visível como hoje.
+
+## DEC-182 — Virada do ciclo 2 horas depois do horário da consulta (19/12/2026)
+
+- **Decisão:** revê o momento da virada do ciclo definido na DEC-109:
+  - no dia da consulta com horário, o ciclo atual continua sendo o que **termina na sessão de hoje**
+    durante toda a consulta e só vira **2 horas (120 minutos) depois do horário marcado**, no relógio
+    de São Paulo (`CYCLE_TURN_DELAY_MINUTES = 120` em `sessions.ts`);
+  - se a soma das 2 horas chegar ou passar da meia-noite (ex.: sessão às 22:00 ou 23:00), a virada
+    fica na meia-noite do dia seguinte, como na sessão sem horário;
+  - `nextChangeAt` e a pauta **"Quero conversar na próxima sessão"** (`priority-cycles.ts`, DEC-153)
+    usam a mesma função `sessionCycleBoundaryAt`, mantendo a pauta no topo durante a consulta e
+    agendando o refetch automático para o fim da folga;
+  - após a virada no mesmo dia (`completedSessionToday`), o cabeçalho do período (`PeriodNav`) mostra
+    o botão **Ver ciclo dessa consulta** ao lado de "A/Sua consulta foi hoje, às HH:MM.", levando em
+    um clique ao ciclo encerrado (`?ciclo=<hoje>`);
+  - `hasStarted` (lista de Próximas/Anteriores, bloqueio de edição de sessão já iniciada e prazo da
+    explicação alternativa do RPD) continua usando o horário real de início da sessão.
+- **Motivo:** virar o ciclo no minuto exato do início da sessão fazia paciente e psicóloga caírem num
+  ciclo novo e vazio logo ao abrir o app durante a consulta, quando o foco da conversa é justamente a
+  semana que acabou de passar. A folga de 2 horas cobre a sessão e eventuais atrasos mantendo as duas
+  telas alinhadas; o botão no cabeçalho facilita rever o ciclo encerrado mais tarde no mesmo dia.
+- **Limite conhecido:** a folga é fixa em 2 horas, independente da duração combinada de cada sessão;
+  quem registrar algo logo depois da sessão (ainda dentro das 2 horas) continua vendo o registro no
+  ciclo seguinte porque o dia da consulta é compartilhado pelos dois ciclos (DEC-109).

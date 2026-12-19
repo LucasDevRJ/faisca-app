@@ -647,26 +647,26 @@ describe('GET /appointments/cycle (DEC-049)', () => {
     expect(farAway.body.error.code).toBe('DATE_TOO_FAR');
   });
 
-  it('a rota troca o ciclo na hora da sessão no relógio de São Paulo', async () => {
+  it('a rota troca o ciclo 2 horas depois do horário da sessão no relógio de São Paulo (DEC-182)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
-      vi.setSystemTime(new Date('2026-10-14T16:59:00.000Z')); // 13:59 em São Paulo.
+      vi.setSystemTime(new Date('2026-10-14T17:30:00.000Z')); // 14:30 em São Paulo (durante a sessão das 14:00).
       await seedSchedule(patientId, '2026-10-14');
       const agent = await loginAgent();
 
-      const before = await agent.get('/appointments/cycle');
-      expect(before.body).toMatchObject({
+      const during = await agent.get('/appointments/cycle');
+      expect(during.body).toMatchObject({
         today: '2026-10-14',
         cycle: {
           from: '2026-10-08',
           to: '2026-10-14',
           isCurrent: true,
           completedSessionToday: null,
-          nextChangeAt: '2026-10-14T17:00:00.000Z',
+          nextChangeAt: '2026-10-14T19:00:00.000Z',
         },
       });
 
-      vi.setSystemTime(new Date('2026-10-14T17:00:00.000Z')); // 14:00 em São Paulo.
+      vi.setSystemTime(new Date('2026-10-14T19:00:00.000Z')); // 16:00 em São Paulo (2h depois da sessão).
       const after = await agent.get('/appointments/cycle');
       expect(after.body).toMatchObject({
         today: '2026-10-14',

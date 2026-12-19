@@ -42,6 +42,7 @@ export function PeriodNav({ period, today, audience, onCycle, onWeek, currentMon
     !noTimePressure && inCycle && (cycle.session || cycle.completedSessionToday)
       ? countdown(cycle.session, today, audience, cycle.completedSessionToday)
       : null;
+  const canOpenCompletedCycle = inCycle && cycle.completedSessionToday !== null && cycle.previous !== null;
 
   const previous = inCycle ? cycle.previous : addDays(monday!, -7);
   const next = inCycle ? cycle.next : addDays(monday!, 7);
@@ -98,7 +99,16 @@ export function PeriodNav({ period, today, audience, onCycle, onWeek, currentMon
         </div>
       </div>
 
-      {note && <p className="text-center sm:text-left">{note}</p>}
+      {(note || canOpenCompletedCycle) && (
+        <div className="flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+          {note && <p className="text-center sm:text-left">{note}</p>}
+          {canOpenCompletedCycle && (
+            <Button variant="secondary" onClick={() => onCycle(cycle.previous!)}>
+              Ver ciclo dessa consulta
+            </Button>
+          )}
+        </div>
+      )}
       {inCycle && cycle.truncated && (
         <Alert>
           Este ciclo passou de {CYCLE_MAX_DAYS} dias. Mostramos os {CYCLE_MAX_DAYS} dias mais recentes.

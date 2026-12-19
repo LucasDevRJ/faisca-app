@@ -573,24 +573,24 @@ describe('ciclo da consulta da terapeuta (DEC-049)', () => {
     );
   });
 
-  it('a visão da psicóloga também vira o ciclo no horário da sessão', async () => {
+  it('a visão da psicóloga também vira o ciclo 2 horas depois do horário da sessão (DEC-182)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
-      vi.setSystemTime(new Date('2026-10-14T16:59:00.000Z')); // 13:59 em São Paulo.
+      vi.setSystemTime(new Date('2026-10-14T17:30:00.000Z')); // 14:30 em São Paulo (durante a sessão das 14:00).
       await prisma.appointmentSchedule.updateMany({
         where: { userId: patientId },
         data: { startDate: dateOnlyToDate('2026-10-07'), time: timeOnlyToDate('14:00') },
       });
       const agent = await loginAgent(THERAPIST);
-      const before = await agent.get(`${base()}/cycle`);
-      expect(before.body.cycle).toMatchObject({
+      const during = await agent.get(`${base()}/cycle`);
+      expect(during.body.cycle).toMatchObject({
         from: '2026-10-07',
         to: '2026-10-14',
         isCurrent: true,
-        nextChangeAt: '2026-10-14T17:00:00.000Z',
+        nextChangeAt: '2026-10-14T19:00:00.000Z',
       });
 
-      vi.setSystemTime(new Date('2026-10-14T17:00:00.000Z')); // 14:00 em São Paulo.
+      vi.setSystemTime(new Date('2026-10-14T19:00:00.000Z')); // 16:00 em São Paulo (2h depois da sessão).
       const after = await agent.get(`${base()}/cycle`);
       expect(after.body.cycle).toMatchObject({
         from: '2026-10-14',
