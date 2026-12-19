@@ -180,7 +180,7 @@ async function plansStats(userId: string, range: Range, days: Set<string>) {
   return { entries: rows.length, plans: new Set(rows.map((row) => row.planId)).size };
 }
 
-// Tarefas (DEC-183): conta tarefas criadas ou respondidas dentro do período (sem duplicar).
+// Tarefas (DEC-184): conta tarefas criadas ou respondidas dentro do período (sem duplicar).
 async function tasksStats(userId: string, range: Range, days: Set<string>) {
   const window = {
     gte: startOfDayInAppZone(range.from),

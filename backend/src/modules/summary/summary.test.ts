@@ -202,7 +202,7 @@ describe('cálculo', () => {
     expect(res.body.tasks).toEqual({ current: { count: 0 }, previous: { count: 0 } });
   });
 
-  it('conta tarefas criadas ou respondidas no período sem duplicar (DEC-183)', async () => {
+  it('conta tarefas criadas ou respondidas no período sem duplicar (DEC-184)', async () => {
     // Criada e respondida no período atual: conta 1 vez só.
     await seedTask(patientId, today(), today());
     // Criada no período anterior e respondida no período atual: conta nos dois períodos.

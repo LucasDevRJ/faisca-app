@@ -650,7 +650,7 @@ describe('lista de pacientes e Novidades', () => {
   });
 });
 
-describe('filtro por tipo em Para ler (DEC-184)', () => {
+describe('filtro por tipo em Para ler (DEC-185)', () => {
   it('esconde a barra de filtros quando só há um tipo pendente', async () => {
     const thought = withRead(fakeThoughtRecord({ situation: 'Só pensamento' }), 'NAO_LIDO');
     therapistApi({

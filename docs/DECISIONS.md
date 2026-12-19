@@ -3977,7 +3977,7 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** só é possível escolher registros carregados na visão Para ler e as prioridades
   atuais disponíveis. Os registros de pautas anteriores continuam somente para consulta.
 
-## DEC-184 — Filtro por tipo de registro na visão Para ler (19/12/2026)
+## DEC-185 — Filtro por tipo de registro na visão Para ler (19/12/2026)
 - **Decisão:** na visão **Para ler** (`/pacientes/:id?aba=para-ler`, DEC-058), a profissional pode
   filtrar a lista por **um tipo de registro por vez** (`Todos` ou um tipo entre Atividades,
   Pensamentos, Tensão, Ação, Meus Planos, Tarefas e Sobre mim), salvo na URL em `?tipo=...`:
@@ -4175,7 +4175,7 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   quem registrar algo logo depois da sessão (ainda dentro das 2 horas) continua vendo o registro no
   ciclo seguinte porque o dia da consulta é compartilhado pelos dois ciclos (DEC-109).
 
-## DEC-183 — Contagem do período selecionado nas abas da profissional (19/12/2026)
+## DEC-184 — Contagem do período selecionado nas abas da profissional (19/12/2026)
 
 - **Decisão:** na página do paciente (`/pacientes/:id`), os números discretos exibidos nas abas de
   tipo de registro passam a mostrar o **total de registros feitos no período selecionado** (ciclo,

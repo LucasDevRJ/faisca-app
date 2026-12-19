@@ -719,7 +719,7 @@ const TAB_AREA: Record<NonNullable<RecordTab> | 'atividades', SharedArea> = {
   'para-ler': 'ACTIVITIES',
 };
 
-// Total de registros de cada aba no período selecionado (DEC-183): o card "Para ler" acima já
+// Total de registros de cada aba no período selecionado (DEC-184): o card "Para ler" acima já
 // mostra o total pendente de qualquer data; aqui cada aba reflete o ciclo/semana/meses aberto.
 function tabPeriodCount(tab: RecordTab, summary: PeriodSummary | undefined): number | null {
   if (!summary) return null;
@@ -841,7 +841,7 @@ type ToReadEntry = {
 };
 
 // A visão "para ler" (DEC-058): as áreas liberadas fora do ciclo, do mais antigo ao mais novo, com
-// filtro único por tipo (DEC-184).
+// filtro único por tipo (DEC-185).
 function ToReadView({
   patientId,
   firstName,
