@@ -211,7 +211,7 @@ describe('resumo na visão da profissional', () => {
 
     await user.click(within(card).getByRole('button', { name: /Ver registros.*Tensão/ }));
     const tabs = screen.getByRole('group', { name: 'Tipo de registro' });
-    expect(within(tabs).getByRole('button', { name: 'Tensão' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(tabs).getByRole('button', { name: 'Tensão, 11 registros no período' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('sem nenhuma área com acesso, o cartão não aparece', async () => {

@@ -652,7 +652,10 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
 - Por paciente, **só as áreas que ele liberou para ela** (DEC-097, DEC-099); sem nenhuma, a página
   explica que ele ainda não liberou nada:
   - linha do tempo com notas e observações;
-  - abas **Atividades | Pensamentos | Tensão | Ação | Meus Planos**, só as liberadas;
+  - abas **Atividades | Pensamentos | Tensão | Ação | Meus Planos | Tarefas | Sono e humor**, só as
+    liberadas, com um número discreto do **total de registros feitos no período selecionado** (ciclo,
+    semana ou meses) quando maior que zero (DEC-184); o total geral de registros **"para ler"** (de
+    qualquer data) continua no cartão **Para ler** acima das abas;
   - **Pensamentos**: o Registro de Pensamentos, só leitura, com todos os campos e as duas datas;
   - **Consultas**: a agenda, só leitura, com as sessões desmarcadas e remarcadas e os motivos, e a
     pausa; na lista de pacientes, um selo quando a agenda está em pausa ou foi encerrada;

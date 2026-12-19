@@ -396,12 +396,12 @@ describe('visão da terapeuta', () => {
     return marks;
   }
 
-  it('a aba Meus Planos aparece com o paciente que tem planos, com o número para ler', async () => {
+  it('a aba Meus Planos aparece com o paciente que tem planos', async () => {
     therapistApi();
     renderRoute(`/pacientes/${PATIENT_ID}`);
 
     const tabs = await screen.findByRole('group', { name: 'Tipo de registro' });
-    expect(await within(tabs).findByRole('button', { name: 'Meus Planos, 1 para ler' })).toBeInTheDocument();
+    expect(await within(tabs).findByRole('button', { name: 'Meus Planos' })).toBeInTheDocument();
     expect(tabs).toHaveClass('grid-cols-3');
     expect(screen.getByText(/1 registro de plano/)).toBeInTheDocument();
   });

@@ -1,5 +1,13 @@
 import type { Emotion, SharedArea } from '../../generated/prisma/client.js';
-import { addDays, dateOnlyToDate, dateToDateOnly, dateToTimeOnly, daysBetween } from '../../lib/dates.js';
+import {
+  addDays,
+  dateOnlyToDate,
+  dateToDateOnly,
+  dateToTimeOnly,
+  daysBetween,
+  startOfDayInAppZone,
+  todayInAppZone,
+} from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
 import { coversArea, type PrivacyArea } from '../auth/privacy.js';
 import { sleepMinutes } from '../daily-check-ins/daily-check-ins.service.js';
@@ -17,6 +25,7 @@ export const SUMMARY_AREAS = [
   'TENSION_EPISODES',
   'ACTIONS',
   'PLANS',
+  'TASKS',
   'SLEEP_MOOD',
   'MEDICATION',
   'MEDICATIONS',
@@ -29,6 +38,7 @@ const PRIVACY_OF: Record<SummaryArea, PrivacyArea | null> = {
   TENSION_EPISODES: 'tensionEpisodes',
   ACTIONS: 'actions',
   PLANS: 'plans',
+  TASKS: 'tasks',
   SLEEP_MOOD: 'sleepMood',
   MEDICATION: 'medication',
   MEDICATIONS: 'medications',
@@ -170,6 +180,30 @@ async function plansStats(userId: string, range: Range, days: Set<string>) {
   return { entries: rows.length, plans: new Set(rows.map((row) => row.planId)).size };
 }
 
+// Tarefas (DEC-184): conta tarefas criadas ou respondidas dentro do período (sem duplicar).
+async function tasksStats(userId: string, range: Range, days: Set<string>) {
+  const window = {
+    gte: startOfDayInAppZone(range.from),
+    lt: startOfDayInAppZone(addDays(range.to, 1)),
+  };
+  const rows = await prisma.homeworkTask.findMany({
+    where: {
+      userId,
+      OR: [{ createdAt: window }, { respondedAt: window }],
+    },
+    select: { createdAt: true, respondedAt: true },
+  });
+  for (const row of rows) {
+    const createdDay = todayInAppZone(row.createdAt);
+    if (createdDay >= range.from && createdDay <= range.to) days.add(createdDay);
+    if (row.respondedAt) {
+      const respondedDay = todayInAppZone(row.respondedAt);
+      if (respondedDay >= range.from && respondedDay <= range.to) days.add(respondedDay);
+    }
+  }
+  return { count: rows.length };
+}
+
 // Sono e humor (DEC-107): noites com os dois horários, a média das horas e das notas, e a série do
 // período para o gráfico (sem a palavra do dia, que é texto do paciente).
 async function sleepMoodStats(userId: string, range: Range, days: Set<string>) {
@@ -250,13 +284,14 @@ export function createSummaryService() {
     const ranges = { current: { from: query.from, to: query.to }, previous: previousRange(query) };
     const days: DaySets = { current: new Set(), previous: new Set() };
     const sees = (area: SummaryArea) => areas.includes(area);
-    const [activities, thoughtRecords, tensionEpisodes, actions, plans, sleepMood, medication, medications] =
+    const [activities, thoughtRecords, tensionEpisodes, actions, plans, tasks, sleepMood, medication, medications] =
       await Promise.all([
       compare(sees('ACTIVITIES'), activitiesStats, userId, ranges, days),
       compare(sees('THOUGHT_RECORDS'), thoughtRecordsStats, userId, ranges, days),
       compare(sees('TENSION_EPISODES'), tensionEpisodesStats, userId, ranges, days),
       compare(sees('ACTIONS'), actionsStats, userId, ranges, days),
       compare(sees('PLANS'), plansStats, userId, ranges, days),
+      compare(sees('TASKS'), tasksStats, userId, ranges, days),
       compare(sees('SLEEP_MOOD'), sleepMoodStats, userId, ranges, days),
       compare(sees('MEDICATION'), medicationStats, userId, ranges, days),
       compare(sees('MEDICATIONS'), medicationsStats, userId, ranges, days),
@@ -271,6 +306,7 @@ export function createSummaryService() {
       tensionEpisodes,
       actions,
       plans,
+      tasks,
       sleepMood,
       medication,
       medications,

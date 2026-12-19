@@ -259,7 +259,7 @@ describe('profissional: a atividade destacada', () => {
     expect(within(card).getByText('Destacada de novo depois que você leu')).toBeInTheDocument();
   });
 
-  it('entra no "Para ler", no cartão do topo e no número da aba', async () => {
+  it('entra no "Para ler" e no cartão do topo', async () => {
     const activity = done({ readRequestedAt: '2026-09-24T12:00:00.000Z', readStatus: 'NAO_LIDO', readAt: null });
     therapistApi({
       activities: [activity],
@@ -268,7 +268,6 @@ describe('profissional: a atividade destacada', () => {
     renderRoute(`/pacientes/${PATIENT_ID}?semana=2026-09-21`);
 
     expect(await screen.findByText('1 atividade destacada')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Atividades, 1 para ler/ })).toBeInTheDocument();
   });
 
   it('a visão "Para ler" traz a atividade com a área e o dia', async () => {

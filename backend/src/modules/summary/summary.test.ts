@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
-import { addDays, dateOnlyToDate, todayInAppZone } from '../../lib/dates.js';
+import { addDays, dateOnlyToDate, startOfDayInAppZone, todayInAppZone } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
 import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
@@ -109,6 +109,23 @@ async function seedPlanEntry(userId: string, date: string) {
   });
 }
 
+function seedTask(userId: string, createdDate: string, respondedDate?: string) {
+  const atNoon = (day: string) => new Date(startOfDayInAppZone(day).getTime() + 12 * 60 * 60 * 1000);
+  return prisma.homeworkTask.create({
+    data: {
+      userId,
+      title: 'Tarefa fictícia',
+      description: 'Descrição fictícia',
+      createdAt: atNoon(createdDate),
+      ...(respondedDate && {
+        responseStatus: 'RESPONDIDA',
+        responseText: 'Resposta fictícia',
+        respondedAt: atNoon(respondedDate),
+      }),
+    },
+  });
+}
+
 const professionalPath = (id = patientId) => `/therapist/patients/${id}/period-summary`;
 
 describe('cálculo', () => {
@@ -182,6 +199,24 @@ describe('cálculo', () => {
       avgAchievement: 6,
     });
     expect(res.body.plans).toEqual({ current: { entries: 1, plans: 1 }, previous: { entries: 0, plans: 0 } });
+    expect(res.body.tasks).toEqual({ current: { count: 0 }, previous: { count: 0 } });
+  });
+
+  it('conta tarefas criadas ou respondidas no período sem duplicar (DEC-184)', async () => {
+    // Criada e respondida no período atual: conta 1 vez só.
+    await seedTask(patientId, today(), today());
+    // Criada no período anterior e respondida no período atual: conta nos dois períodos.
+    await seedTask(patientId, inPrevious(), today());
+    // Só criada no período anterior (sem resposta no atual): conta só no anterior.
+    await seedTask(patientId, inPrevious());
+    const agent = await loginAgent(PATIENT);
+
+    const res = await agent.get('/period-summary').query(period());
+
+    expect(res.status).toBe(200);
+    expect(res.body.tasks).toEqual({ current: { count: 2 }, previous: { count: 2 } });
+    // Só o dia de hoje no período atual (não herda o dia da criação no período anterior).
+    expect(res.body.daysWithRecords).toEqual({ current: 1, previous: 1 });
   });
 
   it('não devolve texto de registro, só números (regra 7 e privacidade)', async () => {
@@ -264,6 +299,7 @@ describe('autorização na profissional (regra 1)', () => {
     expect(res.body.thoughtRecords).toBeNull();
     expect(res.body.actions).toBeNull();
     expect(res.body.plans).toBeNull();
+    expect(res.body.tasks).toBeNull();
     // Só o dia da atividade: o da tensão fechada não aparece.
     expect(res.body.daysWithRecords.current).toBe(1);
   });
@@ -316,12 +352,25 @@ describe('autorização na profissional (regra 1)', () => {
   it('área sem o aceite da profissional vem como null', async () => {
     await prisma.user.update({ where: { id: therapistId }, data: { privacyVersion: '2026-10' } });
     await seedThought(patientId, today(), [{ emotion: 'TRISTEZA', intensity: 4 }]);
+    await seedTask(patientId, today(), today());
     const agent = await loginAgent(THERAPIST);
 
     const res = await agent.get(professionalPath()).query(period());
 
     expect(res.status).toBe(200);
     expect(res.body.thoughtRecords).toBeNull();
+    expect(res.body.tasks).toBeNull();
+  });
+
+  it('profissional com área TASKS liberada e aceite vê a contagem de tarefas do período', async () => {
+    await seedTask(patientId, today(), today());
+    await seedTask(patientId, inPrevious(), today());
+    const agent = await loginAgent(THERAPIST);
+
+    const res = await agent.get(professionalPath()).query(period());
+
+    expect(res.status).toBe(200);
+    expect(res.body.tasks).toEqual({ current: { count: 2 }, previous: { count: 1 } });
   });
 
   it('paciente sem vínculo com ela: 403', async () => {
