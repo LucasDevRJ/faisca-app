@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogFooter } from '../../components/ui/dialog';
@@ -6,6 +6,7 @@ import { getApiError } from '../auth/auth-api';
 import { isPending, type ReadInfo, type ReadItem, type ReadType } from './read-marks-api';
 import { formatReadAt } from './read-format';
 import { useReadMarks } from './use-therapist';
+import { MAX_SELECTED_READ_ITEMS, readItemKey, ReadSelectionContext } from './read-selection-context';
 
 // "Lido" da terapeuta (DEC-057, DEC-058). Só aparece na visão da terapeuta, no rodapé do cartão.
 // Nunca marca sozinho: só pelo botão.
@@ -31,10 +32,13 @@ function shortLabel(label: string): string {
 
 export function ReadControl({ patientId, type, record, label, updatedLabel }: ReadControlProps) {
   const { mark, unmark } = useReadMarks(patientId);
+  const selecting = useContext(ReadSelectionContext) !== null;
   const name = shortLabel(label);
   const items: ReadItem[] = [{ type, id: record.id }];
   const busy = mark.isPending || unmark.isPending;
   const failed = mark.isError || unmark.isError;
+
+  if (selecting && record.readStatus === 'NAO_LIDO') return null;
 
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-3">
@@ -47,7 +51,7 @@ export function ReadControl({ patientId, type, record, label, updatedLabel }: Re
         {record.readStatus === 'LIDO' && record.readAt && (
           <span className="text-sm text-muted">{formatReadAt(record.readAt)}</span>
         )}
-        {isPending(record) ? (
+        {!selecting && (isPending(record) ? (
           // aria-disabled, e não disabled: desabilitar o botão com foco joga o foco para o começo da página.
           <Button variant="secondary" className={pendingLook} aria-label={`Marcar como lido: ${name}`}
             aria-disabled={busy}
@@ -62,7 +66,7 @@ export function ReadControl({ patientId, type, record, label, updatedLabel }: Re
           >
             Marcar como não lido
           </Button>
-        )}
+        ))}
       </div>
       {failed && (
         <p role="alert" className="text-sm text-accent-text">
@@ -73,14 +77,42 @@ export function ReadControl({ patientId, type, record, label, updatedLabel }: Re
   );
 }
 
+export function ReadSelectionCheckbox({ item, label }: { item: ReadItem; label: string }) {
+  const selection = useContext(ReadSelectionContext);
+  if (!selection) return null;
+  const checked = selection.selected.has(readItemKey(item));
+  return (
+    <label className="flex min-h-11 shrink-0 items-center gap-2 px-1 text-sm font-medium text-text">
+      <input
+        type="checkbox"
+        className="size-5 shrink-0 accent-primary"
+        aria-label={`Selecionar: ${shortLabel(label)}`}
+        checked={checked}
+        disabled={!checked && selection.selected.size >= MAX_SELECTED_READ_ITEMS}
+        onChange={() => selection.toggle(item)}
+      />
+      Selecionar
+    </label>
+  );
+}
+
 // "Marcar todos como lidos": marca exatamente a lista aberta, depois de confirmar. Some quando
 // não há nada para ler.
-export function MarkAllRead({ patientId, items, remainingOnly = false }: { patientId: string; items: ReadItem[]; remainingOnly?: boolean }) {
+export function MarkAllRead({ patientId, items, remainingOnly = false, selectedOnly = false, onMarked }: {
+  patientId: string;
+  items: ReadItem[];
+  remainingOnly?: boolean;
+  selectedOnly?: boolean;
+  onMarked?: () => void;
+}) {
   const { mark } = useReadMarks(patientId);
   const [open, setOpen] = useState(false);
+  const [requested, setRequested] = useState<ReadItem[]>([]);
   const [done, setDone] = useState<number | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const count = items.length;
+  const requestedKeys = new Set(requested.map(readItemKey));
+  const selectionChanged = selectedOnly && (count !== requested.length || items.some((item) => !requestedKeys.has(readItemKey(item))));
 
   // Depois de marcar, a lista recarrega sem o botão (e o diálogo) que tinha o foco: ele vai para o
   // status, que diz o que aconteceu, e não para o começo da página.
@@ -97,32 +129,38 @@ export function MarkAllRead({ patientId, items, remainingOnly = false }: { patie
       <p ref={statusRef} role="status" tabIndex={-1} className="text-sm text-muted empty:sr-only focus:outline-none">
         {done ? (done === 1 ? '1 registro marcado como lido.' : `${done} registros marcados como lidos.`) : null}
       </p>
-      {count > 0 && (
+      {(count > 0 || selectedOnly) && (
         <>
-          <Button variant="secondary" className="self-start" onClick={() => setOpen(true)}>
-            {remainingOnly ? 'Marcar demais como lidos' : 'Marcar todos como lidos'} ({count})
+          <Button variant={selectedOnly ? 'primary' : 'secondary'} className={`self-start max-w-full whitespace-normal ${selectedOnly ? 'w-full sm:w-auto' : ''}`} disabled={count === 0 || mark.isPending} onClick={() => { mark.reset(); setRequested(items); setOpen(true); }}>
+            {selectedOnly ? 'Marcar selecionados como lidos' : remainingOnly ? 'Marcar demais como lidos' : 'Marcar todos como lidos'} ({count})
           </Button>
           {open && (
             <Dialog
               title={count === 1 ? 'Marcar 1 registro como lido?' : `Marcar ${count} registros como lidos?`}
               description="Depois, dá para desfazer em cada registro."
-              onClose={() => setOpen(false)}
+              preventClose={mark.isPending}
+              onClose={() => { if (!mark.isPending) setOpen(false); }}
             >
               {mark.isError && <Alert tone="attention">{getApiError(mark.error).message}</Alert>}
+              {selectionChanged && !mark.isPending && <Alert tone="attention">A seleção mudou. Cancele e confira os registros disponíveis antes de confirmar.</Alert>}
               <DialogFooter>
-                <Button variant="secondary" onClick={() => setOpen(false)}>
+                <Button variant="secondary" disabled={mark.isPending} onClick={() => setOpen(false)}>
                   Cancelar
                 </Button>
                 <Button
-                  disabled={mark.isPending}
-                  onClick={() =>
+                  className={pendingLook}
+                  aria-disabled={mark.isPending}
+                  disabled={!mark.isPending && (count === 0 || selectionChanged)}
+                  onClick={() => {
+                    if (mark.isPending) return;
                     mark.mutate(items, {
                       onSuccess: () => {
                         setDone(count);
                         setOpen(false);
+                        onMarked?.();
                       },
-                    })
-                  }
+                    });
+                  }}
                 >
                   {mark.isPending ? 'Marcando…' : 'Marcar como lidos'}
                 </Button>

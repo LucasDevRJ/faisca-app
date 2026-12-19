@@ -177,7 +177,7 @@ Na prática clínica tradicional:
 - **Marcação de "Lido" e visão "Para ler":**
   - A profissional pode marcar cada Pensamento, Episódio de tensão, Ação, registro do Meus Planos ou "Sobre mim" como **lido** (ou clicar em **"Marcar todos como lidos"** na lista aberta).
   - Se o paciente editar um registro do dia, adicionar uma explicação alternativa depois ou enviar uma foto nova na Ação, o cartão passa a mostrar o selo **"Atualizado depois que você leu"**.
-  - A visão **"Para ler"** reúne tudo o que ainda não foi lido (ou foi atualizado), de qualquer data, do mais antigo para o mais recente — garantindo que um registro feito num ciclo anterior nunca passe despercebido.
+  - A visão **"Para ler"** reúne tudo o que ainda não foi lido (ou foi atualizado), de qualquer data, do mais antigo para o mais recente. Com **Selecionar registros**, a profissional escolhe vários itens, inclusive prioridades pendentes, e marca só os selecionados como lidos após confirmar.
   - **Prioridades para a próxima sessão:** a psicóloga vê no topo de **Para ler** os registros priorizados pelo
     paciente nas áreas compartilhadas, com vínculo ativo e os aceites em dia. Marcar como **Lido** mantém o registro
     na pauta até o fim do ciclo. O histórico respeita as permissões atuais.

@@ -3964,6 +3964,19 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
   transferir à profissional o controle da agenda pessoal.
 - **Entrega:** API e migration antes das telas (DEC-056).
 
+## DEC-183 — Seleção de registros para marcar como lidos (#521)
+- **Decisão:** na visão Para ler (DEC-058), a profissional pode entrar em modo de seleção e escolher
+  registros pendentes de diferentes áreas, inclusive da pauta atual. A contagem acompanha as escolhas
+  e o botão Marcar selecionados como lidos pede confirmação. A pauta conserva os registros lidos.
+  O modo de seleção mantém as escolhas ao carregar mais (DEC-139), descarta as que saem da lista e
+  encerra ao cancelar, confirmar com sucesso, trocar de paciente ou sair da visão. Uma falha permite
+  tentar novamente com os itens ainda disponíveis. As ações individuais e de marcar todos ou demais
+  permanecem disponíveis fora desse modo. Reutiliza `PUT /therapist/read-marks/:patientId` da DEC-057,
+  com as verificações de vínculo, área, aceites e titularidade já existentes e até 500 itens únicos.
+- **Motivo:** agilizar a organização das leituras de vários registros sem exigir uma marcação por vez.
+- **Limite conhecido:** só é possível escolher registros carregados na visão Para ler e as prioridades
+  atuais disponíveis. Os registros de pautas anteriores continuam somente para consulta.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

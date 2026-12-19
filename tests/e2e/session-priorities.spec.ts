@@ -15,7 +15,8 @@ test('paciente coloca um registro na pauta e a psicóloga o vê primeiro, mesmo 
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
     const earlier = 'Atividade comum fictícia';
     const featured = 'Atividade prioritária fictícia';
-    for (const name of [earlier, featured]) {
+    const selectedOther = 'Outra atividade fictícia';
+    for (const name of [earlier, featured, selectedOther]) {
       const created = await patient.request.post('/api/activities', { data: { name, activityDate: today, status: 'PLANEJADA' } });
       expect(created.status()).toBe(201);
       const { activity } = await created.json();
@@ -39,8 +40,16 @@ test('paciente coloca um registro na pauta e a psicóloga o vê primeiro, mesmo 
       return Boolean(later && section.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
     })).toBe(true);
 
-    await priority.getByRole('button', { name: /^Marcar como lido/ }).click();
+    await therapist.setViewportSize({ width: 375, height: 700 });
+    await therapist.getByRole('button', { name: 'Selecionar registros' }).click();
+    await priority.getByRole('checkbox', { name: new RegExp(featured) }).check();
+    await therapist.getByRole('checkbox', { name: new RegExp(selectedOther) }).check();
+    await expect(therapist.getByRole('checkbox', { name: new RegExp(earlier) })).not.toBeChecked();
+    await therapist.getByRole('button', { name: 'Marcar selecionados como lidos (2)' }).click();
+    await therapist.getByRole('dialog').getByRole('button', { name: 'Marcar como lidos' }).click();
     await expect(priority.getByRole('button', { name: /^Marcar como não lido/ })).toBeVisible();
+    await expect(therapist.getByRole('article', { name: selectedOther })).toHaveCount(0);
+    await expect(therapist.getByRole('article', { name: earlier })).toBeVisible();
     await mark.click();
     await expect(mark).toHaveAttribute('aria-pressed', 'false');
     await therapist.reload();
