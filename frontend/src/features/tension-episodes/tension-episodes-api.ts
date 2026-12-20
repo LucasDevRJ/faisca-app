@@ -1,4 +1,4 @@
-import type { ExternalLinkKind } from '../external-videos/external-video';
+import type { ExternalLink, ExternalLinkKind } from '../external-videos/external-video';
 import { api } from '../../lib/api';
 
 // Chamadas às rotas /tension-episodes (DEC-042). O backend decide o dono pela sessão:
@@ -10,6 +10,9 @@ export type TensionEpisode = {
   // 'HH:MM' no relógio de São Paulo, ou null quando a pessoa não informou.
   episodeTime: string | null;
   situation: string;
+  // Até 3 links, na ordem da pessoa, cada um com tipo e aviso (DEC-185). Os campos de um link só
+  // abaixo trazem o primeiro, até a limpeza; leia os links com recordLinksOf.
+  externalLinks?: ExternalLink[];
   externalVideoUrl?: string | null;
   // Tipo do link (DEC-180); opcional, só com link.
   externalLinkKind?: ExternalLinkKind | null;
@@ -30,12 +33,8 @@ export type TensionEpisodeInput = {
   episodeDate: string;
   episodeTime: string | null;
   situation: string;
-  externalVideoUrl?: string | null;
-  // Tipo do link (DEC-180); opcional, só com link.
-  externalLinkKind?: ExternalLinkKind | null;
-  // Aviso de conteúdo sensível no link e motivo (DEC-181).
-  externalLinkSensitive?: boolean;
-  externalLinkSensitiveReason?: string | null;
+  // Até 3 links (DEC-185): a lista inteira substitui a guardada, e [] apaga todos.
+  externalLinks?: ExternalLink[];
   tensionLevel: number;
   vocalizeUrge: number;
   behavior: string;

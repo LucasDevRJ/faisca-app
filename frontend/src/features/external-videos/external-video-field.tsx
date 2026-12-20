@@ -25,6 +25,12 @@ type ExternalVideoFieldProps = {
   onReasonChange: (reason: string) => void;
   reasonError?: string;
   error?: string;
+  // Na lista de links (DEC-185): rótulo de cada bloco, sem a dica repetida, e sem o "Limpar" quando
+  // o bloco tem o próprio "Remover este link".
+  label?: string;
+  showHint?: boolean;
+  clearable?: boolean;
+  name?: string;
 };
 
 const chipClasses = (selected: boolean) =>
@@ -48,6 +54,10 @@ export function ExternalVideoField({
   onReasonChange,
   reasonError,
   error,
+  label = 'Link do que aconteceu (opcional)',
+  showHint = true,
+  clearable = true,
+  name = 'externalVideoUrl',
 }: ExternalVideoFieldProps) {
   const { directLanguage } = useAccessibility();
   const trimmed = value.trim();
@@ -69,17 +79,17 @@ export function ExternalVideoField({
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <TextField
-            name="externalVideoUrl"
+            name={name}
             type="url"
-            label="Link do que aconteceu (opcional)"
-            hint={hint}
+            label={label}
+            hint={showHint ? hint : undefined}
             placeholder="https://..."
             value={value}
             onChange={(event) => onChange(event.target.value)}
             error={liveError}
           />
         </div>
-        {trimmed && (
+        {trimmed && clearable && (
           <Button
             type="button"
             variant="ghost"
@@ -149,7 +159,7 @@ export function ExternalVideoField({
           {sensitive && (
             <div className="flex flex-col gap-2">
               <TextField
-                name="externalLinkSensitiveReason"
+                name={`${name}-sensitiveReason`}
                 label="Motivo do aviso (opcional)"
                 hint={`Até ${SENSITIVE_REASON_MAX} caracteres. ${normalizeSensitiveReason(reason).length} de ${SENSITIVE_REASON_MAX}.`}
                 value={reason}

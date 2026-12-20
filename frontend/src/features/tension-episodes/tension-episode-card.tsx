@@ -10,7 +10,8 @@ import type { TensionEpisode } from './tension-episodes-api';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
 import { SessionPriorityToggle } from '../session-priorities/session-priorities';
 import { recordAnchorId } from '../record-links/record-links-format';
-import { ExternalVideoCard } from '../external-videos/external-video-card';
+import { ExternalLinksList } from '../external-videos/external-links-list';
+import { recordLinksOf } from '../external-videos/external-video';
 
 // readOnly: visão da terapeuta. Sem botões e sempre com a hora do registro (a SPEC mostra à
 // terapeuta as duas datas; a do episódio vem no título do dia).
@@ -23,6 +24,7 @@ type TensionEpisodeCardProps =
 export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
   const { episode } = props;
   const titleId = useId();
+  const links = recordLinksOf(episode);
   const canChange = !props.readOnly && episode.editable;
   const linkPatientId = props.readOnly ? props.patientId : undefined;
 
@@ -39,16 +41,11 @@ export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
       <p className="text-sm font-medium text-muted first-letter:uppercase">{formatEpisodeTime(episode.episodeTime)}</p>
       <dl className="flex flex-col gap-3">
         <Field label={FIELD_TEXT.situation.label} text={episode.situation} />
-        {episode.externalVideoUrl && (
+        {links.length > 0 && (
           <div className="flex flex-col gap-0.5">
-            <dt className="sr-only">Link</dt>
+            <dt className="sr-only">{links.length === 1 ? 'Link' : 'Links'}</dt>
             <dd>
-              <ExternalVideoCard
-                url={episode.externalVideoUrl}
-                kind={episode.externalLinkKind}
-                sensitive={episode.externalLinkSensitive}
-                sensitiveReason={episode.externalLinkSensitiveReason}
-              />
+              <ExternalLinksList links={links} />
             </dd>
           </div>
         )}

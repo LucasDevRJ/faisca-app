@@ -368,6 +368,36 @@ describe('/pacientes/:id: aba Registro de Pensamentos (DEC-040)', () => {
     expect(writes).toEqual([]);
   });
 
+  it('registro com 3 links: a profissional vê o resumo e cada aviso esconde só o seu link, sem gravar nada (DEC-185)', async () => {
+    const { writes } = patientApi();
+    thoughtsApi([
+      fakeThoughtRecord({
+        situation: 'Situação com links',
+        situationDate: '2026-09-22',
+        externalLinks: [
+          { url: 'https://musica.example.com/faixa/1', kind: 'MUSICA', sensitive: false, sensitiveReason: null },
+          { url: 'https://noticias.example.com/materia', kind: 'NOTICIA', sensitive: true, sensitiveReason: 'Morte ou luto' },
+          { url: 'https://social.example.com/post/1', kind: 'POST', sensitive: false, sensitiveReason: null },
+        ],
+      }),
+    ]);
+    const user = userEvent.setup();
+    renderRoute(`${path}?aba=pensamentos`);
+
+    const card = await screen.findByRole('article', { name: 'Registro: Situação com links' });
+    expect(within(card).getByText('3 links · 1 com aviso')).toBeInTheDocument();
+    const items = within(within(card).getByRole('list', { name: 'Links do registro' })).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(within(items[0]!).getByRole('button', { name: 'Abrir em musica.example.com' })).toBeInTheDocument();
+    expect(within(items[1]!).getByText('Morte ou luto')).toBeInTheDocument();
+    expect(within(card).queryByText(/noticias\.example\.com/)).not.toBeInTheDocument();
+    expect(within(items[2]!).getByRole('button', { name: 'Abrir em social.example.com' })).toBeInTheDocument();
+    await user.click(within(items[1]!).getByRole('button', { name: 'Ver mesmo assim' }));
+    expect(within(items[1]!).getByRole('button', { name: 'Abrir em noticias.example.com' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /Remover|Adicionar/ })).not.toBeInTheDocument();
+    expect(writes).toEqual([]);
+  });
+
   it('terapeuta sem o aceite da versão atual: pedido de aceite, sem buscar os registros', async () => {
     server.use(
       http.get('*/api/auth/me', () =>
