@@ -243,6 +243,15 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
 - Usar os episódios exige ter aceitado uma versão do aviso de privacidade que os cite.
 
 ## Ligações entre registros e repetições (DEC-111; #207 e #166)
+- **Menções no texto (#222, DEC-187):** durante a criação ou edição permitida de um registro,
+  o paciente pode inserir até 50 referências nos campos de texto narrativo. O seletor de registros
+  permite escolher outros registros próprios, inclusive já ligados. A menção aparece na posição
+  escolhida, com tipo, data e prévia do título do destino, e leva ao registro original.
+  A mesma ligação pode ter várias menções. Retirar uma menção mantém a ligação; desligar a ligação
+  ou apagar o destino retira suas menções. A profissional só recebe menções das ligações que pode
+  ler pelas permissões e aceites das duas áreas. As demais desaparecem sem rótulo ou marcador.
+  Os textos continuam sujeitos às validações e aos prazos de edição de cada área.
+  As menções não são processadas por IA.
 - O paciente pode ligar dois registros próprios de qualquer área: Atividades, Pensamentos, Tensão,
   Ação, Meus Planos (plano ou registro), Tarefas, Sono e humor ou Remédio do dia. Agenda, perfil,
   fotos e textos do mural não são registros ligáveis. A ligação não pede justificativa.

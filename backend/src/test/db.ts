@@ -14,6 +14,7 @@ export async function resetDatabase() {
   await prisma.patientJourneyAnalysis.deleteMany();
   await prisma.aiJourneyUsage.deleteMany();
   await prisma.recordShare.deleteMany();
+  await prisma.recordMention.deleteMany();
   await prisma.recordLink.deleteMany();
   await prisma.recordExternalLink.deleteMany();
   await prisma.activityPhoto.deleteMany();

@@ -1724,11 +1724,30 @@ model RecordLink {
   kind       RecordLinkKind   @default(RELATED)
   createdAt  DateTime         @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mentions RecordMention[]
 
   @@unique([userId, sourceType, sourceId, targetType, targetId, kind])
   @@index([userId, sourceType, sourceId])
   @@index([userId, targetType, targetId])
+}
+
+// Referência direcional num campo de texto; a ligação continua bidirecional. A posição é em UTF-16.
+// O hash confere o texto original antes da exibição, inclusive após edição por cliente antigo.
+model RecordMention {
+  id         String           @id @default(uuid()) @db.Uuid
+  linkId     String           @db.Uuid
+  sourceType LinkedRecordType
+  sourceId   String           @db.Uuid
+  field      String
+  offset     Int
+  order      Int
+  textHash   String           @db.Char(64)
+
+  link RecordLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([linkId])
+  @@unique([sourceType, sourceId, field, order])
 }
 
 // Referência opaca vinculada a uma profissional; o acesso é conferido a cada abertura (DEC-163).

@@ -7,6 +7,7 @@ import { env } from '../config/env.js';
 // Revisar a lista quando novos models com dado sensível forem criados.
 // Não use 'code' genérico: apagaria o err.code (ex.: P2002 do Prisma).
 const SENSITIVE_KEYS = [
+  'mentions', 'textHash',
   'question', 'answer', 'input', 'output', 'OPENAI_API_KEY', 'csrfToken',
   // Busca em registros (Issue #152): termos podem revelar informação sobre saúde e nunca ficam no log.
   'term',

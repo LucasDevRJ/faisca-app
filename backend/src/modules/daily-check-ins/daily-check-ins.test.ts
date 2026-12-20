@@ -216,7 +216,15 @@ describe('profissional: só leitura, só as caixas liberadas', () => {
     expect(res.body.checkIns).toEqual([
       expect.objectContaining({ date: today, sleepMinutes: 450, mood: 7, moodWord: 'tranquilo', medication: null, editable: false }),
     ]);
-    expect(res.body.checkIns[0]).not.toHaveProperty('id');
+    expect(res.body.checkIns[0].id).toBeDefined();
+    expect(res.body.checkIns[0]).not.toHaveProperty('updatedAt');
+    const version = res.body.checkIns[0].mentionVersion;
+    const patient = await login();
+    expect((await patient.put(`/daily-check-ins/${today}`).send({
+      bedTime: '23:30', wakeTime: '07:00', sleepQuality: 6, mood: 7, moodWord: 'tranquilo', medication: 'NAO_TOMOU',
+    })).status).toBe(200);
+    const refreshed = await (await login('psiquiatra@faisca.test')).get(base());
+    expect(refreshed.body.checkIns[0].mentionVersion).toBe(version);
   });
 
   it('só com Remédio: vê o remédio, sem sono, humor nem a palavra do dia', async () => {
@@ -227,6 +235,7 @@ describe('profissional: só leitura, só as caixas liberadas', () => {
       expect.objectContaining({ date: addDays(today, -1), medication: 'ESQUECEU_ALGUM', mood: null }),
       expect.objectContaining({ date: today, medication: 'TOMOU', bedTime: null, sleepMinutes: null, mood: null, moodWord: null }),
     ]);
+    expect(res.body.checkIns.every((item: object) => !('mentionVersion' in item) && !('id' in item))).toBe(true);
   });
 
   it('sem nenhuma das duas caixas, 403', async () => {

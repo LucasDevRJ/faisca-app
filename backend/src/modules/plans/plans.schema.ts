@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { recordMentionsSchema } from '../record-links/record-mentions.schema.js';
 import { LIST_MAX_DAYS, THERAPIST_LIST_MAX_DAYS, listQuerySchema } from '../activities/activities.schema.js';
 
 // Meus Planos (SPEC, "Meus Planos"; DEC-094). Os mesmos limites estão nos CHECKs do banco.
@@ -73,6 +74,7 @@ export const createPlanEntrySchema = z.strictObject({
   entryDate: dateSchema,
   entryTime: timeSchema.optional(),
   answers: answersSchema,
+  mentions: recordMentionsSchema,
 });
 
 // Na edição, as perguntas continuam as do registro (a cópia), e não as do plano de agora.
@@ -81,6 +83,7 @@ export const updatePlanEntrySchema = z
     entryDate: dateSchema.optional(),
     entryTime: timeSchema.optional(),
     answers: answersSchema.optional(),
+    mentions: recordMentionsSchema,
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     error: 'Nada para alterar.',

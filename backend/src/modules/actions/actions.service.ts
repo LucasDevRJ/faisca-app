@@ -12,7 +12,9 @@ import {
 } from '../../lib/photos.js';
 import { prisma } from '../../lib/prisma.js';
 import { logger } from '../../lib/logger.js';
-import { removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { saveRecordMentions } from '../record-links/record-mentions.service.js';
+import type { RecordMentionInput } from '../record-links/record-mentions.schema.js';
 import { loadAgenda } from '../appointments/appointments.service.js';
 import { scheduledSessionsFrom, type Session } from '../appointments/sessions.js';
 import {
@@ -214,16 +216,20 @@ function assertDayArrived(action: BehavioralAction) {
 }
 
 // Explica uma escrita condicional que não alterou nada.
-async function conflictAfterRace(id: string): Promise<AppError> {
-  const exists = await prisma.behavioralAction.findUnique({ where: { id }, select: { id: true } });
+async function conflictAfterRace(id: string, tx: Prisma.TransactionClient): Promise<AppError> {
+  const exists = await tx.behavioralAction.findUnique({ where: { id }, select: { id: true } });
   return exists ? finalized() : notFound();
 }
 
 // Escrita condicional: só vale se a ação ainda está planejada no momento em que grava. O userId
 // repete a conferência do findOwned: segunda linha de defesa da regra 1.
-async function writePlanned(userId: string, id: string, data: Prisma.BehavioralActionUpdateManyMutationInput) {
-  const { count } = await prisma.behavioralAction.updateMany({ where: { id, userId, status: 'PLANEJADA' }, data });
-  if (count === 0) throw await conflictAfterRace(id);
+async function writePlanned(userId: string, id: string, data: Prisma.BehavioralActionUpdateManyMutationInput, mentions?: RecordMentionInput[]) {
+  await prisma.$transaction(async (tx) => {
+    await lockRecordLinksForPatient(tx, userId);
+    const { count } = await tx.behavioralAction.updateMany({ where: { id, userId, status: 'PLANEJADA' }, data });
+    if (count === 0) throw await conflictAfterRace(id, tx);
+    await saveRecordMentions(tx, userId, 'ACTION', id, data, mentions);
+  });
   const [action] = await toPublicActions(
     userId,
     [await prisma.behavioralAction.findUniqueOrThrow({ where: { id }, include: withPhotos })],
@@ -281,14 +287,15 @@ export function createActionsService() {
     assertDate(
       input.status === 'PLANEJADA' ? planDateError(input.actionDate, today) : recordDateError(input.actionDate, today),
     );
-    const { actionDate, ...rest } = input;
+    const { actionDate, mentions, ...rest } = input;
     // Trava a conta antes de contar (DEC-123): pedidos ao mesmo tempo não passam juntos do teto.
     const action = await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
       if ((await tx.behavioralAction.count({ where: { userId } })) >= ACTIONS_MAX) {
         throw new AppError(409, 'ACTIONS_LIMIT', 'Você chegou ao limite de ações desta conta.');
       }
-      return tx.behavioralAction.create({
+      const created = await tx.behavioralAction.create({
         // Registrar algo já feito já nasce avaliado: o prazo das fotos conta daqui (DEC-064).
         data: {
           ...rest,
@@ -298,6 +305,8 @@ export function createActionsService() {
         },
         include: withPhotos,
       });
+      await saveRecordMentions(tx, userId, 'ACTION', created.id, rest, mentions);
+      return created;
     });
     const [created] = await toPublicActions(userId, [action], true);
     return created!;
@@ -321,11 +330,12 @@ export function createActionsService() {
       pleasure: input.pleasure,
       achievement: input.achievement,
       observation: input.observation ?? null,
-    });
+    }, input.mentions);
   }
 
   async function correct(userId: string, id: string, input: CorrectActionInput) {
     const action = await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       // Verifica o prazo depois de obter a trava. Uma edição concorrente não estende a janela.
       await tx.$queryRaw`SELECT id FROM "BehavioralAction" WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR NO KEY UPDATE`;
       const previous = await findOwned(userId, id, tx);
@@ -334,15 +344,17 @@ export function createActionsService() {
       if (!deadline || now >= deadline) {
         throw new AppError(409, 'ACTION_CORRECTION_CLOSED', 'Dá para corrigir a ação só no dia em que você contou como foi.');
       }
-      const { actionDate, observation, ...details } = input;
+      const { actionDate, observation, mentions, ...details } = input;
       if (actionDate !== dateToDateOnly(previous.actionDate)) {
         assertDate(recordDateError(actionDate, todayInAppZone(now)));
       }
-      return tx.behavioralAction.update({
+      const updated = await tx.behavioralAction.update({
         where: { id, userId },
         data: { ...details, actionDate: dateOnlyToDate(actionDate), observation: observation ?? null, updatedAt: now },
         include: withPhotos,
       });
+      await saveRecordMentions(tx, userId, 'ACTION', id, { observation: observation ?? null }, mentions);
+      return updated;
     }).catch((error: unknown) => {
       if (error instanceof AppError) throw error;
       const { name, code } = (error ?? {}) as { name?: string; code?: string };
@@ -355,14 +367,15 @@ export function createActionsService() {
 
   async function notDone(userId: string, id: string, input: NotDoneActionInput) {
     assertDayArrived(await findPlanned(userId, id));
-    return writePlanned(userId, id, { status: 'NAO_REALIZADA', observation: input.observation ?? null });
+    return writePlanned(userId, id, { status: 'NAO_REALIZADA', observation: input.observation ?? null }, input.mentions);
   }
 
   async function remove(userId: string, id: string) {
     await findPlanned(userId, id);
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       const { count } = await tx.behavioralAction.deleteMany({ where: { id, userId, status: 'PLANEJADA' } });
-      if (count === 0) throw await conflictAfterRace(id);
+      if (count === 0) throw await conflictAfterRace(id, tx);
       await removeRecordLinks(tx, userId, 'ACTION', id);
     });
   }

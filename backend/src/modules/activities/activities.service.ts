@@ -11,7 +11,9 @@ import {
   processPhoto,
 } from '../../lib/photos.js';
 import { prisma } from '../../lib/prisma.js';
-import { removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { saveRecordMentions } from '../record-links/record-mentions.service.js';
+import type { RecordMentionInput } from '../record-links/record-mentions.schema.js';
 import { loadAgenda } from '../appointments/appointments.service.js';
 import { scheduledSessionsFrom, type Session } from '../appointments/sessions.js';
 import {
@@ -247,8 +249,8 @@ export async function findOwnedActivity(userId: string, id: string, db: Pick<Pri
 
 // Explica um update condicional que não alterou nada: outra requisição mudou a atividade
 // entre a leitura e a escrita.
-async function conflictAfterRace(id: string): Promise<AppError> {
-  const current = await prisma.activity.findUnique({ where: { id }, select: { status: true } });
+async function conflictAfterRace(id: string, tx: Prisma.TransactionClient): Promise<AppError> {
+  const current = await tx.activity.findUnique({ where: { id }, select: { status: true } });
   if (!current) return notFound();
   if (isFinal(current.status)) return activityFinalized();
   return new AppError(
@@ -263,12 +265,17 @@ async function conflictAfterRace(id: string): Promise<AppError> {
 async function guardedUpdate(
   activity: Activity,
   data: Prisma.ActivityUpdateManyMutationInput,
+  mentions?: RecordMentionInput[],
 ): Promise<PublicActivity> {
-  const { count } = await prisma.activity.updateMany({
-    where: { id: activity.id, status: activity.status, activityDate: activity.activityDate },
-    data,
+  await prisma.$transaction(async (tx) => {
+    await lockRecordLinksForPatient(tx, activity.userId);
+    const { count } = await tx.activity.updateMany({
+      where: { id: activity.id, status: activity.status, activityDate: activity.activityDate },
+      data,
+    });
+    if (count === 0) throw await conflictAfterRace(activity.id, tx);
+    await saveRecordMentions(tx, activity.userId, 'ACTIVITY', activity.id, data, mentions);
   });
-  if (count === 0) throw await conflictAfterRace(activity.id);
   return getPublic(activity.userId, activity.id);
 }
 
@@ -349,19 +356,23 @@ export function createActivitiesService() {
 
     // Trava a conta antes de contar (DEC-123): pedidos ao mesmo tempo não passam juntos do teto.
     const activity = await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
       if ((await tx.activity.count({ where: { userId } })) >= ACTIVITIES_MAX) {
         throw new AppError(409, 'ACTIVITIES_LIMIT', 'Você chegou ao limite de atividades desta conta.');
       }
-      return tx.activity.create({
+      const { mentions, ...data } = input;
+      const created = await tx.activity.create({
         data: {
-          ...input,
+          ...data,
           userId,
           activityDate: dateOnlyToDate(input.activityDate),
           // Já concluída no registro: o prazo das fotos conta daqui (DEC-103).
           ...(input.status === 'CONCLUIDA' && { completedAt: new Date() }),
         },
       });
+      await saveRecordMentions(tx, userId, 'ACTIVITY', created.id, data, mentions);
+      return created;
     });
     return getPublic(userId, activity.id);
   }
@@ -387,6 +398,7 @@ export function createActivitiesService() {
     id: string,
     name: TransitionName,
     data: Prisma.ActivityUpdateManyMutationInput,
+    mentions?: RecordMentionInput[],
   ) {
     const activity = await findOwnedActivity(userId, id);
     assertTransition(activity.status, name);
@@ -396,7 +408,7 @@ export function createActivitiesService() {
       throw futureDateOnTransition();
     }
 
-    return guardedUpdate(activity, { ...data, status: target });
+    return guardedUpdate(activity, { ...data, status: target }, mentions);
   }
 
   const start = (userId: string, id: string, input: StartActivityInput) =>
@@ -408,10 +420,10 @@ export function createActivitiesService() {
       achievement: input.achievement,
       observation: input.observation ?? null,
       completedAt: new Date(),
-    });
+    }, input.mentions);
 
   const notDone = (userId: string, id: string, input: NotDoneActivityInput) =>
-    transition(userId, id, 'notDone', { observation: input.observation ?? null });
+    transition(userId, id, 'notDone', { observation: input.observation ?? null }, input.mentions);
 
   async function remove(userId: string, id: string) {
     const activity = await findOwnedActivity(userId, id);
@@ -419,8 +431,9 @@ export function createActivitiesService() {
 
     // Mesmo cuidado do guardedUpdate: só apaga se ainda não for final.
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       const { count } = await tx.activity.deleteMany({ where: { id, userId, status: { in: [...EDITABLE_STATUSES] } } });
-      if (count === 0) throw await conflictAfterRace(id);
+      if (count === 0) throw await conflictAfterRace(id, tx);
       await removeRecordLinks(tx, userId, 'ACTIVITY', id);
     });
   }

@@ -19,6 +19,7 @@ import {
 import { loadAgenda } from '../appointments/appointments.service.js';
 import { firstSessionAfter, hasStarted, scheduledSessionsFrom, type Session } from '../appointments/sessions.js';
 import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { saveRecordMentions } from '../record-links/record-mentions.service.js';
 import {
   EMOTIONS,
   THOUGHT_RECORDS_MAX,
@@ -316,6 +317,7 @@ export function createThoughtRecordsService() {
       externalLinkKind,
       externalLinkSensitive,
       externalLinkSensitiveReason,
+      mentions,
       ...rest
     } = input;
     const links =
@@ -353,6 +355,7 @@ export function createThoughtRecordsService() {
         userId, sourceType: 'THOUGHT_RECORD', sourceId: rootId,
         targetType: 'THOUGHT_RECORD', targetId: created.id, kind: 'REPETITION',
       } });
+      await saveRecordMentions(tx, userId, 'THOUGHT_RECORD', created.id, rest, mentions);
       return created;
     });
     return toPublicThoughtRecord(record, sessions);
@@ -373,6 +376,7 @@ export function createThoughtRecordsService() {
       externalLinkKind,
       externalLinkSensitive,
       externalLinkSensitiveReason,
+      mentions,
       ...rest
     } = input;
     const singleLink = { externalVideoUrl, externalLinkKind, externalLinkSensitive, externalLinkSensitiveReason };
@@ -381,6 +385,7 @@ export function createThoughtRecordsService() {
     if (finalAlternative === null && emotions?.some((e) => e.intensityAfter !== undefined)) throw needsAlternative();
 
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       // A escrita condicional também trava a linha: outra edição ao mesmo tempo espera esta terminar.
       const { count } = await tx.thoughtRecord.updateMany({
         where: stillEditable(userId, id),
@@ -406,6 +411,7 @@ export function createThoughtRecordsService() {
         // Sem alternativa, não há "como me sinto agora".
         await tx.thoughtRecordEmotion.updateMany({ where: { recordId: id }, data: { intensityAfter: null } });
       }
+      await saveRecordMentions(tx, userId, 'THOUGHT_RECORD', id, { ...rest, alternativeExplanation }, mentions);
     });
 
     const updated = await prisma.thoughtRecord.findUniqueOrThrow({ where: { id }, include: withEmotions });
@@ -437,6 +443,7 @@ export function createThoughtRecordsService() {
     }
 
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       // Escrita condicional: dois envios ao mesmo tempo gravam uma vez só.
       const { count } = await tx.thoughtRecord.updateMany({
         where: { id, userId, alternativeExplanation: null },
@@ -446,6 +453,7 @@ export function createThoughtRecordsService() {
       for (const { emotion, intensityAfter } of emotionsAfter ?? []) {
         await tx.thoughtRecordEmotion.updateMany({ where: { recordId: id, emotion }, data: { intensityAfter } });
       }
+      await saveRecordMentions(tx, userId, 'THOUGHT_RECORD', id, input, input.mentions);
     });
 
     const updated = await prisma.thoughtRecord.findUniqueOrThrow({ where: { id }, include: withEmotions });
@@ -458,6 +466,7 @@ export function createThoughtRecordsService() {
 
     // A exclusão e a manutenção da família de repetições são atômicas.
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       const { count } = await tx.thoughtRecord.deleteMany({ where: stillEditable(userId, id) });
       if (count === 0) throw await conflictAfterRace(id, tx);
       await removeRecordLinks(tx, userId, 'THOUGHT_RECORD', id);

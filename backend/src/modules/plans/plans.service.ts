@@ -9,7 +9,8 @@ import {
   todayInAppZone,
 } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
-import { removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { saveRecordMentions } from '../record-links/record-mentions.service.js';
 import { futureMoment, isEditable } from '../tension-episodes/tension-episodes.service.js';
 import {
   PLAN_ENTRIES_MAX,
@@ -228,6 +229,7 @@ export function createPlansService() {
     const plan = await findOwnedPlan(userId, id);
     if (plan._count.entries > 0) throw planHasEntries();
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       const locked = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM "Plan" WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
       if (locked.length === 0) throw planNotFound();
@@ -261,6 +263,7 @@ export function createPlansService() {
     assertNotFuture(entryDate, entryTime);
 
     const entry = await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
       const [plan] = await tx.$queryRaw<{ questions: string[]; archivedAt: Date | null }[]>`
         SELECT questions, "archivedAt" FROM "Plan" WHERE id = ${planId}::uuid AND "userId" = ${userId}::uuid FOR SHARE`;
@@ -268,7 +271,7 @@ export function createPlansService() {
       if (plan.archivedAt) throw planArchived();
       if (answers.length !== plan.questions.length) throw answersMismatch();
       if ((await tx.planEntry.count({ where: { userId } })) >= PLAN_ENTRIES_MAX) throw planEntriesLimit();
-      return tx.planEntry.create({
+      const created = await tx.planEntry.create({
         data: {
           planId,
           userId,
@@ -279,6 +282,8 @@ export function createPlansService() {
         },
         include: withPlanTitle,
       });
+      await saveRecordMentions(tx, userId, 'PLAN_ENTRY', created.id, { answers }, input.mentions);
+      return created;
     });
     return toPublicPlanEntry(entry);
   }
@@ -295,15 +300,19 @@ export function createPlansService() {
       assertNotFuture(entryDate ?? current.entryDate, entryTime === undefined ? current.entryTime : entryTime);
     }
 
-    const { count } = await prisma.planEntry.updateMany({
-      where: stillEditable(userId, id),
-      data: {
-        entryDate: entryDate ? dateOnlyToDate(entryDate) : undefined,
-        entryTime: timeColumn(entryTime),
-        answers,
-      },
+    await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
+      const { count } = await tx.planEntry.updateMany({
+        where: stillEditable(userId, id),
+        data: {
+          entryDate: entryDate ? dateOnlyToDate(entryDate) : undefined,
+          entryTime: timeColumn(entryTime),
+          answers,
+        },
+      });
+      if (count === 0) throw await conflictAfterRace(id, tx);
+      await saveRecordMentions(tx, userId, 'PLAN_ENTRY', id, { answers }, input.mentions);
     });
-    if (count === 0) throw await conflictAfterRace(id);
 
     return toPublicPlanEntry(await prisma.planEntry.findUniqueOrThrow({ where: { id }, include: withPlanTitle }));
   }
@@ -313,6 +322,7 @@ export function createPlansService() {
     if (!isEditable(entry.createdAt)) throw planEntryLocked();
 
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       const { count } = await tx.planEntry.deleteMany({ where: stillEditable(userId, id) });
       if (count === 0) throw await conflictAfterRace(id, tx);
       await removeRecordLinks(tx, userId, 'PLAN_ENTRY', id);

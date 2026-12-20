@@ -47,6 +47,146 @@ const tensionBody = {
 };
 
 describe('ligações entre registros', () => {
+  it('grava várias menções no texto numa única ligação e só as mostra com acesso às duas áreas', async () => {
+    const patient = await login('ligacoes@faisca.test');
+    const mention = { field: 'situation', offset: 8, targetType: 'ACTIVITY', targetId: records[0]!.id };
+    const created = await patient.post('/thought-records').send({
+      ...thoughtBody, mentions: [mention, { ...mention, offset: 15 }],
+    });
+    expect(created.status).toBe(201);
+    const id = created.body.thoughtRecord.id;
+    const path = `/record-links?recordType=THOUGHT_RECORD&recordId=${id}`;
+    const response = await patient.get(path);
+    expect(response.status).toBe(200);
+    expect(response.body.links).toHaveLength(1);
+    const link = response.body.links[0];
+    expect(link.mentions).toEqual([
+      { field: 'situation', offset: 8, order: 0 },
+      { field: 'situation', offset: 15, order: 1 },
+    ]);
+    expect((await patient.get(query(records[0]!.id))).body.links[0]).not.toHaveProperty('mentions');
+    expect(created.body.thoughtRecord.situation).toBe(thoughtBody.situation);
+
+    const therapist = await login('profissional-ligacoes@faisca.test');
+    const professionalPath = `/therapist/patients/${patientId}${path}`;
+    expect((await therapist.get(professionalPath)).status).toBe(403);
+    const connection = await createTestLink({ patientId, therapistId, sharedAreas: ['ACTIVITIES', 'THOUGHT_RECORDS'] });
+    expect((await therapist.get(professionalPath)).body.links[0].mentions).toEqual(link.mentions);
+    await prisma.therapistLink.update({ where: { id: connection.id }, data: { sharedAreas: ['THOUGHT_RECORDS'] } });
+    expect((await therapist.get(professionalPath)).body.links).toEqual([]);
+
+    // Clientes antigos podem editar outros campos e o texto sem deixar coordenadas incorretas.
+    expect((await patient.patch(`/thought-records/${id}`).send({ behavior: 'Outro texto fictício' })).status).toBe(200);
+    expect((await patient.get(path)).body.links[0].mentions).toEqual(link.mentions);
+    expect((await patient.patch(`/thought-records/${id}`).send({ situation: 'Texto modificado' })).status).toBe(200);
+    expect((await patient.get(path)).body.links[0]).not.toHaveProperty('mentions');
+    expect(await prisma.recordLink.count({ where: { userId: patientId } })).toBe(1);
+  });
+
+  it('rejeita referências alheias e posições inválidas sem gravar parcialmente', async () => {
+    const patient = await login('ligacoes@faisca.test');
+    const mention = { field: 'situation', offset: 0, targetType: 'ACTIVITY', targetId: records[2]!.id };
+    expect((await patient.post('/thought-records').send({ ...thoughtBody, mentions: [mention] })).status).toBe(404);
+    expect((await patient.post('/thought-records').send({
+      ...thoughtBody, mentions: [{ ...mention, targetId: records[0]!.id, offset: 1000 }],
+    })).status).toBe(400);
+    expect(await prisma.thoughtRecord.count({ where: { userId: patientId } })).toBe(0);
+    expect(await prisma.recordMention.count()).toBe(0);
+  });
+
+  it('aplica o limite ao registro inteiro mesmo em edições parciais', async () => {
+    const patient = await login('ligacoes@faisca.test');
+    const target = { targetType: 'ACTIVITY', targetId: records[0]!.id };
+    const created = await patient.post('/thought-records').send({
+      ...thoughtBody, mentions: Array.from({ length: 50 }, () => ({ ...target, field: 'situation', offset: 0 })),
+    });
+    expect(created.status).toBe(201);
+    const id = created.body.thoughtRecord.id;
+    expect((await patient.patch(`/thought-records/${id}`).send({
+      behavior: 'Outro relato fictício', mentions: [{ ...target, field: 'behavior', offset: 0 }],
+    })).status).toBe(400);
+    expect(await prisma.recordMention.count({ where: { sourceId: id } })).toBe(50);
+  });
+
+  it('não oferece uma caixa vazia do dia como destino da menção', async () => {
+    const checkIn = await prisma.dailyCheckIn.create({ data: {
+      userId: patientId, checkInDate: dateOnlyToDate(todayInAppZone()), mood: 7,
+    } });
+    const patient = await login('ligacoes@faisca.test');
+    const candidates = await patient.get(`/record-links/candidates?recordType=ACTIVITY&recordId=${records[0]!.id}`);
+    expect(candidates.status).toBe(200);
+    const summaries = candidates.body.records.filter((candidate: { id: string }) => candidate.id === checkIn.id);
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0].type).toBe('SLEEP_MOOD');
+  });
+
+  it('grava menções nos relatos das outras áreas e preserva os campos de uma tarefa ao responder', async () => {
+    const patient = await login('ligacoes@faisca.test');
+    const date = todayInAppZone();
+    const mention = (field: string) => ({
+      field, offset: 0, targetType: 'ACTIVITY', targetId: records[0]!.id,
+    });
+
+    const activity = await patient.post('/activities').send({
+      status: 'CONCLUIDA', name: 'Atividade fictícia', activityDate: date,
+      wantBefore: 4, pleasure: 5, achievement: 6, observation: 'Comentário fictício',
+      mentions: [mention('observation')],
+    });
+    expect(activity.status).toBe(201);
+    const action = await patient.post('/actions').send({
+      status: 'AVALIADA', name: 'Ação fictícia', actionDate: date, category: 'PRAZER',
+      expectation: 4, pleasure: 5, achievement: 6, observation: 'Comentário fictício',
+      mentions: [mention('observation')],
+    });
+    expect(action.status).toBe(201);
+    const tension = await patient.post('/tension-episodes').send({
+      ...tensionBody, mentions: [mention('consequence')],
+    });
+    expect(tension.status).toBe(201);
+    const task = await patient.post('/tasks').send({ description: 'Tarefa fictícia', mentions: [mention('description')] });
+    expect(task.status).toBe(201);
+    const reply = await patient.put(`/tasks/${task.body.task.id}/response`).send({
+      responseStatus: 'RESPONDIDA', responseText: 'Resposta fictícia', mentions: [mention('responseText')],
+    });
+    expect(reply.status).toBe(200);
+    const plan = await patient.post('/plans').send({ title: 'Plano fictício', questions: ['O que aconteceu?'] });
+    expect(plan.status).toBe(201);
+    const entry = await patient.post(`/plans/${plan.body.plan.id}/entries`).send({
+      entryDate: date, answers: ['Resposta fictícia'], mentions: [mention('answer:0')],
+    });
+    expect(entry.status).toBe(201);
+    const day = await patient.put(`/daily-check-ins/${date}`).send({
+      moodWord: 'Dia fictício', mentions: [mention('moodWord')],
+    });
+    expect(day.status).toBe(200);
+
+    const references = await prisma.recordMention.findMany({ where: { link: { userId: patientId } } });
+    expect(references).toHaveLength(7);
+    expect(references.map(({ sourceType, field }) => `${sourceType}:${field}`).sort()).toEqual([
+      'ACTION:observation', 'ACTIVITY:observation', 'PLAN_ENTRY:answer:0', 'SLEEP_MOOD:moodWord',
+      'TASK:description', 'TASK:responseText', 'TENSION_EPISODE:consequence',
+    ]);
+  });
+
+  it('retira a menção sem desligar; desligar ou apagar o destino elimina as referências', async () => {
+    const patient = await login('ligacoes@faisca.test');
+    const mention = { field: 'situation', offset: 0, targetType: 'ACTIVITY', targetId: records[1]!.id };
+    const created = await patient.post('/thought-records').send({ ...thoughtBody, mentions: [mention] });
+    expect(created.status).toBe(201);
+    const id = created.body.thoughtRecord.id;
+    const path = `/record-links?recordType=THOUGHT_RECORD&recordId=${id}`;
+    const linkId = (await patient.get(path)).body.links[0].id;
+    expect((await patient.patch(`/thought-records/${id}`).send({ situation: thoughtBody.situation, mentions: [] })).status).toBe(200);
+    expect((await patient.get(path)).body.links[0]).not.toHaveProperty('mentions');
+    expect((await patient.patch(`/thought-records/${id}`).send({ situation: thoughtBody.situation, mentions: [mention] })).status).toBe(200);
+    expect((await patient.delete(`/record-links/${linkId}`)).status).toBe(204);
+    expect(await prisma.recordMention.count()).toBe(0);
+    expect((await patient.patch(`/thought-records/${id}`).send({ situation: thoughtBody.situation, mentions: [mention] })).status).toBe(200);
+    expect((await patient.delete(`/activities/${records[1]!.id}`)).status).toBe(204);
+    expect((await patient.get(path)).body.links).toEqual([]);
+    expect(await prisma.recordMention.count()).toBe(0);
+  });
+
   it('o paciente liga e desliga apenas registros próprios', async () => {
     const patient = await login('ligacoes@faisca.test');
     const created = await patient.post('/record-links').send({

@@ -1,10 +1,11 @@
 import { AppError } from '../../errors/app-error.js';
 import { prisma } from '../../lib/prisma.js';
-import { ACCESS, delegate, MODEL, summary, type RecordSummary } from './record-access.js';
+import { ACCESS, delegate, hasBoxContent, MODEL, summary, type RecordSummary } from './record-access.js';
 import { coversArea } from '../auth/privacy.js';
 import { lockRecordLinksForPatient } from './record-links.cleanup.js';
 import type { SharedArea } from '../../generated/prisma/client.js';
 import type { CandidatesQuery, CreateLinkInput, LinkedRecordType, ListLinksQuery } from './record-links.schema.js';
+import { recordMentionVersion, visibleMentions } from './record-mentions.service.js';
 
 export function createRecordLinksService() {
   async function privacyVersion(userId: string) {
@@ -21,24 +22,27 @@ export function createRecordLinksService() {
       throw new AppError(403, 'PRIVACY_CONSENT_REQUIRED', 'Leia e aceite o aviso de privacidade atualizado para usar essas áreas.');
     }
   }
-  function publicLink(row: { id: string; sourceType: string; sourceId: string; targetType: string; targetId: string; kind: string; createdAt: Date }, source: RecordSummary, target: RecordSummary) {
-    return { id: row.id, sourceType: row.sourceType, sourceId: row.sourceId, targetType: row.targetType, targetId: row.targetId, kind: row.kind, createdAt: row.createdAt, source, target };
+  function publicLink(row: { id: string; sourceType: string; sourceId: string; targetType: string; targetId: string; kind: string; createdAt: Date }, source: RecordSummary, target: RecordSummary, mentions: ReturnType<typeof visibleMentions> = [], mentionVersion?: string) {
+    return { id: row.id, sourceType: row.sourceType, sourceId: row.sourceId, targetType: row.targetType, targetId: row.targetId, kind: row.kind, createdAt: row.createdAt, source, target, ...(mentions.length > 0 && { mentions, mentionVersion }) };
   }
-  async function owned(userId: string, type: LinkedRecordType, id: string) {
+  async function ownedRow(userId: string, type: LinkedRecordType, id: string) {
     const row = await delegate(type).findFirst({ where: { id, userId }, ...(type === 'THOUGHT_RECORD' && { include: { emotions: true } }) });
     if (!row) throw new AppError(404, 'RECORD_NOT_FOUND', 'Registro não encontrado.');
-    return summary(type, row);
+    return row;
+  }
+  async function owned(userId: string, type: LinkedRecordType, id: string) {
+    return summary(type, await ownedRow(userId, type, id));
   }
   return {
     async list(userId: string, query: ListLinksQuery) {
       const version = await privacyVersion(userId);
       requireAccess(version, query.recordType);
-      await owned(userId, query.recordType, query.recordId);
+      const selectedRow = await ownedRow(userId, query.recordType, query.recordId);
       let rows = await prisma.recordLink.findMany({
         where: { userId, OR: [
           { sourceType: query.recordType, sourceId: query.recordId },
           { targetType: query.recordType, targetId: query.recordId },
-        ] }, orderBy: { createdAt: 'asc' },
+        ] }, orderBy: { createdAt: 'asc' }, include: { mentions: true },
       });
       const roots = rows.filter((row) => row.kind === 'REPETITION').map((row) =>
         row.sourceType === query.recordType ? row.sourceId : row.targetId,
@@ -46,7 +50,7 @@ export function createRecordLinksService() {
       if (roots.length) {
         const siblings = await prisma.recordLink.findMany({ where: {
           userId, kind: 'REPETITION', sourceType: query.recordType, sourceId: { in: [...new Set(roots)] },
-        }, orderBy: { createdAt: 'asc' } });
+        }, orderBy: { createdAt: 'asc' }, include: { mentions: true } });
         rows = [...new Map([...rows, ...siblings].map((row) => [row.id, row])).values()];
       }
       const visible = rows.filter((row) => canAccessType(version, row.sourceType as LinkedRecordType)
@@ -54,27 +58,32 @@ export function createRecordLinksService() {
       return Promise.all(visible.map(async (row) => {
         const sourceType = row.sourceType as LinkedRecordType;
         const targetType = row.targetType as LinkedRecordType;
-        const [source, target] = await Promise.all([
-          owned(userId, sourceType, row.sourceId), owned(userId, targetType, row.targetId),
+        const [sourceRow, targetRow] = await Promise.all([
+          delegate(sourceType).findFirst({ where: { userId, id: row.sourceId }, ...(sourceType === 'THOUGHT_RECORD' && { include: { emotions: true } }) }),
+          delegate(targetType).findFirst({ where: { userId, id: row.targetId }, ...(targetType === 'THOUGHT_RECORD' && { include: { emotions: true } }) }),
         ]);
-        return publicLink(row, source, target);
-      }));
+        if (!sourceRow || !targetRow || !hasBoxContent(sourceType, sourceRow) || !hasBoxContent(targetType, targetRow)) return null;
+        const mentions = visibleMentions(row.mentions, query.recordType, query.recordId, selectedRow);
+        return publicLink(row, summary(sourceType, sourceRow), summary(targetType, targetRow), mentions, recordMentionVersion(query.recordType, selectedRow));
+      })).then((links) => links.filter((link): link is NonNullable<typeof link> => link !== null));
     },
     async listForTherapist(patientId: string, therapistId: string, sharedAreas: SharedArea[], patientPrivacyVersion: string | null, query: ListLinksQuery) {
       const selectedAccess = ACCESS[query.recordType];
       if (!sharedAreas.includes(selectedAccess.shared) || (selectedAccess.privacy && !coversArea(patientPrivacyVersion, selectedAccess.privacy))) return [];
       const therapist = await prisma.user.findUnique({ where: { id: therapistId }, select: { privacyVersion: true } });
       if (!therapist || (selectedAccess.privacy && !coversArea(therapist.privacyVersion, selectedAccess.privacy))) return [];
+      const selectedRow = await delegate(query.recordType).findFirst({ where: { id: query.recordId, userId: patientId } });
+      if (!selectedRow) return [];
       let rows = await prisma.recordLink.findMany({ where: { userId: patientId, OR: [
         { sourceType: query.recordType, sourceId: query.recordId }, { targetType: query.recordType, targetId: query.recordId },
-      ] }, orderBy: { createdAt: 'asc' } });
+      ] }, orderBy: { createdAt: 'asc' }, include: { mentions: true } });
       const roots = rows.filter((row) => row.kind === 'REPETITION').map((row) =>
         row.sourceType === query.recordType ? row.sourceId : row.targetId,
       );
       if (roots.length) {
         const siblings = await prisma.recordLink.findMany({ where: {
           userId: patientId, kind: 'REPETITION', sourceType: query.recordType, sourceId: { in: [...new Set(roots)] },
-        }, orderBy: { createdAt: 'asc' } });
+        }, orderBy: { createdAt: 'asc' }, include: { mentions: true } });
         rows = [...new Map([...rows, ...siblings].map((row) => [row.id, row])).values()];
       }
       const visible = rows.filter((row) => {
@@ -91,10 +100,11 @@ export function createRecordLinksService() {
           delegate(sourceType).findFirst({ where: { userId: patientId, id: row.sourceId }, ...(sourceType === 'THOUGHT_RECORD' && { include: { emotions: true } }) }),
           delegate(targetType).findFirst({ where: { userId: patientId, id: row.targetId }, ...(targetType === 'THOUGHT_RECORD' && { include: { emotions: true } }) }),
         ]);
-        if (!sourceRow || !targetRow) return null;
+        if (!sourceRow || !targetRow || !hasBoxContent(sourceType, sourceRow) || !hasBoxContent(targetType, targetRow)) return null;
         const source = summary(sourceType, sourceRow);
         const target = summary(targetType, targetRow);
-        return publicLink(row, source, target);
+        const mentions = visibleMentions(row.mentions, query.recordType, query.recordId, selectedRow);
+        return publicLink(row, source, target, mentions, recordMentionVersion(query.recordType, selectedRow));
       })).then((links) => links.filter((link): link is NonNullable<typeof link> => link !== null));
     },
     async candidates(userId: string, query: CandidatesQuery) {
@@ -115,7 +125,7 @@ export function createRecordLinksService() {
           where: { userId, [dateField]: { gte: new Date(`${from}T00:00:00.000Z`), lte: new Date(`${to}T23:59:59.999Z`) } },
           orderBy: { [dateField]: 'desc' }, take: 100,
         });
-        return rows.filter((row) => !(type === query.recordType && row.id === query.recordId)).map((row) => summary(type, row));
+        return rows.filter((row) => !(type === query.recordType && row.id === query.recordId) && hasBoxContent(type, row)).map((row) => summary(type, row));
       }));
       return groups.flat().sort((a, b) => b.date.localeCompare(a.date));
     },
