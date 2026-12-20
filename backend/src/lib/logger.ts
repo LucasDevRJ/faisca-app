@@ -86,6 +86,9 @@ const SENSITIVE_KEYS = [
   'externalLinkSensitiveReason',
   // Ligado, diz que o link do registro é um gatilho para a pessoa (DEC-181).
   'externalLinkSensitive',
+  // Até 3 links por registro (DEC-185): a lista inteira e o motivo de cada aviso.
+  'externalLinks',
+  'sensitiveReason',
   'syntheses',
   'sections',
   'sensitive',

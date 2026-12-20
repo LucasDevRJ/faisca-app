@@ -62,6 +62,11 @@ function tensionBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
+// Links gravados na tabela própria (DEC-185), na ordem da tela.
+function linksOf(where: { thoughtRecordId: string } | { tensionEpisodeId: string }) {
+  return prisma.recordExternalLink.findMany({ where, orderBy: { position: 'asc' } });
+}
+
 describe('vídeos externos em Pensamentos e Tensão (DEC-176)', () => {
   it('cria, normaliza, edita e remove externalVideoUrl em Pensamentos e Tensão', async () => {
     const agent = await loginAgent(PATIENT);
@@ -283,7 +288,7 @@ describe('link de qualquer site e tipo do link (DEC-180)', () => {
       .send({ externalLinkKind: 'POST' });
     expect(kindOnEmpty.status).toBe(400);
     expect(kindOnEmpty.body.error.code).toBe('LINK_KIND_WITHOUT_LINK');
-    expect((await prisma.tensionEpisode.findUniqueOrThrow({ where: { id: noLink.body.tensionEpisode.id } })).externalLinkKind).toBeNull();
+    expect(await linksOf({ tensionEpisodeId: noLink.body.tensionEpisode.id })).toEqual([]);
   });
 
   it('edições ao mesmo tempo (apagar o link e escolher o tipo) nunca dão 500', async () => {
@@ -299,8 +304,7 @@ describe('link de qualquer site e tipo do link (DEC-180)', () => {
       ]);
       expect(clear.status).toBe(200);
       expect([200, 400]).toContain(kind.status);
-      const saved = await prisma.thoughtRecord.findUniqueOrThrow({ where: { id } });
-      expect(saved.externalLinkKind === null || saved.externalVideoUrl !== null).toBe(true);
+      expect((await linksOf({ thoughtRecordId: id })).length).toBeLessThanOrEqual(1);
     }
   });
 
@@ -369,7 +373,7 @@ describe('link de qualquer site e tipo do link (DEC-180)', () => {
       .patch(`/thought-records/${created.body.thoughtRecord.id}`)
       .send({ externalLinkKind: 'POST' });
     expect(ownRoute.status).toBe(403);
-    expect((await prisma.thoughtRecord.findUniqueOrThrow({ where: { id: created.body.thoughtRecord.id } })).externalLinkKind).toBe('NOTICIA');
+    expect((await linksOf({ thoughtRecordId: created.body.thoughtRecord.id }))[0]?.kind).toBe('NOTICIA');
   });
 });
 
@@ -473,9 +477,9 @@ describe('aviso de conteúdo sensível no link (DEC-181)', () => {
       ]);
       expect(first.status).toBe(200);
       expect([200, 400]).toContain(second.status);
-      const saved = await prisma.thoughtRecord.findUniqueOrThrow({ where: { id } });
-      expect(saved.externalLinkSensitiveReason === null || saved.externalLinkSensitive).toBe(true);
-      expect(!saved.externalLinkSensitive || saved.externalVideoUrl !== null).toBe(true);
+      for (const link of await linksOf({ thoughtRecordId: id })) {
+        expect(link.sensitiveReason === null || link.sensitive).toBe(true);
+      }
     }
   });
 
@@ -495,9 +499,9 @@ describe('aviso de conteúdo sensível no link (DEC-181)', () => {
       ]);
       expect([200, 400]).toContain(first.status);
       expect(second.status).toBe(200);
-      const saved = await prisma.tensionEpisode.findUniqueOrThrow({ where: { id } });
-      expect(saved.externalLinkSensitiveReason === null || saved.externalLinkSensitive).toBe(true);
-      expect(!saved.externalLinkSensitive || saved.externalVideoUrl !== null).toBe(true);
+      for (const link of await linksOf({ tensionEpisodeId: id })) {
+        expect(link.sensitiveReason === null || link.sensitive).toBe(true);
+      }
     }
   });
 
@@ -578,7 +582,9 @@ describe('aviso de conteúdo sensível no link (DEC-181)', () => {
       .patch(`/tension-episodes/${created.body.tensionEpisode.id}`)
       .send({ externalLinkSensitive: false });
     expect(write.status).toBe(403);
-    const saved = await prisma.tensionEpisode.findUniqueOrThrow({ where: { id: created.body.tensionEpisode.id } });
-    expect(saved).toMatchObject({ externalLinkSensitive: true, externalLinkSensitiveReason: 'Luto' });
+    expect((await linksOf({ tensionEpisodeId: created.body.tensionEpisode.id }))[0]).toMatchObject({
+      sensitive: true,
+      sensitiveReason: 'Luto',
+    });
   });
 });

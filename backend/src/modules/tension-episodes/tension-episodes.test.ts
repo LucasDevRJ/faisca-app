@@ -196,6 +196,7 @@ describe('POST /tension-episodes', () => {
       externalLinkKind: null,
       externalLinkSensitive: false,
       externalLinkSensitiveReason: null,
+      externalLinks: [],
       tensionLevel: 8,
       vocalizeUrge: 6,
       behavior: 'Comportamento fictício',

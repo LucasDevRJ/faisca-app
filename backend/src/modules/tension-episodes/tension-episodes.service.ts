@@ -1,5 +1,5 @@
 import { AppError } from '../../errors/app-error.js';
-import type { Prisma, TensionEpisode } from '../../generated/prisma/client.js';
+import type { Prisma, RecordExternalLink, TensionEpisode } from '../../generated/prisma/client.js';
 import {
   dateOnlyToDate,
   dateToDateOnly,
@@ -9,8 +9,15 @@ import {
   timeOnlyToDate,
   todayInAppZone,
 } from '../../lib/dates.js';
-import { linkDetailsChange, linkDetailsGuardError, type ExternalLinkKind } from '../../lib/external-video.js';
+import { singleLinkToList, type ExternalLink, type ExternalLinkKind } from '../../lib/external-video.js';
 import { prisma } from '../../lib/prisma.js';
+import {
+  createLinkData,
+  externalLinksInclude,
+  recordLinks,
+  saveRecordLinks,
+  singleLinkFields,
+} from '../../lib/record-external-links.js';
 import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
 import {
   TENSION_EPISODES_MAX,
@@ -27,9 +34,11 @@ export type PublicTensionEpisode = {
   // 'HH:MM' no relógio de São Paulo, ou null quando a pessoa não informou.
   episodeTime: string | null;
   situation: string;
+  // Até 3 links, na ordem da tela, cada um com tipo e aviso próprios (DEC-185).
+  externalLinks: ExternalLink[];
+  // O primeiro link nos campos de um link só, para o app ainda não atualizado (DEC-180, DEC-181).
   externalVideoUrl: string | null;
   externalLinkKind: ExternalLinkKind | null;
-  // Aviso de conteúdo sensível no link (DEC-181): a tela esconde o link até a pessoa pedir.
   externalLinkSensitive: boolean;
   externalLinkSensitiveReason: string | null;
   tensionLevel: number;
@@ -60,17 +69,18 @@ export function futureMoment(
   return null;
 }
 
+type EpisodeWithLinks = TensionEpisode & { externalLinks: RecordExternalLink[] };
+
 // Sem o userId: quem pede já é o dono, ou a terapeuta, que sabe de quem pediu.
-export function toPublicTensionEpisode(episode: TensionEpisode, now: Date = new Date()): PublicTensionEpisode {
+export function toPublicTensionEpisode(episode: EpisodeWithLinks, now: Date = new Date()): PublicTensionEpisode {
+  const externalLinks = recordLinks(episode);
   return {
     id: episode.id,
     episodeDate: dateToDateOnly(episode.episodeDate),
     episodeTime: episode.episodeTime ? dateToTimeOnly(episode.episodeTime) : null,
     situation: episode.situation,
-    externalVideoUrl: episode.externalVideoUrl,
-    externalLinkKind: episode.externalLinkKind,
-    externalLinkSensitive: episode.externalLinkSensitive,
-    externalLinkSensitiveReason: episode.externalLinkSensitiveReason,
+    externalLinks,
+    ...singleLinkFields(externalLinks),
     tensionLevel: episode.tensionLevel,
     vocalizeUrge: episode.vocalizeUrge,
     behavior: episode.behavior,
@@ -110,8 +120,8 @@ function timeColumn(value: string | null | undefined): Date | null | undefined {
   return value === null ? null : timeOnlyToDate(value);
 }
 
-async function findOwned(userId: string, id: string): Promise<TensionEpisode> {
-  const episode = await prisma.tensionEpisode.findUnique({ where: { id } });
+async function findOwned(userId: string, id: string): Promise<EpisodeWithLinks> {
+  const episode = await prisma.tensionEpisode.findUnique({ where: { id }, include: externalLinksInclude });
   if (!episode) throw notFound();
   if (episode.userId !== userId) throw forbidden();
   return episode;
@@ -133,6 +143,7 @@ export function createTensionEpisodesService() {
   async function list(userId: string, { from, to }: ListTensionEpisodesQuery) {
     const episodes = await prisma.tensionEpisode.findMany({
       where: { userId, episodeDate: { gte: dateOnlyToDate(from), lte: dateOnlyToDate(to) } },
+      include: externalLinksInclude,
       // No dia, pela hora; os sem hora vão para o fim, na ordem em que foram registrados.
       orderBy: [{ episodeDate: 'asc' }, { episodeTime: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
     });
@@ -146,7 +157,20 @@ export function createTensionEpisodesService() {
   }
 
   async function create(userId: string, input: CreateTensionEpisodeInput) {
-    const { episodeDate, episodeTime = null, repeatFromId, ...rest } = input;
+    const {
+      episodeDate,
+      episodeTime = null,
+      repeatFromId,
+      externalLinks,
+      externalVideoUrl,
+      externalLinkKind,
+      externalLinkSensitive,
+      externalLinkSensitiveReason,
+      ...rest
+    } = input;
+    const links =
+      externalLinks ??
+      singleLinkToList({ externalVideoUrl, externalLinkKind, externalLinkSensitive, externalLinkSensitiveReason });
     assertNotFuture(episodeDate, episodeTime);
     const episode = await prisma.$transaction(async (tx) => {
       await lockRecordLinksForPatient(tx, userId);
@@ -169,7 +193,9 @@ export function createTensionEpisodesService() {
           userId,
           episodeDate: dateOnlyToDate(episodeDate),
           episodeTime: timeColumn(episodeTime),
+          ...createLinkData(links),
         },
+        include: externalLinksInclude,
       });
       if (rootId) await tx.recordLink.create({ data: {
         userId, sourceType: 'TENSION_EPISODE', sourceId: rootId,
@@ -184,14 +210,17 @@ export function createTensionEpisodesService() {
     const episode = await findOwned(userId, id);
     if (!isEditable(episode.createdAt)) throw tensionEpisodeLocked();
 
-    const { episodeDate, episodeTime, externalLinkKind, externalLinkSensitive, externalLinkSensitiveReason, ...rest } =
-      input;
-    const linkChange = linkDetailsChange(episode, {
-      externalVideoUrl: rest.externalVideoUrl,
+    const {
+      episodeDate,
+      episodeTime,
+      externalLinks,
+      externalVideoUrl,
       externalLinkKind,
       externalLinkSensitive,
       externalLinkSensitiveReason,
-    });
+      ...rest
+    } = input;
+    const singleLink = { externalVideoUrl, externalLinkKind, externalLinkSensitive, externalLinkSensitiveReason };
     // Dia e hora valem juntos: mudar só um deles ainda não pode levar o episódio para o futuro.
     if (episodeDate !== undefined || episodeTime !== undefined) {
       const current = toPublicTensionEpisode(episode);
@@ -201,24 +230,26 @@ export function createTensionEpisodesService() {
       );
     }
 
-    const { count } = await prisma.tensionEpisode.updateMany({
-      where: { ...stillEditable(userId, id), ...linkChange.guard },
-      data: {
-        ...rest,
-        ...linkChange.data,
-        episodeDate: episodeDate ? dateOnlyToDate(episodeDate) : undefined,
-        episodeTime: timeColumn(episodeTime),
-      },
-    });
-    if (count === 0) {
-      const current = await prisma.tensionEpisode.findFirst({
+    await prisma.$transaction(async (tx) => {
+      // A escrita condicional também trava a linha: outra edição ao mesmo tempo espera esta terminar,
+      // e os links lidos abaixo são os que valem.
+      const { count } = await tx.tensionEpisode.updateMany({
         where: stillEditable(userId, id),
-        select: { externalVideoUrl: true, externalLinkSensitive: true },
+        data: {
+          ...rest,
+          episodeDate: episodeDate ? dateOnlyToDate(episodeDate) : undefined,
+          episodeTime: timeColumn(episodeTime),
+          // Explícito: os links ficam noutra tabela, e a marca de leitura depende dele (DEC-057).
+          updatedAt: new Date(),
+        },
       });
-      throw linkDetailsGuardError(linkChange, current) ?? (await conflictAfterRace(id));
-    }
+      if (count === 0) throw await conflictAfterRace(id, tx);
+      await saveRecordLinks(tx, { tensionEpisodeId: id }, externalLinks, singleLink);
+    });
 
-    return toPublicTensionEpisode(await prisma.tensionEpisode.findUniqueOrThrow({ where: { id } }));
+    return toPublicTensionEpisode(
+      await prisma.tensionEpisode.findUniqueOrThrow({ where: { id }, include: externalLinksInclude }),
+    );
   }
 
   async function remove(userId: string, id: string) {
@@ -237,6 +268,7 @@ export function createTensionEpisodesService() {
     if (ids.length === 0) return [];
     const episodes = await prisma.tensionEpisode.findMany({
       where: { userId, id: { in: ids } },
+      include: externalLinksInclude,
       orderBy: [{ episodeDate: 'asc' }, { episodeTime: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
     });
     const now = new Date();
