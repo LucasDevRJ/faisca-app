@@ -61,7 +61,7 @@ function usePlanMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: PLANS_KEY }),
+    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: PLANS_KEY }), queryClient.invalidateQueries({ queryKey: ['record-links'] })]),
   });
 }
 

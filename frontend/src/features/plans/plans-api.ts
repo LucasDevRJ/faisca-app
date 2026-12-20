@@ -1,4 +1,5 @@
 import { api } from '../../lib/api';
+import type { RecordMentionInput } from '../record-links/record-links-api';
 
 // Chamadas às rotas /plans e /plan-entries (DEC-094). O backend decide o dono pela sessão:
 // o front nunca manda id de usuário.
@@ -35,7 +36,7 @@ export type PlanEntry = {
 };
 
 export type PlanInput = { title: string; questions: string[] };
-export type PlanEntryInput = { entryDate: string; entryTime: string | null; answers: string[] };
+export type PlanEntryInput = { entryDate: string; entryTime: string | null; answers: string[]; mentions?: RecordMentionInput[] };
 
 export async function fetchPlans(): Promise<Plan[]> {
   const { data } = await api.get<{ plans: Plan[] }>('/plans');

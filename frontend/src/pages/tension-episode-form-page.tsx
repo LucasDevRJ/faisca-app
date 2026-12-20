@@ -144,6 +144,7 @@ export function EditTensionEpisodePage() {
     <Frame title="Editar episódio">
       <TensionEpisodeForm
         initial={episode.data}
+        sourceId={id}
         initialDate={episode.data.episodeDate}
         submitLabel="Salvar alterações"
         pending={update.isPending}

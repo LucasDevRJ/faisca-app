@@ -186,6 +186,7 @@ export function EditPlanEntryPage() {
       <PlanEntryForm
         questions={entry.data.questions}
         initial={entry.data}
+        sourceId={entryId}
         initialDate={entry.data.entryDate}
         submitLabel="Salvar alterações"
         pending={update.isPending}

@@ -1,4 +1,5 @@
 import { api } from '../../lib/api';
+import type { RecordMentionInput } from '../record-links/record-links-api';
 import type { DateRange } from '../appointments/appointments-api';
 
 // Sono, humor e remédio (DEC-107, DEC-108). Um registro por dia; a noite pertence ao dia em que a
@@ -7,6 +8,8 @@ import type { DateRange } from '../appointments/appointments-api';
 export type MedicationTaken = 'TOMOU' | 'ESQUECEU_ALGUM' | 'NAO_TOMOU';
 
 export type CheckIn = {
+  id?: string;
+  mentionVersion?: string;
   date: string;
   bedTime: string | null;
   wakeTime: string | null;
@@ -20,6 +23,7 @@ export type CheckIn = {
 };
 
 export type CheckInInput = {
+  mentions?: RecordMentionInput[];
   bedTime: string | null;
   wakeTime: string | null;
   sleepQuality: number | null;

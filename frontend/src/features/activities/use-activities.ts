@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MY_PERIOD_SUMMARY_KEY } from '../summary/use-summary';
 import { READ_RECEIPTS_KEY } from '../links/use-links';
 import { getApiError } from '../auth/auth-api';
+import type { RecordMentionInput } from '../record-links/record-links-api';
 import {
   completeActivity,
   createActivity,
@@ -58,7 +59,7 @@ async function secondStep<T>(run: () => Promise<T>, message: string): Promise<T>
 
 export type CreateRequest =
   | CreateActivityInput
-  | { status: 'NAO_REALIZADA'; name: string; activityDate: string; observation?: string };
+  | { status: 'NAO_REALIZADA'; name: string; activityDate: string; observation?: string; mentions?: RecordMentionInput[] };
 
 export type CompleteRequest = CompleteActivityInput & {
   activity: Activity;
@@ -77,6 +78,7 @@ function useActivityMutation<TInput>(mutationFn: (input: TInput) => Promise<unkn
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ACTIVITIES_KEY }),
         queryClient.invalidateQueries({ queryKey: MY_PERIOD_SUMMARY_KEY }),
+        queryClient.invalidateQueries({ queryKey: ['record-links'] }),
       ]),
   });
 }
@@ -85,10 +87,10 @@ export function useCreateActivity() {
   return useActivityMutation(async (input: CreateRequest) => {
     // A SPEC não cria direto como NAO_REALIZADA: cria planejada e marca em seguida.
     if (input.status === 'NAO_REALIZADA') {
-      const { observation, ...rest } = input;
+      const { observation, mentions, ...rest } = input;
       const created = await createActivity({ ...rest, status: 'PLANEJADA' });
       return secondStep(
-        () => markNotDone(created.id, observation),
+        () => markNotDone(created.id, observation, mentions),
         'Salvamos a atividade, mas não deu para marcar que não aconteceu. Tente de novo pelo card.',
       );
     }
@@ -124,8 +126,8 @@ export function useCompleteActivity() {
 }
 
 export function useMarkNotDone() {
-  return useActivityMutation(({ id, observation }: { id: string; observation?: string }) =>
-    markNotDone(id, observation),
+  return useActivityMutation(({ id, observation, mentions }: { id: string; observation?: string; mentions?: RecordMentionInput[] }) =>
+    markNotDone(id, observation, mentions),
   );
 }
 

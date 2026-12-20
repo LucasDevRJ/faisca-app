@@ -31,6 +31,7 @@ import {
   type LinkDraft,
 } from '../external-videos/external-video';
 import { ExternalLinksField } from '../external-videos/external-links-field';
+import { useRecordMentionDraft } from '../record-links/use-record-mentions';
 
 type TextKey = 'situation' | 'automaticThought' | 'behavior' | 'consequence';
 const TEXT_FIELDS: TextKey[] = ['situation', 'automaticThought', 'behavior', 'consequence'];
@@ -47,6 +48,7 @@ const EMPTY_MESSAGE: Record<TextKey, string> = {
 
 type ThoughtRecordFormProps = {
   initial?: ThoughtRecord;
+  sourceId?: string;
   initialExternalVideoUrl?: string;
   initialDate: string;
   submitLabel: string;
@@ -62,6 +64,7 @@ type ThoughtRecordFormProps = {
 // validação aqui só avisa antes; quem decide é a API.
 export function ThoughtRecordForm({
   initial,
+  sourceId,
   initialExternalVideoUrl,
   initialDate,
   submitLabel,
@@ -96,6 +99,7 @@ export function ThoughtRecordForm({
     ),
   );
   const [alternative, setAlternative] = useState(() => initialAlternativeState(initial));
+  const mentions = useRecordMentionDraft({ type: 'THOUGHT_RECORD', id: sourceId, date, version: initial?.updatedAt });
   const [errors, setErrors] = useState<Errors>({});
 
   const selected = EMOTIONS.filter((emotion) => emotions[emotion]);
@@ -197,6 +201,7 @@ export function ThoughtRecordForm({
       consequence: texts.consequence.trim(),
       // Vazia: na criação, não vai; na edição, null apaga a que existia.
       ...(alternativeText ? { alternativeExplanation: alternativeText } : initial && { alternativeExplanation: null }),
+      mentions: mentions.payload({ ...texts, alternativeExplanation: alternative.text }),
     });
   }
 
@@ -217,6 +222,7 @@ export function ThoughtRecordForm({
           : FIELD_TEXT[key].hint
       }
       value={texts[key]}
+      mention={mentions.field(key, texts[key], (value) => setTexts((current) => ({ ...current, [key]: value })))}
       limit={TEXT_MAX}
       onChange={(e) => setTexts((current) => ({ ...current, [key]: e.target.value }))}
       error={fieldError(key)}
@@ -331,6 +337,7 @@ export function ThoughtRecordForm({
 
       {showStep(4) && (
         <AlternativeFields
+          mention={mentions.field('alternativeExplanation', alternative.text, (value) => setAlternative((current) => ({ ...current, text: value })))}
           state={alternative}
           onChange={setAlternative}
           emotions={selected.map((emotion) => ({

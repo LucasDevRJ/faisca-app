@@ -4,9 +4,10 @@ import { Dialog, DialogFooter, DialogForm } from '../../components/ui/dialog';
 import { FieldError } from '../../components/ui/field-error';
 import { choiceCardClasses } from '../../components/ui/field-styles';
 import { ScoreField } from '../../components/ui/score-field';
-import { TextField } from '../../components/ui/text-field';
+import { TextField, TextAreaField } from '../../components/ui/text-field';
 import { formatDayHeading } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
+import { useRecordMentionDraft } from '../record-links/use-record-mentions';
 import {
   formatSleep,
   MEDICATION_OPTIONS,
@@ -39,6 +40,7 @@ export function CheckInDialog({
   const [sleepQuality, setSleepQuality] = useState<number | null>(checkIn?.sleepQuality ?? null);
   const [mood, setMood] = useState<number | null>(checkIn?.mood ?? null);
   const [moodWord, setMoodWord] = useState(checkIn?.moodWord ?? '');
+  const mentions = useRecordMentionDraft({ type: 'SLEEP_MOOD', id: checkIn?.id, date, version: checkIn?.mentionVersion });
   const [medication, setMedication] = useState<MedicationTaken | null>(checkIn?.medication ?? null);
   const [errors, setErrors] = useState<Errors>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -55,6 +57,7 @@ export function CheckInDialog({
     if (moodWord.trim().length > MOOD_WORD_MAX) {
       found.moodWord = `A palavra ou frase do dia pode ter até ${MOOD_WORD_MAX} caracteres.`;
     }
+    if (/\p{Cc}/u.test(moodWord.trim())) found.moodWord = 'Use uma frase sem quebras de linha.';
     const answered = bedTime || sleepQuality !== null || mood !== null || moodWord.trim() || medication;
     if (!answered && !found.times) found.form = 'Preencha ao menos uma resposta.';
     return found;
@@ -71,6 +74,7 @@ export function CheckInDialog({
       sleepQuality,
       mood,
       moodWord: moodWord.trim() || null,
+      mentions: mentions.payload({ moodWord }),
       // Desligada a pergunta, o que já estava guardado continua (só a pergunta some).
       medication: tracksMedication ? medication : (checkIn?.medication ?? null),
     };
@@ -142,11 +146,13 @@ export function CheckInDialog({
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-semibold">Humor</legend>
           <ClearableScore text={SCORE_TEXT.mood} value={mood} onChange={setMood} />
-          <TextField
+          <TextAreaField
+            rows={2}
             label="Uma palavra ou frase para o dia (opcional)"
             placeholder="Ex.: cansado, tranquilo"
             hint={`Até ${MOOD_WORD_MAX} caracteres.`}
             value={moodWord}
+            mention={mentions.field('moodWord', moodWord, setMoodWord)}
             onChange={(event) => setMoodWord(event.target.value)}
             error={errors.moodWord}
           />

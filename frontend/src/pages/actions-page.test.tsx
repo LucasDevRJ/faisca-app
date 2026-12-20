@@ -33,6 +33,7 @@ describe('correção de Ação avaliada', () => {
     renderRoute(`/acao/${action.id}/editar`);
     const observation = await screen.findByRole('textbox', { name: 'Observação (opcional)' });
     expect(observation).toHaveValue('Observação fictícia');
+    await waitFor(() => expect(observation).not.toHaveAttribute('readonly'));
     await user.clear(observation);
     await user.type(observation, 'Observação corrigida');
     await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));

@@ -1,4 +1,5 @@
 import { api } from '../../lib/api';
+import type { RecordMentionInput } from '../record-links/record-links-api';
 
 // Chamadas às rotas /actions (DEC-051). O backend decide o dono pela sessão: o front nunca manda
 // id de usuário.
@@ -36,10 +37,10 @@ type Planned = { actionDate: string; name: string; category: ActionCategory; exp
 // Planejar, ou registrar algo que já foi feito (já com a avaliação).
 export type CreateActionInput =
   | ({ status: 'PLANEJADA' } & Planned)
-  | ({ status: 'AVALIADA'; pleasure: number; achievement: number; observation?: string } & Planned);
+  | ({ status: 'AVALIADA'; pleasure: number; achievement: number; observation?: string; mentions?: RecordMentionInput[] } & Planned);
 
 export type UpdateActionInput = Partial<Planned>;
-export type EvaluateActionInput = { pleasure: number; achievement: number; observation?: string };
+export type EvaluateActionInput = { pleasure: number; achievement: number; observation?: string; mentions?: RecordMentionInput[] };
 export type CorrectActionInput = Planned & EvaluateActionInput;
 
 export async function fetchActions(from: string, to: string): Promise<Action[]> {
@@ -72,8 +73,8 @@ export async function correctAction(id: string, input: CorrectActionInput): Prom
   return data.action;
 }
 
-export async function markActionNotDone(id: string, observation?: string): Promise<Action> {
-  const { data } = await api.post<{ action: Action }>(`/actions/${id}/not-done`, { observation });
+export async function markActionNotDone(id: string, observation?: string, mentions?: RecordMentionInput[]): Promise<Action> {
+  const { data } = await api.post<{ action: Action }>(`/actions/${id}/not-done`, { observation, mentions });
   return data.action;
 }
 

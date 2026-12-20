@@ -3,7 +3,8 @@ import { ReadReceiptLine } from '../read-receipts/read-receipt-line';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/button';
 import { buttonClasses } from '../../components/ui/button-styles';
-import { LongText } from '../../components/ui/long-text';
+import { MentionedLongText } from '../record-links/mentioned-long-text';
+import type { MentionSource } from '../record-links/use-record-mentions';
 import { formatDayMonth } from '../activities/week';
 import { formatDateTime } from '../links/link-format';
 import { useAccessibility } from '../profile/use-profile';
@@ -35,6 +36,7 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
   const links = recordLinksOf(record);
   const canChange = !props.readOnly && record.editable;
   const linkPatientId = props.readOnly ? props.patientId : undefined;
+  const source: MentionSource = { type: 'THOUGHT_RECORD', id: record.id, version: record.updatedAt, readOnly: props.readOnly, patientId: linkPatientId };
   // Depois do dia, sem alternativa: o botão de adicionar até a consulta, ou o convite para agendar.
   // Com o prazo encerrado, nada: o cartão não fala de prazo perdido (DEC-055).
   const missingAlternative = !props.readOnly && !record.editable && record.alternativeExplanation === null;
@@ -51,7 +53,7 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
         Registro: {record.situation}
       </h4>
       <dl className="flex flex-col gap-3">
-        <Field label={FIELD_TEXT.situation.label} text={record.situation} />
+        <Field label={FIELD_TEXT.situation.label} text={record.situation} field="situation" source={source} />
         {links.length > 0 && (
           <div className="flex flex-col gap-0.5">
             <dt className="sr-only">{links.length === 1 ? 'Link' : 'Links'}</dt>
@@ -60,7 +62,7 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
             </dd>
           </div>
         )}
-        <Field label={FIELD_TEXT.automaticThought.label} text={record.automaticThought}>
+        <Field label={FIELD_TEXT.automaticThought.label} text={record.automaticThought} field="automaticThought" source={source}>
           <span className="text-sm text-muted">
             Acredito: <span className="font-semibold text-text tabular-nums">{record.beliefLevel}</span> de 10
           </span>
@@ -75,14 +77,14 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
             </ul>
           </dd>
         </div>
-        <Field label={FIELD_TEXT.behavior.label} text={record.behavior} />
-        <Field label={FIELD_TEXT.consequence.label} text={record.consequence} />
+        <Field label={FIELD_TEXT.behavior.label} text={record.behavior} field="behavior" source={source} />
+        <Field label={FIELD_TEXT.consequence.label} text={record.consequence} field="consequence" source={source} />
         {/* Em destaque (pêssego), para a terapeuta achar rápido o que foi reestruturado. */}
         {record.alternativeExplanation !== null && (
           <div className="flex flex-col gap-0.5 rounded-md border-l-4 border-accent bg-accent/10 py-2 pr-3 pl-3">
             <dt className="text-sm font-medium text-accent-text">{FIELD_TEXT.alternativeExplanation.label}</dt>
             <dd className="flex flex-col gap-1">
-              <LongText text={record.alternativeExplanation} />
+              <MentionedLongText text={record.alternativeExplanation} field="alternativeExplanation" source={source} />
               {addedLater && <span className="text-sm text-muted">Adicionada em {formatDayMonth(addedLater)}</span>}
             </dd>
           </div>
@@ -135,12 +137,12 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
   );
 }
 
-function Field({ label, text, children }: { label: string; text: string; children?: ReactNode }) {
+function Field({ label, text, field, source, children }: { label: string; text: string; field: string; source: MentionSource; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-sm font-medium text-muted">{label}</dt>
       <dd className="flex flex-col gap-1">
-        <LongText text={text} />
+        <MentionedLongText text={text} field={field} source={source} />
         {children}
       </dd>
     </div>

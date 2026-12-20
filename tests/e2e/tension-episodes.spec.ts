@@ -47,12 +47,12 @@ test('paciente aceita o aviso e registra; terapeuta vinculada aceita e lê na ab
   // Novo episódio, pela página própria, sem hora (a hora é opcional).
   await patient.getByRole('link', { name: /Novo episódio/ }).click();
   await expect(patient).toHaveURL(/\/tensao\/novo/);
-  await patient.getByLabel('O que estava acontecendo?').fill('Fila longa no banco');
+  await patient.getByLabel('O que estava acontecendo?', { exact: true }).fill('Fila longa no banco');
   await patient.getByLabel('Tensão', { exact: true }).fill('7');
   // Não 5: sem nota escolhida, o polegar já fica no 5, e o fill não dispararia mudança.
   await patient.getByLabel('Vontade de vocalizar').fill('4');
-  await patient.getByLabel('O que você fez?').fill('Respirei contando até quatro');
-  await patient.getByLabel('O que aconteceu depois?').fill('A tensão diminuiu');
+  await patient.getByLabel('O que você fez?', { exact: true }).fill('Respirei contando até quatro');
+  await patient.getByLabel('O que aconteceu depois?', { exact: true }).fill('A tensão diminuiu');
   await patient.getByRole('button', { name: 'Salvar episódio' }).click();
 
   await expect(patient).toHaveURL(/\/tensao$/);

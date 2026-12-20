@@ -39,7 +39,7 @@ test('planejar, contar como foi e ver a atividade feita na semana', async ({ pag
   await setScore(complete.getByLabel('Vontade antes de fazer'), 2);
   await setScore(complete.getByLabel('Prazer'), 7);
   await setScore(complete.getByLabel('Realização'), 8);
-  await complete.getByLabel('Quer anotar algo? (opcional)').fill('Foi melhor do que eu esperava.');
+  await complete.getByLabel('Quer anotar algo? (opcional)', { exact: true }).fill('Foi melhor do que eu esperava.');
   await complete.getByRole('button', { name: 'Salvar' }).click();
   await expect(complete).toBeHidden();
 
@@ -66,7 +66,7 @@ test('registrar, no dia de hoje, algo que não aconteceu', async ({ page }, test
   const create = page.getByRole('dialog', { name: 'Nova atividade' });
   await create.getByLabel('O que você vai fazer (ou fez)?').fill(name);
   await create.getByRole('radio', { name: /Não aconteceu/ }).check();
-  await create.getByLabel('Quer anotar algo? (opcional)').fill('Fiquei sem energia.');
+  await create.getByLabel('Quer anotar algo? (opcional)', { exact: true }).fill('Fiquei sem energia.');
   await create.getByRole('button', { name: 'Salvar' }).click();
   await expect(create).toBeHidden();
 

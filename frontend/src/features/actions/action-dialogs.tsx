@@ -4,6 +4,7 @@ import { ScoreField } from '../../components/ui/score-field';
 import { TextAreaField } from '../../components/ui/text-field';
 import { getApiError } from '../auth/auth-api';
 import { useAccessibility } from '../profile/use-profile';
+import { useRecordMentionDraft } from '../record-links/use-record-mentions';
 import { SCORE_TEXT } from './action-labels';
 import { OBSERVATION_MAX, type Action } from './actions-api';
 import { useDeleteAction, useEvaluateAction, useMarkActionNotDone } from './use-actions';
@@ -27,6 +28,7 @@ export function EvaluateActionDialog({ action, onClose, onDone }: { action: Acti
   const [observation, setObservation] = useState('');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const evaluate = useEvaluateAction();
+  const mentions = useRecordMentionDraft({ type: 'ACTION', id: action.id, date: action.actionDate });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,7 +40,7 @@ export function EvaluateActionDialog({ action, onClose, onDone }: { action: Acti
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
     evaluate.mutate(
-      { id: action.id, input: { pleasure: pleasure!, achievement: achievement!, observation: optional(observation) } },
+      { id: action.id, input: { pleasure: pleasure!, achievement: achievement!, observation: optional(observation), mentions: mentions.payload({ observation }) } },
       { onSuccess: () => onDone() },
     );
   }
@@ -70,6 +72,7 @@ export function EvaluateActionDialog({ action, onClose, onDone }: { action: Acti
           label="Observação (opcional)"
           rows={3}
           value={observation}
+          mention={mentions.field('observation', observation, setObservation)}
           onChange={(e) => setObservation(e.target.value)}
           error={errors.observation}
           limit={OBSERVATION_MAX}
@@ -86,13 +89,14 @@ export function NotDoneActionDialog({ action, onClose, onDone }: { action: Actio
   const [observation, setObservation] = useState('');
   const [error, setError] = useState<string>();
   const notDone = useMarkActionNotDone();
+  const mentions = useRecordMentionDraft({ type: 'ACTION', id: action.id, date: action.actionDate });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const invalid = observationError(observation);
     setError(invalid);
     if (invalid) return;
-    notDone.mutate({ id: action.id, observation: optional(observation) }, { onSuccess: () => onDone() });
+    notDone.mutate({ id: action.id, observation: optional(observation), mentions: mentions.payload({ observation }) }, { onSuccess: () => onDone() });
   }
 
   return (
@@ -106,6 +110,7 @@ export function NotDoneActionDialog({ action, onClose, onDone }: { action: Actio
           label="Observação (opcional)"
           rows={3}
           value={observation}
+          mention={mentions.field('observation', observation, setObservation)}
           onChange={(e) => setObservation(e.target.value)}
           error={error}
           limit={OBSERVATION_MAX}

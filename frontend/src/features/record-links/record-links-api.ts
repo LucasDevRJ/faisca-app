@@ -3,7 +3,9 @@ import { api } from '../../lib/api';
 export type LinkedRecordType = 'ACTIVITY' | 'THOUGHT_RECORD' | 'TENSION_EPISODE' | 'ACTION' | 'PLAN' | 'PLAN_ENTRY' | 'TASK' | 'SLEEP_MOOD' | 'MEDICATION';
 export type RecordLocation = { type: LinkedRecordType; id: string; date: string; parentId?: string };
 export type RecordSummary = RecordLocation & { title: string; measure?: string; observation?: string };
-export type RecordLink = { id: string; kind: 'RELATED' | 'REPETITION'; source: RecordSummary; target: RecordSummary };
+export type RecordMention = { field: string; offset: number; order: number };
+export type RecordMentionInput = { field: string; offset: number; targetType: LinkedRecordType; targetId: string };
+export type RecordLink = { id: string; kind: 'RELATED' | 'REPETITION'; source: RecordSummary; target: RecordSummary; mentions?: RecordMention[]; mentionVersion?: string };
 export async function fetchRecordLinks(type: LinkedRecordType, id: string, patientId?: string) {
   const path = patientId ? `/therapist/patients/${patientId}/record-links` : '/record-links';
   const { data } = await api.get<{ links: RecordLink[] }>(path, { params: { recordType: type, recordId: id } });

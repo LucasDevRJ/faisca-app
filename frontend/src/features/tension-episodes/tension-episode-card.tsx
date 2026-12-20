@@ -3,7 +3,8 @@ import { ReadReceiptLine } from '../read-receipts/read-receipt-line';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/button';
 import { buttonClasses } from '../../components/ui/button-styles';
-import { LongText } from '../../components/ui/long-text';
+import { MentionedLongText } from '../record-links/mentioned-long-text';
+import type { MentionSource } from '../record-links/use-record-mentions';
 import { formatDateTime } from '../links/link-format';
 import { FIELD_TEXT, formatEpisodeTime } from './tension-episode-labels';
 import type { TensionEpisode } from './tension-episodes-api';
@@ -27,6 +28,7 @@ export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
   const links = recordLinksOf(episode);
   const canChange = !props.readOnly && episode.editable;
   const linkPatientId = props.readOnly ? props.patientId : undefined;
+  const source: MentionSource = { type: 'TENSION_EPISODE', id: episode.id, version: episode.updatedAt, readOnly: props.readOnly, patientId: linkPatientId };
 
   return (
     <article
@@ -40,7 +42,7 @@ export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
       </h4>
       <p className="text-sm font-medium text-muted first-letter:uppercase">{formatEpisodeTime(episode.episodeTime)}</p>
       <dl className="flex flex-col gap-3">
-        <Field label={FIELD_TEXT.situation.label} text={episode.situation} />
+        <Field label={FIELD_TEXT.situation.label} text={episode.situation} field="situation" source={source} />
         {links.length > 0 && (
           <div className="flex flex-col gap-0.5">
             <dt className="sr-only">{links.length === 1 ? 'Link' : 'Links'}</dt>
@@ -53,8 +55,8 @@ export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
           <Score label={FIELD_TEXT.tensionLevel.label} value={episode.tensionLevel} />
           <Score label={FIELD_TEXT.vocalizeUrge.label} value={episode.vocalizeUrge} />
         </div>
-        <Field label={FIELD_TEXT.behavior.label} text={episode.behavior} />
-        <Field label={FIELD_TEXT.consequence.label} text={episode.consequence} />
+        <Field label={FIELD_TEXT.behavior.label} text={episode.behavior} field="behavior" source={source} />
+        <Field label={FIELD_TEXT.consequence.label} text={episode.consequence} field="consequence" source={source} />
       </dl>
 
       {(props.readOnly || !episode.editable) && (
@@ -84,12 +86,12 @@ export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
   );
 }
 
-function Field({ label, text }: { label: string; text: string }) {
+function Field({ label, text, field, source }: { label: string; text: string; field: string; source: MentionSource }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-sm font-medium text-muted">{label}</dt>
       <dd>
-        <LongText text={text} />
+        <MentionedLongText text={text} field={field} source={source} />
       </dd>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Button } from '../../components/ui/button';
-import { LongText } from '../../components/ui/long-text';
+import { MentionedLongText } from '../record-links/mentioned-long-text';
 import { formatDateTime } from '../links/link-format';
 import { useAccessibility } from '../profile/use-profile';
 import { isFinal, type Activity } from './activities-api';
@@ -97,7 +97,7 @@ export function ActivityCard(props: ActivityCardProps) {
       {/* Até 5000 caracteres (DEC-067): texto longo abre recolhido, com "Ver mais". */}
       {activity.observation && (
         <div className="text-muted">
-          <LongText text={activity.observation} />
+          <MentionedLongText text={activity.observation} field="observation" source={{ type: 'ACTIVITY', id: activity.id, version: activity.updatedAt, readOnly: props.readOnly, patientId: props.readOnly ? props.patientId : undefined }} />
         </div>
       )}
 
