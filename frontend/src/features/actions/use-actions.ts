@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getApiError } from '../auth/auth-api';
+import type { RecordMentionInput } from '../record-links/record-links-api';
 import {
   createAction,
   correctAction,
@@ -47,7 +48,7 @@ function useActionMutation<TInput, TResult>(mutationFn: (input: TInput) => Promi
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ACTIONS_KEY }),
+    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: ACTIONS_KEY }), queryClient.invalidateQueries({ queryKey: ['record-links'] })]),
   });
 }
 
@@ -70,7 +71,7 @@ export function useActionCorrectionOpen(deadline: string | null | undefined) {
   return Boolean(deadline && now < Date.parse(deadline));
 }
 export const useMarkActionNotDone = () =>
-  useActionMutation(({ id, observation }: { id: string; observation?: string }) => markActionNotDone(id, observation));
+  useActionMutation(({ id, observation, mentions }: { id: string; observation?: string; mentions?: RecordMentionInput[] }) => markActionNotDone(id, observation, mentions));
 export const useDeleteAction = () => useActionMutation((id: string) => deleteAction(id));
 export const useAddActionPhoto = () =>
   useActionMutation(({ actionId, file }: { actionId: string; file: File }) => uploadActionPhoto(actionId, file));

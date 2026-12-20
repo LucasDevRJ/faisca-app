@@ -51,7 +51,7 @@ function useThoughtRecordMutation<TInput, TResult>(mutationFn: (input: TInput) =
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: THOUGHT_RECORDS_KEY }),
+    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: THOUGHT_RECORDS_KEY }), queryClient.invalidateQueries({ queryKey: ['record-links'] })]),
   });
 }
 

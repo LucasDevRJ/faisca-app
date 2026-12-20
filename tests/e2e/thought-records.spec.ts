@@ -34,15 +34,33 @@ test('paciente aceita o aviso e registra; terapeuta vinculada aceita e lê na ab
   await expect(patient).toHaveURL(/\/pensamentos$/);
   await acceptPrivacy(patient);
 
+  const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const activityResponse = await patient.request.post('/api/activities', {
+    data: { status: 'PLANEJADA', name: 'Caminhada fictícia para mencionar', activityDate: day },
+  });
+  expect(activityResponse.status()).toBe(201);
+
   // Novo registro, pela página própria.
   await patient.getByRole('link', { name: /Novo registro/ }).click();
   await expect(patient).toHaveURL(/\/pensamentos\/novo/);
   await patient.getByLabel('Situação', { exact: true }).fill('Apresentação no curso');
-  await patient.getByLabel('Pensamento automático').fill('Todo mundo vai perceber que estou nervosa');
+  await patient.getByLabel('Pensamento automático', { exact: true }).fill('Todo mundo vai perceber que estou nervosa');
   await patient.getByLabel('O quanto acredito nesse pensamento').fill('7');
   await patient.getByRole('checkbox', { name: 'Ansiedade' }).check();
   await patient.getByLabel('Intensidade: ansiedade').fill('8');
   await patient.getByLabel('Comportamento', { exact: true }).fill('Falei rápido para acabar logo');
+  await patient.getByLabel('Comportamento', { exact: true }).press('End');
+  await patient.getByRole('button', { name: 'Mencionar registro: Comportamento' }).click();
+  const picker = patient.getByRole('dialog', { name: 'Mencionar registro' });
+  await picker.getByRole('radio', { name: /Caminhada fictícia para mencionar/ }).check();
+  await picker.getByRole('button', { name: 'Inserir menção' }).click();
+  const editor = patient.getByRole('textbox', { name: 'Comportamento' });
+  await expect(editor).toContainText('Caminhada fictícia');
+  const desktop = patient.viewportSize()!;
+  await patient.setViewportSize({ width: 375, height: 800 });
+  await expect(editor.getByRole('button', { name: /Retirar menção/ })).toBeVisible();
+  expect(await editor.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await patient.setViewportSize(desktop);
   await patient.getByLabel('Consequência', { exact: true }).fill('Ninguém comentou, e me senti aliviada');
   await patient.getByRole('button', { name: 'Salvar registro' }).click();
 
@@ -51,6 +69,11 @@ test('paciente aceita o aviso e registra; terapeuta vinculada aceita e lê na ab
   const card = patient.getByRole('article', { name: 'Registro: Apresentação no curso' });
   await expect(card.getByText('Todo mundo vai perceber que estou nervosa')).toBeVisible();
   await expect(card.getByRole('link', { name: 'Editar' })).toBeVisible();
+  const mention = card.getByRole('link', { name: /Abrir Atividade.*Caminhada fictícia/ });
+  await expect(mention).toBeVisible();
+  await mention.click();
+  await expect(patient).toHaveURL(/\/registros\?.*#registro-/);
+  await expect(patient.getByText('Caminhada fictícia para mencionar', { exact: true })).toBeVisible();
 
   // Vínculo pela API (a tela de vínculo já tem o próprio e2e).
   const therapist = await signIn(browser, users.rpdScreenTherapist);
@@ -72,7 +95,8 @@ test('paciente aceita o aviso e registra; terapeuta vinculada aceita e lê na ab
   await expect(read.getByRole('button')).toHaveCount(1);
   await read.getByRole('button', { name: 'Marcar como lido: Apresentação no curso' }).click();
   await expect(read.getByRole('button', { name: 'Marcar como não lido: Apresentação no curso' })).toBeVisible();
-  await expect(read.getByRole('link')).toHaveCount(0);
+  await expect(read.getByRole('link', { name: /Abrir Atividade.*Caminhada fictícia/ })).toHaveAttribute('href', /\/pacientes\/.*#registro-/);
+  await expect(read.getByRole('link', { name: 'Editar' })).toHaveCount(0);
 
   await patient.context().close();
   await therapist.context().close();

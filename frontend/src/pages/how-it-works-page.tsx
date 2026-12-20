@@ -306,6 +306,7 @@ export function HowItWorksPage() {
           <p>Em cada resultado, toque em <strong>Abrir registro completo</strong> para ler ali mesmo ou em <strong>Ir ao registro original</strong> para abrir o registro na área correspondente.</p>
           <h4 id="ligar-registros" tabIndex={-1} className="scroll-mt-6 font-semibold">Ligar registros</h4>
           <p>Se você é paciente, procure <strong>Registros relacionados</strong> no cartão e toque em <strong>Ligar a outro registro</strong>. Escolha o registro que quer ligar. Para desfazer a ligação, toque em <strong>Desligar</strong>.</p>
+          <p>Enquanto escreve um relato, você também pode tocar em <strong>Mencionar registro</strong> para inserir uma referência no texto e abrir o original depois. Retirar a menção mantém a ligação. Desligar a ligação também retira suas menções.</p>
           <p><strong>Quem vê:</strong> a busca é privada. A profissional só vê uma ligação quando as duas áreas estão liberadas para ela.</p>
         </RecordGuide>
         <RecordGuide id="compartilhar-registro" title="Compartilhar um registro com a profissional">

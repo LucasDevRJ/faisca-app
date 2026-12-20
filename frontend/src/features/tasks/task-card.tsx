@@ -1,7 +1,7 @@
 import { todayInAppZone } from '../activities/week';
 import type { ReactNode } from 'react';
 import { ReadReceiptLine } from '../read-receipts/read-receipt-line';
-import { LongText } from '../../components/ui/long-text';
+import { MentionedLongText } from '../record-links/mentioned-long-text';
 import { RESPONSE_LABELS } from './task-labels';
 import type { Task } from './tasks-api';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
@@ -10,11 +10,11 @@ import { recordAnchorId } from '../record-links/record-links-format';
 export function TaskCard({ task, children, footer, patientId, readOnly = false }: { task: Task; children?: ReactNode; footer?: ReactNode; patientId?: string; readOnly?: boolean }) {
   return <article id={recordAnchorId(task.id)} tabIndex={-1} aria-labelledby={`task-${task.id}`} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-soft">
     <h2 id={`task-${task.id}`} className="text-lg font-semibold break-words">{task.title ?? 'Tarefa'}</h2>
-    <LongText text={task.description} />
+    <MentionedLongText text={task.description} field="description" source={{ type: 'TASK', id: task.id, version: task.updatedAt, readOnly, patientId }} />
     {task.agreedWith && <p className="text-sm text-muted break-words">Combinada com {task.agreedWith.name}</p>}
     {task.responseStatus && <div className="flex flex-col gap-2 border-t border-border pt-3">
       <p className="font-medium">{RESPONSE_LABELS[task.responseStatus]}</p>
-      {task.responseText && <LongText text={task.responseText} />}
+      {task.responseText && <MentionedLongText text={task.responseText} field="responseText" source={{ type: 'TASK', id: task.id, version: task.updatedAt, readOnly, patientId }} />}
     </div>}
     {children}
     {footer}

@@ -18,6 +18,7 @@ import { useMedications } from '../features/medications/use-medications';
 import { daysInRange } from '../features/therapist/period';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
 import { dayRecordAnchorId } from '../features/record-links/record-links-format';
+import { MentionedLongText } from '../features/record-links/mentioned-long-text';
 import { RecordShareButton } from '../features/record-shares/record-share-button';
 
 // "Sono e humor" (DEC-107, DEC-108): o gráfico do período e os dias. Registrar e editar vale para os
@@ -155,7 +156,7 @@ export function SleepMoodPage() {
                       {checkIn ? (
                         <>
                           <p className="break-words text-muted">{checkInSummary(checkIn)}</p>
-                          {checkIn.moodWord && <p className="break-words">“{checkIn.moodWord}”</p>}
+                          {checkIn.moodWord && <MentionedLongText text={checkIn.moodWord} field="moodWord" source={{ type: 'SLEEP_MOOD', id: checkIn.id, version: checkIn.mentionVersion }} />}
                         </>
                       ) : (
                         <p className="text-muted">Sem registro.</p>

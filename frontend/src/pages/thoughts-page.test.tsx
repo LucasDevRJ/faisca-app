@@ -589,6 +589,7 @@ describe('/pensamentos/:id/editar', () => {
     const situation = await screen.findByLabelText('Situação');
     expect(situation).toHaveValue('Situação antiga');
     expect(screen.getByRole('checkbox', { name: 'Ansiedade' })).toBeChecked();
+    await waitFor(() => expect(situation).not.toHaveAttribute('readonly'));
     await user.clear(situation);
     await user.type(situation, 'Situação nova');
     await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));

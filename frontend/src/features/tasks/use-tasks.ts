@@ -8,7 +8,7 @@ export function useTasks(enabled: boolean) {
 }
 function useTaskMutation<I, O>(mutationFn: (input: I) => Promise<O>) {
   const client = useQueryClient();
-  return useMutation({ mutationFn, onSettled: () => client.invalidateQueries({ queryKey: TASKS_KEY }) });
+  return useMutation({ mutationFn, onSettled: () => Promise.all([client.invalidateQueries({ queryKey: TASKS_KEY }), client.invalidateQueries({ queryKey: ['record-links'] })]) });
 }
 export const useCreateTask = () => useTaskMutation(createTask);
 export const useUpdateTask = () => useTaskMutation(({ id, input }: { id: string; input: TaskInput }) => updateTask(id, input));

@@ -904,6 +904,7 @@ function ToReadView({
         <ThoughtRecordCard
           record={record}
           readOnly
+          patientId={patientId}
           footer={<ReadControl patientId={patientId} type="THOUGHT_RECORD" record={record} label={record.situation} />}
         />
       ),
@@ -919,6 +920,7 @@ function ToReadView({
         <TensionEpisodeCard
           episode={episode}
           readOnly
+          patientId={patientId}
           footer={
             <ReadControl patientId={patientId} type="TENSION_EPISODE" record={episode} label={episode.situation} />
           }

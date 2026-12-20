@@ -3,7 +3,7 @@ import { ReadReceiptLine } from '../read-receipts/read-receipt-line';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/button';
 import { buttonClasses } from '../../components/ui/button-styles';
-import { LongText } from '../../components/ui/long-text';
+import { MentionedLongText } from '../record-links/mentioned-long-text';
 import { formatDateTime } from '../links/link-format';
 import { useAccessibility } from '../profile/use-profile';
 import { ActionPhotos } from './action-photos';
@@ -77,7 +77,7 @@ export function ActionCard(props: ActionCardProps) {
       {/* Até 5000 caracteres (DEC-067): texto longo abre recolhido, com "Ver mais". */}
       {action.observation && (
         <div className="text-muted">
-          <LongText text={action.observation} />
+          <MentionedLongText text={action.observation} field="observation" source={{ type: 'ACTION', id: action.id, version: action.updatedAt, readOnly: props.readOnly, patientId: props.readOnly ? props.patientId : undefined }} />
         </div>
       )}
 

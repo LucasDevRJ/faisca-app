@@ -1,5 +1,6 @@
 import type { ExternalLink, ExternalLinkKind } from '../external-videos/external-video';
 import { api } from '../../lib/api';
+import type { RecordMentionInput } from '../record-links/record-links-api';
 
 // Chamadas às rotas /tension-episodes (DEC-042). O backend decide o dono pela sessão:
 // o front nunca manda id de usuário.
@@ -40,6 +41,7 @@ export type TensionEpisodeInput = {
   behavior: string;
   consequence: string;
   repeatFromId?: string;
+  mentions?: RecordMentionInput[];
 };
 
 export async function fetchTensionEpisodes(from: string, to: string): Promise<TensionEpisode[]> {

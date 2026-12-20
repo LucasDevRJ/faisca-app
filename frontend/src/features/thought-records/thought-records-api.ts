@@ -1,5 +1,6 @@
 import type { ExternalLink, ExternalLinkKind } from '../external-videos/external-video';
 import { api } from '../../lib/api';
+import type { RecordMentionInput } from '../record-links/record-links-api';
 
 // Chamadas às rotas /thought-records (DEC-039). O backend decide o dono pela sessão:
 // o front nunca manda id de usuário.
@@ -66,10 +67,12 @@ export type ThoughtRecordInput = {
   // Na edição, null apaga a alternativa (e a reavaliação junto).
   alternativeExplanation?: string | null;
   repeatFromId?: string;
+  mentions?: RecordMentionInput[];
 };
 
 export type AddAlternativeInput = {
   alternativeExplanation: string;
+  mentions?: RecordMentionInput[];
   // "Como me sinto agora": todas as emoções do registro, ou nenhuma.
   emotionsAfter?: { emotion: Emotion; intensityAfter: number }[];
 };

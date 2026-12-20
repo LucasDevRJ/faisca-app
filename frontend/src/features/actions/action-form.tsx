@@ -11,6 +11,7 @@ import { CATEGORIES, CATEGORY_TEXT, SCORE_TEXT } from './action-labels';
 import { OBSERVATION_MAX, type Action, type ActionCategory, type CreateActionInput } from './actions-api';
 import { choiceCardClasses } from '../../components/ui/field-styles';
 import { FieldError } from '../../components/ui/field-error';
+import { useRecordMentionDraft } from '../record-links/use-record-mentions';
 
 // Formulário da Ação (DEC-052), em página própria: planejar ou, para algo que já foi feito,
 // registrar já com a avaliação. Na edição de uma planejada, só os campos dela.
@@ -24,8 +25,9 @@ type Errors = Record<string, string | undefined>;
 
 type ActionFormProps = {
   today: string;
-  initial?: Partial<Pick<Action, 'actionDate' | 'name' | 'category' | 'expectation' | 'status' | 'pleasure' | 'achievement' | 'observation'>>;
+  initial?: Partial<Pick<Action, 'actionDate' | 'name' | 'category' | 'expectation' | 'status' | 'pleasure' | 'achievement' | 'observation' | 'updatedAt'>>;
   editing?: boolean;
+  sourceId?: string;
   submitLabel: string;
   pending: boolean;
   apiError: { message: string; fields: Record<string, string> } | null;
@@ -33,11 +35,12 @@ type ActionFormProps = {
   onSubmit: (input: CreateActionInput) => void;
 };
 
-export function ActionForm({ today, initial, editing, submitLabel, pending, apiError, cancelTo, onSubmit }: ActionFormProps) {
+export function ActionForm({ today, initial, editing, sourceId, submitLabel, pending, apiError, cancelTo, onSubmit }: ActionFormProps) {
   const { oneThingAtATime } = useAccessibility();
   const [step, setStep] = useState(0);
   const [alreadyDone, setAlreadyDone] = useState(Boolean(editing && initial?.status === 'AVALIADA'));
   const [actionDate, setActionDate] = useState(initial?.actionDate ?? today);
+  const mentions = useRecordMentionDraft({ type: 'ACTION', id: sourceId, date: actionDate, version: initial?.updatedAt });
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState<ActionCategory | null>(initial?.category ?? null);
   const [expectation, setExpectation] = useState<number | null>(initial?.expectation ?? null);
@@ -112,7 +115,7 @@ export function ActionForm({ today, initial, editing, submitLabel, pending, apiE
     const base = { actionDate, name: trimmed, category: category!, expectation: expectation! };
     onSubmit(
       alreadyDone
-        ? { status: 'AVALIADA', ...base, pleasure: pleasure!, achievement: achievement!, observation: observation.trim() || undefined }
+        ? { status: 'AVALIADA', ...base, pleasure: pleasure!, achievement: achievement!, observation: observation.trim() || undefined, mentions: mentions.payload({ observation }) }
         : { status: 'PLANEJADA', ...base },
     );
   }
@@ -232,6 +235,7 @@ export function ActionForm({ today, initial, editing, submitLabel, pending, apiE
             label="Observação (opcional)"
             rows={3}
             value={observation}
+            mention={mentions.field('observation', observation, setObservation)}
             onChange={(e) => setObservation(e.target.value)}
             error={fieldError('observation')}
             limit={OBSERVATION_MAX}

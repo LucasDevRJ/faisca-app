@@ -288,7 +288,9 @@ describe('edição no dia: apagar a alternativa', () => {
     const user = userEvent.setup();
     renderRoute(`/pensamentos/${record.id}/editar`);
 
-    await user.clear(await screen.findByLabelText('Explicação alternativa'));
+    const alternative = await screen.findByLabelText('Explicação alternativa');
+    await waitFor(() => expect(alternative).not.toHaveAttribute('readonly'));
+    await user.clear(alternative);
     await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));

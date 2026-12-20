@@ -7,6 +7,7 @@ import { DictationHint } from '../../components/ui/dictation-hint';
 import { TextAreaField, TextField } from '../../components/ui/text-field';
 import { isValidDateOnly, nowTimeInAppZone, todayInAppZone } from '../activities/week';
 import { useAccessibility } from '../profile/use-profile';
+import { useRecordMentionDraft } from '../record-links/use-record-mentions';
 import { ANSWER_MAX } from './plan-labels';
 import type { PlanEntryInput } from './plans-api';
 
@@ -16,8 +17,9 @@ type Errors = Partial<Record<string, string>>;
 type PlanEntryFormProps = {
   // As perguntas do plano (registro novo) ou a cópia do registro (edição).
   questions: string[];
-  initial?: { entryDate: string; entryTime: string | null; answers: string[] };
+  initial?: { entryDate: string; entryTime: string | null; answers: string[]; updatedAt?: string };
   initialDate: string;
+  sourceId?: string;
   submitLabel: string;
   pending: boolean;
   // Erro da API: texto geral e erros por campo (VALIDATION_ERROR).
@@ -33,6 +35,7 @@ export function PlanEntryForm({
   questions,
   initial,
   initialDate,
+  sourceId,
   submitLabel,
   pending,
   apiError,
@@ -44,6 +47,7 @@ export function PlanEntryForm({
   const [date, setDate] = useState(initial?.entryDate ?? initialDate);
   const [time, setTime] = useState(initial?.entryTime ?? '');
   const [answers, setAnswers] = useState<string[]>(() => questions.map((_, index) => initial?.answers[index] ?? ''));
+  const mentions = useRecordMentionDraft({ type: 'PLAN_ENTRY', id: sourceId, date, version: initial?.updatedAt });
   const [errors, setErrors] = useState<Errors>({});
   const lastStep = questions.length;
 
@@ -107,7 +111,8 @@ export function PlanEntryForm({
       }
       return;
     }
-    onSubmit({ entryDate: date, entryTime: time || null, answers: answers.map((answer) => answer.trim()) });
+    onSubmit({ entryDate: date, entryTime: time || null, answers: answers.map((answer) => answer.trim()),
+      mentions: mentions.payload(Object.fromEntries(answers.map((answer, index) => [`answer:${index}`, answer]))) });
   }
 
   const fieldError = (key: string) => errors[key] ?? apiError?.fields[key];
@@ -162,6 +167,8 @@ export function PlanEntryForm({
             key={index}
             label={question}
             value={answers[index]}
+            mention={mentions.field(`answer:${index}`, answers[index] ?? '', (value) =>
+              setAnswers((current) => current.map((answer, i) => i === index ? value : answer)))}
             limit={ANSWER_MAX}
             onChange={(e) =>
               setAnswers((current) => current.map((answer, i) => (i === index ? e.target.value : answer)))

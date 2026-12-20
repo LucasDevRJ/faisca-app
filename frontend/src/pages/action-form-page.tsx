@@ -147,6 +147,7 @@ export function EditActionPage() {
         key={`${id}:${action.data.status}`}
         today={todayInAppZone()}
         initial={action.data}
+        sourceId={id}
         editing
         submitLabel="Salvar alterações"
         pending={update.isPending || correct.isPending}
@@ -157,8 +158,8 @@ export function EditActionPage() {
           const fields = { actionDate, name, category, expectation };
           const onSuccess = (saved: Action) => back(saved, 'Alterações salvas.');
           if (input.status === 'AVALIADA') {
-            const { pleasure, achievement, observation } = input;
-            correct.mutate({ id, input: { ...fields, pleasure, achievement, observation } }, { onSuccess });
+            const { pleasure, achievement, observation, mentions } = input;
+            correct.mutate({ id, input: { ...fields, pleasure, achievement, observation, mentions } }, { onSuccess });
             return;
           }
           update.mutate({ id, input: fields }, { onSuccess });

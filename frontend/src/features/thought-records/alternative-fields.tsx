@@ -4,6 +4,7 @@ import { useAccessibility } from '../profile/use-profile';
 import type { AlternativeState } from './alternative-state';
 import { FIELD_TEXT, INTENSITY_TEXT, TEXT_MAX } from './thought-record-labels';
 import type { Emotion } from './thought-records-api';
+import type { MentionField } from '../record-links/use-record-mentions';
 
 // Explicação alternativa e "como me sinto agora" (DEC-054, DEC-055). Usado no formulário do
 // registro (no dia) e na página de adicionar depois. A reavaliação só aparece com a alternativa
@@ -18,9 +19,10 @@ type AlternativeFieldsProps = {
   // No formulário do registro, a alternativa é opcional; na página de adicionar depois, é o que se
   // está adicionando, e a dica não diz "Opcional".
   optional?: boolean;
+  mention?: MentionField;
 };
 
-export function AlternativeFields({ state, onChange, emotions, error, optional = true }: AlternativeFieldsProps) {
+export function AlternativeFields({ state, onChange, emotions, error, optional = true, mention }: AlternativeFieldsProps) {
   const { directLanguage } = useAccessibility();
   const written = state.text.trim().length > 0;
 
@@ -30,6 +32,7 @@ export function AlternativeFields({ state, onChange, emotions, error, optional =
         label={FIELD_TEXT.alternativeExplanation.label}
         hint={optional ? `Opcional. ${FIELD_TEXT.alternativeExplanation.hint}` : FIELD_TEXT.alternativeExplanation.hint}
         value={state.text}
+        mention={mention}
         limit={TEXT_MAX}
         onChange={(e) => onChange({ ...state, text: e.target.value })}
         error={error('alternativeExplanation')}

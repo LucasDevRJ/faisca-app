@@ -11,7 +11,7 @@ test('aceita aviso, cria tarefa e registra que não conseguiu fazer', async ({ p
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Nova tarefa' }).click();
   await page.getByLabel('Título', { exact: true }).fill('Reflexão fictícia');
-  await page.getByLabel('O que ficou combinado?').fill('Descrição fictícia combinada na consulta.');
+  await page.getByLabel('O que ficou combinado?', { exact: true }).fill('Descrição fictícia combinada na consulta.');
   await page.getByRole('button', { name: 'Salvar tarefa' }).click();
   const card = page.getByRole('article', { name: 'Reflexão fictícia' });
   await card.getByRole('button', { name: /Responder/ }).click();

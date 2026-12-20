@@ -3,7 +3,7 @@ import { ReadReceiptLine } from '../read-receipts/read-receipt-line';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/button';
 import { buttonClasses } from '../../components/ui/button-styles';
-import { LongText } from '../../components/ui/long-text';
+import { MentionedLongText } from '../record-links/mentioned-long-text';
 import { formatDateTime } from '../links/link-format';
 import { formatEntryTime } from './plan-labels';
 import type { PlanEntry } from './plans-api';
@@ -44,7 +44,7 @@ export function PlanEntryCard(props: PlanEntryCardProps) {
             <dt className="text-sm font-medium text-muted break-words">{question}</dt>
             <dd>
               {entry.answers[index] ? (
-                <LongText text={entry.answers[index]} />
+                <MentionedLongText text={entry.answers[index]} field={`answer:${index}`} source={{ type: 'PLAN_ENTRY', id: entry.id, version: entry.updatedAt, readOnly: props.readOnly, patientId: props.readOnly ? props.patientId : undefined }} />
               ) : (
                 <span className="text-muted italic">Sem resposta</span>
               )}

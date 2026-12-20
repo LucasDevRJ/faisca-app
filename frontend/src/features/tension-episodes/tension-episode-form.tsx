@@ -19,6 +19,7 @@ import {
   type LinkDraft,
 } from '../external-videos/external-video';
 import { ExternalLinksField } from '../external-videos/external-links-field';
+import { useRecordMentionDraft } from '../record-links/use-record-mentions';
 
 type TextKey = 'situation' | 'behavior' | 'consequence';
 const TEXT_FIELDS: TextKey[] = ['situation', 'behavior', 'consequence'];
@@ -35,6 +36,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 type TensionEpisodeFormProps = {
   initial?: TensionEpisode;
+  sourceId?: string;
   initialSituation?: string;
   initialExternalVideoUrl?: string;
   initialDate: string;
@@ -50,6 +52,7 @@ type TensionEpisodeFormProps = {
 // (SPEC). A validação aqui só avisa antes; quem decide é a API.
 export function TensionEpisodeForm({
   initial,
+  sourceId,
   initialSituation,
   initialExternalVideoUrl,
   initialDate,
@@ -62,6 +65,7 @@ export function TensionEpisodeForm({
   const { oneThingAtATime } = useAccessibility();
   const [step, setStep] = useState(0);
   const [date, setDate] = useState(initial?.episodeDate ?? initialDate);
+  const mentions = useRecordMentionDraft({ type: 'TENSION_EPISODE', id: sourceId, date, version: initial?.updatedAt });
   const [time, setTime] = useState(initial?.episodeTime ?? '');
   const [texts, setTexts] = useState<Record<TextKey, string>>({
     situation: initial?.situation ?? initialSituation ?? '',
@@ -149,6 +153,7 @@ export function TensionEpisodeForm({
       vocalizeUrge: scores.vocalizeUrge!,
       behavior: texts.behavior.trim(),
       consequence: texts.consequence.trim(),
+      mentions: mentions.payload(texts),
     });
   }
 
@@ -165,6 +170,7 @@ export function TensionEpisodeForm({
       label={FIELD_TEXT[key].label}
       hint={key === 'situation' ? FIELD_TEXT.situation.hint : undefined}
       value={texts[key]}
+      mention={mentions.field(key, texts[key], (value) => setTexts((current) => ({ ...current, [key]: value })))}
       limit={TEXT_MAX}
       onChange={(e) => setTexts((current) => ({ ...current, [key]: e.target.value }))}
       error={fieldError(key)}

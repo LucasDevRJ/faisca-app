@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 // Acima disso, o texto abre recolhido; o trecho mostrado tem até PREVIEW caracteres. A folga entre
 // os dois evita o "Ver mais" para esconder só umas poucas palavras.
@@ -15,17 +15,17 @@ function previewOf(text: string): string {
 // Texto livre dos cartões (RPD, Tensão e a observação da Ação). Com o limite de 5000 caracteres
 // (DEC-053, DEC-067), um texto
 // longo abre recolhido, com "Ver mais", para a lista e a visão da terapeuta seguirem legíveis.
-export function LongText({ text }: { text: string }) {
+export function LongText({ text, renderText = (value) => value }: { text: string; renderText?: (value: string) => ReactNode }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   const collapsible = text.length > COLLAPSE_FROM;
 
-  if (!collapsible) return <p className="break-words whitespace-pre-line">{text}</p>;
+  if (!collapsible) return <p className="break-words whitespace-pre-line">{renderText(text)}</p>;
 
   return (
     <div className="flex flex-col items-start gap-1">
       <p id={id} className="break-words whitespace-pre-line">
-        {expanded ? text : `${previewOf(text)}…`}
+        {renderText(expanded ? text : `${previewOf(text)}…`)}
       </p>
       <button
         type="button"

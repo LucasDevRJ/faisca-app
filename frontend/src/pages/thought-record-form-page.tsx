@@ -10,6 +10,8 @@ import { isValidDateOnly, todayInAppZone } from '../features/activities/week';
 import { PrivacyConsentGate } from '../features/auth/privacy-consent';
 import { useAccessibility } from '../features/profile/use-profile';
 import { AlternativeFields } from '../features/thought-records/alternative-fields';
+import { useRecordMentionDraft } from '../features/record-links/use-record-mentions';
+import type { RecordMentionInput } from '../features/record-links/record-links-api';
 import {
   emotionsAfter,
   initialAlternativeState,
@@ -178,6 +180,7 @@ export function EditThoughtRecordPage() {
     <Frame title="Editar registro">
       <ThoughtRecordForm
         initial={record.data}
+        sourceId={id}
         initialDate={record.data.situationDate}
         submitLabel="Salvar alterações"
         pending={update.isPending}
@@ -338,9 +341,10 @@ function AddAlternativeForm({
   record: ThoughtRecord;
   pending: boolean;
   apiError: { message: string; fields: Record<string, string> } | null;
-  onSubmit: (input: { alternativeExplanation: string; emotionsAfter?: ReturnType<typeof emotionsAfter> }) => void;
+  onSubmit: (input: { alternativeExplanation: string; emotionsAfter?: ReturnType<typeof emotionsAfter>; mentions?: RecordMentionInput[] }) => void;
 }) {
   const [state, setState] = useState(() => initialAlternativeState());
+  const mentions = useRecordMentionDraft({ type: 'THOUGHT_RECORD', id: record.id, date: record.situationDate, version: record.updatedAt });
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const emotions = record.emotions.map((e) => e.emotion);
 
@@ -350,13 +354,14 @@ function AddAlternativeForm({
     if (!state.text.trim()) next.alternativeExplanation = 'Escreva a explicação alternativa.';
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
-    onSubmit({ alternativeExplanation: state.text.trim(), emotionsAfter: emotionsAfter(state, emotions) });
+    onSubmit({ alternativeExplanation: state.text.trim(), emotionsAfter: emotionsAfter(state, emotions), mentions: mentions.payload({ alternativeExplanation: state.text }) });
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
       {apiError && <Alert tone="attention">{apiError.message}</Alert>}
       <AlternativeFields
+        mention={mentions.field('alternativeExplanation', state.text, (value) => setState((current) => ({ ...current, text: value })))}
         state={state}
         onChange={setState}
         emotions={record.emotions.map((e) => ({ emotion: e.emotion, name: emotionName(e), before: e.intensity }))}

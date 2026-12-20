@@ -1,4 +1,5 @@
 import { api } from '../../lib/api';
+import type { RecordMentionInput } from '../record-links/record-links-api';
 import type { ReadStatus } from '../therapist/read-marks-api';
 
 // Chamadas às rotas /activities (DEC-028). O backend decide o dono pela sessão:
@@ -43,10 +44,11 @@ export type CreateActivityInput =
       pleasure: number;
       achievement: number;
       observation?: string;
+      mentions?: RecordMentionInput[];
     };
 
 export type UpdateActivityInput = { name?: string; activityDate?: string; wantBefore?: number };
-export type CompleteActivityInput = { pleasure: number; achievement: number; observation?: string };
+export type CompleteActivityInput = { pleasure: number; achievement: number; observation?: string; mentions?: RecordMentionInput[] };
 
 export const FINAL_STATUSES: readonly ActivityStatus[] = ['CONCLUIDA', 'NAO_REALIZADA'];
 
@@ -86,8 +88,8 @@ export async function setActivityHighlight(id: string, requested: boolean): Prom
   return data.activity;
 }
 
-export async function markNotDone(id: string, observation?: string): Promise<Activity> {
-  const { data } = await api.post<{ activity: Activity }>(`/activities/${id}/not-done`, { observation });
+export async function markNotDone(id: string, observation?: string, mentions?: RecordMentionInput[]): Promise<Activity> {
+  const { data } = await api.post<{ activity: Activity }>(`/activities/${id}/not-done`, { observation, mentions });
   return data.activity;
 }
 

@@ -134,6 +134,7 @@ Na prática clínica tradicional:
   - A aba **Sono e humor** mostra um gráfico das horas de sono e do humor no período. Dá para registrar e editar os últimos 7 dias.
 
 - **Ligar registros entre si:**
+  - Ao escrever um relato, o paciente pode tocar em "Mencionar registro" para inserir uma referência clicável a outro registro próprio. O texto e as permissões de compartilhamento continuam sendo respeitados.
   - O paciente liga dois registros próprios de qualquer área (por exemplo, a atividade "Café com a Ana" ao pensamento que veio depois). A ligação não altera nenhum dos dois e pode ser desfeita.
   - Para escolher, uma lista em cartões mostra **4 ciclos da consulta por vez** (ou 4 semanas, sem agenda), com setas para voltar ou avançar, filtros por tipo, "Ir para uma data" e **busca no texto** nos últimos 12 meses, com a palavra encontrada em destaque.
   - "Tive esse pensamento de novo" e "Isso aconteceu de novo" criam uma nova ocorrência sem mexer na anterior e mostram a evolução da crença, das emoções e da tensão.

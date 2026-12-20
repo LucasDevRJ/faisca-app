@@ -32,6 +32,7 @@ function useCheckInMutation<I, O>(mutationFn: (input: I) => Promise<O>) {
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: CHECK_INS_KEY }),
+        client.invalidateQueries({ queryKey: ['record-links'] }),
         client.invalidateQueries({ queryKey: MY_PERIOD_SUMMARY_KEY }),
       ]),
   });

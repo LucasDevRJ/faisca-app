@@ -19,6 +19,7 @@ import {
 } from './use-activities';
 import { isValidDateOnly, todayInAppZone } from './week';
 import { choiceCardClasses } from '../../components/ui/field-styles';
+import { useRecordMentionDraft } from '../record-links/use-record-mentions';
 
 // Ao terminar, o dialog fecha. `notice` vem quando um passo duplo gravou só a primeira parte
 // (DEC-029): o aviso aparece na tela da semana, e o formulário não pode ser reenviado.
@@ -94,6 +95,7 @@ export function CreateActivityDialog({
 }) {
   const [name, setName] = useState('');
   const [date, setDate] = useState(initialDate);
+  const mentions = useRecordMentionDraft({ type: 'ACTIVITY', date });
   const [mode, setMode] = useState<CreateMode>('PLANEJADA');
   const [wantBefore, setWantBefore] = useState<number | null>(null);
   const [pleasure, setPleasure] = useState<number | null>(null);
@@ -123,9 +125,10 @@ export function CreateActivityDialog({
           pleasure: pleasure!,
           achievement: achievement!,
           observation: optionalText(observation),
+          mentions: mentions.payload({ observation }),
         };
       case 'NAO_REALIZADA':
-        return { ...base, status: mode, observation: optionalText(observation) };
+        return { ...base, status: mode, observation: optionalText(observation), mentions: mentions.payload({ observation }) };
     }
   }
 
@@ -224,6 +227,7 @@ export function CreateActivityDialog({
           <TextAreaField
             label="Quer anotar algo? (opcional)"
             value={observation}
+            mention={mentions.field('observation', observation, setObservation)}
             limit={OBSERVATION_MAX}
             onChange={(e) => setObservation(e.target.value)}
             error={fieldError('observation')}
@@ -368,6 +372,7 @@ export function CompleteActivityDialog({
   const [observation, setObservation] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const complete = useCompleteActivity();
+  const mentions = useRecordMentionDraft({ type: 'ACTIVITY', id: activity.id, date: activity.activityDate });
   const submitError = useSubmitError(onDone);
   // Uma PLANEJADA ainda não tem a vontade: ela é pedida aqui e gravada antes (DEC-029).
   const asksWant = activity.status === 'PLANEJADA';
@@ -391,6 +396,7 @@ export function CompleteActivityDialog({
         pleasure: pleasure!,
         achievement: achievement!,
         observation: optionalText(observation),
+        mentions: mentions.payload({ observation }),
       },
       { onSuccess: () => onDone(), onError: submitError.handle },
     );
@@ -430,6 +436,7 @@ export function CompleteActivityDialog({
         <TextAreaField
           label="Quer anotar algo? (opcional)"
           value={observation}
+          mention={mentions.field('observation', observation, setObservation)}
           limit={OBSERVATION_MAX}
           onChange={(e) => setObservation(e.target.value)}
           error={fieldError('observation')}
@@ -452,6 +459,7 @@ export function NotDoneDialog({
 }) {
   const { directLanguage } = useAccessibility();
   const [observation, setObservation] = useState('');
+  const mentions = useRecordMentionDraft({ type: 'ACTIVITY', id: activity.id, date: activity.activityDate });
   const [error, setError] = useState<string>();
   const notDone = useMarkNotDone();
   const submitError = useSubmitError(onDone);
@@ -463,7 +471,7 @@ export function NotDoneDialog({
     submitError.reset();
     if (invalid) return;
     notDone.mutate(
-      { id: activity.id, observation: optionalText(observation) },
+      { id: activity.id, observation: optionalText(observation), mentions: mentions.payload({ observation }) },
       { onSuccess: () => onDone(), onError: submitError.handle },
     );
   }
@@ -478,6 +486,7 @@ export function NotDoneDialog({
         <TextAreaField
           label="O que aconteceu? (opcional)"
           value={observation}
+          mention={mentions.field('observation', observation, setObservation)}
           limit={OBSERVATION_MAX}
           onChange={(e) => setObservation(e.target.value)}
           error={error ?? submitError.apiErrors.observation}
