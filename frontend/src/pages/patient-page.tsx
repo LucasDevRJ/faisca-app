@@ -841,7 +841,7 @@ type ToReadEntry = {
 };
 
 // A visão "para ler" (DEC-058): as áreas liberadas fora do ciclo, do mais antigo ao mais novo, com
-// filtro único por tipo (DEC-185).
+// filtro único por tipo (DEC-186).
 function ToReadView({
   patientId,
   firstName,

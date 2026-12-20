@@ -3977,7 +3977,7 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** só é possível escolher registros carregados na visão Para ler e as prioridades
   atuais disponíveis. Os registros de pautas anteriores continuam somente para consulta.
 
-## DEC-185 — Filtro por tipo de registro na visão Para ler (19/12/2026)
+## DEC-186 — Filtro por tipo de registro na visão Para ler (19/12/2026)
 - **Decisão:** na visão **Para ler** (`/pacientes/:id?aba=para-ler`, DEC-058), a profissional pode
   filtrar a lista por **um tipo de registro por vez** (`Todos` ou um tipo entre Atividades,
   Pensamentos, Tensão, Ação, Meus Planos, Tarefas e Sobre mim), salvo na URL em `?tipo=...`:

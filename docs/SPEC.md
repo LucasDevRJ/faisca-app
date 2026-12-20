@@ -685,7 +685,7 @@ apagar ou criar registros. A psiquiatra continua com acesso de leitura (DEC-102)
   mantendo os contadores (`counts`) sempre com o total geral de cada área (DEC-123), e com o botão
   **"Carregar mais"** na tela quando houver página seguinte (DEC-139). Quando há **2 ou mais tipos**
   pendentes, a tela mostra um **filtro único por tipo** (`Todos` ou um tipo em `?tipo=...`, filtrado
-  também na API via `?type=...`, DEC-185): a pauta segue sempre visível no topo, o botão em lote
+  também na API via `?type=...`, DEC-186): a pauta segue sempre visível no topo, o botão em lote
   marca apenas os itens carregados do tipo filtrado, trocar o filtro limpa a seleção ativa no modo
   **Selecionar registros**, e zerar o tipo filtrado volta automaticamente para `Todos`. A lista de pacientes mostra quantos faltam ler de cada um, com quem tem
   algo para ler no topo, e o total de todos ("12 registros para ler, de 2 pacientes"). As marcas são da
