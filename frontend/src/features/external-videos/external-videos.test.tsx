@@ -3,7 +3,18 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderRoute } from '../../test/render';
 import { loggedIn, server } from '../../test/server';
-import { extractSharedLink, parseExternalLink, parseExternalVideoUrl } from './external-video';
+import {
+  extractSharedLink,
+  linkDraftErrors,
+  linksFromDrafts,
+  linksSummary,
+  newLinkDraft,
+  parseExternalLink,
+  parseExternalVideoUrl,
+  recordLinksOf,
+  type ExternalLink,
+} from './external-video';
+import { ExternalLinksList } from './external-links-list';
 import { ExternalVideoCard } from './external-video-card';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -219,5 +230,60 @@ describe('ExternalVideoCard com aviso de conteúdo sensível (DEC-181)', () => {
     renderWithQuery(card);
     expect(screen.getByRole('button', { name: 'Ver mesmo assim' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Carregar vídeo externo' })).not.toBeInTheDocument();
+  });
+});
+
+// Até 3 links por registro (DEC-185). Domínios de exemplo.
+describe('lista de links (DEC-185)', () => {
+  const music: ExternalLink = { url: 'https://musica.example.com/faixa/1', kind: 'MUSICA', sensitive: false, sensitiveReason: null };
+  const news: ExternalLink = { url: 'https://noticias.example.com/materia', kind: 'NOTICIA', sensitive: true, sensitiveReason: 'Cena forte' };
+
+  it('lê a lista da API e, sem ela, o link só de antes', () => {
+    expect(recordLinksOf({ externalLinks: [music, news], externalVideoUrl: music.url })).toEqual([music, news]);
+    expect(recordLinksOf({ externalVideoUrl: news.url, externalLinkKind: 'NOTICIA', externalLinkSensitive: true, externalLinkSensitiveReason: 'Cena forte' })).toEqual([news]);
+    expect(recordLinksOf({ externalVideoUrl: null })).toEqual([]);
+  });
+
+  it('resume quantos são e quantos têm aviso', () => {
+    expect(linksSummary([music])).toBe('1 link');
+    expect(linksSummary([music, news])).toBe('2 links · 1 com aviso');
+    expect(linksSummary([news, { ...music, sensitive: true }])).toBe('2 links · 2 com aviso');
+  });
+
+  it('confere e monta a lista como a API: sem vazios, sem repetidos, motivo só com aviso', () => {
+    const drafts = [
+      newLinkDraft({ url: 'https://noticias.example.com/materia?utm_source=zap', kind: 'NOTICIA', sensitive: true, sensitiveReason: ' Cena\n forte ' }),
+      newLinkDraft(),
+      newLinkDraft({ url: 'https://musica.example.com/faixa/1', kind: 'MUSICA', sensitiveReason: 'sobra' }),
+    ];
+    expect(linkDraftErrors(drafts)).toEqual({});
+    expect(linksFromDrafts(drafts)).toEqual([news, music]);
+
+    const repeated = [newLinkDraft({ url: news.url }), newLinkDraft({ url: `${news.url}?fbclid=x` })];
+    expect(linkDraftErrors(repeated)).toEqual({ 'externalLinks.1.url': 'Esse link já está no registro.' });
+    expect(linkDraftErrors([newLinkDraft({ url: 'http://localhost/' })])).toEqual({
+      'externalLinks.0.url': 'Use o link de um site, como https://exemplo.com.br.',
+    });
+    expect(linkDraftErrors([newLinkDraft({ url: news.url, sensitive: true, sensitiveReason: 'a'.repeat(101) })])).toEqual({
+      'externalLinks.0.sensitiveReason': 'O motivo pode ter até 100 caracteres.',
+    });
+  });
+
+  it('no cartão, um link só aparece como antes; com mais, o resumo e um bloco por link', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithQuery(<ExternalLinksList links={[music]} />);
+    expect(screen.queryByText(/1 link/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abrir em musica.example.com' })).toBeInTheDocument();
+    unmount();
+
+    renderWithQuery(<ExternalLinksList links={[music, news]} />);
+    expect(screen.getByText('2 links · 1 com aviso')).toBeInTheDocument();
+    const [first, second] = within(screen.getByRole('list', { name: 'Links do registro' })).getAllByRole('listitem');
+    expect(within(first!).getByRole('button', { name: 'Abrir em musica.example.com' })).toBeInTheDocument();
+    expect(within(second!).getByText('Conteúdo sensível')).toBeInTheDocument();
+    await user.click(within(second!).getByRole('button', { name: 'Ver mesmo assim' }));
+    expect(within(second!).getByRole('button', { name: 'Abrir em noticias.example.com' })).toBeInTheDocument();
+    expect(within(first!).queryByText('Conteúdo sensível')).not.toBeInTheDocument();
   });
 });

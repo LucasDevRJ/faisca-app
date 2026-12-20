@@ -284,9 +284,9 @@ describe('/tensao/novo', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]!.body).toMatchObject({
-      externalVideoUrl: 'https://podcast.example.com/ep/3',
-      externalLinkKind: 'PODCAST',
+      externalLinks: [{ url: 'https://podcast.example.com/ep/3', kind: 'PODCAST', sensitive: false, sensitiveReason: null }],
     });
+    expect(writes[0]!.body).not.toHaveProperty('externalVideoUrl');
   });
 
   it('salva sem hora (null) e volta para a semana com o aviso', async () => {
@@ -359,6 +359,54 @@ describe('/tensao/novo', () => {
 });
 
 describe('/tensao/:id/editar', () => {
+  it('com 2 links salvos (DEC-185): mostra os dois blocos e salva a lista; apagar todos manda []', async () => {
+    const episode = fakeTensionEpisode({
+      episodeDate: '2026-09-23',
+      externalLinks: [
+        { url: 'https://musica.example.com/faixa/1', kind: 'MUSICA', sensitive: false, sensitiveReason: null },
+        { url: 'https://noticias.example.com/materia', kind: 'NOTICIA', sensitive: true, sensitiveReason: 'Cena forte' },
+      ],
+      externalVideoUrl: 'https://musica.example.com/faixa/1',
+      externalLinkKind: 'MUSICA',
+    });
+    server.use(http.get('*/api/tension-episodes/:id', () => HttpResponse.json({ tensionEpisode: episode })));
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute(`/tensao/${episode.id}/editar`);
+
+    const first = await screen.findByLabelText('Link 1 (opcional)');
+    expect(first).toHaveValue('https://musica.example.com/faixa/1');
+    const secondBlock = screen.getByLabelText('Link 2 (opcional)').closest<HTMLElement>('[data-link-id]')!;
+    expect(within(secondBlock).getByRole('checkbox', { name: /Pôr aviso de conteúdo sensível/ })).toBeChecked();
+    expect(within(secondBlock).getByLabelText('Motivo do aviso (opcional)')).toHaveValue('Cena forte');
+
+    await user.click(screen.getByRole('button', { name: 'Descer o link 1' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({
+      externalLinks: [
+        { url: 'https://noticias.example.com/materia', kind: 'NOTICIA', sensitive: true, sensitiveReason: 'Cena forte' },
+        { url: 'https://musica.example.com/faixa/1', kind: 'MUSICA', sensitive: false, sensitiveReason: null },
+      ],
+    });
+  });
+
+  it('tirar os links na edição manda a lista vazia (DEC-185)', async () => {
+    const episode = fakeTensionEpisode({
+      episodeDate: '2026-09-23',
+      externalLinks: [{ url: 'https://musica.example.com/faixa/1', kind: null, sensitive: false, sensitiveReason: null }],
+    });
+    server.use(http.get('*/api/tension-episodes/:id', () => HttpResponse.json({ tensionEpisode: episode })));
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute(`/tensao/${episode.id}/editar`);
+
+    await user.click(await screen.findByRole('button', { name: 'Limpar link' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({ externalLinks: [] });
+  });
+
   it('carrega o episódio, apaga a hora e salva', async () => {
     const episode = fakeTensionEpisode({ episodeDate: '2026-09-23', episodeTime: '10:00' });
     server.use(http.get('*/api/tension-episodes/:id', () => HttpResponse.json({ tensionEpisode: episode })));
@@ -395,8 +443,7 @@ describe('/tensao/:id/editar', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]!.body).toMatchObject({
-      externalVideoUrl: 'https://musica.example.com/faixa/1',
-      externalLinkKind: null,
+      externalLinks: [{ url: 'https://musica.example.com/faixa/1', kind: null, sensitive: false, sensitiveReason: null }],
     });
   });
 
@@ -420,7 +467,9 @@ describe('/tensao/:id/editar', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]!.body).toMatchObject({ externalLinkSensitive: false, externalLinkSensitiveReason: null });
+    expect(writes[0]!.body).toMatchObject({
+      externalLinks: [{ url: 'https://noticias.example.com/materia', kind: null, sensitive: false, sensitiveReason: null }],
+    });
   });
 
   it('na semana, o episódio com aviso mostra o motivo e esconde o link', async () => {

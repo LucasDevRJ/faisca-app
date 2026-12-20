@@ -350,8 +350,7 @@ describe('/pensamentos/novo', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]!.body).toMatchObject({
-      externalVideoUrl: 'https://musica.example.com/faixa/1',
-      externalLinkKind: 'MUSICA',
+      externalLinks: [{ url: 'https://musica.example.com/faixa/1', kind: 'MUSICA', sensitive: false, sensitiveReason: null }],
     });
   });
 
@@ -378,9 +377,9 @@ describe('/pensamentos/novo', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]!.body).toMatchObject({
-      externalVideoUrl: 'https://noticias.example.com/materia',
-      externalLinkSensitive: true,
-      externalLinkSensitiveReason: 'Notícia de acidente',
+      externalLinks: [
+        { url: 'https://noticias.example.com/materia', kind: null, sensitive: true, sensitiveReason: 'Notícia de acidente' },
+      ],
     });
   });
 
@@ -411,6 +410,147 @@ describe('/pensamentos/novo', () => {
 
     expect((await screen.findAllByText('Use o link de um site, como https://exemplo.com.br.')).length).toBeGreaterThan(0);
     expect(writes).toEqual([]);
+  });
+
+  it('até 3 links (DEC-185): adiciona, muda a ordem, remove e manda a lista na ordem da tela', async () => {
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute('/pensamentos/novo?dia=2026-09-23');
+
+    await fillAll(user);
+    expect(screen.queryByRole('button', { name: /Adicionar outro link/ })).not.toBeInTheDocument();
+    // Só aparece depois que o link é reconhecido.
+    const firstInput = screen.getByLabelText('Link do que aconteceu (opcional)');
+    await user.type(firstInput, 'isso não é um link');
+    expect(screen.queryByRole('button', { name: /Adicionar outro link/ })).not.toBeInTheDocument();
+    await user.clear(firstInput);
+    await user.type(firstInput, 'https://noticias.example.com/materia');
+    await user.click(screen.getByRole('button', { name: /Adicionar outro link/ }));
+    expect(await screen.findByText('Link 2 adicionado.')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Links do que aconteceu' })).toBeInTheDocument();
+
+    // O bloco novo ganha o foco, e cada bloco passa a ter número, ordem e "Remover".
+    const second = screen.getByLabelText('Link 2 (opcional)');
+    await waitFor(() => expect(second).toHaveFocus());
+    expect(screen.getByLabelText('Link 1 (opcional)')).toHaveValue('https://noticias.example.com/materia');
+    expect(screen.queryByRole('button', { name: 'Limpar link' })).not.toBeInTheDocument();
+    await user.type(second, 'https://musica.example.com/faixa/1');
+    const secondBlock = second.closest<HTMLElement>('[data-link-id]')!;
+    await user.click(within(secondBlock).getByRole('button', { name: 'Música' }));
+    await user.click(screen.getByRole('button', { name: /Adicionar outro link/ }));
+    await user.type(screen.getByLabelText('Link 3 (opcional)'), 'https://youtu.be/dQw4w9WgXcQ');
+
+    // No limite de 3, o botão de adicionar sai.
+    expect(screen.queryByRole('button', { name: /Adicionar outro link/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Subir o link 3' }));
+    expect(await screen.findByText('O link 3 agora é o link 2.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Link 2 (opcional)')).toHaveValue('https://youtu.be/dQw4w9WgXcQ');
+    expect(screen.getByLabelText('Link 3 (opcional)')).toHaveValue('https://musica.example.com/faixa/1');
+    // O botão usado continua com o foco quando ainda existe.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Subir o link 2' })).toHaveFocus());
+
+    await user.click(screen.getByRole('button', { name: 'Remover este link (link 1)' }));
+    expect(await screen.findByText('Link 1 removido.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Link 1 (opcional)')).toHaveValue('https://youtu.be/dQw4w9WgXcQ');
+    // O foco vai para o link que ocupou o lugar do removido.
+    await waitFor(() => expect(screen.getByLabelText('Link 1 (opcional)')).toHaveFocus());
+    expect(screen.getByRole('button', { name: /Adicionar outro link/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({
+      externalLinks: [
+        { url: 'https://youtu.be/dQw4w9WgXcQ', kind: null, sensitive: false, sensitiveReason: null },
+        { url: 'https://musica.example.com/faixa/1', kind: 'MUSICA', sensitive: false, sensitiveReason: null },
+      ],
+    });
+  });
+
+  it('link repetido no mesmo registro aparece como erro e não é enviado (DEC-185)', async () => {
+    const writes = recordWrites();
+    const user = userEvent.setup();
+    renderRoute('/pensamentos/novo?dia=2026-09-23');
+
+    await fillAll(user);
+    await user.type(screen.getByLabelText('Link do que aconteceu (opcional)'), 'https://noticias.example.com/materia');
+    await user.click(screen.getByRole('button', { name: /Adicionar outro link/ }));
+    await user.type(screen.getByLabelText('Link 2 (opcional)'), 'https://noticias.example.com/materia?utm_source=zap');
+    await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+
+    expect(await screen.findByText('Esse link já está no registro.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Link 2 (opcional)')).toHaveAccessibleDescription(/Esse link já está no registro\./);
+    expect(writes).toEqual([]);
+  });
+
+  it('erro da API num dos links aparece no link certo (DEC-185)', async () => {
+    recordWrites({
+      'POST /thought-records': () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Confira os campos.',
+              issues: [{ path: 'externalLinks.1.url', message: 'Esse link já está no registro.' }],
+            },
+          },
+          { status: 400 },
+        ),
+    });
+    const user = userEvent.setup();
+    renderRoute('/pensamentos/novo?dia=2026-09-23');
+
+    await fillAll(user);
+    await user.type(screen.getByLabelText('Link do que aconteceu (opcional)'), 'https://noticias.example.com/materia');
+    await user.click(screen.getByRole('button', { name: /Adicionar outro link/ }));
+    await user.type(screen.getByLabelText('Link 2 (opcional)'), 'https://musica.example.com/faixa/1');
+    await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Link 2 (opcional)')).toHaveAccessibleDescription(/Esse link já está no registro\./),
+    );
+    expect(screen.getByLabelText('Link 1 (opcional)')).not.toHaveAccessibleDescription(/já está no registro/);
+  });
+
+  it('bloco vazio no meio sai ao salvar, e o erro da API cai no link certo (DEC-185)', async () => {
+    const writes = recordWrites({
+      'POST /thought-records': () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Confira os campos.',
+              issues: [{ path: 'externalLinks.1.url', message: 'Esse link já está no registro.' }],
+            },
+          },
+          { status: 400 },
+        ),
+    });
+    const user = userEvent.setup();
+    renderRoute('/pensamentos/novo?dia=2026-09-23');
+
+    await fillAll(user);
+    await user.type(screen.getByLabelText('Link do que aconteceu (opcional)'), 'https://noticias.example.com/materia');
+    await user.click(screen.getByRole('button', { name: /Adicionar outro link/ }));
+    await user.type(screen.getByLabelText('Link 2 (opcional)'), 'https://musica.example.com/faixa/1');
+    await user.click(screen.getByRole('button', { name: /Adicionar outro link/ }));
+    await user.type(screen.getByLabelText('Link 3 (opcional)'), 'https://social.example.com/post/1');
+    await user.clear(screen.getByLabelText('Link 2 (opcional)'));
+    await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({
+      externalLinks: [
+        { url: 'https://noticias.example.com/materia' },
+        { url: 'https://social.example.com/post/1' },
+      ],
+    });
+    // O bloco vazio saiu: o link 2 da tela é o mesmo link 2 enviado, e o erro aparece nele.
+    await waitFor(() =>
+      expect(screen.getByLabelText('Link 2 (opcional)')).toHaveAccessibleDescription(/Esse link já está no registro\./),
+    );
+    expect(screen.getByLabelText('Link 2 (opcional)')).toHaveValue('https://social.example.com/post/1');
+    expect(screen.queryByLabelText('Link 3 (opcional)')).not.toBeInTheDocument();
   });
 
   it('erro da API aparece no formulário, sem perder o que foi escrito', async () => {

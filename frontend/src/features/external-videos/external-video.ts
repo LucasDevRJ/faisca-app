@@ -321,3 +321,117 @@ export const SENSITIVE_REASON_SUGGESTIONS = ['Violência', 'Morte ou luto', 'Aut
 export function normalizeSensitiveReason(value: string): string {
   return value.replace(/\p{Cf}/gu, '').replace(/[\s\p{Cc}]+/gu, ' ').trim();
 }
+
+// Até 3 links por registro (DEC-185), cada um com tipo e aviso próprios. Mesmos limites da API.
+export const EXTERNAL_LINKS_MAX = 3;
+export const DUPLICATE_LINK_MESSAGE = 'Esse link já está no registro.';
+
+export type ExternalLink = {
+  url: string;
+  kind: ExternalLinkKind | null;
+  sensitive: boolean;
+  sensitiveReason: string | null;
+};
+
+// O que a API devolve de um registro: a lista e, até a limpeza, os campos de um link só (o primeiro).
+type RecordWithLinks = {
+  externalLinks?: ExternalLink[];
+  externalVideoUrl?: string | null;
+  externalLinkKind?: ExternalLinkKind | null;
+  externalLinkSensitive?: boolean;
+  externalLinkSensitiveReason?: string | null;
+};
+
+// Os links do registro, na ordem da pessoa. Sem a lista (resposta de antes da DEC-185), o link só.
+export function recordLinksOf(record: RecordWithLinks): ExternalLink[] {
+  if (record.externalLinks) return record.externalLinks;
+  if (!record.externalVideoUrl) return [];
+  return [
+    {
+      url: record.externalVideoUrl,
+      kind: record.externalLinkKind ?? null,
+      sensitive: record.externalLinkSensitive ?? false,
+      sensitiveReason: record.externalLinkSensitiveReason ?? null,
+    },
+  ];
+}
+
+// "3 links · 1 com aviso": quantos são e quantos estão escondidos, antes de abrir algum.
+export function linksSummary(links: ExternalLink[]): string {
+  const warned = links.filter((link) => link.sensitive).length;
+  const total = `${links.length} ${links.length === 1 ? 'link' : 'links'}`;
+  return warned > 0 ? `${total} · ${warned} com aviso` : total;
+}
+
+// Um link no formulário. O id só serve para o React manter cada bloco no lugar ao mudar a ordem.
+export type LinkDraft = {
+  id: string;
+  url: string;
+  kind: ExternalLinkKind | null;
+  sensitive: boolean;
+  reason: string;
+};
+
+let draftSequence = 0;
+
+export function newLinkDraft(link?: Partial<ExternalLink>): LinkDraft {
+  draftSequence += 1;
+  return {
+    id: `link-${draftSequence}`,
+    url: link?.url ?? '',
+    kind: link?.kind ?? null,
+    sensitive: link?.sensitive ?? false,
+    reason: link?.sensitiveReason ?? '',
+  };
+}
+
+// Os links do formulário. Sempre ao menos um bloco, vazio quando não há link.
+export function linkDraftsFrom(links: ExternalLink[]): LinkDraft[] {
+  return links.length > 0 ? links.map((link) => newLinkDraft(link)) : [newLinkDraft()];
+}
+
+// Confere cada link como a API: link válido, motivo no limite e sem repetir no mesmo registro.
+// As chaves seguem os erros da API (externalLinks.1.url), para os dois aparecerem no mesmo lugar.
+export function linkDraftErrors(drafts: LinkDraft[]): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const seen = new Set<string>();
+  drafts.forEach((draft, index) => {
+    const trimmed = draft.url.trim();
+    if (!trimmed) return;
+    const parsed = parseExternalLink(trimmed);
+    if (!parsed) {
+      errors[`externalLinks.${index}.url`] = INVALID_EXTERNAL_LINK_MESSAGE;
+      return;
+    }
+    if (seen.has(parsed.normalizedUrl)) errors[`externalLinks.${index}.url`] = DUPLICATE_LINK_MESSAGE;
+    seen.add(parsed.normalizedUrl);
+    if (draft.sensitive && normalizeSensitiveReason(draft.reason).length > SENSITIVE_REASON_MAX) {
+      errors[`externalLinks.${index}.sensitiveReason`] = `O motivo pode ter até ${SENSITIVE_REASON_MAX} caracteres.`;
+    }
+  });
+  return errors;
+}
+
+// O que vai para a API: só os blocos com link, na ordem da tela. Sem link, o tipo e o aviso saem.
+export function linksFromDrafts(drafts: LinkDraft[]): ExternalLink[] {
+  return drafts.flatMap((draft) => {
+    const parsed = draft.url.trim() ? parseExternalLink(draft.url.trim()) : null;
+    if (!parsed) return [];
+    return [
+      {
+        url: parsed.normalizedUrl,
+        kind: draft.kind,
+        sensitive: draft.sensitive,
+        sensitiveReason: draft.sensitive ? normalizeSensitiveReason(draft.reason) || null : null,
+      },
+    ];
+  });
+}
+
+// Tira os blocos vazios ao salvar, para a posição na tela ser a mesma da lista enviada: assim um
+// erro da API em externalLinks.N aparece no link certo. Sempre sobra um bloco.
+export function compactLinkDrafts(drafts: LinkDraft[]): LinkDraft[] {
+  const filled = drafts.filter((draft) => draft.url.trim());
+  if (filled.length === drafts.length) return drafts;
+  return filled.length > 0 ? filled : [drafts[0] ?? newLinkDraft()];
+}

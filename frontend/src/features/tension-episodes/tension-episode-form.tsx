@@ -11,13 +11,14 @@ import { useAccessibility } from '../profile/use-profile';
 import { FIELD_TEXT, TEXT_MAX } from './tension-episode-labels';
 import type { TensionEpisode, TensionEpisodeInput } from './tension-episodes-api';
 import {
-  INVALID_EXTERNAL_LINK_MESSAGE,
-  parseExternalLink,
-  normalizeSensitiveReason,
-  SENSITIVE_REASON_MAX,
-  type ExternalLinkKind,
+  linkDraftErrors,
+  compactLinkDrafts,
+  linkDraftsFrom,
+  linksFromDrafts,
+  recordLinksOf,
+  type LinkDraft,
 } from '../external-videos/external-video';
-import { ExternalVideoField } from '../external-videos/external-video-field';
+import { ExternalLinksField } from '../external-videos/external-links-field';
 
 type TextKey = 'situation' | 'behavior' | 'consequence';
 const TEXT_FIELDS: TextKey[] = ['situation', 'behavior', 'consequence'];
@@ -67,10 +68,16 @@ export function TensionEpisodeForm({
     behavior: initial?.behavior ?? '',
     consequence: initial?.consequence ?? '',
   });
-  const [externalVideoUrl, setExternalVideoUrl] = useState(initial?.externalVideoUrl ?? initialExternalVideoUrl ?? '');
-  const [linkKind, setLinkKind] = useState<ExternalLinkKind | null>(initial?.externalLinkKind ?? null);
-  const [linkSensitive, setLinkSensitive] = useState(initial?.externalLinkSensitive ?? false);
-  const [sensitiveReason, setSensitiveReason] = useState(initial?.externalLinkSensitiveReason ?? '');
+  // Até 3 links (DEC-185); o link compartilhado de outro app entra como o primeiro.
+  const [linkDrafts, setLinkDrafts] = useState<LinkDraft[]>(() =>
+    linkDraftsFrom(
+      initial
+        ? recordLinksOf(initial)
+        : initialExternalVideoUrl
+          ? [{ url: initialExternalVideoUrl, kind: null, sensitive: false, sensitiveReason: null }]
+          : [],
+    ),
+  );
   const [scores, setScores] = useState<Record<ScoreKey, number | null>>({
     tensionLevel: initial?.tensionLevel ?? null,
     vocalizeUrge: initial?.vocalizeUrge ?? null,
@@ -90,13 +97,7 @@ export function TensionEpisodeForm({
       if (!value) next[key] = EMPTY_MESSAGE[key];
       else if (value.length > TEXT_MAX) next[key] = `Este campo pode ter até ${TEXT_MAX} caracteres.`;
     }
-    const videoTrimmed = externalVideoUrl.trim();
-    if (videoTrimmed && !parseExternalLink(videoTrimmed)) {
-      next.externalVideoUrl = INVALID_EXTERNAL_LINK_MESSAGE;
-    }
-    if (videoTrimmed && linkSensitive && normalizeSensitiveReason(sensitiveReason).length > SENSITIVE_REASON_MAX) {
-      next.externalLinkSensitiveReason = `O motivo pode ter até ${SENSITIVE_REASON_MAX} caracteres.`;
-    }
+    Object.assign(next, linkDraftErrors(linkDrafts));
     for (const key of ['tensionLevel', 'vocalizeUrge'] as const) {
       if (scores[key] === null) next[key] = 'Escolha um número de 0 a 10.';
     }
@@ -136,20 +137,14 @@ export function TensionEpisodeForm({
       return;
     }
 
-    const parsedVideo = externalVideoUrl.trim() ? parseExternalLink(externalVideoUrl.trim()) : null;
+    const links = linksFromDrafts(linkDrafts);
+    setLinkDrafts(compactLinkDrafts);
     onSubmit({
       episodeDate: date,
       episodeTime: time || null,
       situation: texts.situation.trim(),
-      // Sem link, a API apaga o tipo junto (DEC-180).
-      ...(parsedVideo
-        ? {
-            externalVideoUrl: parsedVideo.normalizedUrl,
-            externalLinkKind: linkKind,
-            externalLinkSensitive: linkSensitive,
-            externalLinkSensitiveReason: linkSensitive ? normalizeSensitiveReason(sensitiveReason) || null : null,
-          }
-        : initial && { externalVideoUrl: null }),
+      // A lista inteira, na ordem da tela (DEC-185). Na edição vai sempre: vazia apaga os links.
+      ...((links.length > 0 || initial) && { externalLinks: links }),
       tensionLevel: scores.tensionLevel!,
       vocalizeUrge: scores.vocalizeUrge!,
       behavior: texts.behavior.trim(),
@@ -215,18 +210,7 @@ export function TensionEpisodeForm({
             />
           </div>
           {textArea('situation')}
-          <ExternalVideoField
-            value={externalVideoUrl}
-            onChange={setExternalVideoUrl}
-            kind={linkKind}
-            onKindChange={setLinkKind}
-            sensitive={linkSensitive}
-            onSensitiveChange={setLinkSensitive}
-            reason={sensitiveReason}
-            onReasonChange={setSensitiveReason}
-            reasonError={fieldError('externalLinkSensitiveReason')}
-            error={fieldError('externalVideoUrl')}
-          />
+          <ExternalLinksField drafts={linkDrafts} onChange={setLinkDrafts} fieldError={fieldError} />
         </>
       )}
 

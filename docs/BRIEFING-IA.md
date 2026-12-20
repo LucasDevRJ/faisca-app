@@ -91,10 +91,12 @@ Na prática clínica tradicional:
   - **Reestruturação cognitiva (Explicação alternativa + Como me sinto agora):**
     - A pessoa pode escrever uma **explicação alternativa** (outro jeito de olhar para a situação) e reavaliar a intensidade de cada emoção (**"Como me sinto agora"**), vendo no cartão o antes e o depois (`8 → 4`) e a alternativa destacada num bloco suave cor pêssego.
     - Como na vida real muitas vezes só conseguimos pensar numa alternativa quando a emoção baixa, o Faísca permite **adicionar a explicação alternativa depois do dia do registro, uma única vez, até o horário da próxima consulta agendada**.
+  - **Links do que aconteceu:** até **3 links** por registro (vídeo, post, notícia, música ou outro site), na ordem que a pessoa escolher, cada um com o tipo e um **aviso de conteúdo sensível** opcional, com motivo. Nada carrega sozinho: o vídeo só aparece com um toque, e outros sites abrem fora do app depois de uma confirmação. Com o aviso, o link fica escondido até alguém tocar em *"Ver mesmo assim"*, também na visão da profissional.
 
 - **Episódios de tensão:**
   - Para registrar momentos de tensão física/emocional ou tiques vocais/de ansiedade.
   - Campos: **dia**, **hora** (opcional, para quem não lembra a hora exata), **situação**, **tensão no corpo** (0 a 10), **vontade de vocalizar** (0 a 10 — falar, gritar ou se movimentar para expressar a ansiedade), **o que fez** e **o que aconteceu depois**.
+  - Aceita os mesmos **links do que aconteceu** do Registro de Pensamentos (até 3, com tipo e aviso de conteúdo sensível).
   - No fim da tela, um **gráfico de linha** mostra a evolução da tensão e da vontade de vocalizar ao longo do período, marcando os dias em que houve consulta.
 - **Ação (Prazer, Conexão e Realização):**
   - Ações intencionais que a pessoa escolhe fazer no ciclo, divididas em três categorias claras:

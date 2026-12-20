@@ -81,6 +81,7 @@ export function NewThoughtRecordPage() {
     ...repeated.data,
     situationDate: today,
     situation: '',
+    externalLinks: [],
     externalVideoUrl: null,
     externalLinkKind: null,
     externalLinkSensitive: false,
