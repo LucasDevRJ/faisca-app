@@ -19,6 +19,7 @@ import {
   singleLinkFields,
 } from '../../lib/record-external-links.js';
 import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { saveRecordMentions } from '../record-links/record-mentions.service.js';
 import {
   TENSION_EPISODES_MAX,
   type CreateTensionEpisodeInput,
@@ -166,6 +167,7 @@ export function createTensionEpisodesService() {
       externalLinkKind,
       externalLinkSensitive,
       externalLinkSensitiveReason,
+      mentions,
       ...rest
     } = input;
     const links =
@@ -201,6 +203,7 @@ export function createTensionEpisodesService() {
         userId, sourceType: 'TENSION_EPISODE', sourceId: rootId,
         targetType: 'TENSION_EPISODE', targetId: created.id, kind: 'REPETITION',
       } });
+      await saveRecordMentions(tx, userId, 'TENSION_EPISODE', created.id, rest, mentions);
       return created;
     });
     return toPublicTensionEpisode(episode);
@@ -218,6 +221,7 @@ export function createTensionEpisodesService() {
       externalLinkKind,
       externalLinkSensitive,
       externalLinkSensitiveReason,
+      mentions,
       ...rest
     } = input;
     const singleLink = { externalVideoUrl, externalLinkKind, externalLinkSensitive, externalLinkSensitiveReason };
@@ -231,6 +235,7 @@ export function createTensionEpisodesService() {
     }
 
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       // A escrita condicional também trava a linha: outra edição ao mesmo tempo espera esta terminar,
       // e os links lidos abaixo são os que valem.
       const { count } = await tx.tensionEpisode.updateMany({
@@ -245,6 +250,7 @@ export function createTensionEpisodesService() {
       });
       if (count === 0) throw await conflictAfterRace(id, tx);
       await saveRecordLinks(tx, { tensionEpisodeId: id }, externalLinks, singleLink);
+      await saveRecordMentions(tx, userId, 'TENSION_EPISODE', id, rest, mentions);
     });
 
     return toPublicTensionEpisode(
@@ -257,6 +263,7 @@ export function createTensionEpisodesService() {
     if (!isEditable(episode.createdAt)) throw tensionEpisodeLocked();
 
     await prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       const { count } = await tx.tensionEpisode.deleteMany({ where: stillEditable(userId, id) });
       if (count === 0) throw await conflictAfterRace(id, tx);
       await removeRecordLinks(tx, userId, 'TENSION_EPISODE', id);

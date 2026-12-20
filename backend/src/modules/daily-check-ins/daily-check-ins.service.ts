@@ -11,6 +11,7 @@ import {
 import { prisma } from '../../lib/prisma.js';
 import { hasBoxContent } from '../record-links/record-access.js';
 import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { recordMentionVersion, saveRecordMentions } from '../record-links/record-mentions.service.js';
 import { CHECK_IN_WINDOW_DAYS, type CheckInInput } from './daily-check-ins.schema.js';
 
 // Sono, humor e remédio (DEC-107). Um registro por dia; a noite pertence ao dia em que a pessoa
@@ -59,15 +60,16 @@ function toPublicCheckIn(row: DailyCheckIn, today: string) {
 }
 
 export type PublicCheckIn = ReturnType<typeof toPublicCheckIn>;
-type OwnedCheckIn = PublicCheckIn & { id: string };
+type OwnedCheckIn = PublicCheckIn & { id: string; mentionVersion?: string };
 
 // Na profissional: o sono e o humor só com a área Sono e humor, e o remédio só com a área Remédio
 // (DEC-107). Um dia que fica vazio para ela sai da lista, e nada aparece como editável.
-export function checkInsForProfessional(checkIns: OwnedCheckIn[], sharedAreas: SharedArea[]): PublicCheckIn[] {
+export function checkInsForProfessional(checkIns: OwnedCheckIn[], sharedAreas: SharedArea[]): (PublicCheckIn & { id?: string; mentionVersion?: string })[] {
   const sleepMood = sharedAreas.includes('SLEEP_MOOD');
   const medication = sharedAreas.includes('MEDICATION');
   return checkIns
-    .map(({ id: _id, ...checkIn }) => ({
+    .map(({ id, mentionVersion, ...checkIn }) => ({
+      ...(sleepMood && checkIn.moodWord !== null && { id, mentionVersion }),
       ...checkIn,
       ...(!sleepMood && {
         bedTime: null,
@@ -105,7 +107,7 @@ export function createDailyCheckInsService() {
       orderBy: { checkInDate: 'asc' },
     });
     const today = todayInAppZone();
-    return rows.map((row) => ({ id: row.id, ...toPublicCheckIn(row, today) }));
+    return rows.map((row) => ({ id: row.id, mentionVersion: recordMentionVersion('SLEEP_MOOD', row), ...toPublicCheckIn(row, today) }));
   }
 
   // PUT do dia inteiro: cria ou troca o registro daquele dia.
@@ -130,8 +132,12 @@ export function createDailyCheckInsService() {
       });
       const cleared = (['SLEEP_MOOD', 'MEDICATION'] as const).filter((type) => !hasBoxContent(type, saved));
       if (cleared.length > 0) {
-        await tx.recordShare.deleteMany({ where: { recordType: { in: cleared }, recordId: saved.id, link: { patientId: userId } } });
+        for (const type of cleared) {
+          // A outra caixa ainda pode existir no mesmo dia, mas esta referência ficou sem destino.
+          await removeRecordLinks(tx, userId, type, saved.id);
+        }
       }
+      await saveRecordMentions(tx, userId, 'SLEEP_MOOD', saved.id, data, input.mentions);
       return saved;
     });
     let row: DailyCheckIn;

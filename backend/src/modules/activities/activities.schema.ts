@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { recordMentionsSchema } from '../record-links/record-mentions.schema.js';
 import { daysBetween } from '../../lib/dates.js';
 
 // Limites da DEC-028. Os mesmos valores estão nos CHECKs da migration.
@@ -36,12 +37,13 @@ const observationSchema = z
 // Objetos estritos: campo que não pertence ao estado (ex.: prazer numa PLANEJADA) é erro,
 // em vez de ser ignorado em silêncio.
 export const createActivitySchema = z.discriminatedUnion('status', [
-  z.strictObject({ status: z.literal('PLANEJADA'), name: nameSchema, activityDate: dateSchema }),
+  z.strictObject({ status: z.literal('PLANEJADA'), name: nameSchema, activityDate: dateSchema, mentions: recordMentionsSchema }),
   z.strictObject({
     status: z.literal('PENDENTE'),
     name: nameSchema,
     activityDate: dateSchema,
     wantBefore: scoreSchema,
+    mentions: recordMentionsSchema,
   }),
   z.strictObject({
     status: z.literal('CONCLUIDA'),
@@ -51,6 +53,7 @@ export const createActivitySchema = z.discriminatedUnion('status', [
     pleasure: scoreSchema,
     achievement: scoreSchema,
     observation: observationSchema,
+    mentions: recordMentionsSchema,
   }),
 ]);
 
@@ -70,9 +73,10 @@ export const completeActivitySchema = z.strictObject({
   pleasure: scoreSchema,
   achievement: scoreSchema,
   observation: observationSchema,
+  mentions: recordMentionsSchema,
 });
 
-export const notDoneActivitySchema = z.strictObject({ observation: observationSchema });
+export const notDoneActivitySchema = z.strictObject({ observation: observationSchema, mentions: recordMentionsSchema });
 
 // "Pedir para ler" (DEC-147): true pede (ou pede de novo), false desfaz.
 export const readRequestSchema = z.strictObject({

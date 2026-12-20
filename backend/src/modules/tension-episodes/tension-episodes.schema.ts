@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { recordMentionsSchema } from '../record-links/record-mentions.schema.js';
 import {
   externalLinkKindSchema,
   externalLinkSensitiveReasonSchema,
@@ -66,6 +67,7 @@ export const createTensionEpisodeSchema = z
     externalLinkSensitiveReason: fields.externalLinkSensitiveReason.optional(),
     externalLinks: fields.externalLinks.optional(),
     repeatFromId: z.uuid().optional(),
+    mentions: recordMentionsSchema,
   })
   .refine(LINKS_OR_SINGLE_LINK_REFINE.check, LINKS_OR_SINGLE_LINK_REFINE.params)
   .refine(LINK_KIND_REFINE.check, LINK_KIND_REFINE.params)
@@ -90,6 +92,7 @@ export const updateTensionEpisodeSchema = z
     vocalizeUrge: fields.vocalizeUrge.optional(),
     behavior: fields.behavior.optional(),
     consequence: fields.consequence.optional(),
+    mentions: recordMentionsSchema,
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     error: 'Nada para alterar.',

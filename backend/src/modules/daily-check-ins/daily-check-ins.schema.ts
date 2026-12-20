@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { recordMentionsSchema } from '../record-links/record-mentions.schema.js';
 import { listQuerySchema, THERAPIST_LIST_MAX_DAYS } from '../activities/activities.schema.js';
 
 // Sono, humor e remédio (DEC-107). Os números do CHECK da migration e do front precisam ser iguais.
@@ -39,6 +40,7 @@ export const checkInSchema = z
       .nullable()
       .optional(),
     medication: z.enum(MEDICATION_ANSWERS, { error: 'Escolha uma das respostas.' }).nullable().optional(),
+    mentions: recordMentionsSchema,
   })
   .refine((input) => Boolean(input.bedTime) === Boolean(input.wakeTime), {
     error: 'Informe a hora em que deitou e a hora em que acordou.',

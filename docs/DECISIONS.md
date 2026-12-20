@@ -4002,6 +4002,22 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** o filtro é de seleção única (um tipo por vez); combinar múltiplos tipos ao
   mesmo tempo fica para depois, se fizer falta.
 
+## DEC-187 — Menções a outros registros no texto (#222) (19/12/2026)
+
+**Decisão.** Permitir referências inseridas pelo paciente nos campos narrativos dos registros
+ligáveis, usando o seletor existente. Cada menção guarda a posição no texto, o campo e a ligação
+entre os dois registros, em tabela própria. O texto permanece separado dos metadados. A ligação é
+criada junto com a gravação do registro e reutilizada se já existir. Remover uma menção conserva
+a ligação; desligar ou apagar o destino remove as referências. A API aplica as permissões e os
+aceites da DEC-111 em toda leitura, inclusive para a profissional.
+
+**Motivo.** Permitir ao paciente relacionar registros no contexto em que os escreveu, com acesso
+direto ao original e sem duplicar conteúdo de outra área.
+
+**Limite conhecido.** Até 50 menções por registro. Os títulos, datas, notas e outros campos
+estruturados continuam com suas regras de preenchimento. Clientes antigos que alterem o texto
+sem atualizar as posições descartam as menções daquele campo; as ligações permanecem. Sem IA.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

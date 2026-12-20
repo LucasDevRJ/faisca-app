@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { recordMentionsSchema } from '../record-links/record-mentions.schema.js';
 import { Emotion } from '../../generated/prisma/enums.js';
 import {
   externalLinkKindSchema,
@@ -110,6 +111,7 @@ export const createThoughtRecordSchema = z
     externalLinks: fields.externalLinks.optional(),
     alternativeExplanation: fields.alternativeExplanation.optional(),
     repeatFromId: z.uuid().optional(),
+    mentions: recordMentionsSchema,
   })
   .refine(LINKS_OR_SINGLE_LINK_REFINE.check, LINKS_OR_SINGLE_LINK_REFINE.params)
   .refine(LINK_KIND_REFINE.check, LINK_KIND_REFINE.params)
@@ -140,6 +142,7 @@ export const updateThoughtRecordSchema = z
     behavior: fields.behavior.optional(),
     consequence: fields.consequence.optional(),
     alternativeExplanation: fields.alternativeExplanation.nullable().optional(),
+    mentions: recordMentionsSchema,
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     error: 'Nada para alterar.',
@@ -154,6 +157,7 @@ export const updateThoughtRecordSchema = z
 // consulta. A reavaliação é opcional e, se vier, cobre todas as emoções do registro.
 export const addAlternativeSchema = z.strictObject({
   alternativeExplanation: fields.alternativeExplanation,
+  mentions: recordMentionsSchema,
   emotionsAfter: z
     .array(
       z.strictObject({

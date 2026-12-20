@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { recordMentionsSchema } from '../record-links/record-mentions.schema.js';
 import { LIST_MAX_DAYS, THERAPIST_LIST_MAX_DAYS, listQuerySchema } from '../activities/activities.schema.js';
 
 // Ação (SPEC, "Ação"; DEC-051). Os limites de texto são os das atividades, também no CHECK do banco.
@@ -43,13 +44,14 @@ const base = {
 export const createActionSchema = z.discriminatedUnion(
   'status',
   [
-    z.strictObject({ status: z.literal('PLANEJADA'), ...base }),
+    z.strictObject({ status: z.literal('PLANEJADA'), ...base, mentions: recordMentionsSchema }),
     z.strictObject({
       status: z.literal('AVALIADA'),
       ...base,
       pleasure: scoreSchema,
       achievement: scoreSchema,
       observation: observationSchema,
+      mentions: recordMentionsSchema,
     }),
   ],
   { error: 'Diga se a ação é planejada ou já foi feita.' },
@@ -69,6 +71,7 @@ export const evaluateActionSchema = z.strictObject({
   pleasure: scoreSchema,
   achievement: scoreSchema,
   observation: observationSchema,
+  mentions: recordMentionsSchema,
 });
 
 export const correctActionSchema = z.strictObject({
@@ -76,9 +79,10 @@ export const correctActionSchema = z.strictObject({
   pleasure: scoreSchema,
   achievement: scoreSchema,
   observation: observationSchema,
+  mentions: recordMentionsSchema,
 });
 
-export const notDoneActionSchema = z.strictObject({ observation: observationSchema });
+export const notDoneActionSchema = z.strictObject({ observation: observationSchema, mentions: recordMentionsSchema });
 
 export const actionIdSchema = z.object({ id: z.uuid({ error: 'Ação inválida.' }) });
 

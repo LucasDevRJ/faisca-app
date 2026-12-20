@@ -15,6 +15,8 @@ export async function removeRecordLinks(tx: Prisma.TransactionClient, userId: st
     orderBy: { createdAt: 'asc' },
   });
   if (family.length) {
+    // Essas arestas mencionavam a raiz removida. A nova raiz não pode herdar as coordenadas.
+    await tx.recordMention.deleteMany({ where: { linkId: { in: family.map((item) => item.id) } } });
     const promoted = family[0]!;
     await tx.recordLink.delete({ where: { id: promoted.id } });
     await tx.recordLink.updateMany({

@@ -2,7 +2,8 @@ import { AppError } from '../../errors/app-error.js';
 import type { HomeworkTask, Prisma, SharedArea } from '../../generated/prisma/client.js';
 import { todayInAppZone } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
-import { removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
+import { saveRecordMentions } from '../record-links/record-mentions.service.js';
 import { loadAgenda } from '../appointments/appointments.service.js';
 import { scheduledSessionsFrom, type Session } from '../appointments/sessions.js';
 import { deadlineFor, deadlineInstant, effectiveDeadline } from '../thought-records/thought-records.service.js';
@@ -82,15 +83,20 @@ export function createTasksService() {
   }
   async function create(userId: string, input: CreateTaskInput) {
     return prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
       if (await tx.homeworkTask.count({ where: { userId } }) >= TASKS_MAX) throw new AppError(409, 'TASKS_LIMIT', 'Você chegou ao limite de tarefas desta conta.');
       await assertLink(tx, userId, input.agreedLinkId);
-      return toPublicTask(await tx.homeworkTask.create({ data: { ...input, userId }, include }), null);
+      const { mentions, ...data } = input;
+      const created = await tx.homeworkTask.create({ data: { ...data, userId }, include });
+      await saveRecordMentions(tx, userId, 'TASK', created.id, data, mentions);
+      return toPublicTask(created, null);
     });
   }
   // A trava serializa edição, exclusão e resposta: não apaga uma resposta que entrou em paralelo.
   async function change<T>(userId: string, id: string, run: (tx: Db, task: Task) => Promise<T>) {
     return prisma.$transaction(async (tx) => {
+      await lockRecordLinksForPatient(tx, userId);
       await owned(tx, userId, id);
       await tx.$queryRaw`SELECT id FROM "HomeworkTask" WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
       return run(tx, await owned(tx, userId, id));
@@ -100,7 +106,10 @@ export function createTasksService() {
     return change(userId, id, async (tx, task) => {
       if (task.respondedAt) throw answered();
       await assertLink(tx, userId, input.agreedLinkId);
-      return toPublicTask(await tx.homeworkTask.update({ where: { id, userId }, data: input, include }), null);
+      const { mentions, ...data } = input;
+      const saved = await tx.homeworkTask.update({ where: { id, userId }, data, include });
+      await saveRecordMentions(tx, userId, 'TASK', id, data, mentions);
+      return toPublicTask(saved, null);
     });
   }
   async function remove(userId: string, id: string) {
@@ -115,9 +124,11 @@ export function createTasksService() {
       const respondedAt = task.respondedAt ?? new Date();
       const at = await deadline(tx, { ...task, respondedAt });
       if (at && new Date() >= at) throw locked();
+      const { mentions, ...data } = input;
       const saved = await tx.homeworkTask.update({ where: { id, userId }, data: {
-        ...input, responseText: input.responseText ?? null, respondedAt, responseDeadlineAt: at,
+        ...data, responseText: input.responseText ?? null, respondedAt, responseDeadlineAt: at,
       }, include });
+      await saveRecordMentions(tx, userId, 'TASK', id, { responseText: input.responseText ?? null }, mentions);
       return toPublicTask(saved, at);
     });
   }
