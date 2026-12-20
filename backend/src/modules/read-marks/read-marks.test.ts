@@ -394,10 +394,80 @@ describe('visão "Não lidos" e contador (DEC-057)', () => {
     expect(secondPage.body.nextCursor).toBeNull();
   });
 
-  it('cursor inválido ou parâmetro desconhecido no unread retorna 400', async () => {
+  it('cursor inválido, tipo inválido ou parâmetro desconhecido no unread retorna 400', async () => {
     const therapist = await loginAgent(THERAPIST);
     expect((await therapist.get(`${base()}/unread`).query({ cursor: 'cursor-invalido' })).status).toBe(400);
+    expect((await therapist.get(`${base()}/unread`).query({ type: 'INVALIDO' })).status).toBe(400);
     expect((await therapist.get(`${base()}/unread`).query({ extra: '1' })).status).toBe(400);
+  });
+
+  it('filtra por tipo no unread mantendo counts globais e paginando só o tipo escolhido', async () => {
+    const baseDate = new Date('2026-10-01T10:00:00Z');
+    const thoughts = await Promise.all(
+      Array.from({ length: UNREAD_PAGE_SIZE + 2 }, (_, i) =>
+        seedThought(patientId, new Date(baseDate.getTime() + i * 60_000)),
+      ),
+    );
+    const tension1 = await seedTension(patientId);
+    const tension2 = await seedTension(patientId);
+    const therapist = await loginAgent(THERAPIST);
+
+    // Sem filtro, os episódios de tensão ficariam só na 2ª página; com ?type=TENSION_EPISODE vêm direto.
+    const onlyTension = await therapist.get(`${base()}/unread`).query({ type: 'TENSION_EPISODE' });
+    expect(onlyTension.status).toBe(200);
+    expect(onlyTension.body.thoughtRecords).toEqual([]);
+    expect(onlyTension.body.tensionEpisodes.map((r: { id: string }) => r.id).sort()).toEqual(
+      [tension1.id, tension2.id].sort(),
+    );
+    expect(onlyTension.body.nextCursor).toBeNull();
+    expect(onlyTension.body.counts.thoughtRecords).toBe(UNREAD_PAGE_SIZE + 2);
+    expect(onlyTension.body.counts.tensionEpisodes).toBe(2);
+
+    // Paginação respeita o tipo escolhido.
+    const firstThoughts = await therapist.get(`${base()}/unread`).query({ type: 'THOUGHT_RECORD' });
+    expect(firstThoughts.status).toBe(200);
+    expect(firstThoughts.body.thoughtRecords).toHaveLength(UNREAD_PAGE_SIZE);
+    expect(firstThoughts.body.tensionEpisodes).toEqual([]);
+    expect(typeof firstThoughts.body.nextCursor).toBe('string');
+
+    const secondThoughts = await therapist
+      .get(`${base()}/unread`)
+      .query({ type: 'THOUGHT_RECORD', cursor: firstThoughts.body.nextCursor });
+    expect(secondThoughts.status).toBe(200);
+    expect(secondThoughts.body.thoughtRecords.map((r: { id: string }) => r.id)).toEqual(
+      thoughts.slice(UNREAD_PAGE_SIZE).map((r) => r.id),
+    );
+    expect(secondThoughts.body.tensionEpisodes).toEqual([]);
+    expect(secondThoughts.body.nextCursor).toBeNull();
+  });
+
+  it('filtrar por tipo sem aceite ou sem área liberada não vaza registros', async () => {
+    await seedThought(oldPrivacyPatientId);
+    await seedTension(oldPrivacyPatientId);
+    const oldRes = await (await loginAgent(OLD_PRIVACY_THERAPIST))
+      .get(`${base(oldPrivacyPatientId)}/unread`)
+      .query({ type: 'TENSION_EPISODE' });
+    expect(oldRes.status).toBe(200);
+    expect(oldRes.body.tensionEpisodes).toBeNull();
+    expect(oldRes.body.counts.tensionEpisodes).toBeNull();
+    expect(oldRes.body.thoughtRecords).toEqual([]);
+    expect(oldRes.body.nextCursor).toBeNull();
+
+    await seedThought(patientId);
+    await seedTension(patientId);
+    await prisma.therapistLink.updateMany({
+      where: { patientId, therapistId },
+      data: { sharedAreas: ['THOUGHT_RECORDS'] },
+    });
+    const unsharedRes = await (await loginAgent(THERAPIST))
+      .get(`${base()}/unread`)
+      .query({ type: 'TENSION_EPISODE' });
+    expect(unsharedRes.status).toBe(200);
+    expect(unsharedRes.body.tensionEpisodes).toBeNull();
+    expect(unsharedRes.body.counts.tensionEpisodes).toBeNull();
+    expect(unsharedRes.body.thoughtRecords).toEqual([]);
+    expect(unsharedRes.body.counts.thoughtRecords).toBe(1);
+    expect(unsharedRes.body.nextCursor).toBeNull();
   });
 
   it('área sem o aceite do aviso vem como null', async () => {

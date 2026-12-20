@@ -90,6 +90,28 @@ type RecordTab = (typeof TABS)[number] | null;
 function parseTab(value: string | null): RecordTab {
   return TABS.find((tab) => tab === value) ?? null;
 }
+
+type ToReadFilterOption = {
+  type: ReadType;
+  slug: string;
+  label: string;
+  countKey: keyof UnreadResponse['counts'];
+};
+
+// Filtro único por tipo na visão "Para ler" (URL: ?aba=para-ler&tipo=...).
+const TO_READ_FILTERS: ToReadFilterOption[] = [
+  { type: 'ACTIVITY', slug: 'atividades', label: 'Atividades', countKey: 'activities' },
+  { type: 'THOUGHT_RECORD', slug: 'pensamentos', label: 'Pensamentos', countKey: 'thoughtRecords' },
+  { type: 'TENSION_EPISODE', slug: 'tensao', label: 'Tensão', countKey: 'tensionEpisodes' },
+  { type: 'ACTION', slug: 'acao', label: 'Ação', countKey: 'actions' },
+  { type: 'PLAN_ENTRY', slug: 'planos', label: 'Meus Planos', countKey: 'planEntries' },
+  { type: 'TASK', slug: 'tarefas', label: 'Tarefas', countKey: 'tasks' },
+  { type: 'ABOUT_ME', slug: 'sobre-mim', label: 'Sobre mim', countKey: 'aboutMe' },
+];
+
+function parseUnreadType(value: string | null): ReadType | null {
+  return TO_READ_FILTERS.find((item) => item.slug === value)?.type ?? null;
+}
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
 
 // Registros de um paciente vinculado (SPEC, "Visão da terapeuta"; DEC-033). Só leitura: a única
@@ -220,8 +242,9 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
   const agendaShared = shared.has('APPOINTMENTS');
   const agendaConsented = Boolean(user?.privacyAreas.appointmentSchedule);
   const agenda = usePatientAppointments(patientId, agendaConsented && agendaShared, range);
-  // Os registros para ler (DEC-058), fora do ciclo: sempre que alguma das três áreas tem aceite.
-  const unread = usePatientUnread(patientId, anyReadConsented);
+  // Os registros para ler (DEC-058), fora do ciclo: sempre que alguma das áreas tem aceite.
+  const unreadFilter = tab === 'para-ler' ? parseUnreadType(searchParams.get('tipo')) : null;
+  const unread = usePatientUnread(patientId, anyReadConsented, unreadFilter ?? undefined);
   const canReadPriorities = access.kind === 'PSICOLOGIA' && anyReadConsented;
   const priorityQuery = useSessionPriorities({ patientId, enabled: canReadPriorities, watch: canReadPriorities });
   const priorities = canReadPriorities && priorityQuery.isSuccess ? priorityQuery.data : undefined;
@@ -268,7 +291,21 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
       next.delete('plano');
       next.delete('planos');
     }
+    if (target !== 'para-ler') {
+      next.delete('tipo');
+    }
     setSearchParams(next);
+  }
+
+  function selectUnreadFilter(type: ReadType | null) {
+    const next = new URLSearchParams(searchParams);
+    if (type) {
+      const slug = TO_READ_FILTERS.find((item) => item.type === type)?.slug;
+      if (slug) next.set('tipo', slug);
+    } else {
+      next.delete('tipo');
+    }
+    setSearchParams(next, { replace: true });
   }
 
   // Fonte da síntese: abre a aba da área na semana do registro e leva a tela até os registros.
@@ -384,6 +421,8 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
           firstName={firstName ?? patient.name}
           query={unread}
           priorities={priorities}
+          filterType={unreadFilter}
+          onFilterChange={selectUnreadFilter}
           onBack={() => selectTab(null)}
         />
       ) : (
@@ -801,18 +840,23 @@ type ToReadEntry = {
   card: ReactNode;
 };
 
-// A visão "para ler" (DEC-058): as três áreas juntas, fora do ciclo, do mais antigo ao mais novo.
+// A visão "para ler" (DEC-058): as áreas liberadas fora do ciclo, do mais antigo ao mais novo, com
+// filtro único por tipo (DEC-186).
 function ToReadView({
   patientId,
   firstName,
   query,
   priorities,
+  filterType,
+  onFilterChange,
   onBack,
 }: {
   patientId: string;
   firstName: string;
   query: ReturnType<typeof usePatientUnread>;
   priorities?: SessionPriorities;
+  filterType: ReadType | null;
+  onFilterChange: (type: ReadType | null) => void;
   onBack: () => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -820,6 +864,16 @@ function ToReadView({
   const focusFromIndexRef = useRef<number | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [lastCounts, setLastCounts] = useState<UnreadResponse['counts'] | undefined>(query.data?.counts);
+  const [filterNotice, setFilterNotice] = useState<string | null>(null);
+  if (query.data?.counts && query.data.counts !== lastCounts) {
+    setLastCounts(query.data.counts);
+  }
+  const counts = query.data?.counts ?? lastCounts;
+  const availableFilters = counts ? TO_READ_FILTERS.filter((opt) => (counts[opt.countKey] ?? 0) > 0) : [];
+  const totalUnread = counts ? unreadTotal(counts) : 0;
+  const activeFilter = filterType ? (TO_READ_FILTERS.find((opt) => opt.type === filterType) ?? null) : null;
+  const activeCount = activeFilter && query.data?.counts ? (query.data.counts[activeFilter.countKey] ?? 0) : null;
   const { thoughtRecords, tensionEpisodes, actions, aboutMe, planEntries, tasks, activities } = query.data ?? {};
   const priorityKeys = new Set(priorities?.records.map(({ type, id }) => `${type}:${id}`));
   const entries: ToReadEntry[] = [
@@ -971,14 +1025,77 @@ function ToReadView({
     previousCount.current = pendingCount;
   }, [pendingCount, query.hasNextPage, query.isFetchingNextPage, query.isFetchNextPageError]);
 
+  const handleFilterSelect = (nextType: ReadType | null) => {
+    if (nextType === filterType) return;
+    if (selecting) setSelected(new Set());
+    setFilterNotice(null);
+    onFilterChange(nextType);
+  };
+
+  // Quando o tipo filtrado zera (ou deixa de estar liberado), volta automaticamente para "Todos".
+  const shouldResetFilter = Boolean(activeFilter && activeCount !== null && activeCount === 0);
+  if (shouldResetFilter && totalUnread > 0 && activeFilter) {
+    const nextNotice = `Não há mais registros de ${activeFilter.label} para ler. Mostrando todos os tipos.`;
+    if (filterNotice !== nextNotice) setFilterNotice(nextNotice);
+  }
+  useEffect(() => {
+    if (!shouldResetFilter) return;
+    onFilterChange(null);
+  }, [shouldResetFilter, onFilterChange]);
+
   const back = (
     <Button variant="ghost" className="self-start px-0 underline" onClick={onBack}>
       ‹ Voltar ao ciclo
     </Button>
   );
   const priorityPanel = priorities && <SessionPrioritiesPanel data={priorities} patientId={patientId} />;
+  const filterBar = availableFilters.length >= 2 && (
+    <div role="group" aria-label="Filtrar por tipo de registro" className="flex flex-wrap gap-2">
+      <Button
+        variant={filterType === null ? 'primary' : 'secondary'}
+        aria-pressed={filterType === null}
+        className="min-h-10 px-3! py-1.5! text-sm"
+        onClick={() => handleFilterSelect(null)}
+      >
+        <span>Todos</span>
+        <span
+          aria-hidden="true"
+          className="rounded-full bg-bg px-1.5 text-xs font-semibold text-text tabular-nums"
+        >
+          {totalUnread}
+        </span>
+        <span className="sr-only">
+          , {totalUnread} {totalUnread === 1 ? 'registro' : 'registros'}
+        </span>
+      </Button>
+      {availableFilters.map((opt) => {
+        const count = counts?.[opt.countKey] ?? 0;
+        const pressed = filterType === opt.type;
+        return (
+          <Button
+            key={opt.type}
+            variant={pressed ? 'primary' : 'secondary'}
+            aria-pressed={pressed}
+            className="min-h-10 px-3! py-1.5! text-sm"
+            onClick={() => handleFilterSelect(pressed ? null : opt.type)}
+          >
+            <span>{opt.label}</span>
+            <span
+              aria-hidden="true"
+              className="rounded-full bg-bg px-1.5 text-xs font-semibold text-text tabular-nums"
+            >
+              {count}
+            </span>
+            <span className="sr-only">
+              , {count} {count === 1 ? 'registro' : 'registros'}
+            </span>
+          </Button>
+        );
+      })}
+    </div>
+  );
 
-  if (query.isPending) {
+  if (query.isPending && !lastCounts) {
     return (
       <>
         {back}
@@ -1019,10 +1136,20 @@ function ToReadView({
         </h2>
         <p className="text-muted">Os registros para ler, ou que mudaram depois que você leu, de qualquer data.</p>
       </div>
+      {filterBar}
+      <p role="status" className="text-sm text-muted empty:sr-only">
+        {filterNotice}
+      </p>
+      {query.isPending ? (
+        <p className="text-muted" aria-busy="true">
+          Carregando os registros…
+        </p>
+      ) : (
+        <>
       <div className={selecting ? 'sticky top-2 z-10 flex flex-col items-stretch gap-2 rounded-lg border border-border bg-surface p-3 shadow-soft sm:flex-row sm:flex-wrap sm:items-center' : 'flex flex-wrap items-center gap-2'}>
         {selecting && <p role="status" className="w-full text-sm font-medium sm:w-auto sm:flex-1">{selectedItems.length} {selectedItems.length === 1 ? 'selecionado' : 'selecionados'}</p>}
         <MarkAllRead patientId={patientId} items={selecting ? selectedItems : entries.map((entry) => entry.item)}
-          remainingOnly={Boolean(priorities?.records.length)} selectedOnly={selecting} onMarked={selecting ? stopSelection : undefined} />
+          remainingOnly={Boolean(priorities?.records.length)} selectedOnly={selecting} filterLabel={activeFilter?.label} onMarked={selecting ? stopSelection : undefined} />
         {selecting ? (
           <Button variant="ghost" className="w-full max-w-full whitespace-normal sm:w-auto" onClick={stopSelection}>Cancelar seleção</Button>
         ) : eligible.length > 0 && (
@@ -1087,6 +1214,8 @@ function ToReadView({
               </Button>
             </div>
           ) : null}
+        </>
+      )}
         </>
       )}
     </section>

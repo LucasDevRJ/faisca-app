@@ -3977,6 +3977,31 @@ O Faísca entrou no ar em `minhafaisca.com.br` em 30/09/2026. O que o deploy rea
 - **Limite conhecido:** só é possível escolher registros carregados na visão Para ler e as prioridades
   atuais disponíveis. Os registros de pautas anteriores continuam somente para consulta.
 
+## DEC-186 — Filtro por tipo de registro na visão Para ler (19/12/2026)
+- **Decisão:** na visão **Para ler** (`/pacientes/:id?aba=para-ler`, DEC-058), a profissional pode
+  filtrar a lista por **um tipo de registro por vez** (`Todos` ou um tipo entre Atividades,
+  Pensamentos, Tensão, Ação, Meus Planos, Tarefas e Sobre mim), salvo na URL em `?tipo=...`:
+  - a barra de filtros só aparece quando há **2 ou mais tipos** com registros pendentes, mostrando o
+    chip `Todos` e apenas os tipos com contagem maior que zero;
+  - o filtro também vai para a API (`GET /therapist/patients/:patientId/unread?type=...`) antes da
+    paginação de 50 itens por cursor (DEC-123), mantendo `counts` com o total global de todas as
+    áreas cobertas; tipo fora das áreas liberadas ou sem aceite de privacidade continua bloqueado
+    (`null` em `counts` e sem retornar registros);
+  - com filtro ativo, o botão em lote passa a marcar **somente os registros carregados do tipo
+    filtrado** (`Marcar <Tipo> como lidos (N)`), com confirmação avisando que os outros tipos
+    continuam pendentes;
+  - durante o modo **Selecionar registros** (DEC-183), trocar o filtro limpa a seleção atual e
+    mantém o modo aberto;
+  - as **Prioridades para a próxima sessão** (pauta) continuam sempre visíveis no topo, fora do
+    filtro;
+  - quando o último registro do tipo filtrado é lido (ou a área deixa de estar disponível), a tela
+    volta automaticamente para `Todos` com aviso acessível.
+- **Motivo:** quando acumulam muitos registros pendentes de áreas diferentes, a profissional
+  consegue revisar um tipo por vez (por exemplo, só Pensamentos ou só Tarefas) sem precisar rolar
+  a lista inteira nem navegar período por período nas abas do ciclo.
+- **Limite conhecido:** o filtro é de seleção única (um tipo por vez); combinar múltiplos tipos ao
+  mesmo tempo fica para depois, se fizer falta.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

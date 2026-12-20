@@ -66,6 +66,7 @@ export const unreadQuerySchema = z.strictObject({
       return decoded;
     })
     .optional(),
+  type: z.enum(READ_TYPES, { error: 'Tipo de registro inválido.' }).optional(),
 });
 
 export type ReadMarkItem = z.infer<typeof readItemSchema>;
