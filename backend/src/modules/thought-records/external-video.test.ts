@@ -52,7 +52,9 @@ function thoughtBody(overrides: Record<string, unknown> = {}) {
 function tensionBody(overrides: Record<string, unknown> = {}) {
   return {
     episodeDate: today(),
-    episodeTime: '00:05',
+    // 00:00 nunca fica no futuro de hoje; com 00:05, o CI que rodava entre 0h e 0h05 de
+    // Brasília recebia 400 TIME_IN_FUTURE.
+    episodeTime: '00:00',
     situation: 'Assistindo a um vídeo curto no celular',
     tensionLevel: 7,
     vocalizeUrge: 5,
