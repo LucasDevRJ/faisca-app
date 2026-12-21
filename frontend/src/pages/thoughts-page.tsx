@@ -56,6 +56,13 @@ export function ThoughtsPage() {
           ? 'Quando uma situação causar emoção ou pensamento forte, anote a situação, o pensamento, as emoções, o que fez e o que aconteceu depois.'
           : 'Quando algo mexer com você, anote a situação, o que pensou, o que sentiu, o que fez e o que veio depois.'}
       </p>
+      {/* Convite opcional para o treino com exemplos inventados (#531, DEC-188). */}
+      <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+        <p>{directLanguage ? 'Treino com exemplos inventados:' : 'Quer praticar com exemplos inventados?'}</p>
+        <Link to="/praticar" className="inline-flex min-h-11 items-center font-medium text-primary-text underline underline-offset-4">
+          Praticar
+        </Link>
+      </div>
     </section>
   );
 

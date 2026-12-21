@@ -13,6 +13,11 @@ import { prefersReducedMotion } from '../features/profile/accessibility';
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-2 py-2 font-medium sm:px-3 ${isActive ? 'bg-surface text-primary-text shadow-soft' : 'text-muted hover:text-text'}`;
 
+// Itens do cabeçalho: no celular, respiro lateral menor para os cinco caberem numa linha a partir de
+// 360 px (DEC-188), sem perder a largura mínima de toque de 44 px.
+const headerLinkClass = (state: { isActive: boolean }) =>
+  `inline-flex min-h-11 min-w-11 items-center justify-center ${navLinkClass(state)} max-sm:px-1`;
+
 // Moldura das telas de quem entrou: marca e sair no topo, alternância de perfil e tema no rodapé.
 export function AppLayout() {
   const { data: user } = useSession();
@@ -75,24 +80,28 @@ export function AppLayout() {
           <img src="/icon.svg" alt="" className="size-10" />
           <span className="font-heading text-2xl font-bold">Faísca</span>
         </Link>
-        {/* Em 320 px, com o selo de mensagem nova, os quatro itens ainda cabem numa linha (revisor-telas); com Leitura confortável (112,5%), flex-wrap evita estouro horizontal. */}
+        {/* Com Praticar (DEC-188), os itens podem descer para uma segunda linha em telas estreitas; flex-wrap evita estouro horizontal, também com Leitura confortável (112,5%). */}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-0.5 sm:gap-1">
-          <NavLink to="/mensagens" className={(state) => `inline-flex min-h-11 items-center gap-1.5 ${navLinkClass(state)}`}>
+          <NavLink to="/mensagens" className={(state) => `${headerLinkClass(state)} gap-1.5`}>
             Mensagens
             {hasUnread && <>
               <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
               <span className="sr-only">, há mensagem nova</span>
             </>}
           </NavLink>
-          <NavLink to="/como-funciona" aria-label="Ajuda: Como funciona o Faísca" className={(state) => `inline-flex min-h-11 items-center ${navLinkClass(state)}`}>
+          {/* Treino de padrões de pensamento (#531, DEC-188), para todos os perfis. */}
+          <NavLink to="/praticar" className={headerLinkClass}>
+            Praticar
+          </NavLink>
+          <NavLink to="/como-funciona" aria-label="Ajuda: Como funciona o Faísca" className={headerLinkClass}>
             Ajuda
           </NavLink>
-          <NavLink to="/conta" className={(state) => `inline-flex min-h-11 items-center ${navLinkClass(state)}`}>
+          <NavLink to="/conta" className={headerLinkClass}>
             Conta
           </NavLink>
           <Button
             variant="ghost"
-            className="px-2! sm:px-5!"
+            className="min-w-11 px-1! sm:px-5!"
             disabled={logout.isPending}
             onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/entrar', { replace: true }) })}
           >

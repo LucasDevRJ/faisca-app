@@ -50,6 +50,7 @@ import { PatientTabsLayout } from './patient-tabs-layout';
 import { PracticePatientsPage } from '../pages/practice-patients-page';
 import { PracticeAgendaPage } from '../pages/practice-agenda-page';
 import { PracticeFinancePage } from '../pages/practice-finance-page';
+import { ThinkingPracticePage } from '../pages/thinking-practice-page';
 
 // Caminhos em pt-BR, os mesmos usados nos links dos e-mails (backend/src/modules/auth/auth.emails.ts).
 export const routes = [
@@ -74,6 +75,8 @@ export const routes = [
               { path: 'mensagens/avisos', element: <MessagesPage settings /> },
               { path: 'mensagens/:linkId', element: <MessagesPage /> },
               { path: 'novidades', element: <AnnouncementsPage /> },
+              // Treino de padrões de pensamento, para qualquer perfil com sessão (#531, DEC-188).
+              { path: 'praticar', element: <ThinkingPracticePage /> },
               {
                 element: <RequireProfile profile="patient" />,
                 children: [

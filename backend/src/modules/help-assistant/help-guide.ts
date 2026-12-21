@@ -3,11 +3,12 @@ import { RECORD_EXAMPLES } from './record-examples.js';
 import { FEATURE_EXAMPLES } from './feature-examples.js';
 
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-19.3';
+export const HELP_GUIDE_VERSION = '2026-12-20.1';
 export const HELP_REFERENCE_GUIDE = [
   { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
   { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
-  { id: 'funcionalidades', title: 'O que posso fazer no app?', text: 'Para registrar, use Atividades, Pensamentos, Tensão, Ação, Tarefas, Sono e humor ou Meus Planos. Para organizar o que quer conversar na consulta, veja a agenda, busque e ligue registros ou monte a pauta da próxima sessão. Profissionais vinculadas podem acompanhar as áreas compartilhadas. As duas pessoas também podem trocar mensagens com vínculo ativo e os aceites em dia.' },
+  { id: 'funcionalidades', title: 'O que posso fazer no app?', text: 'Para registrar, use Atividades, Pensamentos, Tensão, Ação, Tarefas, Sono e humor ou Meus Planos. Para organizar o que quer conversar na consulta, veja a agenda, busque e ligue registros ou monte a pauta da próxima sessão. Para treinar o reconhecimento de padrões de pensamento, use Praticar. Profissionais vinculadas podem acompanhar as áreas compartilhadas. As duas pessoas também podem trocar mensagens com vínculo ativo e os aceites em dia.' },
+  { id: 'praticar', title: 'Praticar', text: 'Depois de entrar, abra Praticar, no menu, para treinar o reconhecimento de padrões de pensamento, como tudo ou nada, leitura mental e catastrofização, com exemplos inventados. Aparece um exemplo por vez: marque os padrões que acha que aparecem, ou Não tenho certeza, e toque em Ver explicação. Depois, escolha Mais um exemplo ou pare quando quiser. Não tem nota nem certo ou errado, e nada do que você marca fica guardado. Pacientes, psicólogas e psiquiatras podem usar. É material educativo e não substitui a terapia.' },
   { id: 'conta', title: 'Criar sua conta', text: 'Para começar, escolha o perfil de paciente, profissional ou ambos e confirme seu e-mail. Depois de entrar, você pode ajustar Personalização, Acessibilidade e Notificações em Conta.' },
   { id: 'vinculo', title: 'Vínculo e privacidade', text: 'Abra Conta e procure Quem me acompanha. Escolha o que cada profissional pode ver e salve as permissões. O acesso continua enquanto o vínculo estiver ativo e os aceites correspondentes estiverem em dia. Você pode desfazer o vínculo por ali e ter uma psicóloga e uma psiquiatra vinculadas.' },
   { id: 'atividades', title: 'Atividades', text: 'Você pode registrar algo que planejou ou uma atividade que já fez. Anote a vontade antes e, ao contar como foi, indique o prazer e a realização. Depois de finalizar, a atividade fica guardada com o conteúdo original. Se quiser anexar fotos, confira o prazo no cartão. Se uma atividade tiver algo importante, toque em Destacar para a profissional no cartão: ela passa a aparecer na lista do que a profissional tem para ler.' },
@@ -89,4 +90,4 @@ export const HELP_OFF_TOPIC = {
 // A conferência do guia deve acompanhar mudanças na página pública. A seção da síntese com IA só
 // entra no guia ativo quando AI_SYNTHESIS_ENABLED está ligada (DEC-158, DEC-166); o texto da revisão
 // leve entra no PR que ligar a funcionalidade (DEC-160).
-export const HELP_PAGE_FINGERPRINT = '465b0f34fcb788fa9e14ec76cc7f67e682ab3d0ce018986c2d97391eb0bd305a';
+export const HELP_PAGE_FINGERPRINT = 'aadfa4d925481e7cc349284909aa218671e142081ac126c95065d8f7d4d29cdf';

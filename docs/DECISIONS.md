@@ -4018,6 +4018,42 @@ direto ao original e sem duplicar conteúdo de outra área.
 estruturados continuam com suas regras de preenchimento. Clientes antigos que alterem o texto
 sem atualizar as posições descartam as menções daquele campo; as ligações permanecem. Sem IA.
 
+## DEC-188 — Praticar: treino de padrões de pensamento, sem placar e sem gravar (#531) (20/12/2026)
+
+**Decisão.** Criar **Praticar** (`/praticar`), um treino de psicoeducação da TCC: "Que pensamento é
+esse?". A pessoa vê uma situação e um pensamento inventados, marca os padrões que acha que aparecem
+(lista de 8: tudo ou nada, generalização, filtro mental, leitura mental, catastrofização, raciocínio
+emocional, "deveria" e rótulo), nenhum ou **Não tenho certeza**, e lê a explicação: padrões que
+aparecem, os que também fazem sentido e uma pergunta para pensar. Três dos 15 exemplos são de
+preocupação que faz sentido, sem padrão forte, para o treino não ensinar que toda preocupação é
+distorção.
+- **Um exemplo por vez, sorteado a cada visita**, sem repetir na mesma visita. Depois da explicação,
+  **Mais um exemplo** ou **Por hoje é só**. Os dois exemplos do chefe (mesma situação, pensamentos
+  diferentes) vêm sempre juntos.
+- **Sem placar, contador, nível, sequência, cronômetro ou cor de certo e errado.** O que a pessoa
+  marcou aparece em tom neutro ao lado da explicação.
+- **Nada é gravado:** o conteúdo fica fixo no front, sem chamada à API, sem banco e sem guardar no
+  aparelho. A ordem sorteada e as escolhas somem ao sair da tela. Por isso não há aviso de
+  privacidade novo nem acesso da profissional ao uso do paciente.
+- **Para qualquer perfil com sessão** (paciente, psicóloga e psiquiatra), no menu principal, entre
+  Mensagens e Ajuda. Há um convite discreto em Pensamentos e uma seção em Como funciona. Sem sessão,
+  a rota leva ao login e volta ao treino. No celular, os itens do cabeçalho ganharam menos respiro
+  lateral (cada um com pelo menos 44 px) para os cinco caberem numa linha a partir de 360 px; em
+  320 px, o último desce para uma segunda linha.
+- **Conteúdo:** escrito com palavras do Faísca a partir de fontes da TCC (Beck; Burns; Centre for
+  Clinical Interventions; NHS), citadas na própria tela, e aprovado pelo Lucas. Exemplos sem temas
+  pesados e sem marcar o gênero de quem lê. Linguagem direta (DEC-076) tem uma versão literal de cada explicação.
+
+**Motivo.** A TCC é uma terapia de aprender habilidades. Reconhecer padrões com exemplos
+inventados, entre as sessões, ajuda a pessoa a preencher o Registro de Pensamentos sem expor um
+pensamento real. A discussão #530 reuniu as opiniões do Claude, do Codex e do Antigravity: começar
+por este treino, aceitar mais de uma resposta e não transformar o treino em prova. O Lucas preferiu
+um exemplo por vez, em vez de uma sequência de 15, para não parecer um questionário a terminar.
+
+**Limite conhecido.** São 15 exemplos; com mais, o sorteio pode mudar. Como nada é gravado, a pessoa
+pode ver de novo um exemplo em outra visita. Caça às evidências, Mito ou verdade e respiração guiada
+(propostas 2 a 4 da #530) ficam para depois.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

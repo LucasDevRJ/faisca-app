@@ -13,6 +13,7 @@ const linkClass = 'font-medium text-primary-text underline underline-offset-4';
 const sections = [
   ['conhecer-faisca', 'Conhecer o Faísca'],
   ['exemplos-praticos', 'Exemplos práticos'],
+  ['praticar', 'Praticar'],
   ['conta', 'Criar sua conta'],
   ['vinculo', 'Vínculo e privacidade'],
   ['atividades', 'Atividades'],
@@ -142,6 +143,7 @@ export function HowItWorksPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li><strong>Registrar:</strong> anotar atividades, pensamentos, episódios de tensão, ações, tarefas, sono e humor ou respostas de Meus Planos.</li>
             <li><strong>Organizar:</strong> consultar a agenda, buscar e ligar registros e montar a pauta da próxima sessão.</li>
+            <li><strong>Praticar:</strong> treinar o reconhecimento de padrões de pensamento com exemplos inventados.</li>
             <li><strong>Acompanhar:</strong> profissionais vinculadas podem consultar as áreas liberadas. Mensagens ficam disponíveis com vínculo ativo e os aceites das duas pessoas.</li>
           </ul>
           <a href="#atividades" className={linkClass}>Explorar as áreas de registro</a>
@@ -151,6 +153,20 @@ export function HowItWorksPage() {
       <Section id="exemplos-praticos" title="Exemplos práticos">
         <p>Os casos abaixo são fictícios. Escolha um assunto para ver registros preenchidos ou como usar uma função do Faísca.</p>
         <GuideExamples />
+      </Section>
+
+      <Section id="praticar" title="Praticar">
+        <p>
+          Depois de entrar, abra <strong>Praticar</strong>, no menu, para treinar o reconhecimento de padrões de pensamento, como tudo ou nada,
+          leitura mental e catastrofização, com exemplos inventados. Aparece um exemplo por vez: marque os padrões que
+          acha que aparecem, ou <strong>Não tenho certeza</strong>, e veja a explicação. Depois, escolha
+          {' '}<strong>Mais um exemplo</strong> ou pare quando quiser.
+        </p>
+        <p>
+          Não tem nota, não tem certo ou errado e nada do que você marca fica guardado. Pacientes, psicólogas e
+          psiquiatras podem usar. É material educativo e não substitui a terapia.
+        </p>
+        <Link to="/praticar" className={linkClass}>Abrir Praticar</Link>
       </Section>
 
       <Section id="conta" title="Criar sua conta">

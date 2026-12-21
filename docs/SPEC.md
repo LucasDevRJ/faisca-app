@@ -1005,11 +1005,34 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - A pessoa pode excluir a própria conta, o que apaga todos os seus dados e vínculos do app na hora. Nas cópias de segurança, eles expiram em até 5 semanas; se uma cópia for restaurada, as contas excluídas depois dela são apagadas de novo (DEC-077). A exclusão é confirmada com a senha, derruba todas as sessões abertas e gera um e-mail neutro avisando que a conta foi excluída e o prazo das cópias. A janela de excluir lembra ao paciente com vínculo ativo que, para só dar um tempo, basta desfazer o vínculo.
 - Nenhum dado real em seeds, fixtures ou testes.
 
+## Praticar (DEC-188, #531)
+- **Praticar** (`/praticar`) fica no menu principal, entre Mensagens e Ajuda, para qualquer perfil
+  com sessão: paciente, psicóloga e psiquiatra. Sem sessão, a rota leva ao login e volta ao treino.
+  Pensamentos mostra um convite discreto ("Quer praticar com exemplos inventados?"), e Como funciona
+  tem uma seção própria.
+- O treino **"Que pensamento é esse?"** mostra um exemplo inventado por vez: a situação e o
+  pensamento. A pessoa marca os padrões que acha que aparecem, entre os 8 da lista (tudo ou nada,
+  generalização, filtro mental, leitura mental, catastrofização, raciocínio emocional, "deveria" e
+  rótulo), nenhum ou **Não tenho certeza**, que desmarca os outros. **Ver explicação** funciona
+  sempre.
+- A explicação mostra, em tom neutro, o que a pessoa marcou, os **padrões que aparecem**, os que
+  **também fazem sentido** e uma pergunta **para pensar**. Nos exemplos de preocupação que faz
+  sentido, aparece "Nem todo pensamento difícil é um padrão". Depois, **Mais um exemplo** ou **Por
+  hoje é só** (em Linguagem direta, **Encerrar**).
+- Os 15 exemplos vêm sorteados a cada visita, sem repetir na mesma visita; os dois do chefe vêm
+  juntos, com o aviso "Mesma situação, outro pensamento". No fim, "Esses foram todos os exemplos por
+  enquanto" e **Ver de novo**, em outra ordem.
+- Sem placar, contador, nível, sequência, cronômetro ou cor de certo e errado. O foco vai para o
+  título do exemplo, da explicação ou da mensagem a cada passo.
+- **Nada é gravado:** o conteúdo é fixo no front, sem chamada à API, sem banco e sem guardar no
+  aparelho. A profissional não vê se o paciente usou o treino.
+- A tela avisa que é material educativo e não substitui a terapia, e cita as fontes da TCC usadas.
+
 ## Página pública “Como funciona” (DEC-124)
 - A página `/como-funciona` é acessível sem sessão e pode ser aberta por links em Entrar, Cadastro,
   Conta e no rodapé; depois de entrar, o link **Ajuda** no cabeçalho também permite consultá-la sem
   sair da conta. Ela explica, em linguagem acolhedora e curta, a criação da conta, o vínculo e as
-  permissões, cada área disponível, os recursos para profissionais, a instalação do PWA, segurança
+  permissões, cada área disponível, o treino Praticar, os recursos para profissionais, a instalação do PWA, segurança
   e privacidade, o ditado por voz e dúvidas frequentes.
 - A página explica o que cada área faz e quem pode ver seus dados, sem orientar a execução de
   técnicas clínicas nem substituir a psicóloga. Cada seção clínica termina com “Na dúvida,
