@@ -206,6 +206,11 @@ Na prática clínica tradicional:
 - **Como funciona (#140):** guia público sobre as áreas do Faísca, o vínculo, as permissões, as
   ferramentas para profissionais, a instalação no celular e a privacidade. Inclui capturas de tela
   datadas e pode ser acessado com a conta aberta ou pelo link público.
+- **Praticar (#531):** treino de psicoeducação da TCC no menu principal, para pacientes, psicólogas e
+  psiquiatras. Em "Que pensamento é esse?", a pessoa vê um exemplo inventado por vez, marca os padrões de
+  pensamento que acha que aparecem (como tudo ou nada, leitura mental e catastrofização) e lê a explicação.
+  Sem placar, sem certo ou errado e sem guardar nada do que foi marcado; alguns exemplos mostram que nem
+  toda preocupação é um padrão. Material educativo, que não substitui a terapia.
 - **Faísquinha (#346):** quem está logado pode tirar dúvidas sobre o uso do Faísca pelo botão **Ajuda com IA**
   nas telas do app, inclusive no guia **Como funciona**. Os atalhos da conversa ajudam a conhecer o aplicativo,
   entender para que ele serve e descobrir suas funções (#401), em cinco temas com três perguntas cada: conhecer o app, registrar, consultas e profissional, organizar e conta e celular. Quem pede um exemplo pode ver um registro fictício
