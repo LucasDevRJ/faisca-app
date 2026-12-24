@@ -4054,6 +4054,21 @@ um exemplo por vez, em vez de uma sequência de 15, para não parecer um questio
 pode ver de novo um exemplo em outra visita. Caça às evidências, Mito ou verdade e respiração guiada
 (propostas 2 a 4 da #530) ficam para depois.
 
+## DEC-189 — Praticar: 30 exemplos e retorno sobre o que foi marcado a mais (#536) (24/12/2026)
+
+**Decisão.** Complementa a DEC-188.
+- **30 exemplos** em vez de 15, seis deles sem padrão forte. Sorteio, par do chefe e nada gravado
+  continuam iguais.
+- **"Sobre o que mais você marcou":** padrão marcado que não está nos principais nem em "Também faz
+  sentido" aparece com a definição e a frase de que aparece pouco no exemplo, sem certo nem errado.
+- Três exemplos ganharam um padrão em "Também faz sentido" (entrevista, receita e trabalho).
+
+**Motivo.** O Lucas marcou Catastrofização no exemplo da entrevista e a explicação não respondia.
+Com mais exemplos, a repetição entre visitas diminui. Conteúdo aprovado por ele.
+
+**Limite conhecido.** A definição do padrão marcado a mais é a geral, não uma explicação própria do
+exemplo.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

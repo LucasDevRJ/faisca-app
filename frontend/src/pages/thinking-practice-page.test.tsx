@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,7 @@ import { THINKING_PATTERNS } from '../features/thinking-practice/thinking-patter
 import { renderRoute } from '../test/render';
 import { fakeUser, loggedIn, server } from '../test/server';
 
-// Treino "Que pensamento é esse?" (#531, DEC-188).
+// Treino "Que pensamento é esse?" (#531, DEC-188; #536, DEC-189).
 // Com Math.random perto de 1, o sorteio não troca nada: os exemplos vêm na ordem do arquivo.
 beforeEach(() => {
   localStorage.clear();
@@ -56,8 +56,8 @@ describe('Praticar (DEC-188)', () => {
     expect(router.state.location.pathname).toBe('/praticar');
     expect(screen.getByText('Material educativo. Não substitui a terapia.')).toBeInTheDocument();
     expect(screen.getByText(PRACTICE_EXAMPLES[0]!.situation)).toBeInTheDocument();
-    // Sem placar nem "1 de 15".
-    expect(screen.queryByText(/de 15/)).not.toBeInTheDocument();
+    // Sem placar nem "1 de 30".
+    expect(screen.queryByText(/de 30/)).not.toBeInTheDocument();
     const options = within(screen.getByRole('group', { name: 'Que padrões podem aparecer nesse pensamento?' }));
     for (const pattern of THINKING_PATTERNS) expect(options.getByRole('checkbox', { name: pattern.name })).toBeInTheDocument();
     expect(options.getByRole('checkbox', { name: 'Não tenho certeza' })).toBeInTheDocument();
@@ -112,6 +112,40 @@ describe('Praticar (DEC-188)', () => {
     expect(screen.queryByRole('heading', { name: 'Padrões que aparecem' })).not.toBeInTheDocument();
   });
 
+  it('em preocupação que faz sentido, o que foi marcado só é explicado, sem dizer que aparece', async () => {
+    const { user } = await openPractice();
+    for (let i = 0; i < 3; i += 1) {
+      await user.click(screen.getByRole('button', { name: 'Ver explicação' }));
+      await user.click(screen.getByRole('button', { name: 'Mais um exemplo' }));
+    }
+
+    await user.click(screen.getByRole('checkbox', { name: 'Rótulo' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Catastrofização' }));
+    await user.click(screen.getByRole('button', { name: 'Ver explicação' }));
+
+    expect(screen.getByText('Estes são os padrões que você marcou.')).toBeInTheDocument();
+    expect(screen.queryByText(/aparecem pouco/)).not.toBeInTheDocument();
+  });
+
+  it('o que foi marcado fora da explicação ganha a definição, sem julgamento', async () => {
+    const { user } = await openPractice();
+
+    // No 1º exemplo, Rótulo e "Deveria" não estão nos principais nem em "Também faz sentido".
+    await user.click(screen.getByRole('checkbox', { name: 'Tudo ou nada' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Rótulo' }));
+    await user.click(screen.getByRole('button', { name: 'Ver explicação' }));
+    const extras = screen.getByRole('heading', { name: 'Sobre o que mais você marcou' }).parentElement as HTMLElement;
+    expect(within(extras).getByText('Este padrão aparece pouco neste exemplo.')).toBeInTheDocument();
+    expect(within(extras).getByText('Rótulo')).toBeInTheDocument();
+    expect(within(extras).queryByText('Tudo ou nada')).not.toBeInTheDocument();
+
+    // Marcando só o que a explicação cita, a seção não aparece.
+    await user.click(screen.getByRole('button', { name: 'Mais um exemplo' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Leitura mental' }));
+    await user.click(screen.getByRole('button', { name: 'Ver explicação' }));
+    expect(screen.queryByRole('heading', { name: 'Sobre o que mais você marcou' })).not.toBeInTheDocument();
+  });
+
   it('o segundo exemplo do chefe vem colado no primeiro, com o aviso de contraste', async () => {
     const { user } = await openPractice();
     const calm = PRACTICE_EXAMPLES.findIndex((item) => item.id === 'chefe-tranquilo');
@@ -134,9 +168,10 @@ describe('Praticar (DEC-188)', () => {
     expect(screen.getByRole('link', { name: 'Voltar ao início' })).toHaveAttribute('href', '/');
 
     await user.click(screen.getByRole('button', { name: 'Mais um exemplo' }));
+    // São muitos cliques: fireEvent mantém o teste rápido.
     for (let i = 1; i < PRACTICE_EXAMPLES.length; i += 1) {
-      await user.click(screen.getByRole('button', { name: 'Ver explicação' }));
-      await user.click(screen.getByRole('button', { name: 'Mais um exemplo' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Ver explicação' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Mais um exemplo' }));
     }
 
     const done = screen.getByRole('heading', { name: 'Esses foram todos os exemplos por enquanto' });
@@ -204,6 +239,7 @@ describe('sorteio dos exemplos', () => {
       for (const id of [...example.main, ...example.also]) expect(ids.has(id)).toBe(true);
       if (example.main.length === 0) expect(example.question).toBeTruthy();
     }
-    expect(PRACTICE_EXAMPLES.filter((example) => example.main.length === 0)).toHaveLength(3);
+    expect(PRACTICE_EXAMPLES.filter((example) => example.main.length === 0)).toHaveLength(6);
+    expect(PRACTICE_EXAMPLES).toHaveLength(30);
   });
 });

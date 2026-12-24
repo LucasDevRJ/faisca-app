@@ -17,6 +17,13 @@ type FocusTarget = 'card' | 'explanation' | 'paused' | 'done' | null;
 const cardClasses = 'flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-soft sm:p-7';
 const headingFocus = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
+// Nos exemplos sem padrão forte, não dizemos que o padrão "aparece": só explicamos o que é.
+function extrasIntro(count: number, reasonable: boolean) {
+  const one = count === 1;
+  if (reasonable) return one ? 'Este é o padrão que você marcou.' : 'Estes são os padrões que você marcou.';
+  return one ? 'Este padrão aparece pouco neste exemplo.' : 'Estes padrões aparecem pouco neste exemplo.';
+}
+
 function joinNames(ids: readonly ThinkingPatternId[]) {
   const names = ids.map((id) => patternById(id).name);
   if (names.length <= 1) return names.join('');
@@ -241,6 +248,8 @@ function Explanation({ example, selected, unsure, directLanguage, headingRef, on
   const reasonable = example.main.length === 0;
   const firstPattern = example.main[0];
   const question = example.question ?? (firstPattern ? patternById(firstPattern).question : undefined);
+  // Marcados que a explicação não cita (DEC-189): ganham a definição, sem certo nem errado.
+  const extras = selected.filter((id) => !example.main.includes(id) && !example.also.includes(id));
   const describe = (id: ThinkingPatternId) => {
     const pattern = patternById(id);
     return directLanguage ? pattern.directExplanation : pattern.explanation;
@@ -268,7 +277,7 @@ function Explanation({ example, selected, unsure, directLanguage, headingRef, on
           <h4 className="font-semibold">Nem todo pensamento difícil é um padrão</h4>
           <p>{directLanguage ? example.directExplanation : example.explanation}</p>
           {!directLanguage && (
-            <p className="text-muted">Às vezes a preocupação mostra que algo importa para você ou aponta um problema real.</p>
+            <p className="text-muted">Às vezes um pensamento difícil mostra que algo importa para você ou pede um passo prático.</p>
           )}
         </div>
       ) : (
@@ -299,6 +308,21 @@ function Explanation({ example, selected, unsure, directLanguage, headingRef, on
             </div>
           )}
         </>
+      )}
+
+      {extras.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h4 className="font-semibold">Sobre o que mais você marcou</h4>
+          <p>{extrasIntro(extras.length, reasonable)}</p>
+          <dl className="flex flex-col gap-2">
+            {extras.map((id) => (
+              <div key={id}>
+                <dt className="font-medium">{patternById(id).name}</dt>
+                <dd className="text-muted">{describe(id)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       )}
 
       {question && (
