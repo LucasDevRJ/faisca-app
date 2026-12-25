@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/actions/action-video-api';
-import { AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
+import { AI_SYNTHESIS_SHOWN, RECORD_ATTACHMENTS_ENABLED } from '../features/auth/privacy-version';
 import { AI_TEXT_REVIEW_ENABLED } from '../features/ai-text-review/ai-text-review-api';
 import { useSession } from '../features/auth/use-session';
 import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
@@ -266,6 +266,7 @@ export function HowItWorksPage() {
           <p>Anote episódios de tensão, o que estava acontecendo, a intensidade, o que você fez e o que veio depois.</p>
           <p><strong>Quem vê:</strong> você e as profissionais a quem liberar Tensão. A tela também organiza os episódios por semana.</p>
           <p>Também dá para guardar o link do que aconteceu, como em Pensamentos.</p>
+          {RECORD_ATTACHMENTS_ENABLED && <p id="imagens-gifs">Em Pensamentos e Tensão, você pode anexar uma imagem ou GIF com legenda opcional no formulário ou no cartão, no dia em que criou o registro. O arquivo só abre quando você tocar em Ver imagem ou Ver GIF. Se quiser compartilhar com sua profissional, libere a caixa de imagens e GIFs junto da área correspondente em Conta. O GIF só se move se você abrir o reprodutor e iniciar a reprodução.</p>}
         </RecordGuide>
         <RecordGuide id="acao" title="Ação" clinical>
           <p>Planeje uma ação de prazer, conexão ou realização e, depois, compare o que esperava com o que sentiu.</p>

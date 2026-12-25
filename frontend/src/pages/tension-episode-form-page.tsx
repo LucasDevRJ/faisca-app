@@ -16,6 +16,7 @@ import {
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
 import { useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 import type { TensionPageState } from './tension-page';
+import { useAttachmentSave } from '../features/record-attachments/use-attachment-save';
 import { parseExternalLink } from '../features/external-videos/external-video';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
@@ -55,6 +56,7 @@ export function NewTensionEpisodePage() {
   const [searchParams] = useSearchParams();
   const create = useCreateTensionEpisode();
   const backToWeek = useBackToWeek();
+  const { uploading: uploadingAttachment, finish } = useAttachmentSave('tension', backToWeek);
 
   const today = todayInAppZone();
   const day = searchParams.get('dia');
@@ -82,10 +84,10 @@ export function NewTensionEpisodePage() {
         initialExternalVideoUrl={initialExternalVideoUrl}
         initialDate={initialDate}
         submitLabel="Salvar episódio"
-        pending={create.isPending}
+        pending={create.isPending || uploadingAttachment}
         apiError={formError(create.error)}
         cancelTo="/tensao"
-        onSubmit={(input) => create.mutate({ ...input, ...(repeatFromId && { repeatFromId }) }, { onSuccess: (episode) => backToWeek(episode, 'Registro salvo.') })}
+        onSubmit={(input, attachment) => create.mutate({ ...input, ...(repeatFromId && { repeatFromId }) }, { onSuccess: (episode) => finish(episode, attachment, 'Registro salvo.') })}
       />}
     </Frame>
   );
@@ -99,6 +101,7 @@ export function EditTensionEpisodePage() {
   const episode = useTensionEpisode(id, consented);
   const update = useUpdateTensionEpisode();
   const backToWeek = useBackToWeek();
+  const { uploading: uploadingAttachment, finish } = useAttachmentSave('tension', backToWeek);
 
   if (!consented || (episode.isError && needsPrivacyConsent(episode.error))) {
     return (
@@ -148,11 +151,11 @@ export function EditTensionEpisodePage() {
         sourceId={id}
         initialDate={episode.data.episodeDate}
         submitLabel="Salvar alterações"
-        pending={update.isPending}
+        pending={update.isPending || uploadingAttachment}
         apiError={formError(update.error)}
         cancelTo="/tensao"
-        onSubmit={(input) =>
-          update.mutate({ id, input }, { onSuccess: (saved) => backToWeek(saved, 'Alterações salvas.') })
+        onSubmit={(input, attachment) =>
+          update.mutate({ id, input }, { onSuccess: (saved) => finish(saved, attachment, 'Alterações salvas.') })
         }
       />
     </Frame>

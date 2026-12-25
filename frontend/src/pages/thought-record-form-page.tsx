@@ -33,6 +33,7 @@ import {
 } from '../features/thought-records/use-thought-records';
 import { useNavigateWithoutAsking, useReportUnsaved, useUnsavedChanges } from '../features/unsaved-changes/unsaved-changes-context';
 import type { ThoughtsPageState } from './thoughts-page';
+import { useAttachmentSave } from '../features/record-attachments/use-attachment-save';
 import { parseExternalLink } from '../features/external-videos/external-video';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
@@ -72,6 +73,7 @@ export function NewThoughtRecordPage() {
   const [searchParams] = useSearchParams();
   const create = useCreateThoughtRecord();
   const backToWeek = useBackToWeek();
+  const { uploading: uploadingAttachment, finish } = useAttachmentSave('thought', backToWeek);
 
   const today = todayInAppZone();
   const day = searchParams.get('dia');
@@ -118,10 +120,10 @@ export function NewThoughtRecordPage() {
         initialExternalVideoUrl={initialExternalVideoUrl}
         initialDate={initialDate}
         submitLabel="Salvar registro"
-        pending={create.isPending}
+        pending={create.isPending || uploadingAttachment}
         apiError={formError(create.error)}
         cancelTo="/pensamentos"
-        onSubmit={(input) => create.mutate({ ...input, ...(repeatFromId && { repeatFromId }) }, { onSuccess: (record) => backToWeek(record, 'Registro salvo.') })}
+        onSubmit={(input, attachment) => create.mutate({ ...input, ...(repeatFromId && { repeatFromId }) }, { onSuccess: (record) => finish(record, attachment, 'Registro salvo.') })}
       />}
     </Frame>
   );
@@ -135,6 +137,7 @@ export function EditThoughtRecordPage() {
   const record = useThoughtRecord(id, consented);
   const update = useUpdateThoughtRecord();
   const backToWeek = useBackToWeek();
+  const { uploading: uploadingAttachment, finish } = useAttachmentSave('thought', backToWeek);
 
   if (!consented || (record.isError && needsPrivacyConsent(record.error))) {
     return (
@@ -184,11 +187,11 @@ export function EditThoughtRecordPage() {
         sourceId={id}
         initialDate={record.data.situationDate}
         submitLabel="Salvar alterações"
-        pending={update.isPending}
+        pending={update.isPending || uploadingAttachment}
         apiError={formError(update.error)}
         cancelTo="/pensamentos"
-        onSubmit={(input) =>
-          update.mutate({ id, input }, { onSuccess: (saved) => backToWeek(saved, 'Alterações salvas.') })
+        onSubmit={(input, attachment) =>
+          update.mutate({ id, input }, { onSuccess: (saved) => finish(saved, attachment, 'Alterações salvas.') })
         }
       />
     </Frame>

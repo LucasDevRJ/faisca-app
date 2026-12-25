@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { AI_TEXT_REVIEW_ENABLED } from '../features/ai-text-review/ai-text-review-api';
-import { AI_JOURNEY_SHOWN, AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
+import { AI_JOURNEY_SHOWN, AI_SYNTHESIS_SHOWN, RECORD_ATTACHMENTS_ENABLED } from '../features/auth/privacy-version';
 
 // Aviso de privacidade (SPEC, "Privacidade"; DEC-036). Pública: abre com ou sem sessão, pelo
 // link do cadastro, da tela de entrar, do rodapé do app e de Conta.
@@ -52,6 +52,7 @@ const SHOW_ACTIVITY_VIDEOS_NOTICE = import.meta.env.VITE_ACTIVITY_VIDEOS_ENABLED
 const SHOW_ACTION_VIDEOS_NOTICE = import.meta.env.VITE_ACTION_VIDEOS_ENABLED === 'true' || SHOW_ACTIVITY_VIDEOS_NOTICE;
 // Lidos na hora de mostrar (e não numa constante do módulo), para os testes poderem trocar a flag.
 function versionLabel(): string {
+  if (RECORD_ATTACHMENTS_ENABLED) return 'versão de 25 de dezembro de 2026';
   if (AI_JOURNEY_SHOWN) return 'versão de 14 de dezembro de 2026';
   return AI_SYNTHESIS_SHOWN ? 'versão de 4 de dezembro de 2026' : 'versão de 3 de dezembro de 2026';
 }
@@ -125,6 +126,16 @@ export function PrivacyPage() {
               Antes de guardar, tiramos os dados escondidos da foto, como o lugar onde ela foi tirada, e
               diminuímos o tamanho. Se aparecerem outras pessoas, confira se elas estão de acordo.
             </li>
+            {RECORD_ATTACHMENTS_ENABLED && <li>
+              Nos Pensamentos e Episódios de tensão: uma imagem ou GIF opcional por registro, com legenda opcional.
+              As imagens e a primeira imagem do GIF são regravadas sem metadados de origem. O GIF original é guardado
+              temporariamente no armazenamento privado para conversão em vídeo sem som e depois removido. A versão
+              final fica no armazenamento privado e só é aberta quando você pedir. A imagem e a legenda fazem parte dos
+              dados de saúde. Confira se outras pessoas que aparecem estão de acordo. Você pode remover o anexo no dia
+              em que criou o registro. Ao apagar o registro ou a conta, a imagem e a legenda são apagadas, e o arquivo
+              privado é removido pela fila. A profissional só pode abrir o anexo se você liberar a área do registro e
+              a caixa específica de imagens e GIFs, com vínculo ativo e aceite de ambos. A IA não recebe os anexos ou legendas.
+            </li>}
             {SHOW_ACTION_VIDEOS_NOTICE && <li>
               Nos vídeos da Ação: o vídeo curto que você escolher anexar a uma ação avaliada. O som é mantido
               por padrão e você pode tirá-lo da versão final antes de enviar. O original é guardado durante a

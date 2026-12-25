@@ -8,6 +8,7 @@ import { Dialog } from '../components/ui/dialog';
 import { buttonClasses } from '../components/ui/button-styles';
 import type { Activity } from '../features/activities/activities-api';
 import { ActionCard } from '../features/actions/action-card';
+import { RECORD_ATTACHMENTS_ENABLED } from '../features/auth/privacy-version';
 import { ACTION_VIDEOS_ENABLED, ACTIVITY_VIDEOS_ENABLED } from '../features/actions/action-video-api';
 import { ActionChart } from '../features/actions/action-chart';
 import { CycleGoal } from '../features/actions/cycle-goal';
@@ -414,6 +415,10 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
         </EmptyState>
       )}
 
+      {RECORD_ATTACHMENTS_ENABLED && !user?.privacyAreas.recordAttachments && (
+        ((tab === 'pensamentos' || tab === 'para-ler') && consented && shared.has('THOUGHT_RECORDS') && shared.has('THOUGHT_ATTACHMENTS')) ||
+        ((tab === 'tensao' || tab === 'para-ler') && tensionConsented && shared.has('TENSION_EPISODES') && shared.has('TENSION_ATTACHMENTS'))
+      ) && <PrivacyConsentGate area="recordAttachments" audience="therapist" />}
       {tab === 'para-ler' ? (
         <ToReadView
           key={patientId}

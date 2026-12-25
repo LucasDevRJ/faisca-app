@@ -19,6 +19,8 @@ import {
   recordLinksOf,
   type LinkDraft,
 } from '../external-videos/external-video';
+import { AttachmentDraftField } from '../record-attachments/record-attachments';
+import type { AttachmentDraft } from '../record-attachments/record-attachments-api';
 import { ExternalLinksField } from '../external-videos/external-links-field';
 import { useRecordMentionDraft } from '../record-links/use-record-mentions';
 import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
@@ -47,7 +49,7 @@ type TensionEpisodeFormProps = {
   // Erro da API: texto geral e erros por campo (VALIDATION_ERROR).
   apiError: { message: string; fields: Record<string, string> } | null;
   cancelTo: string;
-  onSubmit: (input: TensionEpisodeInput) => void;
+  onSubmit: (input: TensionEpisodeInput, attachment: AttachmentDraft | null) => void;
 };
 
 // Formulário dos Episódios de tensão, em página própria (DEC-043). Tudo obrigatório, menos a hora
@@ -66,6 +68,7 @@ export function TensionEpisodeForm({
 }: TensionEpisodeFormProps) {
   const { oneThingAtATime } = useAccessibility();
   const [step, setStep] = useState(0);
+  const [attachment, setAttachment] = useState<AttachmentDraft | null>(null);
   const [date, setDate] = useState(initial?.episodeDate ?? initialDate);
   const mentions = useRecordMentionDraft({ type: 'TENSION_EPISODE', id: sourceId, date, version: initial?.updatedAt });
   const [time, setTime] = useState(initial?.episodeTime ?? '');
@@ -89,7 +92,7 @@ export function TensionEpisodeForm({
     vocalizeUrge: initial?.vocalizeUrge ?? null,
   });
   const [errors, setErrors] = useState<Errors>({});
-  useUnsavedChanges([date, time, texts, filledLinkDrafts(linkDrafts), scores.tensionLevel, scores.vocalizeUrge, mentions.changed]);
+  useUnsavedChanges([date, time, texts, filledLinkDrafts(linkDrafts), scores.tensionLevel, scores.vocalizeUrge, mentions.changed, attachment && [attachment.file.name, attachment.file.size, attachment.file.lastModified, attachment.caption]]);
 
   function validate(): Errors {
     const next: Errors = {};
@@ -130,6 +133,7 @@ export function TensionEpisodeForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     if (oneThingAtATime && step < 2) {
       handleNext();
       return;
@@ -157,7 +161,7 @@ export function TensionEpisodeForm({
       behavior: texts.behavior.trim(),
       consequence: texts.consequence.trim(),
       mentions: mentions.payload(texts),
-    });
+    }, attachment);
   }
 
   const fieldError = (key: string) => errors[key] ?? apiError?.fields[key];
@@ -188,7 +192,8 @@ export function TensionEpisodeForm({
   const isLastStep = !oneThingAtATime || step === 2;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} noValidate aria-busy={pending} className="flex flex-col gap-6">
+      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-6">
       {apiError && <Alert tone="attention">{apiError.message}</Alert>}
       <DictationHint />
 
@@ -220,6 +225,7 @@ export function TensionEpisodeForm({
           </div>
           {textArea('situation')}
           <ExternalLinksField drafts={linkDrafts} onChange={setLinkDrafts} fieldError={fieldError} />
+          <AttachmentDraftField target="tension" sourceId={sourceId} draft={attachment} onChange={setAttachment} />
         </>
       )}
 
@@ -278,6 +284,7 @@ export function TensionEpisodeForm({
           Cancelar
         </Link>
       </div>
+      </fieldset>
     </form>
   );
 }
