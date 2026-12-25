@@ -27,6 +27,8 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
       report: (id, dirty) => {
         if (dirty) dirtyForms.current.add(id);
         else dirtyForms.current.delete(id);
+        // O salvamento terminou com a pergunta aberta: não há mais o que perder.
+        if (dirtyForms.current.size === 0) setPendingLeave(null);
       },
       confirmLeave: (leave) => {
         if (dirtyForms.current.size > 0) setPendingLeave(() => leave);

@@ -5,6 +5,7 @@ import { TextAreaField } from '../../components/ui/text-field';
 import { getApiError } from '../auth/auth-api';
 import { useAccessibility } from '../profile/use-profile';
 import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 import { SCORE_TEXT } from './action-labels';
 import { OBSERVATION_MAX, type Action } from './actions-api';
 import { useDeleteAction, useEvaluateAction, useMarkActionNotDone } from './use-actions';
@@ -29,6 +30,7 @@ export function EvaluateActionDialog({ action, onClose, onDone }: { action: Acti
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const evaluate = useEvaluateAction();
   const mentions = useRecordMentionDraft({ type: 'ACTION', id: action.id, date: action.actionDate });
+  const dialog = useUnsavedDialog([pleasure, achievement, observation, mentions.changed], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,7 +51,7 @@ export function EvaluateActionDialog({ action, onClose, onDone }: { action: Acti
     <Dialog
       title={directLanguage ? 'Avaliar ação' : 'Conta como foi?'}
       description={`${action.name} · você esperava ${action.expectation} de 10`}
-      onClose={onClose}
+      {...dialog}
     >
       <DialogForm onSubmit={handleSubmit} error={evaluate.error ? getApiError(evaluate.error).message : null}>
         <ScoreField
@@ -78,7 +80,7 @@ export function EvaluateActionDialog({ action, onClose, onDone }: { action: Acti
           limit={OBSERVATION_MAX}
           lightReview={{ field: 'ACTION_OBSERVATION', onApply: setObservation }}
         />
-        <DialogActions submitLabel="Salvar" pending={evaluate.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={evaluate.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -90,6 +92,7 @@ export function NotDoneActionDialog({ action, onClose, onDone }: { action: Actio
   const [error, setError] = useState<string>();
   const notDone = useMarkActionNotDone();
   const mentions = useRecordMentionDraft({ type: 'ACTION', id: action.id, date: action.actionDate });
+  const dialog = useUnsavedDialog([observation, mentions.changed], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,7 +106,7 @@ export function NotDoneActionDialog({ action, onClose, onDone }: { action: Actio
     <Dialog
       title={directLanguage ? 'Registrar que não realizou' : 'Tudo bem, não deu desta vez'}
       description="A ação continua registrada. Quer contar o que aconteceu?"
-      onClose={onClose}
+      {...dialog}
     >
       <DialogForm onSubmit={handleSubmit} error={notDone.error ? getApiError(notDone.error).message : null}>
         <TextAreaField
@@ -116,7 +119,7 @@ export function NotDoneActionDialog({ action, onClose, onDone }: { action: Actio
           limit={OBSERVATION_MAX}
           lightReview={{ field: 'ACTION_OBSERVATION', onApply: setObservation }}
         />
-        <DialogActions submitLabel="Salvar" pending={notDone.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={notDone.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );

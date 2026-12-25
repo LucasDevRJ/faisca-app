@@ -1079,7 +1079,10 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   **Continuar preenchendo** (em destaque, e também o Esc) e **Sair sem salvar**. Com *Linguagem direta*,
   o texto é literal e o primeiro botão é **Voltar ao formulário**. Sem mudança desde que abriu, sai
   direto. Vale para Cancelar, "‹ Voltar", menu, Voltar do navegador e "Sair" da conta; ao fechar ou
-  recarregar a aba, o aviso é o do navegador. Nada do que foi escrito é guardado no aparelho.
+  recarregar a aba, o aviso é o do navegador. Nada do que foi escrito é guardado no aparelho. Vale
+  também, no Cancelar, no Esc e no Voltar (DEC-191), para as janelas de Atividade, Ação, Sono e humor,
+  Remédios, Tarefas e Consultas, e, para a profissional, na ficha, na consulta e na cobrança do Consultório, no
+  mural de avisos e no plano criado para o paciente.
 - **Som e vibração ao salvar** (DEC-135): nos mesmos momentos do ✓, um som curto (Gota, Sino suave ou
   Madeira; duas notas subindo ao concluir uma atividade) e uma vibração leve, escolhidos em
   `Conta › Acessibilidade › Sons e vibração`, com volume e prévia. Começam desligados e ficam só no

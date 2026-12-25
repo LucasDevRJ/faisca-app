@@ -10,6 +10,7 @@ import { MarkAllRead, ReadControl } from '../therapist/read-control';
 import { isPending } from '../therapist/read-marks-api';
 import { useCreatePatientPlan, usePatientPlanEntries, usePatientPlans } from '../therapist/use-therapist';
 import { inPeriod, type PeriodScope } from '../therapist/months-period';
+import { useGuardedDialog } from '../unsaved-changes/unsaved-changes-context';
 import { PlanForm } from './plan-form';
 import type { PlanInput } from './plans-api';
 import { PlanEntryCard } from './plan-entry-card';
@@ -336,29 +337,47 @@ function CreatePlanAction({
   onClose: () => void;
   onSubmit: (input: PlanInput) => void;
 }) {
-  const apiError = error ? getApiError(error) : null;
   return (
     <>
       <Button variant="secondary" className="self-start" onClick={onOpen}>
         Criar plano para {firstName}
       </Button>
       {notice && <p role="status" className="text-muted">{notice}</p>}
-      {open && (
-        <Dialog
-          title={`Criar plano para ${firstName}`}
-          description="O plano ficará nos registros do paciente. Ele poderá editar, encerrar ou apagar o plano."
-          onClose={onClose}
-          size="wide"
-        >
-          <PlanForm
-            submitLabel="Criar plano"
-            pending={pending}
-            apiError={apiError}
-            onCancel={onClose}
-            onSubmit={onSubmit}
-          />
-        </Dialog>
-      )}
+      {open && <CreatePlanDialog firstName={firstName} pending={pending} error={error} onClose={onClose} onSubmit={onSubmit} />}
     </>
+  );
+}
+
+function CreatePlanDialog({
+  firstName,
+  pending,
+  error,
+  onClose,
+  onSubmit,
+}: {
+  firstName: string;
+  pending: boolean;
+  error: unknown;
+  onClose: () => void;
+  onSubmit: (input: PlanInput) => void;
+}) {
+  const [unsaved, setUnsaved] = useState(false);
+  const dialog = useGuardedDialog(unsaved, onClose);
+  return (
+    <Dialog
+      title={`Criar plano para ${firstName}`}
+      description="O plano ficará nos registros do paciente. Ele poderá editar, encerrar ou apagar o plano."
+      {...dialog}
+      size="wide"
+    >
+      <PlanForm
+        submitLabel="Criar plano"
+        pending={pending}
+        apiError={error ? getApiError(error) : null}
+        onCancel={dialog.onClose}
+        onUnsavedChange={setUnsaved}
+        onSubmit={onSubmit}
+      />
+    </Dialog>
   );
 }

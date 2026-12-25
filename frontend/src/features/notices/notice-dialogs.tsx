@@ -3,12 +3,14 @@ import { Button } from '../../components/ui/button';
 import { Dialog, DialogActions, DialogFooter, DialogForm } from '../../components/ui/dialog';
 import { TextAreaField } from '../../components/ui/text-field';
 import { NOTICE_MAX, noticeApiMessage, noticeBodyError, type Notice } from './notices-api';
+import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 import { useDeleteNotice, useUpdateNotice } from './use-notices';
 
 export function EditNoticeDialog({ notice, onClose }: { notice: Notice; onClose: (saved: boolean) => void }) {
   const update = useUpdateNotice();
   const [body, setBody] = useState(notice.body);
   const [fieldError, setFieldError] = useState<string>();
+  const dialog = useUnsavedDialog([body], () => onClose(false));
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,7 +21,7 @@ export function EditNoticeDialog({ notice, onClose }: { notice: Notice; onClose:
   }
 
   return (
-    <Dialog title="Editar aviso" description="A mudança aparece para todos os seus pacientes." onClose={() => onClose(false)}>
+    <Dialog title="Editar aviso" description="A mudança aparece para todos os seus pacientes." {...dialog}>
       <DialogForm onSubmit={handleSubmit} error={update.error ? noticeApiMessage(update.error) : null}>
         <TextAreaField
           label="Aviso"
@@ -29,7 +31,7 @@ export function EditNoticeDialog({ notice, onClose }: { notice: Notice; onClose:
           onChange={(event) => setBody(event.target.value)}
           error={fieldError}
         />
-        <DialogActions submitLabel="Salvar" pending={update.isPending} onCancel={() => onClose(false)} />
+        <DialogActions submitLabel="Salvar" pending={update.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );

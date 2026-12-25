@@ -20,19 +20,22 @@ type PlanFormProps = {
   apiError: { message: string; fields: Record<string, string> } | null;
   cancelTo?: string;
   onCancel?: () => void;
+  // Numa janela, quem a abriu precisa saber se há algo a perder antes de fechar.
+  onUnsavedChange?: (unsaved: boolean) => void;
   onSubmit: (input: PlanInput) => void;
 };
 
 // Criar ou editar um plano (DEC-095): o nome diz quando registrar, e as perguntas são livres, de 1
 // a 10. O modelo das 6 perguntas entra por um botão, e não já preenchido (escolha do usuário).
-export function PlanForm({ initial, submitLabel, pending, apiError, cancelTo, onCancel, onSubmit }: PlanFormProps) {
+export function PlanForm({ initial, submitLabel, pending, apiError, cancelTo, onCancel, onUnsavedChange, onSubmit }: PlanFormProps) {
   const { directLanguage } = useAccessibility();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [questions, setQuestions] = useState<string[]>(initial?.questions ?? ['']);
   const [errors, setErrors] = useState<Errors>({});
   const [confirmTemplate, setConfirmTemplate] = useState(false);
   // Um espaço de pergunta ainda em branco não é algo a perder.
-  useUnsavedChanges([title, questions.filter((question) => question.trim())]);
+  const unsaved = useUnsavedChanges([title, questions.filter((question) => question.trim())]);
+  useEffect(() => onUnsavedChange?.(unsaved), [unsaved, onUnsavedChange]);
   // Pergunta que deve receber o foco depois de adicionar ou remover (o botão clicado pode sumir).
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
