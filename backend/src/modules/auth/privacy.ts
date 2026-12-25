@@ -76,6 +76,15 @@ export const PRIVACY_VERSIONS = [
   '2026-12.9',
   // Compartilhamento opcional de "Minha jornada com IA" com a psicóloga vinculada (DEC-174).
   '2026-12.10',
+  // Imagens e GIFs: uma versão por combinação de áreas já exibidas.
+  '2026-12.13',
+  '2026-12.14',
+  '2026-12.15',
+  '2026-12.16',
+  '2026-12.17',
+  '2026-12.18',
+  '2026-12.19',
+  '2026-12.20', // União com o aceite anterior à partilha da jornada.
 ] as const;
 
 export type PrivacyVersion = (typeof PRIVACY_VERSIONS)[number];
@@ -121,7 +130,7 @@ export const BASE_PRIVACY_VERSION: PrivacyVersion = ACTIVITY_VIDEOS_SHOWN
   : ACTION_VIDEOS_SHOWN
     ? TEAM_SUPPORT_ACTION_VIDEOS_PRIVACY_VERSION
     : TEAM_SUPPORT_PRIVACY_VERSION;
-export const PRIVACY_VERSION: PrivacyVersion =
+const PREVIOUS_PRIVACY_VERSION: PrivacyVersion =
   env.AI_JOURNEY_ENABLED === 'true'
     ? AI_JOURNEY_SHARE_PRIVACY_VERSION
     : env.AI_SYNTHESIS_ENABLED !== 'true'
@@ -131,6 +140,24 @@ export const PRIVACY_VERSION: PrivacyVersion =
         : ACTION_VIDEOS_SHOWN
           ? AI_SYNTHESIS_ACTION_VIDEOS_PRIVACY_VERSION
           : AI_SYNTHESIS_PRIVACY_VERSION;
+
+const ATTACHMENT_VERSIONS = {
+  '2026-12.2': '2026-12.13',
+  '2026-12.3': '2026-12.14',
+  '2026-12.4': '2026-12.15',
+  '2026-12.1': '2026-12.16',
+  '2026-12.5': '2026-12.17',
+  '2026-12.6': '2026-12.18',
+  '2026-12.9': '2026-12.20',
+  '2026-12.10': '2026-12.19',
+} as const;
+type AttachmentBase = keyof typeof ATTACHMENT_VERSIONS;
+function attachmentBase(version: string | null): AttachmentBase | undefined {
+  return (Object.keys(ATTACHMENT_VERSIONS) as AttachmentBase[]).find((base) => ATTACHMENT_VERSIONS[base] === version);
+}
+export const PRIVACY_VERSION: PrivacyVersion = env.RECORD_ATTACHMENTS_ENABLED === 'true'
+  ? ATTACHMENT_VERSIONS[PREVIOUS_PRIVACY_VERSION as AttachmentBase]
+  : PREVIOUS_PRIVACY_VERSION;
 
 // Em dia = posição igual ou depois da atual e todas as áreas da atual cobertas. A segunda parte vale
 // para as variações da síntese (DEC-158): a 2026-12.1 vem depois da 12.4 na lista, mas não cobre os
@@ -163,6 +190,7 @@ export function versionToRecord(shownVersion: string | undefined, current: strin
     shown === '2026-11.12' ||
     shown === '2026-11.13' ||
     shown === PRIVACY_VERSION ||
+    shown === PREVIOUS_PRIVACY_VERSION ||
     shown === BASE_PRIVACY_VERSION ||
     (shown === AI_JOURNEY_PRIVACY_VERSION && env.AI_JOURNEY_ENABLED === 'true') ||
     (shown === '2026-11.16' && env.HELP_ASSISTANT_ENABLED === 'true') ||
@@ -173,6 +201,19 @@ export function versionToRecord(shownVersion: string | undefined, current: strin
         env.ACTIVITY_VIDEOS_ENABLED === 'true' ||
         env.HELP_ASSISTANT_ENABLED === 'true'))
   ) {
+    // Combina a cobertura de aceites anteriores com a variante que inclui anexos.
+    const currentBase = attachmentBase(current);
+    const shownBase = attachmentBase(shown);
+    if (currentBase || shownBase) {
+      const variants = (Object.keys(ATTACHMENT_VERSIONS) as AttachmentBase[]);
+      const accepted = [currentBase ?? current, shownBase ?? shown];
+      const base = variants.find((candidate) =>
+        (Object.keys(PRIVACY_AREAS) as PrivacyArea[]).every((area) =>
+          area === 'recordAttachments' || accepted.some((version) => coversArea(version, area)) === coversArea(candidate, area),
+        ),
+      );
+      if (base) return ATTACHMENT_VERSIONS[base];
+    }
     const joined = joinWithSynthesisVariant(current, shown);
     if (joined) return joined;
     const kept = PRIVACY_VERSIONS.indexOf(current as PrivacyVersion);
@@ -228,6 +269,7 @@ export const PRIVACY_AREAS = {
   aiJourney: AI_JOURNEY_PRIVACY_VERSION,
   // Compartilhamento opcional de "Minha jornada com IA" com a psicóloga vinculada (DEC-174).
   aiJourneyShare: AI_JOURNEY_SHARE_PRIVACY_VERSION,
+  recordAttachments: '2026-12.13',
 } as const satisfies Record<string, PrivacyVersion>;
 
 export type PrivacyArea = keyof typeof PRIVACY_AREAS;
@@ -267,6 +309,9 @@ function joinWithSynthesisVariant(current: string | null, shown: string): Privac
 }
 
 export function coversArea(acceptedVersion: string | null, area: PrivacyArea): boolean {
+  const base = attachmentBase(acceptedVersion);
+  if (area === 'recordAttachments') return base !== undefined;
+  if (base) return coversArea(base, area);
   if (
     (acceptedVersion === TEAM_SUPPORT_PRIVACY_VERSION || acceptedVersion === AI_SYNTHESIS_PRIVACY_VERSION) &&
     (area === 'actionVideos' || area === 'activityVideos')
@@ -287,7 +332,7 @@ export function coversArea(acceptedVersion: string | null, area: PrivacyArea): b
 export function privacyAreas(
   acceptedVersion: string | null,
 ): Record<
-  Exclude<PrivacyArea, 'actionVideos' | 'activityVideos' | 'aiSynthesis' | 'aiJourney' | 'aiJourneyShare'>,
+  Exclude<PrivacyArea, 'actionVideos' | 'activityVideos' | 'aiSynthesis' | 'aiJourney' | 'aiJourneyShare' | 'recordAttachments'>,
   boolean
 > & {
   actionVideos?: boolean;
@@ -295,6 +340,7 @@ export function privacyAreas(
   aiSynthesis?: boolean;
   aiJourney?: boolean;
   aiJourneyShare?: boolean;
+  recordAttachments?: boolean;
 } {
   return {
     thoughtRecords: coversArea(acceptedVersion, 'thoughtRecords'),
@@ -315,6 +361,7 @@ export function privacyAreas(
     readReceipts: coversArea(acceptedVersion, 'readReceipts'),
     messages: coversArea(acceptedVersion, 'messages'),
     teamSupport: coversArea(acceptedVersion, 'teamSupport'),
+    ...(env.RECORD_ATTACHMENTS_ENABLED === 'true' && { recordAttachments: coversArea(acceptedVersion, 'recordAttachments') }),
     ...(env.AI_SYNTHESIS_ENABLED === 'true' && { aiSynthesis: coversArea(acceptedVersion, 'aiSynthesis') }),
     ...(env.AI_JOURNEY_ENABLED === 'true' && {
       aiJourney: coversArea(acceptedVersion, 'aiJourney'),

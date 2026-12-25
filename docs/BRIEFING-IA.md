@@ -269,6 +269,10 @@ Na prática clínica tradicional:
 
 ## 5. Em breve — Roadmap (NUNCA divulgar como já existente)
 
+**Em desenvolvimento — Imagens e GIFs de Pensamentos e Tensão (#513):** um arquivo opcional de
+até 20 MB, GIF de até 60 segundos, legenda opcional e visualização sob demanda. Cada área tem
+permissão própria para compartilhar anexos com a profissional.
+
 **Em desenvolvimento — Vídeos e GIFs nas Atividades (#331):** um anexo opcional por atividade,
 com acesso controlado pelas permissões de Atividades e de vídeo e GIF. O GIF toca sob demanda.
 

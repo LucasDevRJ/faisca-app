@@ -40,6 +40,8 @@ import { createAiSynthesisController } from '../ai-synthesis/ai-synthesis.contro
 import { createAiSynthesisService } from '../ai-synthesis/ai-synthesis.service.js';
 import { createAiJourneyController } from '../ai-journey/ai-journey.controller.js';
 import { createAiJourneyService } from '../ai-journey/ai-journey.service.js';
+import { createRecordAttachmentRoutes } from '../record-attachments/record-attachments.routes.js';
+import type { ActionVideoProcessingStore } from '../../lib/action-video-processing.js';
 import { sessionPrioritiesController } from '../session-priorities/session-priorities.controller.js';
 
 // Visão da terapeuta (SPEC, "Visão da terapeuta"; DEC-033). Tudo sob o mesmo prefixo, que
@@ -58,6 +60,7 @@ export function createTherapistRoutes(
   activityVideos?: ReturnType<typeof createActionVideosService>,
   aiSynthesisEnabled = false,
   aiJourneyEnabled = false,
+  recordAttachmentStorage?: ActionVideoProcessingStore,
 ) {
   const activities = createActivitiesService();
   const thoughtRecords = createThoughtRecordsService();
@@ -85,6 +88,7 @@ export function createTherapistRoutes(
   // router.use com o prefixo pega também caminhos que não existem: um POST em qualquer
   // lugar embaixo dele é 403, e não 404.
   router.use(PREFIX, onlyReads, requireAuth, requireTherapist, requireActiveLink);
+  if (recordAttachmentStorage) router.use(createRecordAttachmentRoutes(recordAttachmentStorage, true));
 
   // Cada área pede, além do vínculo, que o paciente a tenha liberado para esta profissional (DEC-097).
   // O resumo e a foto não: são o nome, o e-mail e a foto, e a agenda do resumo some sem a área.

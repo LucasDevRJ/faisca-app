@@ -6,7 +6,7 @@ import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 const leaseMs = 15 * 60 * 1000;
 const workerLock = 143_001;
 const attached = {
-  OR: [{ actionId: { not: null } }, { activityId: { not: null } }],
+  OR: [{ actionId: { not: null } }, { activityId: { not: null } }, { attachmentId: { not: null } }],
 } satisfies Prisma.ActionVideoWhereInput;
 
 export function actionVideoSourceKey(id: string) {
@@ -48,7 +48,7 @@ export function createActionVideoWorker(
       });
       if (!job) return null;
       const locked = await tx.actionVideo.updateMany({
-        where: { id: job.id, actionId: job.actionId, activityId: job.activityId, state: job.state, updatedAt: job.updatedAt },
+        where: { id: job.id, actionId: job.actionId, activityId: job.activityId, attachmentId: job.attachmentId, state: job.state, updatedAt: job.updatedAt },
         data: { state: 'PROCESSING', outputVersion: randomUUID() },
       });
       if (locked.count !== 1) return null;
@@ -63,6 +63,7 @@ export function createActionVideoWorker(
           {
             actionId: null,
             activityId: null,
+            attachmentId: null,
             OR: [
               { state: { notIn: ['UPLOADING', 'PROCESSING'] } },
               { updatedAt: { lte: stale } },
@@ -74,8 +75,8 @@ export function createActionVideoWorker(
       orderBy: { updatedAt: 'asc' },
     });
     if (!video) return false;
-    const where = { id: video.id, state: video.state, actionId: video.actionId, activityId: video.activityId, updatedAt: video.updatedAt };
-    const hasRecord = video.actionId !== null || video.activityId !== null;
+    const where = { id: video.id, state: video.state, actionId: video.actionId, activityId: video.activityId, attachmentId: video.attachmentId, updatedAt: video.updatedAt };
+    const hasRecord = video.actionId !== null || video.activityId !== null || video.attachmentId !== null;
     try {
       await store.delete(actionVideoSourceKey(video.id));
       const keep = hasRecord && video.state === 'READY' && video.outputVersion
@@ -116,7 +117,7 @@ export function createActionVideoWorker(
       state = 'FAILED';
     }
     const result = await db.actionVideo.updateMany({
-      where: { id: job.id, actionId: job.actionId, activityId: job.activityId, state: 'PROCESSING', outputVersion: job.outputVersion },
+      where: { id: job.id, actionId: job.actionId, activityId: job.activityId, attachmentId: job.attachmentId, state: 'PROCESSING', outputVersion: job.outputVersion },
       data: { state },
     });
     // Outro worker assumiu a reserva ou a Ação foi removida. Só apaga a saída desta tentativa.

@@ -489,6 +489,8 @@ model ThoughtRecord {
   readMarks         ReadMark[]
   sessionPriorities SessionPriority[]
 
+  attachment        RecordAttachment?
+
   @@index([userId, situationDate])
 }
 
@@ -545,6 +547,8 @@ model TensionEpisode {
   externalLinks     RecordExternalLink[]
   readMarks         ReadMark[]
   sessionPriorities SessionPriority[]
+
+  attachment        RecordAttachment?
 
   @@index([userId, episodeDate])
 }
@@ -642,7 +646,9 @@ enum SharedArea {
   ACTIVITY_PHOTOS
   ACTIVITY_VIDEOS
   THOUGHT_RECORDS
+  THOUGHT_ATTACHMENTS
   TENSION_EPISODES
+  TENSION_ATTACHMENTS
   ACTIONS
   ACTION_PHOTOS
   ACTION_VIDEOS
@@ -986,6 +992,21 @@ model ActionPhoto {
   @@index([actionId, createdAt])
 }
 
+// Imagem estática ou primeira imagem do GIF, sempre regravada sem metadados.
+model RecordAttachment {
+  id String @id @default(uuid()) @db.Uuid
+  thoughtRecordId String? @unique @db.Uuid
+  tensionEpisodeId String? @unique @db.Uuid
+  caption String @default("") @db.VarChar(120)
+  image Bytes
+  isGif Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  thoughtRecord ThoughtRecord? @relation(fields: [thoughtRecordId], references: [id], onDelete: Cascade)
+  tensionEpisode TensionEpisode? @relation(fields: [tensionEpisodeId], references: [id], onDelete: Cascade)
+  video ActionVideo?
+}
+
 enum ActionVideoState {
   UPLOADING
   PENDING
@@ -1000,6 +1021,7 @@ model ActionVideo {
   id             String           @id @default(uuid()) @db.Uuid
   actionId       String?          @unique @db.Uuid
   activityId     String?          @unique @db.Uuid
+  attachmentId   String?          @unique @db.Uuid
   state          ActionVideoState @default(UPLOADING)
   keepAudio      Boolean          @default(true)
   isGif          Boolean          @default(false)
@@ -1010,6 +1032,8 @@ model ActionVideo {
 
   action   BehavioralAction? @relation(fields: [actionId], references: [id], onDelete: SetNull)
   activity Activity?         @relation(fields: [activityId], references: [id], onDelete: SetNull)
+
+  attachment RecordAttachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
 
   @@index([state, cleanupPending, updatedAt])
   @@index([actionId, updatedAt])

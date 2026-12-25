@@ -32,6 +32,7 @@ import { createAboutMeRoutes } from './modules/about-me/about-me.routes.js';
 import { createPlansRoutes } from './modules/plans/plans.routes.js';
 import { createSummaryRoutes } from './modules/summary/summary.routes.js';
 import { createActionsRoutes } from './modules/actions/actions.routes.js';
+import { createRecordAttachmentRoutes } from './modules/record-attachments/record-attachments.routes.js';
 import { createActionVideosService } from './modules/actions/action-videos.service.js';
 import { createTherapistRoutes } from './modules/therapist/therapist.routes.js';
 import { createNoticesRoutes } from './modules/notices/notices.routes.js';
@@ -65,6 +66,7 @@ export type AppDependencies = {
   // Os testes que leem o e-mail logo depois da requisição rodam o trabalho antes de responder (DEC-073).
   runAfterResponse?: RunAfterResponse;
   actionVideoStorage?: ActionVideoProcessingStore;
+  recordAttachmentStorage?: ActionVideoProcessingStore;
   activityVideoStorage?: ActionVideoProcessingStore;
   // Os testes passam contadores com relógio próprio; em dev e produção, um por app (DEC-141).
   securityAlerts?: SecurityAlerts;
@@ -92,6 +94,9 @@ export function createApp({
     : undefined,
   activityVideoStorage = env.ACTIVITY_VIDEOS_ENABLED === 'true'
     ? actionVideoStorage ?? createPrivateFileStore(readPrivateFileStorageConfig(process.env))
+    : undefined,
+  recordAttachmentStorage = env.RECORD_ATTACHMENTS_ENABLED === 'true'
+    ? activityVideoStorage ?? actionVideoStorage ?? createPrivateFileStore(readPrivateFileStorageConfig(process.env))
     : undefined,
   securityAlerts,
   aiSynthesisEnabled = env.AI_SYNTHESIS_ENABLED === 'true',
@@ -146,6 +151,7 @@ export function createApp({
   app.use(createAppointmentsRoutes());
   app.use(createThoughtRecordsRoutes());
   app.use(createTensionEpisodesRoutes());
+  if (recordAttachmentStorage) app.use(createRecordAttachmentRoutes(recordAttachmentStorage));
   app.use(createActionsRoutes(actionVideos));
   app.use(createAboutMeRoutes());
   app.use(createPlansRoutes());
@@ -173,7 +179,7 @@ export function createApp({
   );
   app.use(createProfileRoutes(mailer));
   app.use(createRemindersRoutes(mailer, pushSender));
-  app.use(createTherapistRoutes(actionVideos, activityVideos, aiSynthesisEnabled, aiJourneyEnabled));
+  app.use(createTherapistRoutes(actionVideos, activityVideos, aiSynthesisEnabled, aiJourneyEnabled, recordAttachmentStorage));
   // Marcas de leitura da terapeuta (DEC-057), num prefixo próprio, fora do só leitura.
   app.use(createReadMarksRoutes());
   app.use(createReadReceiptsRoutes());

@@ -67,10 +67,10 @@ export async function processImage(input: Uint8Array, maxPixels: number, outputs
   return oneAtATime(() => convert(input, maxPixels, outputs));
 }
 
-async function convert(input: Uint8Array, maxPixels: number, outputs: ImageOutput[]): Promise<Buffer[]> {
+async function convert(input: Uint8Array, maxPixels: number, outputs: ImageOutput[], gif = false): Promise<Buffer[]> {
   try {
     const { format } = await sharp(input, { limitInputPixels: maxPixels }).metadata();
-    if (!format || !ACCEPTED_FORMATS.has(format)) throw invalidImage();
+    if (!format || !(gif ? format === 'gif' : ACCEPTED_FORMATS.has(format))) throw invalidImage();
     const base = sharp(input, { limitInputPixels: maxPixels }).rotate();
     const results: Buffer[] = [];
     for (const { width, height, fit, quality } of outputs) {
@@ -87,4 +87,21 @@ async function convert(input: Uint8Array, maxPixels: number, outputs: ImageOutpu
     if (err instanceof AppError) throw err;
     throw invalidImage();
   }
+}
+
+/** Primeira imagem de um GIF, sem animação ou metadados. Usa a mesma fila limitada das fotos. */
+export async function processGifPoster(input: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
+  const signature = Buffer.from(input.subarray(0, 6)).toString('ascii');
+  if (signature !== 'GIF87a' && signature !== 'GIF89a') {
+    throw new AppError(400, 'INVALID_IMAGE', 'Envie um GIF válido.');
+  }
+  const width = input[6]! + 256 * input[7]!;
+  const height = input[8]! + 256 * input[9]!;
+  if (!(width > 0 && height > 0 && width <= 4096 && height <= 4096)) {
+    throw new AppError(400, 'INVALID_IMAGE', 'As dimensões do GIF são inválidas.');
+  }
+  const [poster] = await oneAtATime(() => convert(input, 4096 * 4096, [
+    { width: 2560, height: 2560, fit: 'inside', quality: 85 },
+  ], true));
+  return new Uint8Array(poster!);
 }

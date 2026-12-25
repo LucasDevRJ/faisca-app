@@ -242,6 +242,26 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   de vocalizar ao longo da semana, com os dias de consulta marcados.
 - Usar os episódios exige ter aceitado uma versão do aviso de privacidade que os cite.
 
+## Imagens e GIFs de Pensamentos e Tensão (#513, DEC-192)
+
+- Um anexo opcional por registro, independente dos links: JPEG, PNG, WebP ou GIF, até 20 MB,
+  com legenda opcional de até 120 caracteres. O GIF tem até 60 segundos, sem som.
+- Seleção no formulário junto da situação; ao salvar, primeiro cria ou atualiza o registro. Se o
+  anexo falhar, conserva o registro e permite nova tentativa no cartão enquanto estiver no prazo.
+  Não copia anexos ao repetir um registro.
+- A imagem é regravada em WebP sem metadados e com até 2560 px; o GIF ganha primeira imagem
+  estática e MP4 privado, convertido pela fila existente. Nenhum arquivo é carregado antes de
+  Ver imagem ou Ver GIF; reprodução manual e imagem estática com movimentos desligados.
+- Inclusão e remoção apenas pelo dono no dia da criação (São Paulo), rechecado na transação.
+  Uma reserva de GIF que falhou pode ser descartada mesmo depois do prazo. Limite compartilhado de
+  300 fotos e anexos por conta; uma reserva de GIF ou vídeo em andamento.
+- A profissional só lê com vínculo ativo, área base e caixa específica liberadas e ambos os
+  aceites válidos. Anexos inacessíveis não aparecem nos resultados, contagens ou respostas da IA.
+  As permissões novas começam desligadas. A API usa rotas próprias de status, imagem e reprodução
+  sem cache; o registro clínico e suas marcas de leitura não são alterados pelo anexo independente.
+- Apagar o registro ou a conta remove a imagem e a legenda e deixa a fila responsável pela
+  exclusão dos arquivos do armazenamento privado.
+
 ## Ligações entre registros e repetições (DEC-111; #207 e #166)
 - **Menções no texto (#222, DEC-187):** durante a criação ou edição permitida de um registro,
   o paciente pode inserir até 50 referências nos campos de texto narrativo. O seletor de registros

@@ -89,6 +89,11 @@ const SENSITIVE_KEYS = [
   'externalLinkSensitive',
   // Até 3 links por registro (DEC-185): a lista inteira e o motivo de cada aviso.
   'externalLinks',
+  // Anexos de Pensamentos e Tensão, inclusive a legenda opcional.
+  'caption',
+  'image',
+  'attachment',
+  'attachments',
   'sensitiveReason',
   'syntheses',
   'sections',
@@ -187,6 +192,7 @@ export const logRedactPaths = [
   ...SENSITIVE_KEYS.map((key) => `*.${key}`),
   'req.headers.cookie',
   'req.headers.authorization',
+  'req.headers["x-attachment-caption"]',
   'res.headers["set-cookie"]',
 ];
 

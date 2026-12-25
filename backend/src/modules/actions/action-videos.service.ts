@@ -76,7 +76,7 @@ export function createActionVideosService(storage: ActionVideoProcessingStore, t
           : 'Esta ação já tem um vídeo ou envio em andamento.');
       }
       const busy = await tx.actionVideo.findFirst({
-        where: { OR: [{ action: { userId } }, { activity: { userId } }], state: { in: ['UPLOADING', 'PENDING', 'PROCESSING'] } },
+        where: { OR: [{ action: { userId } }, { activity: { userId } }, { attachment: { OR: [{ thoughtRecord: { userId } }, { tensionEpisode: { userId } }] } }], state: { in: ['UPLOADING', 'PENDING', 'PROCESSING'] } },
         select: { id: true },
       });
       if (busy) throw new AppError(409, 'ACTION_VIDEO_BUSY', 'Aguarde o processamento do outro vídeo antes de enviar um novo.');
