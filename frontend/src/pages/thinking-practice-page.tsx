@@ -276,9 +276,6 @@ function Explanation({ example, selected, unsure, directLanguage, headingRef, on
         <div className="flex flex-col gap-2">
           <h4 className="font-semibold">Nem todo pensamento difícil é um padrão</h4>
           <p>{directLanguage ? example.directExplanation : example.explanation}</p>
-          {!directLanguage && (
-            <p className="text-muted">Às vezes um pensamento difícil mostra que algo importa para você ou pede um passo prático.</p>
-          )}
         </div>
       ) : (
         <>
