@@ -6,6 +6,7 @@ import { ScoreField } from '../../components/ui/score-field';
 import { TextAreaField, TextField } from '../../components/ui/text-field';
 import { formatFullDate, todayInAppZone } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
+import { useGuardedDialog, useReportUnsaved, useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 import {
   CHANGE_NOTE_MAX,
   FIRST_DATE,
@@ -86,6 +87,7 @@ function ConfirmDelete({
   pending,
   error,
   onBack,
+  unsaved,
   onClose,
   onConfirm,
 }: {
@@ -94,11 +96,12 @@ function ConfirmDelete({
   pending: boolean;
   error: string | null;
   onBack: () => void;
+  unsaved: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }) {
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={title} unsaved={unsaved} onClose={onClose}>
       <DialogForm
         error={error}
         onSubmit={(event) => {
@@ -141,6 +144,7 @@ export function MedicationDialog({
   const update = useUpdateMedication();
   const remove = useDeleteMedication();
   const mutation = medication ? update : create;
+  const dialog = useUnsavedDialog([name, dose, schedule, startedOn], onClose);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -173,14 +177,14 @@ export function MedicationDialog({
         pending={remove.isPending}
         error={remove.error ? getApiError(remove.error).message : null}
         onBack={() => setConfirmDelete(false)}
-        onClose={onClose}
+        {...dialog}
         onConfirm={() => remove.mutate(medication.id, { onSuccess: () => onDone('Remédio apagado.') })}
       />
     );
   }
 
   return (
-    <Dialog title={medication ? 'Editar remédio' : 'Anotar remédio'} onClose={onClose}>
+    <Dialog title={medication ? 'Editar remédio' : 'Anotar remédio'} {...dialog}>
       <DialogForm error={mutation.error ? getApiError(mutation.error).message : null} onSubmit={submit}>
         <TextField label="Nome do remédio" value={name} onChange={(event) => setName(event.target.value)} error={errors.name} />
         {!medication && (
@@ -207,7 +211,7 @@ export function MedicationDialog({
             Apagar este remédio
           </Button>
         )}
-        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -248,6 +252,7 @@ export function ChangeDialog({
   const legendId = useId();
   const withDose = kind !== 'PAROU';
   const onlyChange = medication.changes.length === 1;
+  const dialog = useUnsavedDialog([kind, changeDate, dose, note], onClose);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -282,7 +287,7 @@ export function ChangeDialog({
         pending={remove.isPending}
         error={remove.error ? getApiError(remove.error).message : null}
         onBack={() => setConfirmDelete(false)}
-        onClose={onClose}
+        {...dialog}
         onConfirm={() =>
           remove.mutate({ id: medication.id, changeId: change.id }, { onSuccess: () => onDone('Mudança apagada.') })
         }
@@ -291,7 +296,7 @@ export function ChangeDialog({
   }
 
   return (
-    <Dialog title={change ? 'Editar mudança' : 'Registrar mudança'} description={medication.name} onClose={onClose}>
+    <Dialog title={change ? 'Editar mudança' : 'Registrar mudança'} description={medication.name} {...dialog}>
       <DialogForm error={mutation.error ? getApiError(mutation.error).message : null} onSubmit={submit}>
         {!change && (
           <fieldset className="flex flex-col gap-2" aria-labelledby={legendId}>
@@ -340,7 +345,7 @@ export function ChangeDialog({
             Apagar esta mudança
           </Button>
         )}
-        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -392,6 +397,7 @@ export function SymptomDialog({
   const remove = useDeleteSymptom();
   const mutation = symptom ? update : create;
   const selectId = useId();
+  const dialog = useUnsavedDialog([description, startedOn, endedOn, intensity, medicationId, note], onClose);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -432,14 +438,14 @@ export function SymptomDialog({
         pending={remove.isPending}
         error={remove.error ? getApiError(remove.error).message : null}
         onBack={() => setConfirmDelete(false)}
-        onClose={onClose}
+        {...dialog}
         onConfirm={() => remove.mutate(symptom.id, { onSuccess: () => onDone('Anotação apagada.') })}
       />
     );
   }
 
   return (
-    <Dialog title={symptom ? 'Editar o que tenho sentido' : 'Anotar o que estou sentindo'} onClose={onClose}>
+    <Dialog title={symptom ? 'Editar o que tenho sentido' : 'Anotar o que estou sentindo'} {...dialog}>
       <DialogForm error={mutation.error ? getApiError(mutation.error).message : null} onSubmit={submit}>
         <TextField
           label="O que você tem sentido?"
@@ -490,7 +496,7 @@ export function SymptomDialog({
             Apagar esta anotação
           </Button>
         )}
-        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -506,6 +512,10 @@ export function SymptomCheckDialog({ symptom, onClose, onDone }: { symptom: Symp
   const [errors, setErrors] = useState<Partial<Record<'date' | 'intensity', string>>>({});
   const save = useSaveSymptomCheck();
   const remove = useDeleteSymptomCheck();
+  // Trocar o dia carrega a nota dele: só conta a nota diferente da guardada.
+  const unsaved = intensity !== (existing?.intensity ?? null);
+  useReportUnsaved(unsaved);
+  const dialog = useGuardedDialog(unsaved, onClose);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -522,7 +532,7 @@ export function SymptomCheckDialog({ symptom, onClose, onDone }: { symptom: Symp
 
   const error = save.error ?? remove.error;
   return (
-    <Dialog title="Como está agora?" description={symptom.description} onClose={onClose}>
+    <Dialog title="Como está agora?" description={symptom.description} {...dialog}>
       <DialogForm error={error ? getApiError(error).message : null} onSubmit={submit}>
         <TextField
           label="Dia"
@@ -558,7 +568,7 @@ export function SymptomCheckDialog({ symptom, onClose, onDone }: { symptom: Symp
           </Button>
         )}
         <Hint>{SAFETY_TEXT}</Hint>
-        <DialogActions submitLabel="Salvar" pending={save.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={save.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -571,6 +581,7 @@ export function EndSymptomDialog({ symptom, onClose, onDone }: { symptom: Sympto
   const [error, setError] = useState<string | undefined>();
   const update = useUpdateSymptom();
   const lastCheck = symptom.checks.at(-1)?.date ?? symptom.startedOn;
+  const dialog = useUnsavedDialog([endedOn], onClose);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -584,10 +595,10 @@ export function EndSymptomDialog({ symptom, onClose, onDone }: { symptom: Sympto
   }
 
   return (
-    <Dialog title="Já passou?" description={symptom.description} onClose={onClose}>
+    <Dialog title="Já passou?" description={symptom.description} {...dialog}>
       <DialogForm error={update.error ? getApiError(update.error).message : null} onSubmit={submit}>
         <DateField label="Quando passou?" value={endedOn} min={symptom.startedOn} onChange={setEndedOn} error={error} />
-        <DialogActions submitLabel="Salvar" pending={update.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={update.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );

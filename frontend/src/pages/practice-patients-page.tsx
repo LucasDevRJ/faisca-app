@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
 import { getApiError } from '../features/auth/auth-api';
@@ -10,15 +10,23 @@ import {
 import { PracticeAccess } from '../features/practice/practice-access';
 import { PracticePatientForm } from '../features/practice/practice-patient-form';
 import { PracticePatientDetails } from '../features/practice/practice-patient-details';
+import { useConfirmLeave, useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 
 const LINK_STATUS = { ACTIVE: 'Vínculo ativo', UNLINKED: 'Sem vínculo', ENDED: 'Vínculo encerrado' } as const;
 const linkClass = 'inline-flex min-h-11 items-center self-start text-primary-text underline underline-offset-4';
 
 function PracticeWorkspace({ userId }: { userId: string }) {
   const { id } = useParams<'id'>();
-  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const navigate = useNavigateWithoutAsking();
+  const confirmLeave = useConfirmLeave();
   const client = useQueryClient();
-  const [creating, setCreating] = useState(false);
+  // A ficha nova vale para o endereço em que foi aberta: ir a outra ficha a fecha, mas só depois da
+  // pergunta de sair sem salvar (DEC-191).
+  const [creatingAt, setCreatingAt] = useState<string>();
+  if (creatingAt && creatingAt !== pathname) setCreatingAt(undefined);
+  const creating = creatingAt === pathname;
+  const stopCreating = () => setCreatingAt(undefined);
   const [feedback, setFeedback] = useState('');
   const newButton = useRef<HTMLButtonElement>(null);
   const backToList = useRef(false);
@@ -51,7 +59,7 @@ function PracticeWorkspace({ userId }: { userId: string }) {
   }, [feedback, id, patients.isFetching]);
 
   function saved(patientId: string) {
-    setCreating(false);
+    stopCreating();
     setFeedback('Ficha salva.');
     navigate(practicePatientHref(patientId));
   }
@@ -68,8 +76,8 @@ function PracticeWorkspace({ userId }: { userId: string }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {id && <Link to={PRACTICE_PATIENTS_PATH} className={`${linkClass} sm:hidden`} onClick={() => { setCreating(false); backToList.current = true; }}>‹ Todas as fichas</Link>}
-        {!creating && <Button ref={newButton} className="ml-auto" onClick={() => { setFeedback(''); setCreating(true); }}>Nova ficha</Button>}
+        {id && <Link to={PRACTICE_PATIENTS_PATH} className={`${linkClass} sm:hidden`} onClick={() => { backToList.current = true; }}>‹ Todas as fichas</Link>}
+        {!creating && <Button ref={newButton} className="ml-auto" onClick={() => confirmLeave(() => { setFeedback(''); setCreatingAt(pathname); })}>Nova ficha</Button>}
       </div>
       {patients.isPending && <p role="status" className="text-muted">Carregando fichas…</p>}
       {patients.isError ? (
@@ -89,7 +97,14 @@ function PracticeWorkspace({ userId }: { userId: string }) {
                   <Link to={practicePatientHref(patient.id)}
                     aria-current={patient.id === selectedId && !creating ? 'page' : undefined}
                     className="flex min-h-11 min-w-0 flex-col justify-center gap-0.5 rounded-md px-3 py-2 hover:bg-bg aria-[current=page]:bg-primary/10"
-                    onClick={() => { setCreating(false); setFeedback(''); }}>
+                    onClick={(event) => {
+                      setFeedback('');
+                      // A ficha já aberta por trás da nova: o endereço é o mesmo, e o guardião não veria a saída.
+                      if (creating && patient.id === id && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                        event.preventDefault();
+                        confirmLeave(stopCreating);
+                      }
+                    }}>
                     <span className="font-semibold [overflow-wrap:anywhere]">{patient.name}</span>
                     <span className="text-sm text-muted">{LINK_STATUS[patient.linkStatus]}</span>
                   </Link>
@@ -99,7 +114,7 @@ function PracticeWorkspace({ userId }: { userId: string }) {
           </nav>
           <div className={`min-w-0 ${detailHiddenOnMobile}`}>
             {creating ? <PracticePatientForm userId={userId}
-              onCancel={() => { setCreating(false); requestAnimationFrame(() => newButton.current?.focus()); }} onSaved={saved} />
+              onCancel={() => { stopCreating(); requestAnimationFrame(() => newButton.current?.focus()); }} onSaved={saved} />
               : selectedId && (selected.isPending ? <p role="status" className="text-muted">Carregando ficha…</p>
                 : selected.isError ? <Alert tone="attention">{getApiError(selected.error).message}</Alert>
                   : selected.isFetchedAfterMount && selected.data

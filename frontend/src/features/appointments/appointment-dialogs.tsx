@@ -3,6 +3,7 @@ import { Dialog, DialogActions, DialogForm } from '../../components/ui/dialog';
 import { TextAreaField, TextField } from '../../components/ui/text-field';
 import { getApiError } from '../auth/auth-api';
 import { isValidDateOnly } from '../activities/week';
+import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 import { formatSessionDay } from './agenda-format';
 import type { Frequency, Schedule, Session } from './appointments-api';
 import {
@@ -66,6 +67,7 @@ export function ScheduleDialog({
   const [errors, setErrors] = useState<FieldErrors>({});
   const mutation = useSetSchedule();
   const apiError = useApiError(mutation.error);
+  const dialog = useUnsavedDialog([startDate, time, frequency], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,7 +78,7 @@ export function ScheduleDialog({
   }
 
   return (
-    <Dialog title={schedule ? 'Mudar a agenda' : 'Configurar agenda'} onClose={onClose}>
+    <Dialog title={schedule ? 'Mudar a agenda' : 'Configurar agenda'} {...dialog}>
       <DialogForm onSubmit={handleSubmit} error={apiError.top(['startDate', 'time', 'frequency'])}>
         <TextField
           label={schedule ? 'A partir de' : 'Dia da primeira sessão'}
@@ -123,7 +125,7 @@ export function ScheduleDialog({
             </label>
           ))}
         </fieldset>
-        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -135,6 +137,7 @@ export function PauseDialog({ today, onClose }: { today: string; onClose: () => 
   const [errors, setErrors] = useState<FieldErrors>({});
   const mutation = usePauseAgenda();
   const apiError = useApiError(mutation.error);
+  const dialog = useUnsavedDialog([startDate, returnDate], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -151,7 +154,7 @@ export function PauseDialog({ today, onClose }: { today: string; onClose: () => 
     <Dialog
       title="Pausar a terapia"
       description="Durante a pausa, não há sessões. Seus registros continuam liberados."
-      onClose={onClose}
+      {...dialog}
     >
       <DialogForm onSubmit={handleSubmit} error={apiError.top(['startDate', 'returnDate'])}>
         <TextField
@@ -175,7 +178,7 @@ export function PauseDialog({ today, onClose }: { today: string; onClose: () => 
           }}
           error={errors.returnDate ?? apiError.field('returnDate')}
         />
-        <DialogActions submitLabel="Pausar" pending={mutation.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Pausar" pending={mutation.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -229,6 +232,7 @@ export function CancelSessionDialog({ session, onClose }: { session: Session; on
   const [error, setError] = useState<string>();
   const mutation = useCancelSession();
   const apiError = useApiError(mutation.error);
+  const dialog = useUnsavedDialog([reason], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -242,7 +246,7 @@ export function CancelSessionDialog({ session, onClose }: { session: Session; on
     <Dialog
       title="Desmarcar esta sessão?"
       description={<span className="inline-block first-letter:uppercase">{formatSessionDay(session)}</span>}
-      onClose={onClose}
+      {...dialog}
     >
       <DialogForm onSubmit={handleSubmit} error={apiError.top(['reason'])}>
         <ReasonField
@@ -253,7 +257,7 @@ export function CancelSessionDialog({ session, onClose }: { session: Session; on
           }}
           error={error ?? apiError.field('reason')}
         />
-        <DialogActions submitLabel="Desmarcar" pending={mutation.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Desmarcar" pending={mutation.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -266,6 +270,7 @@ export function RescheduleSessionDialog({ session, onClose }: { session: Session
   const [errors, setErrors] = useState<FieldErrors>({});
   const mutation = useRescheduleSession();
   const apiError = useApiError(mutation.error);
+  const dialog = useUnsavedDialog([date, time, reason], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -287,7 +292,7 @@ export function RescheduleSessionDialog({ session, onClose }: { session: Session
     <Dialog
       title="Remarcar esta sessão"
       description={<span className="inline-block first-letter:uppercase">{formatSessionDay(session)}</span>}
-      onClose={onClose}
+      {...dialog}
     >
       <DialogForm onSubmit={handleSubmit} error={apiError.top(['date', 'time', 'reason'])}>
         <TextField
@@ -305,7 +310,7 @@ export function RescheduleSessionDialog({ session, onClose }: { session: Session
           error={errors.time ?? apiError.field('time')}
         />
         <ReasonField value={reason} onChange={change(setReason)} error={errors.reason ?? apiError.field('reason')} />
-        <DialogActions submitLabel="Remarcar" pending={mutation.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Remarcar" pending={mutation.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -328,6 +333,7 @@ export function ExtraDialog({
   const update = useUpdateExtra();
   const mutation = session ? update : create;
   const apiError = useApiError(mutation.error);
+  const dialog = useUnsavedDialog([date, time], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -343,7 +349,7 @@ export function ExtraDialog({
     <Dialog
       title={session ? 'Mudar a consulta avulsa' : 'Nova consulta avulsa'}
       description={session ? undefined : 'Uma sessão extra, fora da agenda.'}
-      onClose={onClose}
+      {...dialog}
     >
       <DialogForm onSubmit={handleSubmit} error={apiError.top(['appointmentDate', 'appointmentTime'])}>
         <TextField
@@ -366,7 +372,7 @@ export function ExtraDialog({
           }}
           error={errors.appointmentTime ?? apiError.field('appointmentTime')}
         />
-        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={mutation.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );

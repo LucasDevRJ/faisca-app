@@ -4093,6 +4093,27 @@ exemplo.
 terminar no meio do preenchimento, o texto se perde. Durante o "Salvando…", sair ainda pergunta, porque
 o envio pode falhar; se der certo, a pergunta some e o aviso de sucesso aparece.
 
+## DEC-191 — Janelas, Consultório e mural também perguntam antes de fechar (#341) (25/12/2026)
+
+**Decisão.** A pergunta da DEC-190 passa a valer nas janelas com formulário e nos outros lugares onde
+se perde texto.
+- **Paciente:** Atividade e Ação (criar, editar, contar como foi, "não aconteceu"), Sono e humor,
+  Remédios e o que sinto, Tarefas (criar, editar e responder) e Consultas.
+- **Profissional:** ficha, consulta e cobrança do Consultório, mural de avisos (novo e edição) e o
+  plano criado para o paciente.
+- **Cancelar e Esc perguntam.** Cada janela olha só o próprio formulário: um texto na página de trás
+  não faz perguntar ao fechar uma janela sem mudança.
+- **Trocar só o dia em "Como está agora?" não conta**, porque carrega a nota daquele dia.
+- **Confirmações de apagar e arquivar** fecham direto. As abertas por dentro de um formulário já
+  alterado (ex.: "Apagar este remédio?") ainda perguntam, porque fechar perderia as mudanças.
+- **Técnico:** `useUnsavedDialog` devolve o que o `Dialog` precisa (`unsaved` e `onClose`).
+
+**Motivo.** Quase todo registro curto é feito numa janela, e um toque em Cancelar perdia tudo.
+
+**Limite conhecido.** Sobre mim, lembretes, Mensagens, Comunidade, mural da equipe e conversa com a
+equipe continuam sem a pergunta. Numa conversa, ela poderia incomodar. No Android, o Voltar com a janela preenchida pergunta;
+escolher "Sair sem salvar" ali volta à página anterior, em vez de só fechar a janela.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

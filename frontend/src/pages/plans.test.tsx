@@ -434,6 +434,18 @@ describe('visão da terapeuta', () => {
     expect(planWrites).toEqual([{ title: 'Quando surgir uma situação fictícia', questions: ['O que aconteceu antes?'] }]);
   });
 
+  it('fechar a janela do plano com algo escrito pergunta antes (DEC-191)', async () => {
+    const user = userEvent.setup();
+    therapistApi({ plans: [] });
+    renderRoute(`/pacientes/${PATIENT_ID}?aba=planos&semana=2026-09-21`);
+    await user.click(await screen.findByRole('button', { name: 'Criar plano para Paula' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Criar plano para Paula' });
+    await user.type(within(dialog).getByLabelText('Nome do plano'), 'Plano fictício');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Sair sem salvar?' })).getByRole('button', { name: 'Continuar preenchendo' }));
+    expect(within(dialog).getByLabelText('Nome do plano')).toHaveValue('Plano fictício');
+  });
+
   it('psiquiatra não recebe a ação de criar plano', async () => {
     therapistApi({ plans: [], kind: 'PSIQUIATRIA' });
     renderRoute(`/pacientes/${PATIENT_ID}`);

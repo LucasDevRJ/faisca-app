@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -272,6 +272,41 @@ describe('paciente: Meus remédios e O que tenho sentido', () => {
     const check = await screen.findByRole('dialog', { name: /Como está agora\?/ });
     await user.click(within(check).getByRole('button', { name: 'Salvar' }));
     expect(await within(check).findByText('Escolha a intensidade.')).toBeInTheDocument();
+  });
+
+  it('"Como está agora?": trocar o dia não conta; mudar a nota pergunta antes de fechar (DEC-191)', async () => {
+    patientApi({ medications: [medication()], symptoms: [symptom()] });
+    const user = userEvent.setup();
+    renderRoute('/sono-humor');
+    await user.click(await screen.findByRole('button', { name: /Como está agora\?/ }));
+    const check = await screen.findByRole('dialog', { name: /Como está agora\?/ });
+    fireEvent.change(within(check).getByLabelText('Dia'), { target: { value: '2026-11-11' } });
+    expect(within(check).getByRole('slider')).toHaveValue('5');
+    await user.click(within(check).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Como está agora\?/ }));
+    const again = await screen.findByRole('dialog', { name: /Como está agora\?/ });
+    fireEvent.change(within(again).getByRole('slider'), { target: { value: '3' } });
+    await user.click(within(again).getByRole('button', { name: 'Cancelar' }));
+    expect(await screen.findByRole('dialog', { name: 'Sair sem salvar?' })).toBeInTheDocument();
+  });
+
+  it('remédio: a pergunta vale também com a confirmação de apagar aberta, e apagar não pergunta (DEC-191)', async () => {
+    patientApi({ medications: [medication()] });
+    const user = userEvent.setup();
+    renderRoute('/sono-humor');
+    await user.click(await screen.findByRole('button', { name: /^Editar.*Remédio Fictício A/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar remédio' });
+    fireEvent.change(within(dialog).getByLabelText('Horário (opcional)'), { target: { value: 'à noite' } });
+    await user.click(within(dialog).getByRole('button', { name: 'Apagar este remédio' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Apagar este remédio?' });
+    fireEvent(confirm, new Event('cancel', { cancelable: true }));
+    const question = await screen.findByRole('dialog', { name: 'Sair sem salvar?' });
+    await user.click(within(question).getByRole('button', { name: 'Continuar preenchendo' }));
+    await user.click(within(confirm).getByRole('button', { name: 'Apagar' }));
+    expect(await screen.findByText('Remédio apagado.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('sem o aceite da versão nova, a seção não aparece e Conta pede o aceite', async () => {

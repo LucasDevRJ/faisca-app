@@ -7,6 +7,7 @@ import { Dialog, DialogFooter } from '../../components/ui/dialog';
 import { fieldClasses } from '../../components/ui/field-styles';
 import { addDays, formatDayHeading, formatDayMonth, nowTimeInAppZone, todayInAppZone } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
+import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 import {
   bookPracticeConsultation, cancelPracticeConsultation, movePracticeConsultation, type PracticeConsultation,
   type PracticeFrequency, type PracticeSlot,
@@ -33,6 +34,9 @@ export function ConsultationForm({ userId, date, existing, onClose, onSaved }: {
   const [patientId, setPatientId] = useState('');
   const [frequency, setFrequency] = useState<PracticeFrequency | ''>('');
   const [chosenDay, setChosenDay] = useState(existing ? todayInAppZone(new Date(existing.startsAt)) : date);
+  const [time, setTime] = useState(existing ? nowTimeInAppZone(new Date(existing.startsAt)) : '');
+  const [duration, setDuration] = useState(String(existing ? (Date.parse(existing.endsAt) - Date.parse(existing.startsAt)) / 60_000 : 50));
+  const [until, setUntil] = useState('');
   const today = todayInAppZone();
   const lastDay = addDays(today, 365);
   const client = useQueryClient();
@@ -59,16 +63,16 @@ export function ConsultationForm({ userId, date, existing, onClose, onSaved }: {
     },
     onSettled: () => client.invalidateQueries({ queryKey: practiceKey(userId) }),
   });
+  const dialog = useUnsavedDialog([patientId, frequency, chosenDay, time, duration, until], onClose);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const slot = { date: chosenDay, time: String(values.get('time')), duration: Number(values.get('duration')) };
-    save.mutate({ slot, until: String(values.get('until') ?? '') }, { onSuccess: (label) => onSaved(slot.date, label) });
+    const slot = { date: chosenDay, time, duration: Number(duration) };
+    save.mutate({ slot, until }, { onSuccess: (label) => onSaved(slot.date, label) });
   }
 
   return (
-    <Dialog title={existing ? 'Remarcar consulta' : 'Nova consulta'} onClose={onClose}>
+    <Dialog title={existing ? 'Remarcar consulta' : 'Nova consulta'} {...dialog}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         {!existing && (
           <label className="flex flex-col gap-1.5 font-medium">
@@ -96,12 +100,12 @@ export function ConsultationForm({ userId, date, existing, onClose, onSaved }: {
           <label className="flex min-w-0 flex-col gap-1.5 font-medium">
             Hora de início
             <input name="time" type="time" required className={`min-h-11 ${fieldClasses} min-w-0`}
-              defaultValue={existing ? nowTimeInAppZone(new Date(existing.startsAt)) : undefined} />
+              value={time} onChange={(event) => setTime(event.target.value)} />
           </label>
           <label className="flex min-w-0 flex-col gap-1.5 font-medium">
             Duração em minutos
             <input name="duration" type="number" required min={15} max={180} className={`min-h-11 ${fieldClasses} min-w-0`}
-              defaultValue={existing ? (Date.parse(existing.endsAt) - Date.parse(existing.startsAt)) / 60_000 : 50} />
+              value={duration} onChange={(event) => setDuration(event.target.value)} />
           </label>
           {!existing && (
             <label className="flex min-w-0 flex-col gap-1.5 font-medium">
@@ -115,7 +119,8 @@ export function ConsultationForm({ userId, date, existing, onClose, onSaved }: {
           {frequency && (
             <label className="col-span-2 flex flex-col gap-1.5 font-medium">
               Última data
-              <input name="until" type="date" min={chosenDay} max={lastDay} required className={`min-h-11 ${fieldClasses}`} />
+              <input name="until" type="date" min={chosenDay} max={lastDay} required className={`min-h-11 ${fieldClasses}`}
+                value={until} onChange={(event) => setUntil(event.target.value)} />
             </label>
           )}
         </div>
@@ -125,7 +130,7 @@ export function ConsultationForm({ userId, date, existing, onClose, onSaved }: {
         {existing && existing.status !== 'PRIVATE' && <p className="text-muted">Com o vínculo original ativo, o novo horário pede outro aceite.</p>}
         {save.error && <Alert tone="attention">{consultationError(save.error)}</Alert>}
         <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+          <Button variant="secondary" onClick={dialog.onClose}>Cancelar</Button>
           <Button type="submit" disabled={save.isPending || (!existing && !patientId)
             || (save.isError && getApiError(save.error).code === 'PRACTICE_CONSULTATION_CHANGED')}>
             {save.isPending ? 'Salvando…' : existing ? 'Salvar novo horário' : 'Salvar consulta'}
