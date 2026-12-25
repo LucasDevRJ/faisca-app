@@ -25,6 +25,7 @@ const AREA_NAMES: Record<PrivacyArea, string> = {
   teamSupport: 'a conversa com a equipe',
   aiJourney: 'a Minha jornada com IA',
   aiJourneyShare: 'o compartilhamento da Minha jornada com IA',
+  recordAttachments: 'as imagens e GIFs de Pensamentos e Tensão',
 };
 
 // Cada área de dado novo entrou no aviso de privacidade numa versão (DEC-039, DEC-042). Quem

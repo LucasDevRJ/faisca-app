@@ -4114,6 +4114,24 @@ se perde texto.
 equipe continuam sem a pergunta. Numa conversa, ela poderia incomodar. No Android, o Voltar com a janela preenchida pergunta;
 escolher "Sair sem salvar" ali volta à página anterior, em vez de só fechar a janela.
 
+## DEC-192 — Imagens e GIFs em Pensamentos e Tensão (#513) (25/12/2026)
+
+**Decisão.** Um anexo independente por registro (JPEG, PNG, WebP ou GIF, 20 MB, GIF de até 60
+segundos), com legenda opcional de até 120 caracteres. A inclusão e a remoção seguem o dia da
+criação do registro, salvo o descarte de reserva que falhou e nunca foi publicada. O envio é posterior ao salvamento, de modo que uma falha do arquivo conserva
+o texto. Imagem e primeira imagem do GIF ficam em WebP sem metadados no banco; o GIF usa a fila de
+vídeos privada, sem áudio, e é limpo junto com os demais objetos. O arquivo só abre sob demanda.
+Redução de movimento mantém a imagem estática.
+
+**Motivo.** O paciente pode contextualizar o que viveu por meio de uma imagem que complementa seu
+relato, com controle sobre o que sua profissional lê.
+
+**Limite conhecido.** O processamento do GIF é assíncrono. O teto de 300 fotos e anexos conserva o
+limite da conta. A profissional precisa tanto da caixa do registro quanto da específica de anexos
+(ambas as contas precisam do aceite). Não há indicação em registros, marcas de leitura, exportação
+de texto ou IA de que existe anexo sem a permissão específica. A versão do aviso depende das outras
+áreas habilitadas (2026-12.13 a 2026-12.20), preservando os aceites anteriores.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

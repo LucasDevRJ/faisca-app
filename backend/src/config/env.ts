@@ -94,6 +94,7 @@ const envSchema = z.object({
   SUPPORT_EMAIL: z.email().default('suporte@minhafaisca.com.br'),
   ACTION_VIDEOS_ENABLED: z.enum(['true', 'false']).default('false'),
   ACTIVITY_VIDEOS_ENABLED: z.enum(['true', 'false']).default('false'),
+  RECORD_ATTACHMENTS_ENABLED: z.enum(['true', 'false']).default('false'),
 });
 
 export type Env = z.infer<typeof envSchema>;

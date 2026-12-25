@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // Versões do aviso com a síntese com IA (DEC-158): uma sobre cada base da conversa com a equipe, e
 // cada uma só libera o que o próprio texto mostra. O privacy.ts lê as chaves ao carregar, então cada
 // caso carrega o módulo de novo com as chaves do ambiente trocadas.
-type Flags = { ai?: boolean; help?: boolean; activityVideos?: boolean; actionVideos?: boolean };
+type Flags = { ai?: boolean; help?: boolean; activityVideos?: boolean; actionVideos?: boolean; attachments?: boolean; journey?: boolean };
 
 async function load(flags: Flags) {
   vi.resetModules();
@@ -11,6 +11,8 @@ async function load(flags: Flags) {
   vi.stubEnv('HELP_ASSISTANT_ENABLED', flags.help ? 'true' : 'false');
   vi.stubEnv('ACTIVITY_VIDEOS_ENABLED', flags.activityVideos ? 'true' : 'false');
   vi.stubEnv('ACTION_VIDEOS_ENABLED', flags.actionVideos ? 'true' : 'false');
+  vi.stubEnv('RECORD_ATTACHMENTS_ENABLED', flags.attachments ? 'true' : 'false');
+  vi.stubEnv('AI_JOURNEY_ENABLED', flags.journey ? 'true' : 'false');
   return import('./privacy.js');
 }
 
@@ -138,5 +140,33 @@ describe('variação da síntese já aceita, com a síntese desligada', () => {
     const { versionToRecord } = await load({ help: true });
     expect(versionToRecord('2026-12.4', '2026-12.2')).toBe('2026-12.4');
     expect(versionToRecord('2026-12.4', null)).toBe('2026-12.4');
+  });
+});
+
+describe('aviso de imagens e GIFs de Pensamentos e Tensão', () => {
+  it.each([
+    [{ attachments: true }, '2026-12.13', false, false, false],
+    [{ attachments: true, actionVideos: true }, '2026-12.14', true, false, false],
+    [{ attachments: true, help: true }, '2026-12.15', true, true, false],
+    [{ attachments: true, ai: true }, '2026-12.16', false, false, true],
+    [{ attachments: true, ai: true, actionVideos: true }, '2026-12.17', true, false, true],
+    [{ attachments: true, ai: true, help: true }, '2026-12.18', true, true, true],
+    [{ attachments: true, journey: true }, '2026-12.19', true, true, true],
+  ] as const)('%o → %s', async (flags, expected, action, activity, ai) => {
+    const privacy = await load(flags);
+    expect(privacy.PRIVACY_VERSION).toBe(expected);
+    expect(privacy.coversArea(expected, 'recordAttachments')).toBe(true);
+    expect(privacy.coversArea(expected, 'actionVideos')).toBe(action);
+    expect(privacy.coversArea(expected, 'activityVideos')).toBe(activity);
+    expect(privacy.coversArea(expected, 'aiSynthesis')).toBe(ai);
+    expect(privacy.coversArea('2026-12.10', 'recordAttachments')).toBe(false);
+    expect(privacy.versionToRecord(expected)).toBe(expected);
+  });
+  it('combina apenas os aceites reais, inclusive o da jornada sem compartilhamento', async () => {
+    const privacy = await load({ attachments: true });
+    expect(privacy.versionToRecord('2026-12.13', '2026-12.6')).toBe('2026-12.18');
+    expect(privacy.versionToRecord('2026-12.13', '2026-12.9')).toBe('2026-12.20');
+    expect(privacy.coversArea('2026-12.20', 'aiJourneyShare')).toBe(false);
+    expect(privacy.versionToRecord('2026-12.2', '2026-12.13')).toBe('2026-12.13');
   });
 });

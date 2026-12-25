@@ -431,7 +431,20 @@ Depois, num Postgres novo do Railway:
 - Para interromper novos envios, desligue as opções. Depois que existirem anexos de Atividades,
   mantenha o worker atualizado. O worker anterior interpreta uma mídia sem Ação como removida.
 
-## Cópia e restauração dos vídeos da Ação e das Atividades (#143, #331)
+### Pensamentos e Tensão (#513)
+
+- Mantenha RECORD_ATTACHMENTS_ENABLED (Railway) e VITE_RECORD_ATTACHMENTS_ENABLED (Vercel)
+  desligadas. A migração é aditiva; publique a API e confirme a migração.
+- Atualize e confira o serviço de conversão de vídeo **e** o serviço de cópia de mídia.
+  O worker anterior interpreta GIFs sem Ação/Atividade como órfãos, e a cópia anterior
+  não inclui os GIFs de Pensamentos e Tensão.
+- Confira o R2 privado com o teste fictício de conversão de mídia. Teste imagem, GIF, remoção,
+  autorização, restauração e limite pelo proxy em conexão móvel com dados fictícios.
+  Ligue primeiro a API, depois o frontend; o texto do aviso acompanha as demais opções ligadas.
+- Para interromper a funcionalidade, desligue as opções e mantenha worker e cópia compatíveis
+  com a nova relação, inclusive enquanto existirem anexos ou limpezas pendentes.
+
+## Cópia e restauração dos vídeos da Ação e das Atividades e dos GIFs de Pensamentos e Tensão (#143, #331, #513)
 
 O serviço de cópia do Postgres guarda as referências dos vídeos. Para guardar os arquivos MP4
 prontos, use um bucket R2 privado separado, inclusive do bucket de cópia do banco. Use

@@ -12,6 +12,13 @@ function logged(value: object) {
 }
 
 describe('logger: redact (regra 7)', () => {
+  it('não grava anexos, imagens nem legendas', () => {
+    const output = logged({
+      attachment: { caption: 'Legenda fictícia' }, picture: { image: 'bytes fictícios' },
+      req: { headers: { 'x-attachment-caption': 'Texto fictício' } },
+    });
+    for (const value of ['Legenda fictícia', 'bytes fictícios', 'Texto fictício']) expect(output).not.toContain(value);
+  });
   it('não grava nome, valores e datas do financeiro, nem nas listas e somas', () => {
     const output = logged({
       entries: [{ name: 'Ficha Fictícia', amountCents: 15000, paidOn: '2026-12-01' }],

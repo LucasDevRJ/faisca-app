@@ -46,18 +46,19 @@ type Client = Prisma.TransactionClient | typeof prisma;
 
 // Quantas fotos a conta guarda, somando a Ação e as atividades.
 export async function countAccountPhotos(client: Client, userId: string): Promise<number> {
-  const [actions, activities] = await Promise.all([
+  const [actions, activities, attachments] = await Promise.all([
     client.actionPhoto.count({ where: { action: { userId } } }),
     client.activityPhoto.count({ where: { activity: { userId } } }),
+    client.recordAttachment.count({ where: { OR: [{ thoughtRecord: { userId } }, { tensionEpisode: { userId } }] } }),
   ]);
-  return actions + activities;
+  return actions + activities + attachments;
 }
 
 export function accountPhotoLimit() {
   return new AppError(
     409,
     'ACCOUNT_PHOTO_LIMIT',
-    `Sua conta chegou ao limite de ${MAX_PHOTOS_PER_ACCOUNT} fotos. Para adicionar outra, remova uma foto de alguma ação ou atividade que ainda esteja no prazo.`,
+    `Sua conta chegou ao limite de ${MAX_PHOTOS_PER_ACCOUNT} fotos e anexos. Para adicionar outro, remova uma imagem de algum registro que ainda esteja no prazo.`,
   );
 }
 
