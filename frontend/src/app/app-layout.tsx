@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { Button } from '../components/ui/button';
 import { AnnouncementCard } from '../features/announcements/announcement-card';
@@ -9,6 +9,8 @@ import { useLogout, useSession } from '../features/auth/use-session';
 import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
 import { fetchUnread } from '../features/messages/messages-api';
 import { prefersReducedMotion } from '../features/profile/accessibility';
+import { useConfirmLeave, useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
+import { UnsavedChangesProvider } from '../features/unsaved-changes/unsaved-changes-provider';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-2 py-2 font-medium sm:px-3 ${isActive ? 'bg-surface text-primary-text shadow-soft' : 'text-muted hover:text-text'}`;
@@ -18,11 +20,21 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 const headerLinkClass = (state: { isActive: boolean }) =>
   `inline-flex min-h-11 min-w-11 items-center justify-center ${navLinkClass(state)} max-sm:px-1`;
 
-// Moldura das telas de quem entrou: marca e sair no topo, alternância de perfil e tema no rodapé.
+// Moldura das telas de quem entrou, com a pergunta antes de sair de algo não salvo (DEC-190).
 export function AppLayout() {
+  return (
+    <UnsavedChangesProvider>
+      <AppFrame />
+    </UnsavedChangesProvider>
+  );
+}
+
+// Marca e sair no topo, alternância de perfil e tema no rodapé.
+function AppFrame() {
   const { data: user } = useSession();
   const logout = useLogout();
-  const navigate = useNavigate();
+  const navigate = useNavigateWithoutAsking();
+  const confirmLeave = useConfirmLeave();
   const bothProfiles = user?.profiles.patient && user.profiles.therapist;
   // Selo de mensagem nova no menu (DEC-127). Só com o aceite das Mensagens; consulta ao trocar de
   // tela e a cada minuto. Não é recibo de leitura: só quem recebe sabe.
@@ -103,7 +115,7 @@ export function AppLayout() {
             variant="ghost"
             className="min-w-11 px-1! sm:px-5!"
             disabled={logout.isPending}
-            onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/entrar', { replace: true }) })}
+            onClick={() => confirmLeave(() => logout.mutate(undefined, { onSettled: () => navigate('/entrar', { replace: true }) }))}
           >
             Sair
           </Button>

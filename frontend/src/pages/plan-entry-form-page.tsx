@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { buttonClasses } from '../components/ui/button-styles';
 import { isValidDateOnly, todayInAppZone } from '../features/activities/week';
@@ -11,6 +11,7 @@ import { entryLoadError, planLoadError } from '../features/plans/plan-labels';
 import type { PlanEntry } from '../features/plans/plans-api';
 import { useCreatePlanEntry, usePlan, usePlanEntry, useUpdatePlanEntry } from '../features/plans/use-plans';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
+import { useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 import type { PlanPageState } from './plan-page';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
@@ -49,7 +50,7 @@ function Frame({
 
 // Volta para o período do dia do registro, com o aviso de que deu certo.
 function useBackToPlan() {
-  const navigate = useNavigate();
+  const navigate = useNavigateWithoutAsking();
   return (entry: PlanEntry, notice: string) => {
     // O ciclo do dia registrado (DEC-050); sem agenda, a tela mostra a semana dele.
     const search = entry.entryDate === todayInAppZone() ? '' : `?ciclo=${entry.entryDate}`;

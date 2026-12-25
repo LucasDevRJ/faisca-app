@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { getApiError } from '../features/auth/auth-api';
 import { PrivacyConsentGate } from '../features/auth/privacy-consent';
@@ -8,6 +8,7 @@ import { PlanForm } from '../features/plans/plan-form';
 import { planLoadError } from '../features/plans/plan-labels';
 import { useCreatePlan, usePlan, useUpdatePlan } from '../features/plans/use-plans';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
+import { useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 import type { PlansPageState } from './plans-page';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
@@ -31,7 +32,7 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function useBackToPlans() {
-  const navigate = useNavigate();
+  const navigate = useNavigateWithoutAsking();
   return (notice: string) => {
     const state: PlansPageState = { notice };
     navigate('/planos', { state });

@@ -78,7 +78,13 @@ export function useRecordMentionDraft(source: MentionSource) {
       ? get(name).map(({ offset, target }) => ({ field: name, offset: trimmedOffset(text, offset), targetType: target.type, targetId: target.id }))
       : []);
   }
-  return { field, payload };
+  // Diferente do que estava guardado (DEC-190): inserir e retirar a mesma menção volta a "nada mudou".
+  const changed = Object.entries(changes).some(([name, items]) => {
+    const saved = mentionsInField(links.data ?? [], draftSource, name);
+    return items.length !== saved.length
+      || items.some((item, index) => item.target.id !== saved[index]!.target.id || item.offset !== saved[index]!.offset);
+  });
+  return { field, payload, changed };
 }
 
 export type MentionField = ReturnType<ReturnType<typeof useRecordMentionDraft>['field']>;

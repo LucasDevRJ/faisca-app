@@ -513,7 +513,9 @@ describe('Efeitos dos ajustes de acessibilidade nas telas', () => {
     expect(screen.getByText('Passo 1 de 3')).toBeInTheDocument();
     expect(screen.getByLabelText('O que estava acontecendo?')).toHaveValue('Situação fictícia');
 
-    await router.navigate('/acao/nova?dia=2026-09-24');
+    // Com texto escrito, sair pede confirmação (DEC-190).
+    void router.navigate('/acao/nova?dia=2026-09-24');
+    await user.click(await screen.findByRole('button', { name: 'Sair sem salvar' }));
     expect(await screen.findByText('Passo 1 de 2')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Próximo ›' }));
     expect(screen.getByText('Escolha o tipo da ação.')).toBeInTheDocument();

@@ -26,6 +26,7 @@ function Draft({ submit }: { submit: (text: string, mentions: RecordMentionInput
   return <form onSubmit={(event) => { event.preventDefault(); submit(value, draft.payload({ situation: value })); }}>
     <TextAreaField label="Situação" value={value} onChange={(event) => setValue(event.target.value)} mention={draft.field('situation', value, setValue)} />
     <button type="submit">Salvar</button>
+    <output>{draft.changed ? 'mudou' : 'igual'}</output>
   </form>;
 }
 
@@ -35,6 +36,7 @@ describe('menções a registros', () => {
     const submit = vi.fn();
     mount(<Draft submit={submit} />);
     const input = screen.getByRole('textbox', { name: 'Situação' }) as HTMLTextAreaElement;
+    expect(screen.getByText('igual')).toBeInTheDocument();
     input.focus();
     input.setSelectionRange(6, 6);
     fireEvent.select(input);
@@ -44,12 +46,15 @@ describe('menções a registros', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Inserir menção' }));
     const editor = screen.getByRole('textbox', { name: 'Situação' });
     expect(editor).toHaveTextContent(/Antes .*Caminhada fictícia.*depois/);
+    expect(screen.getByText('mudou')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(submit).toHaveBeenLastCalledWith(text, [{ field: 'situation', offset: 6, targetType: target.type, targetId: target.id }]);
     fireEvent.click(within(editor).getByRole('button', { name: /Retirar menção/ }));
     expect(screen.getByRole('textbox', { name: 'Situação' })).toHaveValue(text);
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(submit).toHaveBeenLastCalledWith(text, []);
+    // Inserir e retirar volta a "nada mudou" (DEC-190).
+    expect(screen.getByText('igual')).toBeInTheDocument();
   });
 
   it('na leitura profissional, usa o link da paciente e oculta o chip quando a API revoga acesso', async () => {

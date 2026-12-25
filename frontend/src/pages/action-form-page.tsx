@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { buttonClasses } from '../components/ui/button-styles';
 import { ActionForm } from '../features/actions/action-form';
@@ -11,13 +11,14 @@ import { getApiError } from '../features/auth/auth-api';
 import { PrivacyConsentGate } from '../features/auth/privacy-consent';
 import { useSession } from '../features/auth/use-session';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
+import { useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 import type { ActionsPageState } from './actions-page';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
 
 // Volta para o ciclo do dia da ação, com o aviso de que deu certo (DEC-050).
 function useBackToPeriod() {
-  const navigate = useNavigate();
+  const navigate = useNavigateWithoutAsking();
   return (action: Action, notice: string) => {
     const search = action.actionDate === todayInAppZone() ? '' : `?ciclo=${action.actionDate}`;
     const state: ActionsPageState = { notice };

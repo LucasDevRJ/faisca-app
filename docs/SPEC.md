@@ -1074,6 +1074,12 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   confete, "parabéns", contador ou movimento contínuo. O ✓ some ao abrir outra ação ou sair da tela.
   Com **Menos movimento** (conta ou sistema), nada se move e o ✓ aparece pronto. Só no contexto do
   paciente; "Não aconteceu" e o registro direto em "Já fiz" não ganham o retorno.
+- **Sair sem salvar** (DEC-190, #341): nas páginas de Ação, Pensamentos, explicação alternativa, Tensão,
+  plano e registro de plano, sair com algo preenchido e não salvo abre "Sair sem salvar?", com
+  **Continuar preenchendo** (em destaque, e também o Esc) e **Sair sem salvar**. Com *Linguagem direta*,
+  o texto é literal e o primeiro botão é **Voltar ao formulário**. Sem mudança desde que abriu, sai
+  direto. Vale para Cancelar, "‹ Voltar", menu, Voltar do navegador e "Sair" da conta; ao fechar ou
+  recarregar a aba, o aviso é o do navegador. Nada do que foi escrito é guardado no aparelho.
 - **Som e vibração ao salvar** (DEC-135): nos mesmos momentos do ✓, um som curto (Gota, Sino suave ou
   Madeira; duas notas subindo ao concluir uma atividade) e uma vibração leve, escolhidos em
   `Conta › Acessibilidade › Sons e vibração`, com volume e prévia. Começam desligados e ficam só no

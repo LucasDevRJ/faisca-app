@@ -241,6 +241,9 @@ describe('/pensamentos/:id/alternativa', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/podia/)).not.toBeInTheDocument();
     const written = screen.getByRole('region', { name: 'O que você escreveu' });
+    // O texto só existe nesta tela: sair ainda pergunta (DEC-190).
+    await user.click(screen.getByRole('link', { name: 'Voltar para o Registro de Pensamentos' }));
+    await user.click(await screen.findByRole('button', { name: 'Continuar preenchendo' }));
     expect(within(written).getByText('Texto fictício escrito com cuidado')).toBeInTheDocument();
     expect(within(written).getByText('Ansiedade: agora 4 de 10')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Salvar explicação alternativa' })).not.toBeInTheDocument();

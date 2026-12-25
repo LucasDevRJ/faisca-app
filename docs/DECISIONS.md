@@ -4069,6 +4069,30 @@ Com mais exemplos, a repetição entre visitas diminui. Conteúdo aprovado por e
 **Limite conhecido.** A definição do padrão marcado a mais é a geral, não uma explicação própria do
 exemplo.
 
+## DEC-190 — Perguntar antes de sair de um registro não salvo (#341) (25/12/2026)
+
+**Decisão.** Sair de um formulário com algo preenchido e não salvo abre "Sair sem salvar?".
+- **Compara com o estado em que abriu:** vazio, sem mudança ou escrito e apagado sai direto. Salvar
+  nunca pergunta, nem a ida para a tela de entrar quando a sessão termina.
+- **Vale para todas as saídas:** Cancelar, "‹ Voltar", menu, Voltar do navegador e "Sair" da conta. Ao
+  fechar ou recarregar a aba, o aviso é o do navegador.
+- **O destaque e o foco ficam em "Continuar preenchendo"**, e o Esc faz o mesmo. Com Linguagem direta,
+  os textos são literais.
+- **Em dois PRs:** primeiro as páginas (Ação, Pensamentos, explicação alternativa, Tensão, plano e
+  registro de plano); depois as janelas de registro, o Consultório e os avisos e tarefas da
+  profissional.
+- **Técnico:** um guardião só, na moldura do app (`UnsavedChangesProvider`), porque o React Router
+  aceita um bloqueio por vez. Os formulários usam `useUnsavedChanges`, e quem navega depois de salvar
+  usa `useNavigateWithoutAsking`.
+
+**Motivo.** O Lucas preencheu uma Ação inteira, tocou em Cancelar sem querer e perdeu tudo.
+
+**Descartado.** Rascunho automático no aparelho: guardaria texto de saúde no armazenamento do navegador.
+
+**Limite conhecido.** O navegador do celular pode não mostrar o aviso ao fechar a aba. Se a sessão
+terminar no meio do preenchimento, o texto se perde. Durante o "Salvando…", sair ainda pergunta, porque
+o envio pode falhar; se der certo, a pergunta some e o aviso de sucesso aparece.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).
