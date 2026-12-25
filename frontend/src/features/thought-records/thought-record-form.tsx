@@ -25,6 +25,7 @@ import { FieldError } from '../../components/ui/field-error';
 import {
   linkDraftErrors,
   compactLinkDrafts,
+  filledLinkDrafts,
   linkDraftsFrom,
   linksFromDrafts,
   recordLinksOf,
@@ -32,6 +33,7 @@ import {
 } from '../external-videos/external-video';
 import { ExternalLinksField } from '../external-videos/external-links-field';
 import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 
 type TextKey = 'situation' | 'automaticThought' | 'behavior' | 'consequence';
 const TEXT_FIELDS: TextKey[] = ['situation', 'automaticThought', 'behavior', 'consequence'];
@@ -103,6 +105,17 @@ export function ThoughtRecordForm({
   const [errors, setErrors] = useState<Errors>({});
 
   const selected = EMOTIONS.filter((emotion) => emotions[emotion]);
+  useUnsavedChanges([
+    date,
+    texts,
+    filledLinkDrafts(linkDrafts),
+    belief,
+    // Na ordem fixa das emoções: marcar e desmarcar volta a "nada mudou".
+    selected.map((emotion) => [emotion, emotions[emotion]!.intensity, emotions[emotion]!.otherLabel, alternative.after[emotion]]),
+    alternative.text,
+    alternative.feelNow,
+    mentions.changed,
+  ]);
 
   function toggleEmotion(emotion: Emotion, on: boolean) {
     setEmotions((current) => {

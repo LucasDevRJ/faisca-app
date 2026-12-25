@@ -435,3 +435,9 @@ export function compactLinkDrafts(drafts: LinkDraft[]): LinkDraft[] {
   if (filled.length === drafts.length) return drafts;
   return filled.length > 0 ? filled : [drafts[0] ?? newLinkDraft()];
 }
+
+// O que a pessoa preencheu nos links, inclusive um endereço ainda incompleto, sem os blocos vazios.
+// Serve para saber se o formulário mudou (DEC-190).
+export function filledLinkDrafts(drafts: LinkDraft[]) {
+  return drafts.filter((draft) => draft.url.trim()).map(({ url, kind, sensitive, reason }) => ({ url, kind, sensitive, reason }));
+}

@@ -13,6 +13,7 @@ import type { TensionEpisode, TensionEpisodeInput } from './tension-episodes-api
 import {
   linkDraftErrors,
   compactLinkDrafts,
+  filledLinkDrafts,
   linkDraftsFrom,
   linksFromDrafts,
   recordLinksOf,
@@ -20,6 +21,7 @@ import {
 } from '../external-videos/external-video';
 import { ExternalLinksField } from '../external-videos/external-links-field';
 import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 
 type TextKey = 'situation' | 'behavior' | 'consequence';
 const TEXT_FIELDS: TextKey[] = ['situation', 'behavior', 'consequence'];
@@ -87,6 +89,7 @@ export function TensionEpisodeForm({
     vocalizeUrge: initial?.vocalizeUrge ?? null,
   });
   const [errors, setErrors] = useState<Errors>({});
+  useUnsavedChanges([date, time, texts, filledLinkDrafts(linkDrafts), scores.tensionLevel, scores.vocalizeUrge, mentions.changed]);
 
   function validate(): Errors {
     const next: Errors = {};

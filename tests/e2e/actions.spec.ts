@@ -23,6 +23,14 @@ test('aceitar o aviso, planejar uma ação, contar como foi e ver a expectativa 
   await page.getByLabel(/Prazer/).first().check();
   await page.getByLabel('O que você vai fazer?').fill('Ouvir um disco inteiro');
   await page.getByLabel('Quanto espera gostar').fill('3');
+
+  // Cancelar sem querer não perde o que foi preenchido (DEC-190).
+  await page.getByRole('link', { name: 'Cancelar' }).click();
+  const discard = page.getByRole('dialog', { name: 'Sair sem salvar?' });
+  await expect(discard.getByRole('button', { name: 'Continuar preenchendo' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(discard).toBeHidden();
+  await expect(page.getByLabel('O que você vai fazer?')).toHaveValue('Ouvir um disco inteiro');
   await page.getByRole('button', { name: 'Salvar ação' }).click();
 
   await expect(page).toHaveURL(/\/acao$/);

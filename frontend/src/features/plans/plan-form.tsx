@@ -6,6 +6,7 @@ import { buttonClasses } from '../../components/ui/button-styles';
 import { Dialog, DialogFooter } from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/text-field';
 import { useAccessibility } from '../profile/use-profile';
+import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 import { QUESTION_MAX, QUESTIONS_MAX, TEMPLATE_QUESTIONS, TITLE_MAX } from './plan-labels';
 import type { Plan, PlanInput } from './plans-api';
 
@@ -30,6 +31,8 @@ export function PlanForm({ initial, submitLabel, pending, apiError, cancelTo, on
   const [questions, setQuestions] = useState<string[]>(initial?.questions ?? ['']);
   const [errors, setErrors] = useState<Errors>({});
   const [confirmTemplate, setConfirmTemplate] = useState(false);
+  // Um espaço de pergunta ainda em branco não é algo a perder.
+  useUnsavedChanges([title, questions.filter((question) => question.trim())]);
   // Pergunta que deve receber o foco depois de adicionar ou remover (o botão clicado pode sumir).
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);

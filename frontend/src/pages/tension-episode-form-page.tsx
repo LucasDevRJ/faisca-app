@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { buttonClasses } from '../components/ui/button-styles';
 import { getApiError, type ApiErrorInfo } from '../features/auth/auth-api';
@@ -14,6 +14,7 @@ import {
   useUpdateTensionEpisode,
 } from '../features/tension-episodes/use-tension-episodes';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
+import { useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 import type { TensionPageState } from './tension-page';
 import { parseExternalLink } from '../features/external-videos/external-video';
 
@@ -21,7 +22,7 @@ const backLinkClass = 'self-start font-medium text-primary-text underline underl
 
 // Volta para o período do dia do episódio, com o aviso de que deu certo.
 function useBackToWeek() {
-  const navigate = useNavigate();
+  const navigate = useNavigateWithoutAsking();
   return (episode: TensionEpisode, notice: string) => {
     // O ciclo do dia registrado (DEC-050); sem agenda, a tela mostra a semana dele.
     const search = episode.episodeDate === todayInAppZone() ? '' : `?ciclo=${episode.episodeDate}`;

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -253,6 +253,17 @@ describe('registros', () => {
       ]),
     );
     expect(await screen.findByText('Registro salvo.')).toBeInTheDocument();
+  });
+
+  it('sair com uma resposta escrita pergunta antes (DEC-190)', async () => {
+    plansApi();
+    const user = userEvent.setup();
+    renderRoute(`/planos/${PLAN_ID}/registrar?dia=2026-09-23`);
+
+    fireEvent.change(await screen.findByLabelText('O que fiz?'), { target: { value: 'Saí para caminhar' } });
+    await user.click(screen.getByRole('link', { name: 'Cancelar' }));
+    await user.click(await screen.findByRole('button', { name: 'Continuar preenchendo' }));
+    expect(screen.getByLabelText('O que fiz?')).toHaveValue('Saí para caminhar');
   });
 
   it('plano encerrado não deixa registrar', async () => {

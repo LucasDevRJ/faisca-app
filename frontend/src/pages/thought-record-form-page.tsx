@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
 import { buttonClasses } from '../components/ui/button-styles';
@@ -31,6 +31,7 @@ import {
   useThoughtRecord,
   useUpdateThoughtRecord,
 } from '../features/thought-records/use-thought-records';
+import { useNavigateWithoutAsking, useReportUnsaved, useUnsavedChanges } from '../features/unsaved-changes/unsaved-changes-context';
 import type { ThoughtsPageState } from './thoughts-page';
 import { parseExternalLink } from '../features/external-videos/external-video';
 
@@ -38,7 +39,7 @@ const backLinkClass = 'self-start font-medium text-primary-text underline underl
 
 // Volta para o período do dia da situação, com o aviso de que deu certo.
 function useBackToWeek() {
-  const navigate = useNavigate();
+  const navigate = useNavigateWithoutAsking();
   return (record: ThoughtRecord, notice: string) => {
     // O ciclo do dia registrado (DEC-050); sem agenda, a tela mostra a semana dele.
     const search = record.situationDate === todayInAppZone() ? '' : `?ciclo=${record.situationDate}`;
@@ -206,6 +207,8 @@ export function AddAlternativePage() {
   const add = useAddAlternative();
   const backToWeek = useBackToWeek();
   const title = 'Explicação alternativa';
+  // Recusada pela API (409), a explicação só existe nesta tela: sair ainda pergunta (DEC-190).
+  useReportUnsaved(add.isError && getApiError(add.error).status === 409);
 
   if (!consented || (record.isError && needsPrivacyConsent(record.error))) {
     return (
@@ -347,6 +350,7 @@ function AddAlternativeForm({
   const mentions = useRecordMentionDraft({ type: 'THOUGHT_RECORD', id: record.id, date: record.situationDate, version: record.updatedAt });
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const emotions = record.emotions.map((e) => e.emotion);
+  useUnsavedChanges([state.text, state.feelNow, emotions.map((emotion) => state.after[emotion]), mentions.changed]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

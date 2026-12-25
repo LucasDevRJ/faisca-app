@@ -12,6 +12,7 @@ import { OBSERVATION_MAX, type Action, type ActionCategory, type CreateActionInp
 import { choiceCardClasses } from '../../components/ui/field-styles';
 import { FieldError } from '../../components/ui/field-error';
 import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 
 // Formulário da Ação (DEC-052), em página própria: planejar ou, para algo que já foi feito,
 // registrar já com a avaliação. Na edição de uma planejada, só os campos dela.
@@ -48,6 +49,7 @@ export function ActionForm({ today, initial, editing, sourceId, submitLabel, pen
   const [achievement, setAchievement] = useState<number | null>(initial?.achievement ?? null);
   const [observation, setObservation] = useState(initial?.observation ?? '');
   const [errors, setErrors] = useState<Errors>({});
+  useUnsavedChanges([alreadyDone, actionDate, name, category, expectation, pleasure, achievement, observation, mentions.changed]);
 
   function dateError() {
     if (!isValidDateOnly(actionDate)) return 'Escolha uma data.';

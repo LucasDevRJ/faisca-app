@@ -8,6 +8,7 @@ import { TextAreaField, TextField } from '../../components/ui/text-field';
 import { isValidDateOnly, nowTimeInAppZone, todayInAppZone } from '../activities/week';
 import { useAccessibility } from '../profile/use-profile';
 import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 import { ANSWER_MAX } from './plan-labels';
 import type { PlanEntryInput } from './plans-api';
 
@@ -49,6 +50,7 @@ export function PlanEntryForm({
   const [answers, setAnswers] = useState<string[]>(() => questions.map((_, index) => initial?.answers[index] ?? ''));
   const mentions = useRecordMentionDraft({ type: 'PLAN_ENTRY', id: sourceId, date, version: initial?.updatedAt });
   const [errors, setErrors] = useState<Errors>({});
+  useUnsavedChanges([date, time, answers, mentions.changed]);
   const lastStep = questions.length;
 
   const emptyAnswers = directLanguage
