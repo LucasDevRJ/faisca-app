@@ -115,4 +115,67 @@ describe('Consultório → Pacientes', () => {
     await waitFor(() => expect(screen.queryByText('lia@faisca.test')).not.toBeInTheDocument());
     expect(screen.queryByRole('navigation', { name: 'Fichas ativas' })).not.toBeInTheDocument();
   });
+
+  it('mostra o resumo das fichas e filtra a lista por busca e por vínculo', async () => {
+    const user = userEvent.setup();
+    const idActive = '00000000-0000-4000-8000-000000000434';
+    const idEnded = '00000000-0000-4000-8000-000000000435';
+    const list = [
+      { id: idActive, name: 'Ana Fictícia', linkStatus: 'ACTIVE' as const },
+      { id, name: 'Bruno Fictício', linkStatus: 'UNLINKED' as const },
+      { id: idEnded, name: 'Carla Fictícia', linkStatus: 'ENDED' as const },
+    ];
+    server.use(
+      http.get(base + '/privacy', () => HttpResponse.json({ ...notice, accepted: true })),
+      http.get(base + '/patients', () => HttpResponse.json({ patients: list })),
+      http.get(base + '/patients/:patientId', ({ params }) => {
+        const found = list.find((item) => item.id === params.patientId) ?? list[0]!;
+        return HttpResponse.json({
+          id: found.id, name: found.name, contact: null, observation: null, sessionFeeCents: 15000,
+          linkStatus: found.linkStatus, linkedPatientId: found.linkStatus === 'ACTIVE' ? 'patient-linked-1' : null,
+        });
+      }),
+      http.get(base + '/finance', () => HttpResponse.json({
+        month: '2026-12', entries: [],
+        summary: { receivedCents: 0, pendingCents: 0, pendingWithoutAmount: 0, pendingCount: 0, paidCount: 0, waivedCount: 0 },
+        openBalance: { count: 0, cents: 0, withoutAmount: 0, overdueCount: 0 },
+      })),
+      http.get('*/api/therapist/patients/:patientId', () => HttpResponse.json({
+        access: { kind: 'PSICOLOGIA', sharedAreas: ['ACTIVITIES', 'THOUGHT_RECORDS'] },
+      })),
+      http.get('*/api/links/patients', () => HttpResponse.json({ patients: [] })),
+      http.get('*/api/therapist/patients/:patientId/priorities', () => HttpResponse.json({ records: [] })),
+    );
+
+    renderRoute(path);
+    const nav = await screen.findByRole('navigation', { name: 'Fichas ativas' });
+    expect(within(nav).getByRole('link', { name: /Ana Fictícia/ })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /Bruno Fictício/ })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /Carla Fictícia/ })).toBeInTheDocument();
+
+    expect(screen.getByText('Com vínculo no Faísca')).toBeInTheDocument();
+    expect(screen.getByText('Só no Consultório')).toBeInTheDocument();
+    const areas = await screen.findByRole('list', { name: 'Áreas liberadas' });
+    expect(within(areas).getByText('Atividades')).toBeInTheDocument();
+    expect(within(areas).getByText('Pensamentos')).toBeInTheDocument();
+
+    const filterGroup = screen.getByRole('group', { name: 'Filtrar fichas' });
+    await user.click(within(filterGroup).getByRole('button', { name: 'Com vínculo' }));
+    expect(within(nav).getByRole('link', { name: /Ana Fictícia/ })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: /Bruno Fictício/ })).not.toBeInTheDocument();
+
+    await user.click(within(filterGroup).getByRole('button', { name: 'Sem vínculo' }));
+    expect(within(nav).queryByRole('link', { name: /Ana Fictícia/ })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /Bruno Fictício/ })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /Carla Fictícia/ })).toBeInTheDocument();
+
+    const search = screen.getByRole('searchbox', { name: 'Buscar ficha por nome ou apelido' });
+    await user.type(search, 'carla');
+    expect(within(nav).getByRole('link', { name: /Carla Fictícia/ })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: /Bruno Fictício/ })).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, 'inexistente');
+    expect(within(nav).getByText('Nenhuma ficha encontrada com esse filtro.')).toBeInTheDocument();
+  });
 });

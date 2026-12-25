@@ -44,7 +44,7 @@ export function PracticePatientForm({ patient, userId, onCancel, onSaved }: {
   }
 
   return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft">
+    <section className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-5">
       <h2 className="text-2xl font-semibold">{patient ? 'Editar ficha' : 'Nova ficha'}</h2>
       <form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-4">
         {apiError && <Alert tone="attention">{apiError.message}</Alert>}

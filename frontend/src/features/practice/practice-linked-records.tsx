@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { buttonClasses } from '../../components/ui/button-styles';
 import { usePatientSyntheses } from '../ai-synthesis/use-ai-synthesis';
 import { useSession } from '../auth/use-session';
 import { AI_SYNTHESIS_SHOWN } from '../auth/privacy-version';
@@ -30,16 +31,22 @@ export function PracticeLinkedRecords({ patientId }: { patientId: string }) {
   const synthesisReady = synthesisEnabled && syntheses.isSuccess && syntheses.data.some((s) => s.status === 'PRONTA');
 
   return (
-    <div className="flex flex-col gap-2 text-sm">
+    <div className="flex flex-col gap-3 text-sm">
       {access.sharedAreas.length ? (
-        <div>
-          <p className="font-semibold">Registros</p>
-          <p className="text-muted">{access.sharedAreas.map((area) => AREA_LABEL[area]).join(', ')}</p>
-          <Link to={patientHref} className={recordLink}>Abrir registros compartilhados</Link>
+        <div className="flex flex-col gap-2.5">
+          <p className="font-semibold">Áreas liberadas</p>
+          <ul className="flex flex-wrap gap-1.5" aria-label="Áreas liberadas">
+            {access.sharedAreas.map((area) => (
+              <li key={area} className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary-text">
+                {AREA_LABEL[area]}
+              </li>
+            ))}
+          </ul>
+          <Link to={patientHref} className={buttonClasses('primary', 'self-start')}>Abrir registros compartilhados</Link>
         </div>
       ) : <p className="text-muted">O paciente ainda não liberou áreas para este vínculo.</p>}
       {priorityCount > 0 && (
-        <div>
+        <div className="rounded-md border border-border bg-bg px-3 py-2">
           <p className="font-semibold">Para a próxima sessão</p>
           <Link to={patientHref + '?aba=para-ler'} className={recordLink}>
             {priorityCount === 1 ? '1 registro marcado' : priorityCount + ' registros marcados'}
@@ -47,7 +54,7 @@ export function PracticeLinkedRecords({ patientId }: { patientId: string }) {
         </div>
       )}
       {synthesisReady && (
-        <div>
+        <div className="rounded-md border border-border bg-bg px-3 py-2">
           <p className="font-semibold">Síntese do período</p>
           <p className="text-muted">Disponível nos registros compartilhados.</p>
         </div>
