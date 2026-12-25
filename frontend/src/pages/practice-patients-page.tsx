@@ -133,34 +133,34 @@ function PracticeWorkspace({ userId }: { userId: string }) {
             <SummaryCard title="Com vínculo no Faísca" value={activeCount} highlight={activeCount > 0} />
             <SummaryCard title="Só no Consultório" value={unlinkedCount} className="col-span-2 sm:col-span-1" />
           </dl>
-          <div className="grid min-w-0 items-start gap-5 sm:grid-cols-[minmax(14rem,1fr)_minmax(0,2.2fr)]">
-            <nav aria-label="Fichas ativas" className={`flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-soft ${listHiddenOnMobile}`}>
-              {allPatients.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="practice-patient-search" className="sr-only">Buscar ficha por nome ou apelido</label>
-                  <input
-                    id="practice-patient-search"
-                    type="search"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Buscar por nome ou apelido"
-                    className={`min-h-11 ${fieldClasses}`}
-                  />
-                  <div role="group" aria-label="Filtrar fichas" className="flex flex-wrap gap-2">
-                    {filters.map(({ value, label }) => (
-                      <Button
-                        key={value}
-                        variant={filter === value ? 'primary' : 'secondary'}
-                        aria-pressed={filter === value}
-                        className="px-3 text-sm"
-                        onClick={() => setFilter(value)}
-                      >
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              )}
+          {allPatients.length > 0 && (
+            <div className={`flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center ${listHiddenOnMobile}`}>
+              <label htmlFor="practice-patient-search" className="sr-only">Buscar ficha por nome ou apelido</label>
+              <input
+                id="practice-patient-search"
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Buscar por nome ou apelido"
+                className={`min-h-11 sm:min-w-48 sm:flex-1 ${fieldClasses}`}
+              />
+              <div role="group" aria-label="Filtrar fichas" className="flex flex-wrap gap-2">
+                {filters.map(({ value, label }) => (
+                  <Button
+                    key={value}
+                    variant={filter === value ? 'primary' : 'secondary'}
+                    aria-pressed={filter === value}
+                    className="px-3 text-sm"
+                    onClick={() => setFilter(value)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(12rem,1fr)_minmax(0,2.4fr)]">
+            <nav aria-label="Fichas ativas" className={`flex flex-col gap-2 rounded-lg border border-border bg-surface p-2.5 shadow-soft ${listHiddenOnMobile}`}>
               {allPatients.length === 0 ? (
                 <EmptyState>Nenhuma ficha ativa.</EmptyState>
               ) : visiblePatients.length === 0 ? (

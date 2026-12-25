@@ -64,8 +64,8 @@ function PracticePatientPayments({ patientId, userId }: { patientId: string; use
   });
   const open = finance.data?.openBalance;
   return (
-    <section className="flex min-w-0 flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-5">
-      <div className="flex min-w-0 flex-col gap-2">
+    <section className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Pagamentos</h3>
         {finance.isPending && <p role="status" className="text-muted">Carregando pagamentos…</p>}
         {finance.isError && <Alert tone="attention">{getApiError(finance.error).message}</Alert>}
@@ -81,7 +81,7 @@ function PracticePatientPayments({ patientId, userId }: { patientId: string; use
           </div>
         ))}
       </div>
-      <Link to={practiceFinanceHref(patientId)} className={buttonClasses('secondary', 'self-start')}>
+      <Link to={practiceFinanceHref(patientId)} className={buttonClasses('secondary', 'shrink-0 self-start sm:self-center')}>
         Ver pagamentos desta ficha
       </Link>
     </section>
@@ -179,33 +179,31 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
         </div>
       </section>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-        <PracticePatientPayments patientId={patient.id} userId={userId} />
-        <section className="flex min-w-0 flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-5">
-          <div className="flex min-w-0 flex-col gap-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Compartilhado no Faísca</h3>
-            {link.isError && <Alert tone="attention">{getApiError(link.error).message}</Alert>}
-            {patient.linkStatus === 'ACTIVE' && patient.linkedPatientId ? (
-              <PracticeLinkedRecords patientId={patient.linkedPatientId} />
-            ) : (
-              <p className="text-sm text-muted">
-                {patient.linkStatus === 'ENDED'
-                  ? 'Vínculo encerrado. O acesso aos registros compartilhados terminou.'
-                  : 'Esta ficha ainda não está ligada a uma conta no Faísca.'}
-              </p>
-            )}
-          </div>
+      <PracticePatientPayments patientId={patient.id} userId={userId} />
+      <section className="flex min-w-0 flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-5">
+        <div className="flex min-w-0 flex-col gap-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Compartilhado no Faísca</h3>
+          {link.isError && <Alert tone="attention">{getApiError(link.error).message}</Alert>}
           {patient.linkStatus === 'ACTIVE' && patient.linkedPatientId ? (
-            <Button variant="ghost" className="self-start whitespace-normal px-2 text-left text-sm underline underline-offset-4" disabled={link.isPending}
-              onClick={() => link.mutate(null)}>Remover vínculo da ficha</Button>
-          ) : showLinks ? (
-            <PracticeLinkForm userId={userId} onSave={(id) => link.mutate(id)} pending={link.isPending}
-              onCancel={() => { setShowLinks(false); link.reset(); requestAnimationFrame(() => linkRef.current?.focus()); }} />
+            <PracticeLinkedRecords patientId={patient.linkedPatientId} />
           ) : (
-            <Button ref={linkRef} variant="secondary" className="self-start" onClick={() => setShowLinks(true)}>Vincular paciente</Button>
+            <p className="text-sm text-muted">
+              {patient.linkStatus === 'ENDED'
+                ? 'Vínculo encerrado. O acesso aos registros compartilhados terminou.'
+                : 'Esta ficha ainda não está ligada a uma conta no Faísca.'}
+            </p>
           )}
-        </section>
-      </div>
+        </div>
+        {patient.linkStatus === 'ACTIVE' && patient.linkedPatientId ? (
+          <Button variant="ghost" className="self-start whitespace-normal px-2 text-left text-sm underline underline-offset-4" disabled={link.isPending}
+            onClick={() => link.mutate(null)}>Remover vínculo da ficha</Button>
+        ) : showLinks ? (
+          <PracticeLinkForm userId={userId} onSave={(id) => link.mutate(id)} pending={link.isPending}
+            onCancel={() => { setShowLinks(false); link.reset(); requestAnimationFrame(() => linkRef.current?.focus()); }} />
+        ) : (
+          <Button ref={linkRef} variant="secondary" className="self-start" onClick={() => setShowLinks(true)}>Vincular paciente</Button>
+        )}
+      </section>
 
       <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
         <Button variant="ghost" className="px-3 text-sm underline underline-offset-4" disabled={archive.isPending}
