@@ -168,6 +168,7 @@ type SharedAreasFormProps = {
 // As fotos de cada área têm caixa própria e dependem dela (DEC-098, DEC-104).
 const PARENT_OF: Partial<Record<SharedArea, SharedArea>> = {
   ACTION_PHOTOS: 'ACTIONS', ACTION_VIDEOS: 'ACTIONS', ACTIVITY_PHOTOS: 'ACTIVITIES', ACTIVITY_VIDEOS: 'ACTIVITIES',
+  THOUGHT_ATTACHMENTS: 'THOUGHT_RECORDS', TENSION_ATTACHMENTS: 'TENSION_EPISODES',
 };
 
 function SharedAreasForm({ link, who, saved, onSaved, onEdit }: SharedAreasFormProps) {
@@ -175,7 +176,8 @@ function SharedAreasForm({ link, who, saved, onSaved, onEdit }: SharedAreasFormP
   const [areas, setAreas] = useState<SharedArea[]>(link.sharedAreas);
   const available = SHARED_AREAS.filter((area) =>
     (area !== 'ACTION_VIDEOS' || ACTION_VIDEOS_ENABLED || link.sharedAreas.includes(area)) &&
-    (area !== 'ACTIVITY_VIDEOS' || ACTIVITY_VIDEOS_ENABLED || link.sharedAreas.includes(area)));
+    (area !== 'ACTIVITY_VIDEOS' || ACTIVITY_VIDEOS_ENABLED || link.sharedAreas.includes(area)) &&
+    (!['THOUGHT_ATTACHMENTS', 'TENSION_ATTACHMENTS'].includes(area) || import.meta.env.VITE_RECORD_ATTACHMENTS_ENABLED === 'true' || link.sharedAreas.includes(area)));
   const name = firstName(link.therapist.name);
   const hintId = useId();
   const dirty = areas.length !== link.sharedAreas.length || areas.some((area) => !link.sharedAreas.includes(area));

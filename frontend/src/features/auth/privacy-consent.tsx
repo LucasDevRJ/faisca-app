@@ -33,6 +33,7 @@ const AREA_NAME: Record<PrivacyArea, string> = {
   aiSynthesis: 'a síntese do período com IA',
   aiJourney: 'a Minha jornada com IA',
   aiJourneyShare: 'o compartilhamento da Minha jornada com IA',
+  recordAttachments: 'as imagens e GIFs de Pensamentos e Tensão',
 };
 
 // O mesmo aceite (DEC-039, DEC-042), com o texto de quem o faz e da área bloqueada: o paciente
@@ -169,6 +170,16 @@ const CONSENT_TEXT: Record<PrivacyArea, { patient: ConsentCopy; therapist: Conse
     therapist: {
       intro: 'Para ver as fotos das atividades dos seus pacientes, leia o que mudou e confirme.',
       scope: 'inclusive com o acesso às fotos das atividades dos meus pacientes como dados de saúde.',
+    },
+  },
+  recordAttachments: {
+    patient: {
+      intro: 'Para anexar imagens e GIFs aos Pensamentos e Episódios de tensão, leia o que mudou e confirme.',
+      scope: 'inclusive com o armazenamento dos anexos e legendas como dados de saúde.',
+    },
+    therapist: {
+      intro: 'Para ver as imagens e GIFs que seus pacientes liberarem, leia o que mudou e confirme.',
+      scope: 'inclusive com o acesso aos anexos e legendas que meus pacientes liberarem.',
     },
   },
   activityVideos: {
@@ -386,6 +397,7 @@ export function PrivacyUpdateBanner({ gatedArea }: { gatedArea?: PrivacyArea }) 
   const allMissing = Object.entries(user.privacyAreas)
     .filter(([area]) => area !== 'actionVideos' || import.meta.env.VITE_ACTION_VIDEOS_ENABLED === 'true')
     .filter(([area]) => area !== 'activityVideos' || import.meta.env.VITE_ACTIVITY_VIDEOS_ENABLED === 'true')
+    .filter(([area]) => area !== 'recordAttachments' || import.meta.env.VITE_RECORD_ATTACHMENTS_ENABLED === 'true')
     .filter(([, allowed]) => !allowed)
     .map(([area]) => area);
   const missing = allMissing.filter((area) => area !== 'teamSupport' || user.profiles.therapist);

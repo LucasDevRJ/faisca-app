@@ -31,6 +31,8 @@ import {
   recordLinksOf,
   type LinkDraft,
 } from '../external-videos/external-video';
+import { AttachmentDraftField } from '../record-attachments/record-attachments';
+import type { AttachmentDraft } from '../record-attachments/record-attachments-api';
 import { ExternalLinksField } from '../external-videos/external-links-field';
 import { useRecordMentionDraft } from '../record-links/use-record-mentions';
 import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
@@ -58,7 +60,7 @@ type ThoughtRecordFormProps = {
   // Erro da API: texto geral e erros por campo (VALIDATION_ERROR).
   apiError: { message: string; fields: Record<string, string> } | null;
   cancelTo: string;
-  onSubmit: (input: ThoughtRecordInput) => void;
+  onSubmit: (input: ThoughtRecordInput, attachment: AttachmentDraft | null) => void;
 };
 
 // Formulário do Registro de Pensamentos, em página própria (DEC-040). Todos os campos são
@@ -77,6 +79,7 @@ export function ThoughtRecordForm({
 }: ThoughtRecordFormProps) {
   const { oneThingAtATime, directLanguage } = useAccessibility();
   const [step, setStep] = useState(0);
+  const [attachment, setAttachment] = useState<AttachmentDraft | null>(null);
   const [date, setDate] = useState(initial?.situationDate ?? initialDate);
   const [texts, setTexts] = useState<Record<TextKey, string>>({
     situation: initial?.situation ?? '',
@@ -115,6 +118,7 @@ export function ThoughtRecordForm({
     alternative.text,
     alternative.feelNow,
     mentions.changed,
+    attachment && [attachment.file.name, attachment.file.size, attachment.file.lastModified, attachment.caption],
   ]);
 
   function toggleEmotion(emotion: Emotion, on: boolean) {
@@ -175,6 +179,7 @@ export function ThoughtRecordForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     if (oneThingAtATime && step < 4) {
       handleNext();
       return;
@@ -215,7 +220,7 @@ export function ThoughtRecordForm({
       // Vazia: na criação, não vai; na edição, null apaga a que existia.
       ...(alternativeText ? { alternativeExplanation: alternativeText } : initial && { alternativeExplanation: null }),
       mentions: mentions.payload({ ...texts, alternativeExplanation: alternative.text }),
-    });
+    }, attachment);
   }
 
   const fieldError = (key: string) => errors[key] ?? apiError?.fields[key];
@@ -255,7 +260,8 @@ export function ThoughtRecordForm({
   const isLastStep = !oneThingAtATime || step === 4;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} noValidate aria-busy={pending} className="flex flex-col gap-6">
+      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-6">
       {apiError && <Alert tone="attention">{apiError.message}</Alert>}
       <DictationHint />
 
@@ -277,6 +283,7 @@ export function ThoughtRecordForm({
           />
           {textArea('situation')}
           <ExternalLinksField drafts={linkDrafts} onChange={setLinkDrafts} fieldError={fieldError} />
+          <AttachmentDraftField target="thought" sourceId={sourceId} draft={attachment} onChange={setAttachment} />
         </>
       )}
 
@@ -388,6 +395,7 @@ export function ThoughtRecordForm({
           Cancelar
         </Link>
       </div>
+      </fieldset>
     </form>
   );
 }

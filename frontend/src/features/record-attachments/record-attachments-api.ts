@@ -1,0 +1,47 @@
+import { api } from '../../lib/api';
+
+export type AttachmentTarget = 'thought' | 'tension';
+export type AttachmentDraft = { file: File; caption: string };
+export type AttachmentStatus = {
+  id: string;
+  isGif: boolean;
+  caption: string;
+  state: 'UPLOADING' | 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED';
+};
+
+export const ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
+export const ATTACHMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+export function attachmentPath(target: AttachmentTarget, id: string, patientId?: string) {
+  return (patientId ? `/therapist/patients/${patientId}` : '') +
+    `/${target === 'thought' ? 'thought-records' : 'tension-episodes'}/${id}/attachment`;
+}
+
+export async function getAttachment(path: string, signal?: AbortSignal) {
+  return (await api.get<AttachmentStatus | null>(path, { signal })).data;
+}
+
+export async function uploadAttachment(path: string, draft: AttachmentDraft) {
+  await api.post(path, draft.file, {
+    headers: {
+      'Content-Type': draft.file.type,
+      'X-Attachment-Caption': encodeURIComponent(draft.caption.trim()),
+    },
+    timeout: 120_000,
+  });
+}
+
+export async function removeAttachment(path: string) {
+  await api.delete(path);
+}
+
+// O registro já está salvo. Uma falha no anexo não deve causar a repetição do registro.
+export async function attachmentNotice(target: AttachmentTarget, id: string, draft: AttachmentDraft | null, notice: string) {
+  if (!draft) return notice;
+  try {
+    await uploadAttachment(attachmentPath(target, id), draft);
+    return notice + (draft.file.type === 'image/gif' ? ' Estamos preparando o GIF.' : ' Imagem anexada.');
+  } catch {
+    return notice + ' Não foi possível anexar o arquivo. Você pode tentar novamente no cartão deste registro.';
+  }
+}

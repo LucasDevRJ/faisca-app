@@ -11,6 +11,7 @@ import type { TensionEpisode } from './tension-episodes-api';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
 import { SessionPriorityToggle } from '../session-priorities/session-priorities';
 import { recordAnchorId } from '../record-links/record-links-format';
+import { RecordAttachment } from '../record-attachments/record-attachments';
 import { ExternalLinksList } from '../external-videos/external-links-list';
 import { recordLinksOf } from '../external-videos/external-video';
 
@@ -55,6 +56,7 @@ export function TensionEpisodeCard(props: TensionEpisodeCardProps) {
           <Score label={FIELD_TEXT.tensionLevel.label} value={episode.tensionLevel} />
           <Score label={FIELD_TEXT.vocalizeUrge.label} value={episode.vocalizeUrge} />
         </div>
+        <RecordAttachment target="tension" id={episode.id} patientId={linkPatientId} readOnly={props.readOnly} canChange={canChange} />
         <Field label={FIELD_TEXT.behavior.label} text={episode.behavior} field="behavior" source={source} />
         <Field label={FIELD_TEXT.consequence.label} text={episode.consequence} field="consequence" source={source} />
       </dl>

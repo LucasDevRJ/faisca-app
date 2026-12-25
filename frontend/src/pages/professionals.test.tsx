@@ -207,7 +207,7 @@ describe('aviso de novo vínculo com duas profissionais', () => {
     await user.click(within(ana).getByRole('button', { name: /Salvar o que Ana vê/ }));
 
     await waitFor(() => expect(writes[0]?.body).toEqual({
-      areas: SHARED_AREAS.filter((area) => area !== 'ACTION_VIDEOS' && area !== 'ACTIVITY_VIDEOS'),
+      areas: SHARED_AREAS.filter((area) => !['ACTION_VIDEOS', 'ACTIVITY_VIDEOS', 'THOUGHT_ATTACHMENTS', 'TENSION_ATTACHMENTS'].includes(area)),
     }));
   });
 });

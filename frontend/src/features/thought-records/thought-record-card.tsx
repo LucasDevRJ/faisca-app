@@ -18,6 +18,7 @@ import type { EmotionEntry, ThoughtRecord } from './thought-records-api';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
 import { SessionPriorityToggle } from '../session-priorities/session-priorities';
 import { recordAnchorId } from '../record-links/record-links-format';
+import { RecordAttachment } from '../record-attachments/record-attachments';
 import { ExternalLinksList } from '../external-videos/external-links-list';
 import { recordLinksOf } from '../external-videos/external-video';
 
@@ -62,6 +63,7 @@ export function ThoughtRecordCard(props: ThoughtRecordCardProps) {
             </dd>
           </div>
         )}
+        <RecordAttachment target="thought" id={record.id} patientId={linkPatientId} readOnly={props.readOnly} canChange={canChange} />
         <Field label={FIELD_TEXT.automaticThought.label} text={record.automaticThought} field="automaticThought" source={source}>
           <span className="text-sm text-muted">
             Acredito: <span className="font-semibold text-text tabular-nums">{record.beliefLevel}</span> de 10
