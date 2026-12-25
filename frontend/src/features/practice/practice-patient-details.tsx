@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
+import { buttonClasses } from '../../components/ui/button-styles';
 import { Dialog, DialogFooter } from '../../components/ui/dialog';
 import { fieldClasses } from '../../components/ui/field-styles';
 import { todayInAppZone } from '../activities/week';
@@ -13,6 +14,7 @@ import {
 import { fetchPracticeFinance, formatCents, practiceFinanceHref } from './practice-finance-api';
 import { PracticeLinkedRecords } from './practice-linked-records';
 import { PracticePatientForm } from './practice-patient-form';
+import { LINK_STATUS_LABEL, linkBadgeClasses, patientInitials } from './practice-patient-ui';
 
 function PracticeLinkForm({ userId, onSave, onCancel, pending }: {
   userId: string;
@@ -62,19 +64,24 @@ function PracticePatientPayments({ patientId, userId }: { patientId: string; use
   });
   const open = finance.data?.openBalance;
   return (
-    <section className="flex min-w-0 flex-col gap-2 border-t border-border pt-4">
-      <h3 className="text-lg font-semibold">Pagamentos</h3>
-      {finance.isPending && <p role="status" className="text-muted">Carregando pagamentos…</p>}
-      {finance.isError && <Alert tone="attention">{getApiError(finance.error).message}</Alert>}
-      {open && (open.count === 0
-        ? <p className="text-muted">Nada a receber desta ficha.</p>
-        : <p>
-          A receber: <strong className="tabular-nums">{formatCents(open.cents)}</strong>
-          {' '}em {open.count} {open.count === 1 ? 'consulta' : 'consultas'}
-          {open.withoutAmount > 0 && ` (${open.withoutAmount} sem valor definido)`}.
-        </p>)}
-      <Link to={practiceFinanceHref(patientId)}
-        className="inline-flex min-h-11 items-center self-start text-primary-text underline underline-offset-4">
+    <section className="flex min-w-0 flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-5">
+      <div className="flex min-w-0 flex-col gap-2">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Pagamentos</h3>
+        {finance.isPending && <p role="status" className="text-muted">Carregando pagamentos…</p>}
+        {finance.isError && <Alert tone="attention">{getApiError(finance.error).message}</Alert>}
+        {open && (open.count === 0 ? (
+          <p className="text-muted">Nada a receber desta ficha.</p>
+        ) : (
+          <div className="flex flex-col gap-0.5">
+            <p className="text-2xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatCents(open.cents)}</p>
+            <p className="text-sm text-muted">
+              A receber em {open.count} {open.count === 1 ? 'consulta' : 'consultas'}
+              {open.withoutAmount > 0 && ` (${open.withoutAmount} sem valor definido)`}.
+            </p>
+          </div>
+        ))}
+      </div>
+      <Link to={practiceFinanceHref(patientId)} className={buttonClasses('secondary', 'self-start')}>
         Ver pagamentos desta ficha
       </Link>
     </section>
@@ -135,45 +142,73 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
   );
 
   return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 ref={headingRef} tabIndex={-1} className="min-w-0 text-2xl font-bold [overflow-wrap:anywhere]">{patient.name}</h2>
-        <Button ref={editRef} variant="secondary" onClick={() => setEditing(true)}>Editar ficha</Button>
-      </div>
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-        <section className="flex min-w-0 flex-col gap-2">
-          <h3 className="text-lg font-semibold">Dados da ficha</h3>
-          <dl className="grid gap-2 [overflow-wrap:anywhere]">
-            <div><dt className="text-sm text-muted">Contato</dt><dd>{patient.contact ?? 'Em branco'}</dd></div>
-            <div><dt className="text-sm text-muted">Observação da profissional</dt><dd className="whitespace-pre-wrap">{patient.observation ?? 'Em branco'}</dd></div>
-            <div><dt className="text-sm text-muted">Valor da sessão</dt>
-              <dd className="tabular-nums">{patient.sessionFeeCents === null ? 'Não definido' : formatCents(patient.sessionFeeCents)}</dd></div>
+    <div className="flex min-w-0 flex-col gap-4">
+      <section className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary-text">
+              {patientInitials(patient.name)}
+            </span>
+            <div className="flex min-w-0 flex-col items-start gap-1">
+              <h2 ref={headingRef} tabIndex={-1} className="min-w-0 text-2xl font-bold [overflow-wrap:anywhere]">{patient.name}</h2>
+              <span className={linkBadgeClasses(patient.linkStatus)}>{LINK_STATUS_LABEL[patient.linkStatus]}</span>
+            </div>
+          </div>
+          <Button ref={editRef} variant="secondary" onClick={() => setEditing(true)}>Editar ficha</Button>
+        </div>
+        <div className="flex min-w-0 flex-col gap-3 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Dados da ficha</h3>
+          <dl className="grid gap-4 [overflow-wrap:anywhere] sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-muted">Contato</dt>
+              <dd className={patient.contact ? 'mt-0.5' : 'mt-0.5 text-muted'}>{patient.contact ?? 'Em branco'}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">Valor da sessão</dt>
+              <dd className={`mt-0.5 tabular-nums ${patient.sessionFeeCents === null ? 'text-muted' : 'font-semibold'}`}>
+                {patient.sessionFeeCents === null ? 'Não definido' : formatCents(patient.sessionFeeCents)}
+              </dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-sm text-muted">Observação da profissional</dt>
+              <dd className={`mt-0.5 whitespace-pre-wrap ${patient.observation ? '' : 'text-muted'}`}>
+                {patient.observation ?? 'Em branco'}
+              </dd>
+            </div>
           </dl>
-        </section>
-        <section className="flex min-w-0 flex-col gap-2 border-t border-border pt-4 sm:border-s sm:border-t-0 sm:ps-4 sm:pt-0">
-          <h3 className="text-lg font-semibold">Compartilhado no Faísca</h3>
-          {link.isError && <Alert tone="attention">{getApiError(link.error).message}</Alert>}
-          {patient.linkStatus === 'ACTIVE' && patient.linkedPatientId ? (
-            <>
-              <p className="text-sm font-medium text-primary-text">Vínculo ativo</p>
+        </div>
+      </section>
+
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+        <PracticePatientPayments patientId={patient.id} userId={userId} />
+        <section className="flex min-w-0 flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-5">
+          <div className="flex min-w-0 flex-col gap-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Compartilhado no Faísca</h3>
+            {link.isError && <Alert tone="attention">{getApiError(link.error).message}</Alert>}
+            {patient.linkStatus === 'ACTIVE' && patient.linkedPatientId ? (
               <PracticeLinkedRecords patientId={patient.linkedPatientId} />
-              <Button variant="ghost" className="self-start whitespace-normal text-left" disabled={link.isPending}
-                onClick={() => link.mutate(null)}>Remover vínculo da ficha</Button>
-            </>
+            ) : (
+              <p className="text-sm text-muted">
+                {patient.linkStatus === 'ENDED'
+                  ? 'Vínculo encerrado. O acesso aos registros compartilhados terminou.'
+                  : 'Esta ficha ainda não está ligada a uma conta no Faísca.'}
+              </p>
+            )}
+          </div>
+          {patient.linkStatus === 'ACTIVE' && patient.linkedPatientId ? (
+            <Button variant="ghost" className="self-start whitespace-normal px-2 text-left text-sm underline underline-offset-4" disabled={link.isPending}
+              onClick={() => link.mutate(null)}>Remover vínculo da ficha</Button>
+          ) : showLinks ? (
+            <PracticeLinkForm userId={userId} onSave={(id) => link.mutate(id)} pending={link.isPending}
+              onCancel={() => { setShowLinks(false); link.reset(); requestAnimationFrame(() => linkRef.current?.focus()); }} />
           ) : (
-            <>
-              <p className="text-sm font-medium text-muted">{patient.linkStatus === 'ENDED' ? 'Vínculo encerrado' : 'Sem vínculo'}</p>
-              {patient.linkStatus === 'ENDED' && <p className="text-sm text-muted">O acesso aos registros compartilhados terminou.</p>}
-              {showLinks ? <PracticeLinkForm userId={userId} onSave={(id) => link.mutate(id)} pending={link.isPending}
-                onCancel={() => { setShowLinks(false); link.reset(); requestAnimationFrame(() => linkRef.current?.focus()); }} />
-                : <Button ref={linkRef} variant="secondary" className="self-start" onClick={() => setShowLinks(true)}>Vincular paciente</Button>}
-            </>
+            <Button ref={linkRef} variant="secondary" className="self-start" onClick={() => setShowLinks(true)}>Vincular paciente</Button>
           )}
         </section>
       </div>
-      <PracticePatientPayments patientId={patient.id} userId={userId} />
-      <div className="border-t border-border pt-2">
-        <Button variant="ghost" disabled={archive.isPending}
+
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <Button variant="ghost" className="px-3 text-sm underline underline-offset-4" disabled={archive.isPending}
           onClick={() => { archive.reset(); setConfirmArchive(true); }}>Arquivar ficha</Button>
         {!confirmArchive && archive.isError && <Alert tone="attention">{getApiError(archive.error).message}</Alert>}
       </div>
@@ -188,6 +223,6 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
           </DialogFooter>
         </Dialog>
       )}
-    </section>
+    </div>
   );
 }

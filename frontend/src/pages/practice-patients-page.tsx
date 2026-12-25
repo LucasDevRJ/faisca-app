@@ -3,6 +3,9 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
+import { EmptyState } from '../components/ui/empty-state';
+import { fieldClasses } from '../components/ui/field-styles';
+import { ListLoading } from '../components/ui/list-loading';
 import { getApiError } from '../features/auth/auth-api';
 import {
   fetchPracticePatient, fetchPracticePatients, PRACTICE_PATIENTS_PATH, practiceKey, practicePatientHref,
@@ -10,10 +13,30 @@ import {
 import { PracticeAccess } from '../features/practice/practice-access';
 import { PracticePatientForm } from '../features/practice/practice-patient-form';
 import { PracticePatientDetails } from '../features/practice/practice-patient-details';
+import { LINK_STATUS_LABEL, linkBadgeClasses, patientInitials } from '../features/practice/practice-patient-ui';
 import { useConfirmLeave, useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 
-const LINK_STATUS = { ACTIVE: 'Vínculo ativo', UNLINKED: 'Sem vínculo', ENDED: 'Vínculo encerrado' } as const;
+type Filter = 'ALL' | 'ACTIVE' | 'UNLINKED';
+const filters: { value: Filter; label: string }[] = [
+  { value: 'ALL', label: 'Todas' },
+  { value: 'ACTIVE', label: 'Com vínculo' },
+  { value: 'UNLINKED', label: 'Sem vínculo' },
+];
 const linkClass = 'inline-flex min-h-11 items-center self-start text-primary-text underline underline-offset-4';
+
+function SummaryCard({ title, value, highlight, className = '' }: {
+  title: string;
+  value: number;
+  highlight?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-surface p-4 shadow-soft ${className}`}>
+      <dt className="text-sm text-muted">{title}</dt>
+      <dd className={`text-2xl font-bold tabular-nums ${highlight ? 'text-primary-text' : ''}`}>{value}</dd>
+    </div>
+  );
+}
 
 function PracticeWorkspace({ userId }: { userId: string }) {
   const { id } = useParams<'id'>();
@@ -28,6 +51,8 @@ function PracticeWorkspace({ userId }: { userId: string }) {
   const creating = creatingAt === pathname;
   const stopCreating = () => setCreatingAt(undefined);
   const [feedback, setFeedback] = useState('');
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Filter>('ALL');
   const newButton = useRef<HTMLButtonElement>(null);
   const backToList = useRef(false);
   const patients = useQuery({
@@ -36,7 +61,18 @@ function PracticeWorkspace({ userId }: { userId: string }) {
     retry: false,
     gcTime: 0,
   });
-  const selectedId = id ?? patients.data?.[0]?.id;
+  const allPatients = patients.data ?? [];
+  const activeCount = allPatients.filter((p) => p.linkStatus === 'ACTIVE').length;
+  const unlinkedCount = allPatients.length - activeCount;
+  const query = search.trim().toLocaleLowerCase('pt-BR');
+  const visiblePatients = allPatients.filter((patient) => {
+    const matchesFilter = filter === 'ALL'
+      || (filter === 'ACTIVE' && patient.linkStatus === 'ACTIVE')
+      || (filter === 'UNLINKED' && patient.linkStatus !== 'ACTIVE');
+    const matchesSearch = !query || patient.name.toLocaleLowerCase('pt-BR').includes(query);
+    return matchesFilter && matchesSearch;
+  });
+  const selectedId = id ?? visiblePatients[0]?.id;
   const selected = useQuery({
     queryKey: [...practiceKey(userId), 'patient', selectedId],
     queryFn: selectedId && !creating && !patients.isError
@@ -60,6 +96,8 @@ function PracticeWorkspace({ userId }: { userId: string }) {
 
   function saved(patientId: string) {
     stopCreating();
+    setSearch('');
+    setFilter('ALL');
     setFeedback('Ficha salva.');
     navigate(practicePatientHref(patientId));
   }
@@ -72,6 +110,7 @@ function PracticeWorkspace({ userId }: { userId: string }) {
 
   const listHiddenOnMobile = id || creating ? 'hidden sm:block' : '';
   const detailHiddenOnMobile = !id && !creating ? 'hidden sm:block' : '';
+  const summaryHiddenOnMobile = id || creating ? 'hidden sm:grid' : 'grid';
 
   return (
     <>
@@ -79,7 +118,7 @@ function PracticeWorkspace({ userId }: { userId: string }) {
         {id && <Link to={PRACTICE_PATIENTS_PATH} className={`${linkClass} sm:hidden`} onClick={() => { backToList.current = true; }}>‹ Todas as fichas</Link>}
         {!creating && <Button ref={newButton} className="ml-auto" onClick={() => confirmLeave(() => { setFeedback(''); setCreatingAt(pathname); })}>Nova ficha</Button>}
       </div>
-      {patients.isPending && <p role="status" className="text-muted">Carregando fichas…</p>}
+      {patients.isPending && <ListLoading />}
       {patients.isError ? (
         <div className="flex flex-col items-start gap-2">
           <Alert tone="attention">{getApiError(patients.error).message}</Alert>
@@ -87,41 +126,87 @@ function PracticeWorkspace({ userId }: { userId: string }) {
             Tentar de novo
           </Button>
         </div>
-      ) : (
-        <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(10rem,1fr)_minmax(0,2.6fr)]">
-          <nav aria-label="Fichas ativas" className={`self-start rounded-lg border border-border bg-surface p-2 shadow-soft ${listHiddenOnMobile}`}>
-            {patients.data?.length === 0 && <p className="p-3 text-muted">Nenhuma ficha ativa.</p>}
-            <ul className="flex flex-col gap-1">
-              {patients.data?.map((patient) => (
-                <li key={patient.id}>
-                  <Link to={practicePatientHref(patient.id)}
-                    aria-current={patient.id === selectedId && !creating ? 'page' : undefined}
-                    className="flex min-h-11 min-w-0 flex-col justify-center gap-0.5 rounded-md px-3 py-2 hover:bg-bg aria-[current=page]:bg-primary/10"
-                    onClick={(event) => {
-                      setFeedback('');
-                      // A ficha já aberta por trás da nova: o endereço é o mesmo, e o guardião não veria a saída.
-                      if (creating && patient.id === id && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-                        event.preventDefault();
-                        confirmLeave(stopCreating);
-                      }
-                    }}>
-                    <span className="font-semibold [overflow-wrap:anywhere]">{patient.name}</span>
-                    <span className="text-sm text-muted">{LINK_STATUS[patient.linkStatus]}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className={`min-w-0 ${detailHiddenOnMobile}`}>
-            {creating ? <PracticePatientForm userId={userId}
-              onCancel={() => { stopCreating(); requestAnimationFrame(() => newButton.current?.focus()); }} onSaved={saved} />
-              : selectedId && (selected.isPending ? <p role="status" className="text-muted">Carregando ficha…</p>
-                : selected.isError ? <Alert tone="attention">{getApiError(selected.error).message}</Alert>
-                  : selected.isFetchedAfterMount && selected.data
-                    && <PracticePatientDetails key={selected.data.id} patient={selected.data} userId={userId}
-                      focusHeading={Boolean(id)} onArchived={archived} />)}
+      ) : patients.isSuccess && (
+        <>
+          <dl className={`${summaryHiddenOnMobile} grid-cols-2 gap-3 sm:grid-cols-3`} aria-label="Resumo das fichas">
+            <SummaryCard title="Fichas ativas" value={allPatients.length} />
+            <SummaryCard title="Com vínculo no Faísca" value={activeCount} highlight={activeCount > 0} />
+            <SummaryCard title="Só no Consultório" value={unlinkedCount} className="col-span-2 sm:col-span-1" />
+          </dl>
+          <div className="grid min-w-0 items-start gap-5 sm:grid-cols-[minmax(14rem,1fr)_minmax(0,2.2fr)]">
+            <nav aria-label="Fichas ativas" className={`flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-soft ${listHiddenOnMobile}`}>
+              {allPatients.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="practice-patient-search" className="sr-only">Buscar ficha por nome ou apelido</label>
+                  <input
+                    id="practice-patient-search"
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Buscar por nome ou apelido"
+                    className={`min-h-11 ${fieldClasses}`}
+                  />
+                  <div role="group" aria-label="Filtrar fichas" className="flex flex-wrap gap-2">
+                    {filters.map(({ value, label }) => (
+                      <Button
+                        key={value}
+                        variant={filter === value ? 'primary' : 'secondary'}
+                        aria-pressed={filter === value}
+                        className="px-3 text-sm"
+                        onClick={() => setFilter(value)}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {allPatients.length === 0 ? (
+                <EmptyState>Nenhuma ficha ativa.</EmptyState>
+              ) : visiblePatients.length === 0 ? (
+                <EmptyState>Nenhuma ficha encontrada com esse filtro.</EmptyState>
+              ) : (
+                <ul className="flex flex-col gap-1.5">
+                  {visiblePatients.map((patient) => (
+                    <li key={patient.id}>
+                      <Link
+                        to={practicePatientHref(patient.id)}
+                        aria-current={patient.id === selectedId && !creating ? 'page' : undefined}
+                        className="flex min-h-11 min-w-0 items-center gap-3 rounded-md border border-transparent px-3 py-2.5 transition-colors hover:bg-bg aria-[current=page]:border-primary aria-[current=page]:bg-primary/10 motion-reduce:transition-none"
+                        onClick={(event) => {
+                          setFeedback('');
+                          // A ficha já aberta por trás da nova: o endereço é o mesmo, e o guardião não veria a saída.
+                          if (creating && patient.id === id && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                            event.preventDefault();
+                            confirmLeave(stopCreating);
+                          }
+                        }}
+                      >
+                        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary-text">
+                          {patientInitials(patient.name)}
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                          <span className="font-semibold [overflow-wrap:anywhere]">{patient.name}</span>
+                          <span className={linkBadgeClasses(patient.linkStatus)}>{LINK_STATUS_LABEL[patient.linkStatus]}</span>
+                        </span>
+                        <span aria-hidden="true" className="text-lg text-muted sm:hidden">›</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </nav>
+            <div className={`min-w-0 ${detailHiddenOnMobile}`}>
+              {creating ? <PracticePatientForm userId={userId}
+                onCancel={() => { stopCreating(); requestAnimationFrame(() => newButton.current?.focus()); }} onSaved={saved} />
+                : selectedId && (selected.isPending ? <ListLoading />
+                  : selected.isError ? <Alert tone="attention">{getApiError(selected.error).message}</Alert>
+                    : selected.isFetchedAfterMount && selected.data
+                      && <PracticePatientDetails key={selected.data.id} patient={selected.data} userId={userId}
+                        focusHeading={Boolean(id)} onArchived={archived} />)}
+            </div>
           </div>
-        </div>
+        </>
       )}
       <p role="status" className="text-sm text-primary-text empty:sr-only">{feedback}</p>
     </>
