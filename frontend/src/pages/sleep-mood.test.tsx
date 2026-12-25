@@ -101,6 +101,20 @@ describe('cartão de hoje em Meus registros', () => {
     ]);
   });
 
+  it('fechar com algo preenchido e não salvo pergunta antes (DEC-191)', async () => {
+    patientApi([]);
+    const user = userEvent.setup();
+    renderRoute('/registros');
+    const card = await screen.findByRole('region', { name: 'Sono e humor de hoje' });
+    await user.click(await within(card).findByRole('button', { name: /Registrar/ }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Uma palavra ou frase para o dia (opcional)'), 'tranquila');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    const question = await screen.findByRole('dialog', { name: 'Sair sem salvar?' });
+    await user.click(within(question).getByRole('button', { name: 'Sair sem salvar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('valida antes de enviar: só um horário, ou nada preenchido', async () => {
     const { saved } = patientApi([]);
     const user = userEvent.setup();

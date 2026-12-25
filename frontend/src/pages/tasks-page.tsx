@@ -7,7 +7,7 @@ import { useSession } from '../features/auth/use-session';
 import { getApiError } from '../features/auth/auth-api';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
 import { TaskCard } from '../features/tasks/task-card';
-import { TaskForm, TaskResponseForm } from '../features/tasks/task-form';
+import { TaskDialog, TaskResponseDialog } from '../features/tasks/task-form';
 import type { Task } from '../features/tasks/tasks-api';
 import { useTasks, useCreateTask, useUpdateTask, useDeleteTask, useRespondTask } from '../features/tasks/use-tasks';
 type Action = { kind: 'edit' | 'respond' | 'delete'; task: Task } | { kind: 'create' };
@@ -20,6 +20,7 @@ export function TasksPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const create = useCreateTask(); const update = useUpdateTask(); const remove = useDeleteTask(); const respond = useRespondTask();
   function open(next: Action) { create.reset(); update.reset(); remove.reset(); respond.reset(); setAction(next); }
+  const close = () => setAction(null);
   function done(message: string) { setAction(null); setNotice(message); requestAnimationFrame(() => heading.current?.focus()); }
   const blocked = !consented || (tasks.isError && needsPrivacyConsent(tasks.error));
   return <>
@@ -41,14 +42,14 @@ export function TasksPage() {
         </div> : task.responseEditable ? <Button variant="secondary" className="self-start" onClick={() => open({ kind: 'respond', task })}>Editar resposta<span className="sr-only"> {task.title ?? ''}</span></Button> : <p className="text-sm text-muted">Resposta final, guardada para o seu histórico.</p>}
       </TaskCard>)}</div>
     </>}
-    {action && !blocked && <Dialog title={action.kind === 'create' ? 'Nova tarefa' : action.kind === 'edit' ? 'Editar tarefa' : action.kind === 'delete' ? 'Apagar esta tarefa?' : 'Responder à tarefa'} onClose={() => setAction(null)}>
-      {action.kind === 'create' ? <TaskForm pending={create.isPending} error={create.error} onCancel={() => setAction(null)} onSubmit={(input) => create.mutate(input, { onSuccess: () => done('Tarefa salva.') })} />
-        : action.kind === 'edit' ? <TaskForm task={action.task} pending={update.isPending} error={update.error} onCancel={() => setAction(null)} onSubmit={(input) => update.mutate({ id: action.task.id, input }, { onSuccess: () => done('Tarefa salva.') })} />
-        : action.kind === 'respond' ? <TaskResponseForm task={action.task} pending={respond.isPending} error={respond.error} onCancel={() => setAction(null)} onSubmit={(input) => respond.mutate({ id: action.task.id, input }, { onSuccess: () => done('Resposta salva.') })} />
-        : <DialogForm error={remove.error ? getApiError(remove.error).message : null} onSubmit={(e) => { e.preventDefault(); remove.mutate(action.task.id, { onSuccess: () => done('Tarefa apagada.') }); }}>
-          <p>Esta tarefa ainda não tem resposta. Não dá para desfazer.</p>
-          <DialogActions submitLabel="Apagar" pending={remove.isPending} onCancel={() => setAction(null)} />
-        </DialogForm>}
+    {!blocked && action?.kind === 'create' && <TaskDialog pending={create.isPending} error={create.error} onClose={close} onSubmit={(input) => create.mutate(input, { onSuccess: () => done('Tarefa salva.') })} />}
+    {!blocked && action?.kind === 'edit' && <TaskDialog task={action.task} pending={update.isPending} error={update.error} onClose={close} onSubmit={(input) => update.mutate({ id: action.task.id, input }, { onSuccess: () => done('Tarefa salva.') })} />}
+    {!blocked && action?.kind === 'respond' && <TaskResponseDialog task={action.task} pending={respond.isPending} error={respond.error} onClose={close} onSubmit={(input) => respond.mutate({ id: action.task.id, input }, { onSuccess: () => done('Resposta salva.') })} />}
+    {!blocked && action?.kind === 'delete' && <Dialog title="Apagar esta tarefa?" onClose={close}>
+      <DialogForm error={remove.error ? getApiError(remove.error).message : null} onSubmit={(e) => { e.preventDefault(); remove.mutate(action.task.id, { onSuccess: () => done('Tarefa apagada.') }); }}>
+        <p>Esta tarefa ainda não tem resposta. Não dá para desfazer.</p>
+        <DialogActions submitLabel="Apagar" pending={remove.isPending} onCancel={close} />
+      </DialogForm>
     </Dialog>}
   </>;
 }

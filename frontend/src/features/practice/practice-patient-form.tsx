@@ -4,6 +4,7 @@ import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { TextAreaField, TextField } from '../../components/ui/text-field';
 import { getApiError } from '../auth/auth-api';
+import { useConfirmLeave, useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 import { practiceKey, savePracticePatient, type PracticePatient, type PracticePatientInput } from './practice-api';
 import { amountError, centsToInput, parseAmount } from './practice-finance-api';
 
@@ -18,6 +19,8 @@ export function PracticePatientForm({ patient, userId, onCancel, onSaved }: {
   const [observation, setObservation] = useState(patient?.observation ?? '');
   const [fee, setFee] = useState(centsToInput(patient?.sessionFeeCents ?? null));
   const [submitted, setSubmitted] = useState(false);
+  useUnsavedChanges([name, contact, observation, fee]);
+  const confirmLeave = useConfirmLeave();
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { form.current?.querySelector('input')?.focus(); }, []);
   const client = useQueryClient();
@@ -63,7 +66,7 @@ export function PracticePatientForm({ patient, userId, onCancel, onSaved }: {
           error={(submitted ? feeError : undefined) ?? apiError?.fields.sessionFeeCents} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={save.isPending}>{save.isPending ? 'Salvando…' : 'Salvar ficha'}</Button>
-          <Button type="button" variant="secondary" onClick={onCancel} disabled={save.isPending}>Cancelar</Button>
+          <Button type="button" variant="secondary" onClick={() => confirmLeave(onCancel)} disabled={save.isPending}>Cancelar</Button>
         </div>
       </form>
     </section>

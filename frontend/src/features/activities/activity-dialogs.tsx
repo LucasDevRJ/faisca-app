@@ -20,6 +20,7 @@ import {
 import { isValidDateOnly, todayInAppZone } from './week';
 import { choiceCardClasses } from '../../components/ui/field-styles';
 import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 
 // Ao terminar, o dialog fecha. `notice` vem quando um passo duplo gravou só a primeira parte
 // (DEC-029): o aviso aparece na tela da semana, e o formulário não pode ser reenviado.
@@ -104,6 +105,7 @@ export function CreateActivityDialog({
   const [errors, setErrors] = useState<Errors>({});
   const create = useCreateActivity();
   const submitError = useSubmitError(onDone);
+  const dialog = useUnsavedDialog([name, date, mode, wantBefore, pleasure, achievement, observation, mentions.changed], onClose);
 
   const asksWant = mode === 'PENDENTE' || mode === 'CONCLUIDA';
   const asksHowItWent = mode === 'CONCLUIDA';
@@ -152,7 +154,7 @@ export function CreateActivityDialog({
   const fieldError = (key: string) => errors[key] ?? submitError.apiErrors[key];
 
   return (
-    <Dialog title="Nova atividade" onClose={onClose}>
+    <Dialog title="Nova atividade" {...dialog}>
       <DialogForm onSubmit={handleSubmit} error={submitError.message}>
         <TextField
           label="O que você vai fazer (ou fez)?"
@@ -235,7 +237,7 @@ export function CreateActivityDialog({
           />
         )}
 
-        <DialogActions submitLabel="Salvar" pending={create.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={create.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -257,6 +259,7 @@ export function EditActivityDialog({
   const update = useUpdateActivity();
   const submitError = useSubmitError(onDone);
   const isPending = activity.status === 'PENDENTE';
+  const dialog = useUnsavedDialog([name, date, wantBefore], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -285,7 +288,7 @@ export function EditActivityDialog({
   const fieldError = (key: string) => errors[key] ?? submitError.apiErrors[key];
 
   return (
-    <Dialog title="Editar atividade" onClose={onClose}>
+    <Dialog title="Editar atividade" {...dialog}>
       <DialogForm onSubmit={handleSubmit} error={submitError.message}>
         <TextField
           label="Nome"
@@ -311,7 +314,7 @@ export function EditActivityDialog({
             error={fieldError('wantBefore')}
           />
         )}
-        <DialogActions submitLabel="Salvar" pending={update.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={update.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -330,6 +333,7 @@ export function StartActivityDialog({
   const [error, setError] = useState<string>();
   const start = useStartActivity();
   const submitError = useSubmitError(onDone);
+  const dialog = useUnsavedDialog([wantBefore], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -340,7 +344,7 @@ export function StartActivityDialog({
   }
 
   return (
-    <Dialog title="Quanta vontade você tem agora?" description={activity.name} onClose={onClose}>
+    <Dialog title="Quanta vontade você tem agora?" description={activity.name} {...dialog}>
       <DialogForm onSubmit={handleSubmit} error={submitError.message}>
         <ScoreField
           label={SCORE_TEXT.wantBefore.label}
@@ -350,7 +354,7 @@ export function StartActivityDialog({
           onChange={setWantBefore}
           error={error}
         />
-        <DialogActions submitLabel="Salvar" pending={start.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={start.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -376,6 +380,7 @@ export function CompleteActivityDialog({
   const submitError = useSubmitError(onDone);
   // Uma PLANEJADA ainda não tem a vontade: ela é pedida aqui e gravada antes (DEC-029).
   const asksWant = activity.status === 'PLANEJADA';
+  const dialog = useUnsavedDialog([wantBefore, pleasure, achievement, observation, mentions.changed], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -405,7 +410,7 @@ export function CompleteActivityDialog({
   const fieldError = (key: string) => errors[key] ?? submitError.apiErrors[key];
 
   return (
-    <Dialog title={directLanguage ? 'Avaliar atividade' : 'Conta como foi?'} description={activity.name} onClose={onClose}>
+    <Dialog title={directLanguage ? 'Avaliar atividade' : 'Conta como foi?'} description={activity.name} {...dialog}>
       <DialogForm onSubmit={handleSubmit} error={submitError.message}>
         {asksWant && (
           <ScoreField
@@ -442,7 +447,7 @@ export function CompleteActivityDialog({
           error={fieldError('observation')}
           lightReview={{ field: 'ACTIVITY_OBSERVATION', onApply: setObservation }}
         />
-        <DialogActions submitLabel="Salvar" pending={complete.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={complete.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );
@@ -463,6 +468,7 @@ export function NotDoneDialog({
   const [error, setError] = useState<string>();
   const notDone = useMarkNotDone();
   const submitError = useSubmitError(onDone);
+  const dialog = useUnsavedDialog([observation, mentions.changed], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -480,7 +486,7 @@ export function NotDoneDialog({
     <Dialog
       title={directLanguage ? 'Registrar que não realizou' : 'Tudo bem, quer contar o que aconteceu?'}
       description={activity.name}
-      onClose={onClose}
+      {...dialog}
     >
       <DialogForm onSubmit={handleSubmit} error={submitError.message}>
         <TextAreaField
@@ -492,7 +498,7 @@ export function NotDoneDialog({
           error={error ?? submitError.apiErrors.observation}
           lightReview={{ field: 'ACTIVITY_OBSERVATION', onApply: setObservation }}
         />
-        <DialogActions submitLabel="Salvar" pending={notDone.isPending} onCancel={onClose} />
+        <DialogActions submitLabel="Salvar" pending={notDone.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
   );

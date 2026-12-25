@@ -8,6 +8,7 @@ import { FieldError } from '../../components/ui/field-error';
 import { TextField } from '../../components/ui/text-field';
 import { addDays, formatDayHeading, nowTimeInAppZone, todayInAppZone } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
+import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 import { practiceKey } from './practice-api';
 import {
   amountError, centsToInput, chargeStatusLabel, parseAmount, paymentMethodLabel, savePracticeCharge,
@@ -37,6 +38,7 @@ export function ChargeDialog({ entry, userId, onClose, onSaved }: {
   const [paidOn, setPaidOn] = useState(entry.paidOn ?? today);
   const [method, setMethod] = useState<PracticePaymentMethod | ''>(entry.method ?? '');
   const [submitted, setSubmitted] = useState(false);
+  const dialog = useUnsavedDialog([status, amount, pendingAmount, paidOn, method], onClose);
   const paidOnId = useId();
   const paidOnErrorId = useId();
   const methodErrorId = useId();
@@ -71,7 +73,7 @@ export function ChargeDialog({ entry, userId, onClose, onSaved }: {
   const shown = (key: keyof typeof errors) => (submitted ? errors[key] : undefined);
   const paidOnError = shown('paidOn') ?? apiError?.fields.paidOn;
   return (
-    <Dialog title="Pagamento da consulta" onClose={onClose}
+    <Dialog title="Pagamento da consulta" {...dialog}
       description={<span className="[overflow-wrap:anywhere]">{entry.name} · {formatDayHeading(consultationDay)}, {nowTimeInAppZone(new Date(entry.startsAt))}</span>}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         {apiError && <Alert tone="attention">{apiError.message}</Alert>}
@@ -118,7 +120,7 @@ export function ChargeDialog({ entry, userId, onClose, onSaved }: {
             onChange={(event) => setPendingAmount(event.target.value)} error={shown('pendingAmount') ?? apiError?.fields.amountCents} />
         )}
         <DialogFooter>
-          <Button type="button" variant="secondary" onClick={onClose} disabled={save.isPending}>Cancelar</Button>
+          <Button type="button" variant="secondary" onClick={dialog.onClose} disabled={save.isPending}>Cancelar</Button>
           <Button type="submit" disabled={save.isPending}>{save.isPending ? 'Salvando…' : 'Salvar'}</Button>
         </DialogFooter>
       </form>

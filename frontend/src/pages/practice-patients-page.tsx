@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { Alert } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
 import { EmptyState } from '../components/ui/empty-state';
@@ -14,6 +14,7 @@ import { PracticeAccess } from '../features/practice/practice-access';
 import { PracticePatientForm } from '../features/practice/practice-patient-form';
 import { PracticePatientDetails } from '../features/practice/practice-patient-details';
 import { LINK_STATUS_LABEL, linkBadgeClasses, patientInitials } from '../features/practice/practice-patient-ui';
+import { useConfirmLeave, useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 
 type Filter = 'ALL' | 'ACTIVE' | 'UNLINKED';
 const filters: { value: Filter; label: string }[] = [
@@ -39,9 +40,16 @@ function SummaryCard({ title, value, highlight, className = '' }: {
 
 function PracticeWorkspace({ userId }: { userId: string }) {
   const { id } = useParams<'id'>();
-  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const navigate = useNavigateWithoutAsking();
+  const confirmLeave = useConfirmLeave();
   const client = useQueryClient();
-  const [creating, setCreating] = useState(false);
+  // A ficha nova vale para o endereço em que foi aberta: ir a outra ficha a fecha, mas só depois da
+  // pergunta de sair sem salvar (DEC-191).
+  const [creatingAt, setCreatingAt] = useState<string>();
+  if (creatingAt && creatingAt !== pathname) setCreatingAt(undefined);
+  const creating = creatingAt === pathname;
+  const stopCreating = () => setCreatingAt(undefined);
   const [feedback, setFeedback] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('ALL');
@@ -87,7 +95,7 @@ function PracticeWorkspace({ userId }: { userId: string }) {
   }, [feedback, id, patients.isFetching]);
 
   function saved(patientId: string) {
-    setCreating(false);
+    stopCreating();
     setSearch('');
     setFilter('ALL');
     setFeedback('Ficha salva.');
@@ -107,8 +115,8 @@ function PracticeWorkspace({ userId }: { userId: string }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {id && <Link to={PRACTICE_PATIENTS_PATH} className={`${linkClass} sm:hidden`} onClick={() => { setCreating(false); backToList.current = true; }}>‹ Todas as fichas</Link>}
-        {!creating && <Button ref={newButton} className="ml-auto" onClick={() => { setFeedback(''); setCreating(true); }}>Nova ficha</Button>}
+        {id && <Link to={PRACTICE_PATIENTS_PATH} className={`${linkClass} sm:hidden`} onClick={() => { backToList.current = true; }}>‹ Todas as fichas</Link>}
+        {!creating && <Button ref={newButton} className="ml-auto" onClick={() => confirmLeave(() => { setFeedback(''); setCreatingAt(pathname); })}>Nova ficha</Button>}
       </div>
       {patients.isPending && <ListLoading />}
       {patients.isError ? (
@@ -165,7 +173,14 @@ function PracticeWorkspace({ userId }: { userId: string }) {
                         to={practicePatientHref(patient.id)}
                         aria-current={patient.id === selectedId && !creating ? 'page' : undefined}
                         className="flex min-h-11 min-w-0 items-center gap-3 rounded-md border border-transparent px-3 py-2.5 transition-colors hover:bg-bg aria-[current=page]:border-primary aria-[current=page]:bg-primary/10 motion-reduce:transition-none"
-                        onClick={() => { setCreating(false); setFeedback(''); }}
+                        onClick={(event) => {
+                          setFeedback('');
+                          // A ficha já aberta por trás da nova: o endereço é o mesmo, e o guardião não veria a saída.
+                          if (creating && patient.id === id && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                            event.preventDefault();
+                            confirmLeave(stopCreating);
+                          }
+                        }}
                       >
                         <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary-text">
                           {patientInitials(patient.name)}
@@ -183,7 +198,7 @@ function PracticeWorkspace({ userId }: { userId: string }) {
             </nav>
             <div className={`min-w-0 ${detailHiddenOnMobile}`}>
               {creating ? <PracticePatientForm userId={userId}
-                onCancel={() => { setCreating(false); requestAnimationFrame(() => newButton.current?.focus()); }} onSaved={saved} />
+                onCancel={() => { stopCreating(); requestAnimationFrame(() => newButton.current?.focus()); }} onSaved={saved} />
                 : selectedId && (selected.isPending ? <ListLoading />
                   : selected.isError ? <Alert tone="attention">{getApiError(selected.error).message}</Alert>
                     : selected.isFetchedAfterMount && selected.data

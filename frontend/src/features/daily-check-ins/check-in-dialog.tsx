@@ -8,6 +8,7 @@ import { TextField, TextAreaField } from '../../components/ui/text-field';
 import { formatDayHeading } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
 import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 import {
   formatSleep,
   MEDICATION_OPTIONS,
@@ -46,6 +47,7 @@ export function CheckInDialog({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const save = useSaveCheckIn();
   const remove = useDeleteCheckIn();
+  const dialog = useUnsavedDialog([bedTime, wakeTime, sleepQuality, mood, moodWord, medication, mentions.changed], onClose);
 
   const minutes = bedTime && wakeTime ? sleepMinutesBetween(bedTime, wakeTime) : null;
   const title = `Sono e humor de ${formatDayHeading(date).toLowerCase()}`;
@@ -83,7 +85,7 @@ export function CheckInDialog({
 
   if (confirmDelete) {
     return (
-      <Dialog title="Apagar o registro deste dia?" onClose={onClose}>
+      <Dialog title="Apagar o registro deste dia?" {...dialog}>
         <DialogForm
           error={remove.error ? getApiError(remove.error).message : null}
           onSubmit={(event) => {
@@ -106,7 +108,7 @@ export function CheckInDialog({
   }
 
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={title} {...dialog}>
       <DialogForm error={save.error ? getApiError(save.error).message : null} onSubmit={submit}>
         <p className="text-muted">Tudo bem preencher só uma parte.</p>
 
@@ -200,7 +202,7 @@ export function CheckInDialog({
         )}
 
         <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={dialog.onClose}>
             Cancelar
           </Button>
           <Button type="submit" disabled={save.isPending}>

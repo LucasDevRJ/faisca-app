@@ -40,6 +40,17 @@ test('aceitar o aviso, planejar uma ação, contar como foi e ver a expectativa 
 
   const dialog = page.getByRole('dialog', { name: 'Conta como foi?' });
   await dialog.getByLabel('Prazer').fill('8');
+
+  // Numa janela, o Esc pergunta (DEC-191). Repetido, o Chrome fecharia as duas de uma vez.
+  for (let time = 0; time < 3; time += 1) {
+    await page.keyboard.press('Escape');
+    await expect(discard).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(discard).toBeHidden();
+    await expect(dialog.getByLabel('Prazer')).toHaveValue('8');
+    await expect(dialog.getByLabel('Prazer')).toBeFocused();
+    await expect(dialog).toBeVisible();
+  }
   await dialog.getByLabel('Realização').fill('6');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(dialog).toBeHidden();

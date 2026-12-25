@@ -51,6 +51,27 @@ export function useReportUnsaved(dirty: boolean) {
   }, [dirty]);
 }
 
+// Uma janela com formulário (DEC-191): passe o resultado para o Dialog e use o mesmo onClose no
+// Cancelar. Só olha o próprio formulário: um texto na página de trás não faz esta janela perguntar.
+export function useGuardedDialog(unsaved: boolean, onClose: () => void) {
+  const confirmLeave = useConfirmLeave();
+  // Quem abriu a janela. O navegador só devolve o foco quando o próprio <dialog> se fecha.
+  const [opener] = useState(() => document.activeElement);
+
+  function close() {
+    onClose();
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body && opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    });
+  }
+
+  return { unsaved, onClose: () => (unsaved ? confirmLeave(close) : close()) };
+}
+
+export function useUnsavedDialog(values: unknown, onClose: () => void) {
+  return useGuardedDialog(useUnsavedChanges(values), onClose);
+}
+
 export function useConfirmLeave() {
   return useContext(UnsavedChangesContext).confirmLeave;
 }

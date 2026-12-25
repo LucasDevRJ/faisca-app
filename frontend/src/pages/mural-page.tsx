@@ -9,6 +9,7 @@ import { formatDate } from '../features/links/link-format';
 import { DeleteNoticeDialog, EditNoticeDialog } from '../features/notices/notice-dialogs';
 import { NOTICE_MAX, noticeApiMessage, noticeBodyError, wasEdited, type Notice } from '../features/notices/notices-api';
 import { useCreateNotice, useOwnNotices } from '../features/notices/use-notices';
+import { useUnsavedChanges } from '../features/unsaved-changes/unsaved-changes-context';
 
 type OpenDialog = { kind: 'edit' | 'delete'; notice: Notice } | null;
 
@@ -18,6 +19,7 @@ export function MuralPage() {
   const notices = useOwnNotices();
   const create = useCreateNotice();
   const [body, setBody] = useState('');
+  useUnsavedChanges([body]);
   const [fieldError, setFieldError] = useState<string>();
   const [status, setStatus] = useState('');
   const [dialog, setDialog] = useState<OpenDialog>(null);
