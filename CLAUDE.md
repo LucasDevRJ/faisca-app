@@ -11,9 +11,10 @@
   os PRs abertos e as regras novas antes da tarefa pedida.
 - No começo de cada etapa, recomende o modelo e o nível da conversa (tabela do AGENTS.md, DEC-144),
   sempre a versão mais recente de cada família: Sonnet para texto, documentação e ajustes pequenos;
-  Opus para código; Fable para desenho de segurança ou mudança crítica (ex.: 2FA, criptografia no
-  banco). Diga a versão atual e avise
-  quando sair uma nova. Quem troca é o usuário, no seletor de modelo do app. Os revisores usam
+  Opus para código, no nível máximo quando for desenho de segurança ou mudança crítica (ex.: 2FA,
+  criptografia no banco; DEC-194). O Fable é cobrado à parte: só sugira se o usuário pedir. Diga a
+  versão atual e avise quando sair uma nova. Quem troca é o usuário, no seletor de modelo do app;
+  espere ele confirmar a troca antes de começar. Os revisores usam
   apelidos no próprio arquivo, que seguem a versão mais nova sozinhos (`revisor-regras` e
   `revisor-seguranca` com `opus`, `revisor-telas` com `sonnet`); cite no relatório do PR qual
   modelo eles usaram.

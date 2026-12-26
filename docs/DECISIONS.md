@@ -4195,6 +4195,16 @@ porque uma correção aparece como correção.
   ensaio de restauração da cópia com a chave e duas decisões: a revisão jurídica que a DEC-170 pede e se
   o app confirma a identidade de novo antes de mostrar os registros, já que a sessão dura 30 dias.
 
+## DEC-194 — Opus no nível máximo para segurança crítica (ajusta a DEC-144) (25/12/2026)
+
+**Decisão.** Na tabela de recomendação da DEC-144, a linha "Segurança crítica (2FA, criptografia)"
+passa a recomendar **Opus no nível máximo**, em vez do Fable. O resto da DEC-144 continua igual.
+
+**Motivo.** O Fable é cobrado à parte no plano usado no projeto. As mudanças de segurança crítica
+continuam passando pelo `revisor-regras` e pelo `revisor-seguranca` antes do PR.
+
+**Limite conhecido.** Os dois modelos não foram comparados aqui. Se o plano mudar, a linha pode voltar.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

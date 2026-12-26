@@ -248,7 +248,7 @@ profissional (regra 5), nem e-mail pessoal, segredo ou falha de segurança ainda
   | Texto, documentação, ajuste pequeno | Sonnet | médio |
   | Código comum (tela, rota, teste) | Opus | alto |
   | Regra inviolável, migration, autorização | Opus | muito alto |
-  | Segurança crítica (2FA, criptografia) | Fable | máximo |
+  | Segurança crítica (2FA, criptografia; DEC-194) | Opus | máximo |
 - Uma branch por etapa (`feat/...`, `fix/...`, `docs/...`) e PR para a `main`.
 - Fuso America/Sao_Paulo; timestamps em UTC; `activityDate` como DATE.
 - Requisito mudou → atualize `docs/SPEC.md`. Decisão mudou → nova entrada em `docs/DECISIONS.md`.
