@@ -25,7 +25,7 @@ import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 
 // Ao terminar, o dialog fecha. `notice` vem quando um passo duplo gravou só a primeira parte
 // (DEC-029): o aviso aparece na tela da semana, e o formulário não pode ser reenviado.
-export type DialogDone = (notice?: string) => void;
+export type DialogDone = (notice?: string, activity?: Activity) => void;
 
 type Errors = Partial<Record<string, string>>;
 
@@ -151,7 +151,7 @@ export function CreateActivityDialog({
     create.mutate(buildRequest(), {
       onSuccess: async (created) => {
         const { failed } = await relatedLinks.sync(created.id);
-        onDone(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : undefined);
+        onDone(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : undefined, created);
       },
       onError: submitError.handle,
     });

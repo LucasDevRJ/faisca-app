@@ -1118,12 +1118,16 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 ## Tom e interface
 - Interface calma e acolhedora, sem aparência clínica, com modo claro e escuro. Exceção: o RPD usa termos clínicos suaves (DEC-039).
 - Textos acolhedores ("Conta como foi?") por padrão, ou literais e objetivos com **Linguagem direta** ligada ("Avaliar atividade", DEC-087); nos dois modos, sem gamificação nem mensagens que gerem culpa.
-- **Retorno ao concluir ou avaliar** (issue #93): quando o paciente conclui uma atividade pelo "Conta
-  como foi?" ou avalia uma Ação, o cartão assenta (~300 ms) e um ✓ se desenha uma vez num círculo
+- **Retorno ao guardar um registro** (issues #93 e #300): quando o paciente conclui uma atividade pelo "Conta
+  como foi?", avalia uma Ação, salva Pensamentos ou Tensão (incluindo alterações permitidas e explicação
+  alternativa), registra "Não aconteceu" ou "Não deu desta vez" ou registra diretamente em "Já fiz",
+  o cartão assenta (~300 ms) e um ✓ se desenha uma vez num círculo
   verde-sálvia no canto dele; o leitor de tela ouve "Registro guardado.". É reconhecimento calmo, sem
   confete, "parabéns", contador ou movimento contínuo. O ✓ some ao abrir outra ação ou sair da tela.
   Com **Menos movimento** (conta ou sistema), nada se move e o ✓ aparece pronto. Só no contexto do
-  paciente; "Não aconteceu" e o registro direto em "Já fiz" não ganham o retorno.
+  paciente. Só aparece após salvar por inteiro, inclusive se a pessoa enviou um anexo; se a gravação
+  falhar ou for parcial, fica o aviso correspondente. Voltar, avançar ou recarregar a página não
+  repete a confirmação. Planejar uma atividade ou Ação não aciona esse retorno.
 - **Sair sem salvar** (DEC-190, #341): nas páginas de Ação, Pensamentos, explicação alternativa, Tensão,
   plano e registro de plano, sair com algo preenchido e não salvo abre "Sair sem salvar?", com
   **Continuar preenchendo** (em destaque, e também o Esc) e **Sair sem salvar**. Com *Linguagem direta*,
@@ -1134,7 +1138,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   Remédios, Tarefas e Consultas, e, para a profissional, na ficha, na consulta e na cobrança do Consultório, no
   mural de avisos e no plano criado para o paciente.
 - **Som e vibração ao salvar** (DEC-135): nos mesmos momentos do ✓, um som curto (Gota, Sino suave ou
-  Madeira; duas notas subindo ao concluir uma atividade) e uma vibração leve, escolhidos em
+  Madeira; duas notas subindo apenas ao concluir uma atividade pelo "Conta como foi?") e uma vibração leve, escolhidos em
   `Conta › Acessibilidade › Sons e vibração`, com volume e prévia. Começam desligados e ficam só no
   aparelho. Na primeira vez que o ✓ aparece, um convite discreto oferece Ouvir, Ligar som e Agora não.
 - **Datas com o ano quando são de outro ano** (DEC-120): no app inteiro, uma data deste ano aparece

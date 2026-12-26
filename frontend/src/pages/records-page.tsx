@@ -8,7 +8,7 @@ import { Button } from '../components/ui/button';
 import { OwnSessionPriorities } from '../features/session-priorities/session-priorities';
 import { useSession } from '../features/auth/use-session';
 import { useAccessibility } from '../features/profile/use-profile';
-import type { Activity } from '../features/activities/activities-api';
+import { isFinal, type Activity } from '../features/activities/activities-api';
 import { ActivityCard, type ActivityAction } from '../features/activities/activity-card';
 import {
   CompleteActivityDialog,
@@ -39,6 +39,8 @@ import { AREA_TITLE, summaryLinkClass, type SummaryArea } from '../features/summ
 import { SavedFeedback } from '../components/ui/saved-feedback';
 import { playSaveFeedback } from '../features/sounds/save-sound';
 import { useSaveSoundUnlock } from '../features/sounds/use-save-sound-unlock';
+import { useSavedRecordId, type SavedRecordPageState } from '../features/sounds/use-saved-record-id';
+import { useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 import { ListLoading } from '../components/ui/list-loading';
 import { EmptyState } from '../components/ui/empty-state';
 
@@ -108,7 +110,8 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Atividade que a pessoa acabou de concluir: o cartão dela ganha o retorno calmo (issue #93).
-  const [savedId, setSavedId] = useState<string | null>(null);
+  const [savedId, setSavedId] = useSavedRecordId();
+  const navigate = useNavigateWithoutAsking();
   const { data: user } = useSession();
   const { directLanguage } = useAccessibility();
   useSaveSoundUnlock();
@@ -132,6 +135,25 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
     setNotice(message ?? null);
   }
 
+  function openCreate(date: string) {
+    setSavedId(null);
+    setNotice(null);
+    setDialog({ kind: 'create', date });
+  }
+
+  function confirmCreated(message?: string, activity?: Activity) {
+    done(message);
+    if (message || !activity || !isFinal(activity.status)) return;
+    if (activity.activityDate < period.from || activity.activityDate > period.to) {
+      // Mostra o cartão mesmo que a pessoa tenha alterado a data no formulário.
+      const state: SavedRecordPageState = { savedId: activity.id };
+      navigate(`/registros?${inCycle ? 'ciclo' : 'semana'}=${activity.activityDate}`, { state });
+    } else {
+      setSavedId(activity.id);
+    }
+    if (user) playSaveFeedback(user.id, 'record');
+  }
+
   return (
     <>
       <section aria-labelledby="period-title" className="flex flex-col gap-5 sm:gap-6">
@@ -153,7 +175,7 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
             // No celular, o botão flutua no canto de baixo, ao alcance do polegar durante a rolagem.
             <Button
               className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 shadow-soft sm:static sm:shadow-none"
-              onClick={() => setDialog({ kind: 'create', date: days.includes(today) ? today : period.from })}
+              onClick={() => openCreate(days.includes(today) ? today : period.from)}
             >
               <span aria-hidden="true" className="text-xl leading-none sm:hidden">
                 +
@@ -233,7 +255,7 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
                         variant="ghost"
                         className="px-3 text-2xl"
                         aria-label={`Adicionar atividade em ${formatDayHeading(day)}`}
-                        onClick={() => setDialog({ kind: 'create', date: day })}
+                        onClick={() => openCreate(day)}
                       >
                         +
                       </Button>
@@ -263,7 +285,7 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
         )}
       </section>
 
-      {dialog?.kind === 'create' && <CreateActivityDialog initialDate={dialog.date} onClose={close} onDone={done} />}
+      {dialog?.kind === 'create' && <CreateActivityDialog initialDate={dialog.date} onClose={close} onDone={confirmCreated} />}
       {dialog?.kind === 'edit' && <EditActivityDialog activity={dialog.activity} onClose={close} onDone={done} />}
       {dialog?.kind === 'start' && <StartActivityDialog activity={dialog.activity} onClose={close} onDone={done} />}
       {dialog?.kind === 'complete' && (
@@ -280,7 +302,13 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
           }}
         />
       )}
-      {dialog?.kind === 'notDone' && <NotDoneDialog activity={dialog.activity} onClose={close} onDone={done} />}
+      {dialog?.kind === 'notDone' && <NotDoneDialog activity={dialog.activity} onClose={close} onDone={(message) => {
+        done(message);
+        if (!message) {
+          setSavedId(dialog.activity.id);
+          if (user) playSaveFeedback(user.id, 'record');
+        }
+      }} />}
       {dialog?.kind === 'delete' && <DeleteActivityDialog activity={dialog.activity} onClose={close} onDone={done} />}
     </>
   );

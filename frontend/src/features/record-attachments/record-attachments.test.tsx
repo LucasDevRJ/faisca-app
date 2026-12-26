@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
@@ -8,6 +8,8 @@ import { fakeUser, server } from '../../test/server';
 import { RecordAttachment, AttachmentDraftField } from './record-attachments';
 import type { AttachmentDraft } from './record-attachments-api';
 import { useState } from 'react';
+import { api } from '../../lib/api';
+import { useAttachmentSave } from './use-attachment-save';
 
 vi.mock('../auth/privacy-version', async (original) => ({
   ...(await original<typeof import('../auth/privacy-version')>()),
@@ -37,6 +39,29 @@ function show(ui: React.ReactNode) {
 beforeEach(() => session());
 
 describe('imagem ou GIF no registro', () => {
+  it('distingue a falha parcial do envio bem-sucedido para a confirmação do registro', async () => {
+    const post = vi.spyOn(api, 'post');
+    const done = vi.fn();
+    const record = { id: recordId };
+    const draft = { file: new File(['ficticio'], 'imagem.png', { type: 'image/png' }), caption: '' };
+    try {
+      const { result } = renderHook(() => useAttachmentSave('thought', done));
+      post.mockRejectedValueOnce(new Error('Falha fictícia de envio'));
+      await act(() => result.current.finish(record, draft, 'Registro salvo.'));
+      expect(done).toHaveBeenLastCalledWith(record, expect.stringContaining('Não foi possível anexar o arquivo'), false, undefined);
+
+      post.mockResolvedValueOnce({});
+      await act(() => result.current.finish(record, draft, 'Registro salvo.'));
+      expect(done).toHaveBeenLastCalledWith(record, 'Registro salvo. Imagem anexada.', true, 'Imagem anexada.');
+
+      post.mockResolvedValueOnce({});
+      await act(() => result.current.finish(record, draft, 'Registro salvo com aviso.', false));
+      expect(done).toHaveBeenLastCalledWith(record, 'Registro salvo com aviso. Imagem anexada.', false, 'Imagem anexada.');
+    } finally {
+      post.mockRestore();
+    }
+  });
+
   it('não coloca a imagem no DOM antes do toque e a retira ao ocultar', async () => {
     server.use(http.get(endpoint, () => HttpResponse.json({ id: 'anexo', caption: 'Legenda fictícia', isGif: false, state: 'READY' })));
     const user = userEvent.setup();

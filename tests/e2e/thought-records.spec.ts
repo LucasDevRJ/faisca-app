@@ -68,6 +68,22 @@ test('paciente aceita o aviso e registra; terapeuta vinculada aceita e lê na ab
   const card = patient.getByRole('article', { name: 'Registro: Apresentação no curso' });
   await expect(card.getByText('Todo mundo vai perceber que estou nervosa')).toBeVisible();
   await expect(card.getByRole('link', { name: 'Editar' })).toBeVisible();
+  // #300: retorno no cartão correto, também no celular e com movimento reduzido.
+  const feedback = card.locator('..');
+  const check = feedback.locator('[data-saved-check]');
+  await expect(check).toBeVisible();
+  await expect(feedback.getByText('Registro guardado.', { exact: true })).toHaveAttribute('role', 'status');
+  await expect(card).toBeFocused();
+  await patient.setViewportSize({ width: 375, height: 800 });
+  await patient.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await expect(check).toBeVisible();
+  expect(await check.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    return bounds.left >= 0 && bounds.right <= window.innerWidth;
+  })).toBe(true);
+  expect(await check.evaluate((element) => parseFloat(getComputedStyle(element).animationDuration))).toBeLessThan(0.001);
+  await patient.setViewportSize(desktop);
+  await patient.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   const relatedLink = card.getByRole('link', { name: /Atividade.*Caminhada fictícia/ });
   await expect(relatedLink).toBeVisible();
   await relatedLink.click();
@@ -89,6 +105,7 @@ test('paciente aceita o aviso e registra; terapeuta vinculada aceita e lê na ab
 
   const read = therapist.getByRole('article', { name: 'Registro: Apresentação no curso' });
   await expect(read.getByText('Ninguém comentou, e me senti aliviada')).toBeVisible();
+  await expect(therapist.locator('[data-saved-check]')).toHaveCount(0);
   await expect(read.getByText(/Registrado em/)).toBeVisible();
   // Só leitura: o único botão é a marca de leitura dela (DEC-057, DEC-058), que não altera o registro.
   await expect(read.getByRole('button')).toHaveCount(1);
