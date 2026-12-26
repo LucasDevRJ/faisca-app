@@ -173,6 +173,7 @@ model User {
   // Aceites do aviso específico do Consultório (DEC-170).
   practicePrivacyAcceptances PracticePrivacyAcceptance[]
   practicePatients           PracticePatient[]
+  practiceNotesAccesses      PracticeNotesAccess[]
 
   // Consentimento do paciente para a leitura "Minha jornada com IA" (DEC-173). Null = desligado.
   aiJourneyConsentAt DateTime?
@@ -1239,6 +1240,22 @@ model PracticeNote {
   @@id([noteId, version])
   @@index([practicePatientId, occurredOn])
   @@index([consultationId])
+}
+
+// Registros de sessão abertos com a senha (DEC-196), um por aparelho. Vale só para a sessão que confirmou
+// e com o cookie dela, de que fica aqui só o hash. Quando o sessionVersion da conta muda (senha nova, sair
+// de todos os aparelhos), deixa de valer.
+model PracticeNotesAccess {
+  userId         String   @db.Uuid
+  sessionId      String
+  tokenHash      String
+  sessionVersion Int
+  confirmedAt    DateTime
+  lastUsedAt     DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, sessionId])
 }
 
 // Financeiro do Consultório (DEC-177). Toda consulta que já começou e não foi desmarcada entra no

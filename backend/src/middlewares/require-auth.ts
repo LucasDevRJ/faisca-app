@@ -113,6 +113,7 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
     totpEnabledAt: user.totpEnabledAt,
   };
   req.sessionId = session.sessionId;
+  req.sessionVersion = user.sessionVersion;
   next();
 };
 
@@ -120,4 +121,14 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
 export function getAuthUser(req: Request): AuthUser {
   if (!req.user) throw unauthenticated();
   return req.user;
+}
+
+export type AuthSession = { userId: string; sessionId: string; sessionVersion: number };
+
+// A conta e a sessão (o aparelho) juntas, sempre completas: num filtro do Prisma, um campo undefined
+// deixaria de filtrar em vez de recusar.
+export function getAuthSession(req: Request): AuthSession {
+  const { sessionId, sessionVersion } = req;
+  if (sessionId === undefined || sessionVersion === undefined) throw unauthenticated();
+  return { userId: getAuthUser(req).id, sessionId, sessionVersion };
 }

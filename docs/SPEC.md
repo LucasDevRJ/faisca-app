@@ -981,7 +981,19 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - **Registros de sessão (DEC-193):** API pronta, com a área fechada até as telas e o PDF. Só a psicóloga
   com o e-mail também em `PRACTICE_NOTES_EMAILS` usa, sempre nas próprias fichas, inclusive arquivadas;
   qualquer outra conta recebe 403. Sem a `PRACTICE_NOTES_KEYS`, ou se já há registros e nenhum deles usa
-  uma chave da lista, todas as rotas respondem 503.
+  uma chave da lista, as rotas dos registros e as da senha, menos a de trancar, respondem 503.
+  - **Senha de novo (DEC-196):** os registros só abrem depois que a psicóloga digita a senha da conta
+    naquele aparelho. Até lá, as rotas que entregam ou gravam registro respondem 403
+    `PRACTICE_NOTES_LOCKED`. Em `/practice/notes-access`, `POST` confere a senha e abre, `GET` diz se está
+    aberto e quantos segundos faltam, `PUT` avisa que ela está usando os registros (responde como o `GET`,
+    sem reabrir o que fechou) e `DELETE` tranca. Senha errada é 400 e conta no mesmo limite das outras rotas
+    que a conferem (DEC-085). O `DELETE` pede só o acesso ao Consultório (convite, 2FA e aceite), para
+    trancar até sem a chave ou com a área fechada; os outros três pedem também a área e a chave.
+  - Os registros fecham depois de 30 minutos sem uso, 12 horas depois da senha (mesmo em uso) ou quando
+    ela tranca, sai da conta, troca a senha ou sai de todos os aparelhos. Só o `PUT` conta como uso: a tela
+    o manda quando ela toca, rola ou escreve, no máximo uma vez por minuto, porque ele divide o limite de
+    gravações com os rascunhos. As buscas não contam. A tela pergunta pelo `GET` antes de pedir registros,
+    porque o 403 dos trancados conta no alerta de acessos negados (DEC-141).
   - Cada registro tem **tipo** (demanda e objetivos, evolução, encerramento ou reservado), **texto** de
     até 20.000 caracteres e **dia**: o da consulta ligada (da mesma ficha, já começada e não
     desmarcada) ou uma data informada, de 1950 até hoje. Mandar os dois, ou nenhum, é 400.
@@ -1000,7 +1012,8 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   - O texto é cifrado antes de ir para o banco. Um texto que não abre volta como `null`, e um rascunho
     nessa situação não pode ser editado nem apagado (409).
   - A ficha informa `sessionNotes` (a conta tem a área), e a agenda, só para quem tem a área, informa em
-    `noteStatus` se a consulta está sem registro, com rascunho ou com registro finalizado.
+    `noteStatus` se a consulta está sem registro, com rascunho ou com registro finalizado. As duas
+    funcionam com os registros trancados, porque não mostram o texto deles.
   - O paciente não vê os registros no app, nenhuma IA os lê e o Faísca não os apaga por conta própria.
     Excluir a conta da profissional apaga tudo.
 - Em **Consultório → Agenda**, a semana abre em colunas no computador. O celular abre no dia

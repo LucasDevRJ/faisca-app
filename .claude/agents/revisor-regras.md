@@ -48,7 +48,7 @@ no diff, não o que se pretendia fazer. Responda em pt-BR.
      também entre duas convidadas. Ler registros vinculados exige as verificações de vínculo,
      área e aceite das rotas do paciente em contexto profissional.
    - Registros de sessão (DEC-193): só psicóloga com e-mail em `PRACTICE_NOTES_EMAILS`, nas próprias
-     fichas. O texto entra cifrado no banco (sem a chave certa, 503) e não aparece em log, erro ou resposta a
+     fichas e com a senha digitada de novo no aparelho (DEC-196). O texto entra cifrado no banco (sem a chave certa, 503) e não aparece em log, erro ou resposta a
      outra pessoa. Finalizado retorna 409 ao editar ou apagar, e a correção mantém a versão anterior.
    - Qualquer escrita fora das permissões previstas para a terapeuta é problema.
    - Toda rota nova com dado de paciente tem teste de caso permitido **e** negado.

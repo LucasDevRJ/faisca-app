@@ -7,8 +7,11 @@ import { addDays, dateOnlyToDate, todayInAppZone } from '../../lib/dates.js';
 import { parseKeyRing } from '../../lib/encrypted-text.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
+import { hashToken } from '../../lib/secure-token.js';
+import { NOTES_COOKIE, SESSION_COOKIE } from '../../lib/session.js';
 import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
+import { pruneNotesAccess } from './practice-notes-access.service.js';
 import { sealNote } from './practice-notes-crypto.js';
 import { checkPracticeNotes, reencryptPracticeNotes, reportPracticeNoteKeys } from './practice-notes-keys.js';
 import { practiceNotesPrivacyNotice, practicePrivacyNotice, versionsCovering } from './practice-privacy.js';
@@ -25,6 +28,9 @@ const KEY_B = 'b2'.repeat(32);
 const DAY = 86_400_000;
 const TEXT = 'Relato fictício da sessão: ação, coração e respiração.\nSegunda linha.';
 const UNKNOWN_ID = '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b';
+const PASSWORD = 'senha-ficticia-123';
+const WRONG_PASSWORD = 'senha-errada-456';
+const ACCESS = '/practice/notes-access';
 
 const configured = {
   PRACTICE_ACCESS_EMAILS: env.PRACTICE_ACCESS_EMAILS,
@@ -47,20 +53,36 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function signIn(email: string, professionalKind?: ProfessionalKind, twoFactor = true) {
-  const user = await createConfirmedUser({ email, patient: !professionalKind, therapist: !!professionalKind, professionalKind });
-  const agent = request.agent(app);
-  await agent.post('/auth/login').send({ email, password: 'senha-ficticia-123' }).expect(200);
+async function newDevice(id: string, email: string, { twoFactor = true, password = PASSWORD } = {}) {
   // A verificação em duas etapas é testada no módulo de autenticação; aqui só o estado da conta.
-  if (twoFactor) await prisma.user.update({ where: { id: user.id }, data: { twoFactorEmail: true } });
-  return { agent, id: user.id };
+  await prisma.user.update({ where: { id }, data: { twoFactorEmail: false } });
+  const agent = request.agent(app);
+  await agent.post('/auth/login').send({ email, password }).expect(200);
+  if (twoFactor) await prisma.user.update({ where: { id }, data: { twoFactorEmail: true } });
+  return { agent, id, email };
 }
-type Account = Awaited<ReturnType<typeof signIn>>;
+type Account = Awaited<ReturnType<typeof newDevice>>;
 
-async function professional(email = PSYCHOLOGIST, kind: ProfessionalKind = 'PSICOLOGIA') {
+async function signIn(email: string, professionalKind?: ProfessionalKind, twoFactor = true) {
+  const { id } = await createConfirmedUser({ email, patient: !professionalKind, therapist: !!professionalKind, professionalKind });
+  return newDevice(id, email, { twoFactor });
+}
+
+const unlock = ({ agent }: Account, password = PASSWORD) => agent.post(ACCESS).send({ password });
+
+// Já no Consultório, mas sem ter digitado a senha de novo.
+async function invited(email = PSYCHOLOGIST, kind: ProfessionalKind = 'PSICOLOGIA') {
   const account = await signIn(email, kind);
   const { body } = await account.agent.get('/practice/privacy').expect(200);
   await account.agent.put('/practice/privacy').send({ version: body.version, accepted: true }).expect(204);
+  return account;
+}
+
+async function professional(email = PSYCHOLOGIST, kind: ProfessionalKind = 'PSICOLOGIA') {
+  const account = await invited(email, kind);
+  // Quem tem a área começa com os registros abertos (DEC-196). Para as outras, a senha certa não abre nada.
+  const hasArea = kind === 'PSICOLOGIA' && env.PRACTICE_NOTES_EMAILS.toLowerCase().includes(email);
+  await unlock(account).expect(hasArea ? 200 : 403);
   return account;
 }
 
@@ -152,13 +174,18 @@ describe('registros de sessão: autorização (regra 1, DEC-193)', () => {
       await professional(CLOSED),
     ];
     for (const { agent } of denied) {
-      for (const call of everyRoute(agent, practicePatientId, note.id)) await call.expect(403);
+      for (const call of everyRoute(agent, practicePatientId, note.id)) {
+        // A recusa vem da conta, e não da senha que ela não digitou (DEC-196).
+        expect((await call.expect(403)).body.error.code).not.toBe('PRACTICE_NOTES_LOCKED');
+      }
     }
     // A psiquiatra e a área fechada também param na própria ficha: não é só a conferência de dona.
     for (const account of denied.slice(3)) {
       const own = await ficha(account);
-      await account.agent.get(`/practice/patients/${own}/notes`).expect(403);
-      await account.agent.post(`/practice/patients/${own}/notes`).send(input()).expect(403);
+      const path = `/practice/patients/${own}/notes`;
+      for (const call of [account.agent.get(path), account.agent.post(path).send(input())]) {
+        expect((await call.expect(403)).body.error.code).toBe('FORBIDDEN');
+      }
     }
     expect(await stored()).toEqual(before);
   });
@@ -259,6 +286,270 @@ describe('registros de sessão: autorização (regra 1, DEC-193)', () => {
     await prisma.user.update({ where: { id: owner.id }, data: { twoFactorEmail: false } });
     await owner.agent.get(path).expect(403);
     expect(await prisma.practiceNote.count()).toBe(1);
+  });
+});
+
+describe('registros de sessão: a senha de novo antes de abrir (DEC-196)', () => {
+  const LOCKED = { unlocked: false, expiresInSeconds: 0 };
+  const accessRoutes = (agent: Pick<request.Agent, 'get' | 'post' | 'put'>) => [
+    agent.get(ACCESS), agent.post(ACCESS).send({ password: PASSWORD }), agent.put(ACCESS),
+  ];
+  const state = async ({ agent }: Account) => (await agent.get(ACCESS).expect(200)).body as typeof LOCKED;
+  // O aviso que a tela manda quando a psicóloga toca, rola ou escreve.
+  const use = async ({ agent }: Account) => (await agent.put(ACCESS).expect(200)).body as typeof LOCKED;
+  const expectLocked = async (call: request.Test) =>
+    expect((await call.expect(403)).body.error.code).toBe('PRACTICE_NOTES_LOCKED');
+  const expectMinutesLeft = ({ unlocked, expiresInSeconds }: typeof LOCKED, minutes: number) => {
+    expect(unlocked).toBe(true);
+    expect(expiresInSeconds).toBeLessThanOrEqual(minutes * 60);
+    expect(expiresInSeconds).toBeGreaterThan(minutes * 60 - 15);
+  };
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+  // O cookie guardado naquele aparelho, como quem o copiasse: "nome=valor".
+  const cookieOf = ({ agent }: Account, name: string) =>
+    agent.jar.getCookie(name, { domain: '127.0.0.1', path: '/', secure: false, script: false })?.toValueString() ?? '';
+  const withCookies = (path: string, ...cookies: string[]) => request(app).get(path).set('Cookie', cookies.join('; '));
+
+  it('sem a senha, nenhuma rota entrega nem grava texto; a ficha e a agenda continuam', async () => {
+    const owner = await professional();
+    const practicePatientId = await ficha(owner);
+    const session = await consultation(practicePatientId, 2);
+    const note = await finalNote(owner, practicePatientId, { occurredOn: undefined, consultationId: session.id });
+    const before = await stored();
+    await owner.agent.delete(ACCESS).expect(204);
+
+    expect(await state(owner)).toEqual(LOCKED);
+    for (const call of everyRoute(owner.agent, practicePatientId, note.id)) {
+      const { body } = await call.expect(403);
+      expect(body.error.code).toBe('PRACTICE_NOTES_LOCKED');
+      expect(JSON.stringify(body)).not.toContain('fictício');
+    }
+    expect(await stored()).toEqual(before);
+    // Um endereço que ainda não existe também: uma rota nova ali já nasce trancada.
+    for (const path of [`/practice/patients/${practicePatientId}/notes/nova`, `/practice/notes/${note.id}/nova`]) {
+      await expectLocked(owner.agent.get(path));
+    }
+    // O que não mostra texto não depende da senha: o lembrete da agenda e a ficha.
+    expect((await owner.agent.get(`/practice/patients/${practicePatientId}`).expect(200)).body.sessionNotes).toBe(true);
+    const { body } = await owner.agent.get('/practice/consultations').query({ from: addDays(today(), -5), to: today() }).expect(200);
+    expect(body.consultations).toEqual([expect.objectContaining({ id: session.id, noteStatus: 'FINAL' })]);
+
+    await unlock(owner).expect(200);
+    expect((await list(owner, practicePatientId)).notes.map(({ text }) => text)).toEqual([TEXT]);
+  });
+
+  it('a senha só é conferida para quem tem a área', async () => {
+    for (const call of [...accessRoutes(request(app)), request(app).delete(ACCESS)]) await call.expect(401);
+    const outside: [Account, string][] = [
+      [await signIn(PATIENT), 'FORBIDDEN'],
+      [await signIn(OUTSIDE, 'PSICOLOGIA'), 'FORBIDDEN'],
+      [await signIn(COLLEAGUE, 'PSICOLOGIA', false), 'PRACTICE_TWO_FACTOR_REQUIRED'],
+      [await signIn(PSYCHOLOGIST, 'PSICOLOGIA'), 'PRACTICE_PRIVACY_REQUIRED'],
+    ];
+    const withoutArea: [Account, string][] = [
+      [await invited(PSYCHIATRIST, 'PSIQUIATRIA'), 'FORBIDDEN'],
+      [await invited(CLOSED), 'FORBIDDEN'],
+    ];
+    for (const [{ agent, email }, code] of [...outside, ...withoutArea]) {
+      for (const call of accessRoutes(agent)) expect((await call.expect(403)).body.error.code, email).toBe(code);
+    }
+    // Trancar também é só de quem entra no Consultório, mas não pede a área: assim fecha sempre.
+    for (const [{ agent, email }, code] of outside) {
+      expect((await agent.delete(ACCESS).expect(403)).body.error.code, email).toBe(code);
+    }
+    for (const [{ agent }] of withoutArea) await agent.delete(ACCESS).expect(204);
+    expect(await prisma.practiceNotesAccess.count()).toBe(0);
+  });
+
+  it('a senha errada não abre; a certa abre com um cookie de que o banco guarda só o hash', async () => {
+    const owner = await invited();
+    const path = `/practice/patients/${await ficha(owner)}/notes`;
+    const calls = (['debug', 'info', 'warn', 'error'] as const).map((level) => vi.spyOn(logger, level).mockImplementation(() => undefined).mock);
+    for (const body of [{}, { password: '' }, { password: 'a'.repeat(201) }, { password: PASSWORD, userId: owner.id }]) {
+      await owner.agent.post(ACCESS).send(body).expect(400);
+    }
+    const wrong = await unlock(owner, WRONG_PASSWORD).expect(400);
+    expect(wrong.body.error.code).toBe('INVALID_PASSWORD');
+    expect(wrong.headers['set-cookie']).toBeUndefined();
+    await expectLocked(owner.agent.get(path));
+    expect(await prisma.practiceNotesAccess.count()).toBe(0);
+
+    const { body, headers } = await unlock(owner).expect(200);
+    expectMinutesLeft(body, 30);
+    expect(String(headers['set-cookie'])).toMatch(/^faisca_notes=[\w-]{43}; Max-Age=43200; Path=\/; Expires=[^;]+; HttpOnly; SameSite=Strict$/);
+    await owner.agent.get(path).expect(200);
+    const token = cookieOf(owner, NOTES_COOKIE).split('=')[1]!;
+    const [row] = await prisma.practiceNotesAccess.findMany();
+    expect(row!.tokenHash).toBe(hashToken(token));
+    expect(JSON.stringify([row, body])).not.toContain(token);
+    await expect(prisma.practiceNotesAccess.updateMany({ data: { tokenHash: token } })).rejects.toThrow();
+    // Nem a senha nem o cookie vão para o log (regra 7).
+    for (const secret of [PASSWORD, WRONG_PASSWORD, token]) expect(JSON.stringify(calls.map((mock) => mock.calls))).not.toContain(secret);
+  });
+
+  it('os erros somam no mesmo limite das outras rotas que conferem a senha: 429', async () => {
+    const owner = await invited();
+    const other = await newDevice(owner.id, owner.email);
+    for (let i = 0; i < 5; i += 1) {
+      await unlock(owner, WRONG_PASSWORD).expect(400);
+      await owner.agent.post('/auth/logout-all').send({ password: WRONG_PASSWORD }).expect(400);
+    }
+    await unlock(owner).expect(429);
+    await owner.agent.post('/auth/logout-all').send({ password: PASSWORD }).expect(429);
+    expect(await state(owner)).toEqual(LOCKED);
+    // Quem erra num aparelho não tranca a dona no outro.
+    await unlock(other).expect(200);
+  });
+
+  it('fecha depois de 30 minutos sem uso, e só o aviso da tela conta como uso', async () => {
+    const owner = await professional();
+    const path = `/practice/patients/${await ficha(owner)}/notes`;
+    const idleFor = (minutes: number) => prisma.practiceNotesAccess.updateMany({ data: { lastUsedAt: minutesAgo(minutes) } });
+
+    await idleFor(20);
+    // O app também busca sozinho: se buscar contasse, um computador esquecido aberto nunca trancaria.
+    await owner.agent.get(path).expect(200);
+    await owner.agent.post(path).send(input()).expect(201);
+    expectMinutesLeft(await state(owner), 10);
+    expectMinutesLeft(await use(owner), 30);
+    await idleFor(29);
+    expectMinutesLeft(await use(owner), 30);
+
+    await idleFor(30);
+    expect(await state(owner)).toEqual(LOCKED);
+    // O aviso que chega tarde não reabre: só conta à tela que fechou.
+    expect(await use(owner)).toEqual(LOCKED);
+    for (const call of [owner.agent.get(path), owner.agent.post(path).send(input())]) await expectLocked(call);
+    expect(await prisma.practiceNote.count()).toBe(1);
+    await unlock(owner).expect(200);
+    await owner.agent.get(path).expect(200);
+  });
+
+  it('fecha 12 horas depois da senha, mesmo em uso', async () => {
+    const owner = await professional();
+    const path = `/practice/patients/${await ficha(owner)}/notes`;
+    const confirmedAt = (minutes: number) => prisma.practiceNotesAccess.updateMany({ data: { confirmedAt: minutesAgo(minutes), lastUsedAt: new Date() } });
+    await confirmedAt(12 * 60 - 10);
+    await owner.agent.get(path).expect(200);
+    expectMinutesLeft(await use(owner), 10);
+    await confirmedAt(12 * 60);
+    expect(await use(owner)).toEqual(LOCKED);
+    await expectLocked(owner.agent.get(path));
+  });
+
+  it('vale só no aparelho que digitou a senha, mesmo com os cookies copiados', async () => {
+    const owner = await professional();
+    const practicePatientId = await ficha(owner);
+    const path = `/practice/patients/${practicePatientId}/notes`;
+    const other = await newDevice(owner.id, owner.email);
+    const colleague = await invited(COLLEAGUE);
+    const [session, notes] = [cookieOf(owner, SESSION_COOKIE), cookieOf(owner, NOTES_COOKIE)];
+    await withCookies(path, session, notes).expect(200);
+    // Só o cookie da sessão, um valor inventado, e o cookie dos registros em outra sessão e em outra conta.
+    await expectLocked(withCookies(path, session));
+    await expectLocked(withCookies(path, session, `${NOTES_COOKIE}=valor-inventado`));
+    await expectLocked(withCookies(path, cookieOf(other, SESSION_COOKIE), notes));
+    await expectLocked(withCookies(`/practice/patients/${await ficha(colleague)}/notes`, cookieOf(colleague, SESSION_COOKIE), notes));
+    await withCookies(path, notes).expect(401);
+
+    // Abrir ou trancar um aparelho não muda o outro.
+    await expectLocked(other.agent.get(path));
+    await unlock(other).expect(200);
+    await other.agent.get(path).expect(200);
+    await owner.agent.get(path).expect(200);
+    await owner.agent.delete(ACCESS).expect(204);
+    // Nem o aviso de uso com os cookies copiados reabre o que foi trancado.
+    const { body } = await request(app).put(ACCESS).set('Cookie', `${session}; ${notes}`).expect(200);
+    expect(body).toEqual(LOCKED);
+    for (const call of [owner.agent.get(path), withCookies(path, session, notes)]) await expectLocked(call);
+    await other.agent.get(path).expect(200);
+  });
+
+  it('sair, trocar a senha e sair de todos os aparelhos também fecham', async () => {
+    const newPassword = 'outra-senha-ficticia-789';
+    const owner = await professional();
+    const path = `/practice/patients/${await ficha(owner)}/notes`;
+    const copied = [cookieOf(owner, SESSION_COOKIE), cookieOf(owner, NOTES_COOKIE)];
+    const { headers } = await owner.agent.post('/auth/logout').expect(204);
+    expect(String(headers['set-cookie'])).toMatch(/faisca_notes=;/);
+    // Quem copiou os dois cookies antes de ela sair também não lê mais.
+    await expectLocked(withCookies(path, ...copied));
+
+    const device = await newDevice(owner.id, owner.email);
+    await unlock(device).expect(200);
+    await device.agent.post('/auth/change-password').send({ currentPassword: PASSWORD, newPassword }).expect(204);
+    // Este aparelho continua na conta, mas os registros pedem a senha nova.
+    await device.agent.get('/auth/me').expect(200);
+    await expectLocked(device.agent.get(path));
+    await unlock(device).expect(400);
+    await unlock(device, newPassword).expect(200);
+    await device.agent.get(path).expect(200);
+
+    await device.agent.post('/auth/logout-all').send({ password: newPassword }).expect(204);
+    await device.agent.get(path).expect(401);
+    await expectLocked((await newDevice(owner.id, owner.email, { password: newPassword })).agent.get(path));
+  });
+
+  it('trancar funciona até sem a chave ou com a área fechada', async () => {
+    const owner = await professional();
+    env.PRACTICE_NOTES_KEYS = undefined;
+    for (const call of accessRoutes(owner.agent)) {
+      expect((await call.expect(503)).body.error.code).toBe('PRACTICE_NOTES_UNAVAILABLE');
+    }
+    await owner.agent.delete(ACCESS).expect(204);
+    env.PRACTICE_NOTES_KEYS = KEY_A;
+    expect(await state(owner)).toEqual(LOCKED);
+
+    await unlock(owner).expect(200);
+    env.PRACTICE_NOTES_EMAILS = '';
+    await owner.agent.delete(ACCESS).expect(204);
+    expect(await prisma.practiceNotesAccess.count()).toBe(0);
+  });
+
+  it('com o banco fora, trancar e sair ainda tiram os cookies do aparelho', async () => {
+    const owner = await professional();
+    vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    // A primeira consulta do pedido já falha, antes de saber de quem é a sessão.
+    vi.spyOn(prisma.user, 'findUnique').mockRejectedValueOnce(new Error('banco fora'));
+    const lock = await owner.agent.delete(ACCESS).expect(500);
+    expect(String(lock.headers['set-cookie'])).toMatch(/faisca_notes=;/);
+    expect(await state(owner)).toEqual(LOCKED);
+
+    vi.spyOn(prisma, '$transaction').mockRejectedValueOnce(new Error('banco fora'));
+    const logout = await owner.agent.post('/auth/logout').expect(500);
+    for (const cookie of [/faisca_session=;/, /faisca_notes=;/]) expect(String(logout.headers['set-cookie'])).toMatch(cookie);
+    await owner.agent.get('/auth/me').expect(401);
+  });
+
+  it('a senha digitada de novo troca o cookie, e o aparelho fica com uma confirmação só', async () => {
+    const owner = await professional();
+    const path = `/practice/patients/${await ficha(owner)}/notes`;
+    const [session, before] = [cookieOf(owner, SESSION_COOKIE), cookieOf(owner, NOTES_COOKIE)];
+    await unlock(owner).expect(200);
+    await expectLocked(withCookies(path, session, before));
+    await owner.agent.get(path).expect(200);
+    // Abas ao mesmo tempo: nenhuma quebra.
+    expect(await Promise.all([1, 2, 3].map(() => unlock(owner).then(({ status }) => status)))).toEqual([200, 200, 200]);
+    expect(await prisma.practiceNotesAccess.count()).toBe(1);
+  });
+
+  it('a limpeza diária apaga os horários só do que já fechou; excluir a conta apaga o resto', async () => {
+    const owner = await professional();
+    const [idle, old] = [await newDevice(owner.id, owner.email), await newDevice(owner.id, owner.email)];
+    const change = (account: Account, data: object) => prisma.practiceNotesAccess.updateMany({
+      where: { tokenHash: hashToken(cookieOf(account, NOTES_COOKIE).split('=')[1]!) }, data,
+    });
+    await unlock(idle).expect(200);
+    await unlock(old).expect(200);
+    await change(owner, { lastUsedAt: minutesAgo(29), confirmedAt: minutesAgo(12 * 60 - 1) });
+    await change(idle, { lastUsedAt: minutesAgo(30) });
+    await change(old, { confirmedAt: minutesAgo(12 * 60) });
+
+    expect(await pruneNotesAccess()).toBe(2);
+    expect(await pruneNotesAccess()).toBe(0);
+    expect((await state(owner)).unlocked).toBe(true);
+    await prisma.user.delete({ where: { id: owner.id } });
+    expect(await prisma.practiceNotesAccess.count()).toBe(0);
   });
 });
 
@@ -475,7 +766,7 @@ describe('registros de sessão: chaves e cifra (DEC-193)', () => {
       // Vale também para quem ainda não escreveu nenhum registro.
       await colleague.agent.post(`/practice/patients/${empty}/notes`).send(input()).expect(503);
       // Quem não tem a área recebe o 403 de sempre, sem saber que há algo errado com a chave.
-      await closed.agent.get(`/practice/notes/${note.id}`).expect(403);
+      expect((await closed.agent.get(`/practice/notes/${note.id}`).expect(403)).body.error.code).toBe('FORBIDDEN');
       await owner.agent.get('/practice/patients').expect(200);
     }
     expect(errors).toHaveBeenCalledWith({ keyIds: [keyId(KEY_B)] }, expect.any(String));

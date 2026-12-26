@@ -4205,6 +4205,54 @@ continuam passando pelo `revisor-regras` e pelo `revisor-seguranca` antes do PR.
 
 **Limite conhecido.** Os dois modelos não foram comparados aqui. Se o plano mudar, a linha pode voltar.
 
+## DEC-196 — Senha de novo para abrir os registros de sessão (#435) (26/12/2026)
+
+**Decisão.** Os registros de sessão do Consultório só abrem depois que a psicóloga digita de novo a senha
+da conta, em cada aparelho. É a resposta para a confirmação de identidade que a DEC-193 deixou em aberto.
+Esta etapa entrega a API; a tela vem no PR seguinte (DEC-056).
+- **Por quanto tempo:** os registros fecham depois de **30 minutos sem uso** ou **12 horas** depois da
+  senha, mesmo em uso. Usar é tocar, rolar ou escrever: a tela avisa a API, e só esse aviso conta. As
+  buscas não contam, porque o app também busca sozinho, e um computador esquecido aberto nunca trancaria.
+- **Trancar** fecha na hora, só naquele aparelho, e funciona até sem a chave ou com a área fechada. Sair da
+  conta, trocar a senha e sair de todos os aparelhos também fecham.
+- **Quem barra é a API:** sem a senha, toda rota que entrega ou grava um registro responde 403
+  (`PRACTICE_NOTES_LOCKED`). A ficha e o lembrete na agenda continuam funcionando, porque não mostram o
+  texto dos registros.
+- **Um aparelho não abre o outro:** a senha certa rende um cookie com um valor aleatório, que o JavaScript
+  da página não lê, e o banco guarda só o hash. A API confere esse cookie junto com a sessão que digitou a
+  senha. Copiar só o cookie de login não abre os registros.
+- **Erros de senha** contam no mesmo limite das outras rotas que a conferem (DEC-085).
+- **Alerta de acessos negados (DEC-141):** o 403 dos registros trancados continua contando, porque é o que
+  causaria alguém só com o cookie de login copiado. Para não gerar alarme falso, a tela pergunta em
+  `GET /practice/notes-access` se estão abertos antes de pedir registros.
+- **Horários:** o banco guarda quando cada aparelho abriu os registros e os usou por último. Depois que eles
+  fecham, a limpeza diária apaga esses horários.
+- **Aviso:** a versão `2026-12.21` do Consultório ganha a seção "Senha para abrir os registros". O número
+  não muda porque a área nunca abriu, e ninguém chegou a ver essa versão.
+
+**Motivo.** A sessão do Faísca dura 30 dias. Sem outra barreira, quem pegasse o celular ou o computador
+desbloqueado leria o que foi dito nas sessões. No celular, pedir o código da verificação em duas etapas
+ajudaria pouco, porque o aplicativo de códigos e o e-mail costumam estar no mesmo aparelho. No computador, o
+código protegeria mais do que uma senha salva no navegador, mas uma regra para cada aparelho seria mais
+difícil de entender.
+
+**Limite conhecido.**
+- A senha é a mesma do login. Se ela estiver salva no navegador, ele pode preenchê-la para quem estiver com
+  o aparelho, e a barreira quase some. A tela vai orientar a tirar a senha salva dos aparelhos que outras
+  pessoas usam.
+- Com o aparelho desbloqueado e o e-mail da conta aberto nele, dá para criar uma senha nova em "Esqueci
+  minha senha". O código do login seguinte costuma chegar no mesmo aparelho.
+- O limite de erros de senha é a cada 15 minutos, sem teto por dia nem aviso à dona da conta. Quem fica com
+  o aparelho por muito tempo pode acertar uma senha previsível.
+- Enquanto os registros estão abertos, quem pega o aparelho lê, escreve e finaliza. O botão Trancar existe
+  para isso.
+- Quem copiar os dois cookies de um aparelho aberto usa os registros até eles fecharem, no máximo 12 horas
+  depois da senha.
+- Trancar e sair da conta precisam de internet para valer no servidor. Sem ela, os registros fecham pelo
+  tempo.
+- A API para de responder, mas não apaga o que já está na tela. Cobrir o texto quando o tempo acabar, e
+  tirá-lo da memória do app, é tarefa da tela.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

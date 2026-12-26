@@ -56,6 +56,17 @@ export function createRateLimit({ windowMinutes, limit, key, onlyFailures = fals
   });
 }
 
+// Rotas que conferem a senha com a sessão aberta (DEC-085): excluir a conta, "Sair de todos os aparelhos",
+// "Trocar senha", verificação em duas etapas e registros de sessão do Consultório (DEC-196). Os contadores
+// valem para todas juntas: trocar de rota não dá tentativas novas. Por sessão, o mesmo limite do login; por
+// conta, um teto mais folgado, para quem roubou uma sessão não travar o "Sair de todos" da dona da conta.
+export function createPasswordCheckLimits() {
+  return [
+    createRateLimit({ windowMinutes: 15, limit: 10, key: 'session', onlyFailures: true }),
+    createRateLimit({ windowMinutes: 15, limit: 30, key: 'user', onlyFailures: true }),
+  ];
+}
+
 // Limite por conta para as rotas que gravam registros de uma área (DEC-123): barra scripts sem
 // atrapalhar o uso real. Cada área cria o próprio contador junto com as rotas.
 export const RECORD_WRITE_LIMIT_PER_MINUTE = 30;

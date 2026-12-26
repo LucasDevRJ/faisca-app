@@ -89,10 +89,11 @@ export function createAuthController(
   const logout: RequestHandler = async (req, res) => {
     const token: unknown = req.cookies?.[SESSION_COOKIE];
     const session = typeof token === 'string' ? await readSessionToken(token) : null;
+    // Antes do banco: se ele falhar, este aparelho sai da conta do mesmo jeito.
+    clearSessionCookie(res);
     if (session) {
       await service.logoutSession(session.userId, session.sessionId);
     }
-    clearSessionCookie(res);
     res.status(204).end();
   };
 

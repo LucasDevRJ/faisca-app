@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import type { RunAfterResponse } from '../../lib/background.js';
 import type { Mailer } from '../../lib/mailer.js';
 import type { PushSender } from '../../lib/web-push.js';
@@ -12,7 +12,13 @@ import { createTwoFactorService } from '../two-factor/two-factor.service.js';
 import { markLoginAttempt } from '../../lib/security-alerts.js';
 
 // O proxy remove o /api (DEC-023): o front chama /api/auth/login e aqui chega /auth/login.
-export function createAuthRoutes(mailer: Mailer, runAfterResponse: RunAfterResponse, pushSender?: PushSender) {
+export function createAuthRoutes(
+  mailer: Mailer,
+  runAfterResponse: RunAfterResponse,
+  // Um só conjunto de contadores no app, dividido com o Consultório (createPasswordCheckLimits).
+  passwordCheckLimits: RequestHandler[],
+  pushSender?: PushSender,
+) {
   const twoFactorService = createTwoFactorService(mailer);
   const controller = createAuthController(
     createAuthService(mailer, createLinksService(mailer), pushSender),
@@ -43,14 +49,6 @@ export function createAuthRoutes(mailer: Mailer, runAfterResponse: RunAfterRespo
   // forjar o X-Forwarded-For e trocar de "IP" a cada tentativa. Mais folgado que o de cima, para
   // não travar a dona da conta por causa de tentativas de outra pessoa.
   const loginEmailLimit = createRateLimit({ windowMinutes: 15, limit: 20, key: 'email', onlyFailures: true });
-  // Excluir a conta, "Sair de todos os aparelhos" e "Trocar senha" conferem a senha, para ninguém
-  // testar senhas por aqui com uma sessão aberta (DEC-085). Os contadores valem para as três rotas
-  // juntas: trocar de rota não dá tentativas novas. Por sessão, o mesmo limite do login; por conta, um teto mais
-  // folgado, para quem roubou uma sessão não travar o "Sair de todos" da dona da conta.
-  const passwordCheckLimits = [
-    createRateLimit({ windowMinutes: 15, limit: 10, key: 'session', onlyFailures: true }),
-    createRateLimit({ windowMinutes: 15, limit: 30, key: 'user', onlyFailures: true }),
-  ];
   const twoFactorLoginLimit = createRateLimit({ windowMinutes: 15, limit: 20, key: 'ip', onlyFailures: true });
   // Pedidos de código por e-mail (DEC-092), além do teto por conta no serviço.
   const codeEmailLimit = createRateLimit({ windowMinutes: 60, limit: 10, key: 'user' });
