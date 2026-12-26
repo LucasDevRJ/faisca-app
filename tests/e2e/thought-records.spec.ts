@@ -94,7 +94,7 @@ test('paciente aceita o aviso e registra; terapeuta vinculada aceita e lê na ab
   await expect(read.getByRole('button')).toHaveCount(1);
   await read.getByRole('button', { name: 'Marcar como lido: Apresentação no curso' }).click();
   await expect(read.getByRole('button', { name: 'Marcar como não lido: Apresentação no curso' })).toBeVisible();
-  await expect(read.getByRole('link', { name: /Abrir Atividade.*Caminhada fictícia/ })).toHaveAttribute('href', /\/pacientes\/.*#registro-/);
+  await expect(read.getByRole('link', { name: /Atividade.*Caminhada fictícia/ })).toHaveAttribute('href', /\/pacientes\/.*#registro-/);
   await expect(read.getByRole('link', { name: 'Editar' })).toHaveCount(0);
 
   await patient.context().close();
