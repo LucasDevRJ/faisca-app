@@ -230,7 +230,7 @@ describe('/acao', () => {
     }
   });
 
-  it('"Não deu desta vez" não ganha o retorno de avaliada', async () => {
+  it('"Não deu desta vez" recebe o retorno calmo de registro', async () => {
     const action = fakeAction({ name: 'Pintar' });
     actionsApi([action]);
     recordWrites();
@@ -242,8 +242,8 @@ describe('/acao', () => {
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(document.querySelector('[data-saved-check]')).toBeNull();
-    expect(screen.queryByText('Registro guardado.')).not.toBeInTheDocument();
+    expect(card.parentElement!.querySelector('[data-saved-check]')).toBeInTheDocument();
+    expect(await screen.findByText('Registro guardado.')).toHaveAttribute('role', 'status');
   });
 
   it('observação longa (DEC-067): 1500 caracteres passam; acima de 5000, aviso sem enviar', async () => {
@@ -355,8 +355,13 @@ describe('/acao/nova', () => {
   });
 
   it('"Já fiz": pede prazer e realização e grava já avaliada; dia fora da janela não envia', async () => {
-    actionsApi([]);
+    const saved = fakeAction({ name: 'Arrumar a estante', status: 'AVALIADA', actionDate: '2026-09-22' });
+    actionsApi([saved]);
     const writes = recordWrites();
+    server.use(http.post('*/api/actions', async ({ request }) => {
+      writes.push({ method: 'POST', path: '/actions', body: await request.json() });
+      return HttpResponse.json({ action: saved }, { status: 201 });
+    }));
     const user = userEvent.setup();
     renderRoute('/acao/nova');
 
@@ -381,6 +386,8 @@ describe('/acao/nova', () => {
     expect(writes[0]!.body).toEqual(
       expect.objectContaining({ status: 'AVALIADA', actionDate: '2026-09-22', category: 'REALIZACAO', expectation: 2, pleasure: 6, achievement: 9 }),
     );
+    expect(await screen.findByText('Registro guardado.')).toHaveAttribute('role', 'status');
+    expect((await screen.findByRole('article', { name: saved.name })).parentElement!.querySelector('[data-saved-check]')).toBeInTheDocument();
   });
 
   it('vindo do "Repetir": nome e tipo já preenchidos', async () => {

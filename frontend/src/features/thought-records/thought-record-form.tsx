@@ -34,7 +34,8 @@ import {
 import { AttachmentDraftField } from '../record-attachments/record-attachments';
 import type { AttachmentDraft } from '../record-attachments/record-attachments-api';
 import { ExternalLinksField } from '../external-videos/external-links-field';
-import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { RecordLinksField } from '../record-links/record-links-field';
+import { useRecordLinkDraft, type SyncRecordLinksResult } from '../record-links/use-record-link-draft';
 import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 
 type TextKey = 'situation' | 'automaticThought' | 'behavior' | 'consequence';
@@ -60,7 +61,11 @@ type ThoughtRecordFormProps = {
   // Erro da API: texto geral e erros por campo (VALIDATION_ERROR).
   apiError: { message: string; fields: Record<string, string> } | null;
   cancelTo: string;
-  onSubmit: (input: ThoughtRecordInput, attachment: AttachmentDraft | null) => void;
+  onSubmit: (
+    input: ThoughtRecordInput,
+    attachment: AttachmentDraft | null,
+    syncLinks: (recordId: string) => Promise<SyncRecordLinksResult>,
+  ) => void;
 };
 
 // Formulário do Registro de Pensamentos, em página própria (DEC-040). Todos os campos são
@@ -104,7 +109,7 @@ export function ThoughtRecordForm({
     ),
   );
   const [alternative, setAlternative] = useState(() => initialAlternativeState(initial));
-  const mentions = useRecordMentionDraft({ type: 'THOUGHT_RECORD', id: sourceId, date, version: initial?.updatedAt });
+  const relatedLinks = useRecordLinkDraft({ type: 'THOUGHT_RECORD', id: sourceId, date });
   const [errors, setErrors] = useState<Errors>({});
 
   const selected = EMOTIONS.filter((emotion) => emotions[emotion]);
@@ -117,7 +122,7 @@ export function ThoughtRecordForm({
     selected.map((emotion) => [emotion, emotions[emotion]!.intensity, emotions[emotion]!.otherLabel, alternative.after[emotion]]),
     alternative.text,
     alternative.feelNow,
-    mentions.changed,
+    relatedLinks.changed,
     attachment && [attachment.file.name, attachment.file.size, attachment.file.lastModified, attachment.caption],
   ]);
 
@@ -219,8 +224,7 @@ export function ThoughtRecordForm({
       consequence: texts.consequence.trim(),
       // Vazia: na criação, não vai; na edição, null apaga a que existia.
       ...(alternativeText ? { alternativeExplanation: alternativeText } : initial && { alternativeExplanation: null }),
-      mentions: mentions.payload({ ...texts, alternativeExplanation: alternative.text }),
-    }, attachment);
+    }, attachment, relatedLinks.sync);
   }
 
   const fieldError = (key: string) => errors[key] ?? apiError?.fields[key];
@@ -240,7 +244,6 @@ export function ThoughtRecordForm({
           : FIELD_TEXT[key].hint
       }
       value={texts[key]}
-      mention={mentions.field(key, texts[key], (value) => setTexts((current) => ({ ...current, [key]: value })))}
       limit={TEXT_MAX}
       onChange={(e) => setTexts((current) => ({ ...current, [key]: e.target.value }))}
       error={fieldError(key)}
@@ -356,17 +359,19 @@ export function ThoughtRecordForm({
       )}
 
       {showStep(4) && (
-        <AlternativeFields
-          mention={mentions.field('alternativeExplanation', alternative.text, (value) => setAlternative((current) => ({ ...current, text: value })))}
-          state={alternative}
-          onChange={setAlternative}
-          emotions={selected.map((emotion) => ({
-            emotion,
-            name: emotion === 'OUTRA' ? emotions.OUTRA!.otherLabel.trim() || 'Outra' : emotionName({ emotion, otherLabel: null }),
-            before: emotions[emotion]!.intensity,
-          }))}
-          error={fieldError}
-        />
+        <>
+          <AlternativeFields
+            state={alternative}
+            onChange={setAlternative}
+            emotions={selected.map((emotion) => ({
+              emotion,
+              name: emotion === 'OUTRA' ? emotions.OUTRA!.otherLabel.trim() || 'Outra' : emotionName({ emotion, otherLabel: null }),
+              before: emotions[emotion]!.intensity,
+            }))}
+            error={fieldError}
+          />
+          <RecordLinksField draft={relatedLinks} disabled={pending} />
+        </>
       )}
 
       <div className="flex flex-wrap gap-3">

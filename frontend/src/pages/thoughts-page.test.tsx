@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { SHOWN_PRIVACY_VERSION } from '../features/auth/privacy-version';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ThoughtRecord } from '../features/thought-records/thought-records-api';
 import { renderRoute } from '../test/render';
 import { apiError, fakeThoughtRecord, fakeUser, loggedIn, outdatedPrivacy, server } from '../test/server';
+import { installFakeAudio } from '../test/fake-audio';
+import { saveSoundSettings } from '../features/sounds/save-sound';
 
 // Registro de Pensamentos do paciente (DEC-039, DEC-040). Dados fictícios (regra 5).
 // "Hoje" fixo: quinta, 24/09/2026, 15h em São Paulo.
@@ -301,7 +303,10 @@ describe('/pensamentos/novo', () => {
   });
 
   it('salva o registro completo e volta para a semana com o aviso', async () => {
-    const writes = recordWrites();
+    const saved = fakeThoughtRecord({ situation: 'Reunião no trabalho', situationDate: '2026-09-23' });
+    const other = fakeThoughtRecord({ situation: 'Outro registro', situationDate: '2026-09-23' });
+    weekHandler([other, saved]);
+    const writes = recordWrites({ 'POST /thought-records': () => HttpResponse.json({ thoughtRecord: saved }, { status: 201 }) });
     const user = userEvent.setup();
     const { router } = renderRoute('/pensamentos/novo?dia=2026-09-23');
 
@@ -327,6 +332,71 @@ describe('/pensamentos/novo', () => {
     });
     await waitFor(() => expect(router.state.location.pathname).toBe('/pensamentos'));
     expect(await screen.findByText('Registro salvo.')).toBeInTheDocument();
+    const card = await screen.findByRole('article', { name: 'Registro: Reunião no trabalho' });
+    expect(card.parentElement!.querySelector('[data-saved-check]')).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-saved-check]')).toHaveLength(1);
+    expect(await screen.findByText('Registro guardado.')).toHaveAttribute('role', 'status');
+  });
+
+  it('toca o som escolhido só ao salvar, sem repeti-lo ao voltar pelo histórico', async () => {
+    const audio = installFakeAudio();
+    saveSoundSettings(fakeUser.id, { enabled: true, sound: 'gota', volume: 'baixo', vibration: true });
+    try {
+      const saved = fakeThoughtRecord({ situation: 'Reunião no trabalho', situationDate: '2026-09-24' });
+      weekHandler([saved]);
+      recordWrites({ 'POST /thought-records': () => HttpResponse.json({ thoughtRecord: saved }, { status: 201 }) });
+      const user = userEvent.setup();
+      const { router } = renderRoute('/pensamentos/novo');
+      await fillAll(user);
+      await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+      await screen.findByText('Registro guardado.');
+      await waitFor(() => expect(audio.tones).toEqual([880]));
+      expect(audio.vibrations).toHaveBeenCalledTimes(1);
+
+      await act(() => router.navigate('/registros'));
+      await act(() => router.navigate(-1));
+      await screen.findByRole('article', { name: 'Registro: Reunião no trabalho' });
+      expect(screen.queryByText('Registro guardado.')).not.toBeInTheDocument();
+      expect(audio.tones).toEqual([880]);
+      expect(audio.vibrations).toHaveBeenCalledTimes(1);
+    } finally {
+      audio.restore();
+      localStorage.clear();
+    }
+  });
+
+  it('não confirma nem toca som quando o registro foi salvo mas uma ligação falhou', async () => {
+    const audio = installFakeAudio();
+    saveSoundSettings(fakeUser.id, { enabled: true, sound: 'gota', volume: 'baixo', vibration: true });
+    try {
+      const saved = fakeThoughtRecord({ situation: 'Reunião no trabalho', situationDate: '2026-09-24' });
+      weekHandler([saved]);
+      recordWrites({ 'POST /thought-records': () => HttpResponse.json({ thoughtRecord: saved }, { status: 201 }) });
+      server.use(
+        http.get('*/api/record-links/candidates', () => HttpResponse.json({ records: [{
+          type: 'ACTIVITY', id: '00000000-0000-4000-9000-000000000002', date: '2026-09-24', title: 'Caminhada fictícia',
+        }] })),
+        http.post('*/api/record-links', () => new HttpResponse(null, { status: 500 })),
+      );
+      const user = userEvent.setup();
+      renderRoute('/pensamentos/novo');
+      await fillAll(user);
+      await user.click(screen.getByRole('button', { name: /Relacionar registro/ }));
+      const dialog = await screen.findByRole('dialog', { name: 'Relacionar registro' });
+      await user.click(await within(dialog).findByRole('radio', { name: /Caminhada fictícia/ }));
+      await user.click(within(dialog).getByRole('button', { name: 'Relacionar' }));
+      await user.click(screen.getByRole('button', { name: 'Salvar registro' }));
+
+      expect(await screen.findByText(/algumas ligações não puderam ser atualizadas/)).toBeInTheDocument();
+      expect(await screen.findByRole('article', { name: 'Registro: Reunião no trabalho' })).toBeInTheDocument();
+      expect(document.querySelector('[data-saved-check]')).toBeNull();
+      expect(screen.queryByText('Registro guardado.')).not.toBeInTheDocument();
+      expect(audio.tones).toEqual([]);
+      expect(audio.vibrations).not.toHaveBeenCalled();
+    } finally {
+      audio.restore();
+      localStorage.clear();
+    }
   });
 
   it('guarda link de qualquer site com o tipo escolhido; Limpar tira os dois (DEC-180)', async () => {

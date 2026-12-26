@@ -19,12 +19,13 @@ import {
 } from './use-activities';
 import { isValidDateOnly, todayInAppZone } from './week';
 import { choiceCardClasses } from '../../components/ui/field-styles';
-import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { RecordLinksField } from '../record-links/record-links-field';
+import { PARTIAL_RECORD_LINKS_WARNING, useRecordLinkDraft } from '../record-links/use-record-link-draft';
 import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 
 // Ao terminar, o dialog fecha. `notice` vem quando um passo duplo gravou só a primeira parte
 // (DEC-029): o aviso aparece na tela da semana, e o formulário não pode ser reenviado.
-export type DialogDone = (notice?: string) => void;
+export type DialogDone = (notice?: string, activity?: Activity) => void;
 
 type Errors = Partial<Record<string, string>>;
 
@@ -96,7 +97,7 @@ export function CreateActivityDialog({
 }) {
   const [name, setName] = useState('');
   const [date, setDate] = useState(initialDate);
-  const mentions = useRecordMentionDraft({ type: 'ACTIVITY', date });
+  const relatedLinks = useRecordLinkDraft({ type: 'ACTIVITY', date });
   const [mode, setMode] = useState<CreateMode>('PLANEJADA');
   const [wantBefore, setWantBefore] = useState<number | null>(null);
   const [pleasure, setPleasure] = useState<number | null>(null);
@@ -105,7 +106,7 @@ export function CreateActivityDialog({
   const [errors, setErrors] = useState<Errors>({});
   const create = useCreateActivity();
   const submitError = useSubmitError(onDone);
-  const dialog = useUnsavedDialog([name, date, mode, wantBefore, pleasure, achievement, observation, mentions.changed], onClose);
+  const dialog = useUnsavedDialog([name, date, mode, wantBefore, pleasure, achievement, observation, relatedLinks.changed], onClose);
 
   const asksWant = mode === 'PENDENTE' || mode === 'CONCLUIDA';
   const asksHowItWent = mode === 'CONCLUIDA';
@@ -127,10 +128,9 @@ export function CreateActivityDialog({
           pleasure: pleasure!,
           achievement: achievement!,
           observation: optionalText(observation),
-          mentions: mentions.payload({ observation }),
         };
       case 'NAO_REALIZADA':
-        return { ...base, status: mode, observation: optionalText(observation), mentions: mentions.payload({ observation }) };
+        return { ...base, status: mode, observation: optionalText(observation) };
     }
   }
 
@@ -148,7 +148,13 @@ export function CreateActivityDialog({
     submitError.reset();
     if (hasErrors(next)) return;
 
-    create.mutate(buildRequest(), { onSuccess: () => onDone(), onError: submitError.handle });
+    create.mutate(buildRequest(), {
+      onSuccess: async (created) => {
+        const { failed } = await relatedLinks.sync(created.id);
+        onDone(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : undefined, created);
+      },
+      onError: submitError.handle,
+    });
   }
 
   const fieldError = (key: string) => errors[key] ?? submitError.apiErrors[key];
@@ -229,13 +235,14 @@ export function CreateActivityDialog({
           <TextAreaField
             label="Quer anotar algo? (opcional)"
             value={observation}
-            mention={mentions.field('observation', observation, setObservation)}
             limit={OBSERVATION_MAX}
             onChange={(e) => setObservation(e.target.value)}
             error={fieldError('observation')}
             lightReview={{ field: 'ACTIVITY_OBSERVATION', onApply: setObservation }}
           />
         )}
+
+        <RecordLinksField draft={relatedLinks} disabled={create.isPending} />
 
         <DialogActions submitLabel="Salvar" pending={create.isPending} onCancel={dialog.onClose} />
       </DialogForm>
@@ -257,9 +264,10 @@ export function EditActivityDialog({
   const [wantBefore, setWantBefore] = useState<number | null>(activity.wantBefore);
   const [errors, setErrors] = useState<Errors>({});
   const update = useUpdateActivity();
+  const relatedLinks = useRecordLinkDraft({ type: 'ACTIVITY', id: activity.id, date });
   const submitError = useSubmitError(onDone);
   const isPending = activity.status === 'PENDENTE';
-  const dialog = useUnsavedDialog([name, date, wantBefore], onClose);
+  const dialog = useUnsavedDialog([name, date, wantBefore, relatedLinks.changed], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -279,10 +287,25 @@ export function EditActivityDialog({
       wantBefore: isPending && wantBefore !== activity.wantBefore ? wantBefore! : undefined,
     };
     if (Object.values(changes).every((value) => value === undefined)) {
-      onClose();
+      if (!relatedLinks.changed) {
+        onClose();
+        return;
+      }
+      void relatedLinks.sync(activity.id).then(({ failed }) => {
+        onDone(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : undefined);
+      });
       return;
     }
-    update.mutate({ id: activity.id, ...changes }, { onSuccess: () => onDone(), onError: submitError.handle });
+    update.mutate(
+      { id: activity.id, ...changes },
+      {
+        onSuccess: async () => {
+          const { failed } = await relatedLinks.sync(activity.id);
+          onDone(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : undefined);
+        },
+        onError: submitError.handle,
+      },
+    );
   }
 
   const fieldError = (key: string) => errors[key] ?? submitError.apiErrors[key];
@@ -314,6 +337,7 @@ export function EditActivityDialog({
             error={fieldError('wantBefore')}
           />
         )}
+        <RecordLinksField draft={relatedLinks} disabled={update.isPending} />
         <DialogActions submitLabel="Salvar" pending={update.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
@@ -376,11 +400,11 @@ export function CompleteActivityDialog({
   const [observation, setObservation] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const complete = useCompleteActivity();
-  const mentions = useRecordMentionDraft({ type: 'ACTIVITY', id: activity.id, date: activity.activityDate });
+  const relatedLinks = useRecordLinkDraft({ type: 'ACTIVITY', id: activity.id, date: activity.activityDate });
   const submitError = useSubmitError(onDone);
   // Uma PLANEJADA ainda não tem a vontade: ela é pedida aqui e gravada antes (DEC-029).
   const asksWant = activity.status === 'PLANEJADA';
-  const dialog = useUnsavedDialog([wantBefore, pleasure, achievement, observation, mentions.changed], onClose);
+  const dialog = useUnsavedDialog([wantBefore, pleasure, achievement, observation, relatedLinks.changed], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -401,9 +425,14 @@ export function CompleteActivityDialog({
         pleasure: pleasure!,
         achievement: achievement!,
         observation: optionalText(observation),
-        mentions: mentions.payload({ observation }),
       },
-      { onSuccess: () => onDone(), onError: submitError.handle },
+      {
+        onSuccess: async () => {
+          const { failed } = await relatedLinks.sync(activity.id);
+          onDone(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : undefined);
+        },
+        onError: submitError.handle,
+      },
     );
   }
 
@@ -441,12 +470,12 @@ export function CompleteActivityDialog({
         <TextAreaField
           label="Quer anotar algo? (opcional)"
           value={observation}
-          mention={mentions.field('observation', observation, setObservation)}
           limit={OBSERVATION_MAX}
           onChange={(e) => setObservation(e.target.value)}
           error={fieldError('observation')}
           lightReview={{ field: 'ACTIVITY_OBSERVATION', onApply: setObservation }}
         />
+        <RecordLinksField draft={relatedLinks} disabled={complete.isPending} />
         <DialogActions submitLabel="Salvar" pending={complete.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>
@@ -464,11 +493,11 @@ export function NotDoneDialog({
 }) {
   const { directLanguage } = useAccessibility();
   const [observation, setObservation] = useState('');
-  const mentions = useRecordMentionDraft({ type: 'ACTIVITY', id: activity.id, date: activity.activityDate });
+  const relatedLinks = useRecordLinkDraft({ type: 'ACTIVITY', id: activity.id, date: activity.activityDate });
   const [error, setError] = useState<string>();
   const notDone = useMarkNotDone();
   const submitError = useSubmitError(onDone);
-  const dialog = useUnsavedDialog([observation, mentions.changed], onClose);
+  const dialog = useUnsavedDialog([observation, relatedLinks.changed], onClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -477,8 +506,14 @@ export function NotDoneDialog({
     submitError.reset();
     if (invalid) return;
     notDone.mutate(
-      { id: activity.id, observation: optionalText(observation), mentions: mentions.payload({ observation }) },
-      { onSuccess: () => onDone(), onError: submitError.handle },
+      { id: activity.id, observation: optionalText(observation) },
+      {
+        onSuccess: async () => {
+          const { failed } = await relatedLinks.sync(activity.id);
+          onDone(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : undefined);
+        },
+        onError: submitError.handle,
+      },
     );
   }
 
@@ -492,12 +527,12 @@ export function NotDoneDialog({
         <TextAreaField
           label="O que aconteceu? (opcional)"
           value={observation}
-          mention={mentions.field('observation', observation, setObservation)}
           limit={OBSERVATION_MAX}
           onChange={(e) => setObservation(e.target.value)}
           error={error ?? submitError.apiErrors.observation}
           lightReview={{ field: 'ACTIVITY_OBSERVATION', onApply: setObservation }}
         />
+        <RecordLinksField draft={relatedLinks} disabled={notDone.isPending} />
         <DialogActions submitLabel="Salvar" pending={notDone.isPending} onCancel={dialog.onClose} />
       </DialogForm>
     </Dialog>

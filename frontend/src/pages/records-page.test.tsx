@@ -280,7 +280,9 @@ describe('RecordsPage: nova atividade', () => {
   });
 
   it('"Já fiz" de ontem: pede as três notas antes de enviar', async () => {
-    const writes = recordWrites();
+    const saved = fakeActivity({ name: 'Caminhada', activityDate: '2026-09-23', status: 'CONCLUIDA' });
+    weekHandler([saved]);
+    const writes = recordWrites({ 'POST /activities': () => HttpResponse.json({ activity: saved }, { status: 201 }) });
     const { user, dialog } = await openCreate();
 
     await user.type(within(dialog).getByLabelText('O que você vai fazer (ou fez)?'), 'Caminhada');
@@ -308,6 +310,8 @@ describe('RecordsPage: nova atividade', () => {
       achievement: 8,
       observation: 'Foi bom.',
     });
+    expect(await screen.findByText('Registro guardado.')).toHaveAttribute('role', 'status');
+    expect((await findCard('Caminhada')).parentElement!.querySelector('[data-saved-check]')).toBeInTheDocument();
   });
 
   it('"Já fiz" em dia futuro é recusado antes de enviar', async () => {
@@ -323,8 +327,33 @@ describe('RecordsPage: nova atividade', () => {
     expect(writes).toHaveLength(0);
   });
 
+  it('"Já fiz" em outra semana abre o registro salvo sem pedir para sair sem salvar', async () => {
+    const saved = fakeActivity({ name: 'Leitura', activityDate: '2026-09-19', status: 'CONCLUIDA' });
+    weekHandler([saved]);
+    recordWrites({ 'POST /activities': () => HttpResponse.json({ activity: saved }, { status: 201 }) });
+    const { user, dialog } = await openCreate();
+    await user.type(within(dialog).getByLabelText('O que você vai fazer (ou fez)?'), 'Leitura');
+    fireEvent.change(within(dialog).getByLabelText('Dia'), { target: { value: '2026-09-19' } });
+    await user.click(within(dialog).getByRole('radio', { name: /Já fiz/ }));
+    for (const label of ['Vontade antes', 'Prazer', 'Realização']) {
+      fireEvent.change(within(dialog).getByLabelText(label), { target: { value: '6' } });
+    }
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('Registro guardado.')).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const card = await findCard('Leitura');
+    expect(card.parentElement!.querySelector('[data-saved-check]')).toBeInTheDocument();
+    expect(card).toHaveFocus();
+  });
+
   it('"Não aconteceu": cria planejada e marca em seguida, com a observação', async () => {
-    const writes = recordWrites();
+    const saved = fakeActivity({ name: 'Academia', status: 'NAO_REALIZADA' });
+    weekHandler([saved]);
+    const writes = recordWrites({
+      'POST /activities': () => HttpResponse.json({ activity: { ...saved, status: 'PLANEJADA' } }, { status: 201 }),
+      'POST /activities/:id/not-done': () => HttpResponse.json({ activity: saved }),
+    });
     const { user, dialog } = await openCreate();
 
     await user.type(within(dialog).getByLabelText('O que você vai fazer (ou fez)?'), 'Academia');
@@ -336,6 +365,7 @@ describe('RecordsPage: nova atividade', () => {
     expect(writes[0]).toMatchObject({ path: '/activities', body: { status: 'PLANEJADA', name: 'Academia' } });
     expect(writes[1]?.path).toMatch(/\/activities\/.+\/not-done$/);
     expect(writes[1]?.body).toEqual({ observation: 'Fiquei sem energia.' });
+    expect(await screen.findByText('Registro guardado.')).toHaveAttribute('role', 'status');
   });
 
   it('nome vazio não envia', async () => {
@@ -456,7 +486,7 @@ describe('RecordsPage: transições', () => {
       expect(check).not.toBeNull();
       // O traço em repouso é o final (inteiro): com a duração zerada pelo CSS, nada se move.
       expect(check!.querySelector('path')).toHaveAttribute('pathLength', '1');
-      expect(screen.getByText('Registro guardado.')).toBeInTheDocument();
+      expect(await screen.findByText('Registro guardado.')).toBeInTheDocument();
     } finally {
       delete document.documentElement.dataset.reducedMotion;
     }
@@ -521,6 +551,8 @@ describe('RecordsPage: transições', () => {
     await waitFor(() =>
       expect(writes).toEqual([{ method: 'POST', path: `/activities/${activity.id}/not-done`, body: {} }]),
     );
+    expect(await screen.findByText('Registro guardado.')).toHaveAttribute('role', 'status');
+    expect(checkOf(await findCard('Academia'))).toBeInTheDocument();
   });
 
   it('mostra no formulário o erro que a API devolver (ex.: 409)', async () => {

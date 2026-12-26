@@ -262,16 +262,19 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
 - Apagar o registro ou a conta remove a imagem e a legenda e deixa a fila responsável pela
   exclusão dos arquivos do armazenamento privado.
 
-## Ligações entre registros e repetições (DEC-111; #207 e #166)
-- **Menções no texto (#222, DEC-187):** durante a criação ou edição permitida de um registro,
-  o paciente pode inserir até 50 referências nos campos de texto narrativo. O seletor de registros
-  permite escolher outros registros próprios, inclusive já ligados. A menção aparece na posição
-  escolhida, com tipo, data e prévia do título do destino, e leva ao registro original.
-  A mesma ligação pode ter várias menções. Retirar uma menção mantém a ligação; desligar a ligação
-  ou apagar o destino retira suas menções. A profissional só recebe menções das ligações que pode
-  ler pelas permissões e aceites das duas áreas. As demais desaparecem sem rótulo ou marcador.
-  Os textos continuam sujeitos às validações e aos prazos de edição de cada área.
-  As menções não são processadas por IA.
+## Ligações entre registros e repetições (DEC-111, DEC-187, DEC-195; #207, #166 e #222)
+- **Registros relacionados no formulário (DEC-195):** durante a criação ou edição permitida de um
+  registro ligável, o paciente pode usar um único bloco opcional **Registros relacionados** no
+  formulário (usando o seletor existente) para escolher outros registros próprios relacionados.
+  Adições e remoções no bloco só são aplicadas quando o paciente salva o registro (via
+  `/record-links`), preservando o descarte limpo ao cancelar e mantendo as caixas de texto como
+  `<textarea>` nativas sem repetir botões por campo. Menções no texto já gravadas anteriormente
+  (DEC-187) continuam sendo exibidas na leitura, respeitando as mesmas permissões e aceites.
+- **Menções no texto (DEC-187, mantidas na leitura):** referências já gravadas na posição do texto
+  continuam aparecendo na visualização com tipo, data e prévia do título do destino, levando ao
+  registro original. Desligar a ligação ou apagar o destino retira suas menções. A profissional só
+  recebe menções das ligações que pode ler pelas permissões e aceites das duas áreas. As demais
+  desaparecem sem rótulo ou marcador. As menções não são processadas por IA.
 - O paciente pode ligar dois registros próprios de qualquer área: Atividades, Pensamentos, Tensão,
   Ação, Meus Planos (plano ou registro), Tarefas, Sono e humor ou Remédio do dia. Agenda, perfil,
   fotos e textos do mural não são registros ligáveis. A ligação não pede justificativa.
@@ -1128,12 +1131,16 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 ## Tom e interface
 - Interface calma e acolhedora, sem aparência clínica, com modo claro e escuro. Exceção: o RPD usa termos clínicos suaves (DEC-039).
 - Textos acolhedores ("Conta como foi?") por padrão, ou literais e objetivos com **Linguagem direta** ligada ("Avaliar atividade", DEC-087); nos dois modos, sem gamificação nem mensagens que gerem culpa.
-- **Retorno ao concluir ou avaliar** (issue #93): quando o paciente conclui uma atividade pelo "Conta
-  como foi?" ou avalia uma Ação, o cartão assenta (~300 ms) e um ✓ se desenha uma vez num círculo
+- **Retorno ao guardar um registro** (issues #93 e #300): quando o paciente conclui uma atividade pelo "Conta
+  como foi?", avalia uma Ação, salva Pensamentos ou Tensão (incluindo alterações permitidas e explicação
+  alternativa), registra "Não aconteceu" ou "Não deu desta vez" ou registra diretamente em "Já fiz",
+  o cartão assenta (~300 ms) e um ✓ se desenha uma vez num círculo
   verde-sálvia no canto dele; o leitor de tela ouve "Registro guardado.". É reconhecimento calmo, sem
   confete, "parabéns", contador ou movimento contínuo. O ✓ some ao abrir outra ação ou sair da tela.
   Com **Menos movimento** (conta ou sistema), nada se move e o ✓ aparece pronto. Só no contexto do
-  paciente; "Não aconteceu" e o registro direto em "Já fiz" não ganham o retorno.
+  paciente. Só aparece após salvar por inteiro, inclusive se a pessoa enviou um anexo; se a gravação
+  falhar ou for parcial, fica o aviso correspondente. Voltar, avançar ou recarregar a página não
+  repete a confirmação. Planejar uma atividade ou Ação não aciona esse retorno.
 - **Sair sem salvar** (DEC-190, #341): nas páginas de Ação, Pensamentos, explicação alternativa, Tensão,
   plano e registro de plano, sair com algo preenchido e não salvo abre "Sair sem salvar?", com
   **Continuar preenchendo** (em destaque, e também o Esc) e **Sair sem salvar**. Com *Linguagem direta*,
@@ -1144,7 +1151,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   Remédios, Tarefas e Consultas, e, para a profissional, na ficha, na consulta e na cobrança do Consultório, no
   mural de avisos e no plano criado para o paciente.
 - **Som e vibração ao salvar** (DEC-135): nos mesmos momentos do ✓, um som curto (Gota, Sino suave ou
-  Madeira; duas notas subindo ao concluir uma atividade) e uma vibração leve, escolhidos em
+  Madeira; duas notas subindo apenas ao concluir uma atividade pelo "Conta como foi?") e uma vibração leve, escolhidos em
   `Conta › Acessibilidade › Sons e vibração`, com volume e prévia. Começam desligados e ficam só no
   aparelho. Na primeira vez que o ✓ aparece, um convite discreto oferece Ouvir, Ligar som e Agora não.
 - **Datas com o ano quando são de outro ano** (DEC-120): no app inteiro, uma data deste ano aparece

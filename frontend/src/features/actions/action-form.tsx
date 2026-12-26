@@ -11,7 +11,8 @@ import { CATEGORIES, CATEGORY_TEXT, SCORE_TEXT } from './action-labels';
 import { OBSERVATION_MAX, type Action, type ActionCategory, type CreateActionInput } from './actions-api';
 import { choiceCardClasses } from '../../components/ui/field-styles';
 import { FieldError } from '../../components/ui/field-error';
-import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { RecordLinksField } from '../record-links/record-links-field';
+import { useRecordLinkDraft, type SyncRecordLinksResult } from '../record-links/use-record-link-draft';
 import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 
 // Formulário da Ação (DEC-052), em página própria: planejar ou, para algo que já foi feito,
@@ -33,7 +34,7 @@ type ActionFormProps = {
   pending: boolean;
   apiError: { message: string; fields: Record<string, string> } | null;
   cancelTo: string;
-  onSubmit: (input: CreateActionInput) => void;
+  onSubmit: (input: CreateActionInput, syncLinks: (recordId: string) => Promise<SyncRecordLinksResult>) => void;
 };
 
 export function ActionForm({ today, initial, editing, sourceId, submitLabel, pending, apiError, cancelTo, onSubmit }: ActionFormProps) {
@@ -41,7 +42,7 @@ export function ActionForm({ today, initial, editing, sourceId, submitLabel, pen
   const [step, setStep] = useState(0);
   const [alreadyDone, setAlreadyDone] = useState(Boolean(editing && initial?.status === 'AVALIADA'));
   const [actionDate, setActionDate] = useState(initial?.actionDate ?? today);
-  const mentions = useRecordMentionDraft({ type: 'ACTION', id: sourceId, date: actionDate, version: initial?.updatedAt });
+  const relatedLinks = useRecordLinkDraft({ type: 'ACTION', id: sourceId, date: actionDate });
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState<ActionCategory | null>(initial?.category ?? null);
   const [expectation, setExpectation] = useState<number | null>(initial?.expectation ?? null);
@@ -49,7 +50,7 @@ export function ActionForm({ today, initial, editing, sourceId, submitLabel, pen
   const [achievement, setAchievement] = useState<number | null>(initial?.achievement ?? null);
   const [observation, setObservation] = useState(initial?.observation ?? '');
   const [errors, setErrors] = useState<Errors>({});
-  useUnsavedChanges([alreadyDone, actionDate, name, category, expectation, pleasure, achievement, observation, mentions.changed]);
+  useUnsavedChanges([alreadyDone, actionDate, name, category, expectation, pleasure, achievement, observation, relatedLinks.changed]);
 
   function dateError() {
     if (!isValidDateOnly(actionDate)) return 'Escolha uma data.';
@@ -117,8 +118,9 @@ export function ActionForm({ today, initial, editing, sourceId, submitLabel, pen
     const base = { actionDate, name: trimmed, category: category!, expectation: expectation! };
     onSubmit(
       alreadyDone
-        ? { status: 'AVALIADA', ...base, pleasure: pleasure!, achievement: achievement!, observation: observation.trim() || undefined, mentions: mentions.payload({ observation }) }
+        ? { status: 'AVALIADA', ...base, pleasure: pleasure!, achievement: achievement!, observation: observation.trim() || undefined }
         : { status: 'PLANEJADA', ...base },
+      relatedLinks.sync,
     );
   }
 
@@ -237,7 +239,6 @@ export function ActionForm({ today, initial, editing, sourceId, submitLabel, pen
             label="Observação (opcional)"
             rows={3}
             value={observation}
-            mention={mentions.field('observation', observation, setObservation)}
             onChange={(e) => setObservation(e.target.value)}
             error={fieldError('observation')}
             limit={OBSERVATION_MAX}
@@ -245,6 +246,8 @@ export function ActionForm({ today, initial, editing, sourceId, submitLabel, pen
           />
         </>
       )}
+
+      {isLastStep && <RecordLinksField draft={relatedLinks} disabled={pending} />}
 
       <div className="flex flex-wrap gap-3">
         {isLastStep ? (

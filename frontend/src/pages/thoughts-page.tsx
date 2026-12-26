@@ -23,9 +23,11 @@ import {
 } from '../features/thought-records/use-thought-records';
 import { ListLoading } from '../components/ui/list-loading';
 import { EmptyState } from '../components/ui/empty-state';
+import { SavedFeedback } from '../components/ui/saved-feedback';
+import { useSavedRecordId, type SavedRecordPageState } from '../features/sounds/use-saved-record-id';
 
 // Aviso vindo de outra página (ex.: "Registro salvo."), por navigate(..., { state }).
-export type ThoughtsPageState = { notice?: string } | null;
+export type ThoughtsPageState = SavedRecordPageState;
 
 // "Pensamentos": o Registro de Pensamentos do paciente (SPEC, "Registro de Pensamentos"; DEC-040).
 // O período (ciclo da consulta ou semana) fica na URL, como em /registros (DEC-029, DEC-050).
@@ -35,6 +37,7 @@ export function ThoughtsPage() {
   const location = useLocation();
   const [toDelete, setToDelete] = useState<ThoughtRecord | null>(null);
   const [notice, setNotice] = useState<string | null>((location.state as ThoughtsPageState)?.notice ?? null);
+  const [savedId, setSavedId] = useSavedRecordId();
 
   const consented = Boolean(user?.privacyAreas.thoughtRecords);
   const today = todayInAppZone();
@@ -117,7 +120,7 @@ export function ThoughtsPage() {
           </p>
         )}
 
-        {notice && <Alert>{notice}</Alert>}
+        {notice && <Alert announce={!savedId}>{notice}</Alert>}
 
         {period && week.isPending && (
           <ListLoading />
@@ -160,14 +163,16 @@ export function ThoughtsPage() {
                   {records
                     .filter((r) => r.situationDate === day)
                     .map((record) => (
-                      <ThoughtRecordCard
-                        key={record.id}
-                        record={record}
-                        onDelete={(r) => {
-                          setNotice(null);
-                          setToDelete(r);
-                        }}
-                      />
+                      <SavedFeedback key={record.id} saved={savedId === record.id} detail={savedId === record.id ? (location.state as ThoughtsPageState)?.savedDetail : undefined}>
+                        <ThoughtRecordCard
+                          record={record}
+                          onDelete={(r) => {
+                            setNotice(null);
+                            setSavedId(null);
+                            setToDelete(r);
+                          }}
+                        />
+                      </SavedFeedback>
                     ))}
                 </div>
               </li>

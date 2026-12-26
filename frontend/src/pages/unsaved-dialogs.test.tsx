@@ -97,12 +97,12 @@ describe('janelas do paciente', () => {
     expect(dialog).toBeInTheDocument();
   });
 
-  it.each([false, true])('Esc em "Mencionar registro" fecha só o seletor (formulário preenchido: %s)', async (filled) => {
+  it.each([false, true])('Esc em "Relacionar registro" fecha só o seletor (formulário preenchido: %s)', async (filled) => {
     const { user, dialog, field } = await openTask();
     if (filled) fireEvent.change(field, { target: { value: 'Texto fictício' } });
-    await user.click(within(dialog).getByRole('button', { name: /^Mencionar registro/ }));
-    pressEsc(await screen.findByRole('dialog', { name: 'Mencionar registro' }));
-    expect(screen.queryByRole('dialog', { name: 'Mencionar registro' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /Relacionar registro/ }));
+    pressEsc(await screen.findByRole('dialog', { name: 'Relacionar registro' }));
+    expect(screen.queryByRole('dialog', { name: 'Relacionar registro' })).not.toBeInTheDocument();
     noQuestion();
     expect(dialog).toBeInTheDocument();
     expect(field).toHaveValue(filled ? 'Texto fictício' : '');

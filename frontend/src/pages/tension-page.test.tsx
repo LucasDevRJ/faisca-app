@@ -290,7 +290,9 @@ describe('/tensao/novo', () => {
   });
 
   it('salva sem hora (null) e volta para a semana com o aviso', async () => {
-    const writes = recordWrites();
+    const saved = fakeTensionEpisode({ situation: 'Fila do mercado', episodeDate: '2026-09-23' });
+    weekHandler([saved, fakeTensionEpisode({ situation: 'Outro episódio', episodeDate: '2026-09-23' })]);
+    const writes = recordWrites({ 'POST /tension-episodes': () => HttpResponse.json({ tensionEpisode: saved }, { status: 201 }) });
     const user = userEvent.setup();
     const { router } = renderRoute('/tensao/novo?dia=2026-09-23');
 
@@ -313,6 +315,10 @@ describe('/tensao/novo', () => {
     });
     await waitFor(() => expect(router.state.location.pathname).toBe('/tensao'));
     expect(await screen.findByText('Registro salvo.')).toBeInTheDocument();
+    const card = await screen.findByRole('article', { name: 'Episódio: Fila do mercado' });
+    expect(card.parentElement!.querySelector('[data-saved-check]')).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-saved-check]')).toHaveLength(1);
+    expect(await screen.findByText('Registro guardado.')).toHaveAttribute('role', 'status');
   });
 
   it('com hora, manda HH:MM', async () => {

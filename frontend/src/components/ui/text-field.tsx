@@ -3,8 +3,6 @@ import type { ReviewableField } from '../../features/ai-text-review/ai-text-revi
 import { TextLightReview } from '../../features/ai-text-review/text-light-review';
 import { FieldError } from './field-error';
 import { fieldClasses } from './field-styles';
-import { MentionEditor } from '../../features/record-links/mention-editor';
-import { moveMentionOffsets, type MentionField } from '../../features/record-links/use-record-mentions';
 
 type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
   label: string;
@@ -69,7 +67,6 @@ type TextAreaFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'
   // Limite com contador, no lugar do maxLength: o maxLength corta em silêncio o texto colado,
   // e assim a pessoa vê que passou e decide o que tirar (DEC-053). Quem barra é a validação.
   limit?: number;
-  mention?: MentionField;
   // Revisão leve opcional com IA (DEC-160), habilitada só nos relatos longos elegíveis.
   lightReview?: {
     field: ReviewableField;
@@ -82,7 +79,7 @@ const COUNTER_FROM = 0.8;
 const countFormat = new Intl.NumberFormat('pt-BR');
 
 // Mesmo padrão do TextField, para textos mais longos (ex.: observação).
-export function TextAreaField({ label, hint, error, limit, lightReview, mention, className = '', ...props }: TextAreaFieldProps) {
+export function TextAreaField({ label, hint, error, limit, lightReview, className = '', ...props }: TextAreaFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -98,10 +95,7 @@ export function TextAreaField({ label, hint, error, limit, lightReview, mention,
       <label htmlFor={id} className="font-medium">
         {label}
       </label>
-      {mention ? <MentionEditor mention={mention} label={label}
-        id={id} rows={3} autoCapitalize={props.autoCapitalize ?? (lightReview ? 'sentences' : undefined)}
-        aria-invalid={error ? true : undefined} aria-describedby={describedBy}
-        className={`py-2 ${fieldClasses}`} {...props} /> : <textarea
+      <textarea
         id={id}
         rows={3}
         autoCapitalize={props.autoCapitalize ?? (lightReview ? 'sentences' : undefined)}
@@ -109,7 +103,7 @@ export function TextAreaField({ label, hint, error, limit, lightReview, mention,
         aria-describedby={describedBy}
         className={`py-2 ${fieldClasses}`}
         {...props}
-      />}
+      />
       {hint && (
         <p id={hintId} className="text-sm text-muted">
           {hint}
@@ -122,16 +116,13 @@ export function TextAreaField({ label, hint, error, limit, lightReview, mention,
         </p>
       )}
       {error && <FieldError id={errorId}>{error}</FieldError>}
-      {lightReview && !mention?.loading && !mention?.unavailable && (
+      {lightReview && (
         <TextLightReview
           field={lightReview.field}
           fieldLabel={label}
           value={typeof props.value === 'string' ? props.value : ''}
           limit={limit}
-          onApply={(value) => {
-            if (mention?.items.length) mention.onChange(value, moveMentionOffsets(typeof props.value === 'string' ? props.value : '', value, mention.items));
-            else lightReview.onApply(value);
-          }}
+          onApply={lightReview.onApply}
         />
       )}
     </div>

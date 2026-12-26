@@ -184,6 +184,13 @@ export function HowItWorksPage() {
           que ordem, além de começar com o gráfico recolhido. Essas escolhas ficam salvas neste navegador.
         </p>
         <p>Em <strong>Cor de destaque</strong>, experimente uma cor para botões e links ou restaure a cor da paleta.</p>
+        <p id="som-ao-salvar">
+          Ao salvar um pensamento, episódio de tensão, atividade ou Ação finalizada, um ✓ discreto aparece no cartão
+          guardado. Isso também vale quando algo não aconteceu ou você registra diretamente em <strong>Já fiz</strong>.
+          Em <strong>Conta → Acessibilidade → Sons e vibração</strong>, escolha se quer ouvir um som suave ao salvar ou
+          sentir uma vibração, quando disponível. Ambos começam desligados e valem para este aparelho. Com
+          <strong> Menos movimento</strong>, o ✓ aparece pronto, sem animação; o som tem sua própria preferência.
+        </p>
       </Section>
 
       <Section id="vinculo" title="Vínculo e privacidade">
@@ -323,7 +330,7 @@ export function HowItWorksPage() {
           <p>Em cada resultado, toque em <strong>Abrir registro completo</strong> para ler ali mesmo ou em <strong>Ir ao registro original</strong> para abrir o registro na área correspondente.</p>
           <h4 id="ligar-registros" tabIndex={-1} className="scroll-mt-6 font-semibold">Ligar registros</h4>
           <p>Se você é paciente, procure <strong>Registros relacionados</strong> no cartão e toque em <strong>Ligar a outro registro</strong>. Escolha o registro que quer ligar. Para desfazer a ligação, toque em <strong>Desligar</strong>.</p>
-          <p>Enquanto escreve um relato, você também pode tocar em <strong>Mencionar registro</strong> para inserir uma referência no texto e abrir o original depois. Retirar a menção mantém a ligação. Desligar a ligação também retira suas menções.</p>
+          <p>Ao criar ou editar um registro, você pode usar <strong>Registros relacionados</strong> uma única vez no formulário para ligá-lo a outros registros próprios e abrir o original depois. Você também pode adicionar ou remover relações diretamente no cartão do registro salvo.</p>
           <p><strong>Quem vê:</strong> a busca é privada. A profissional só vê uma ligação quando as duas áreas estão liberadas para ela.</p>
         </RecordGuide>
         <RecordGuide id="compartilhar-registro" title="Compartilhar um registro com a profissional">

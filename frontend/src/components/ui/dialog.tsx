@@ -69,7 +69,7 @@ export function Dialog({ id, title, description, onClose, preventClose = false, 
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       // Esc dispara "cancel" e depois "close": quem abriu decide fechar.
-      // No React, estes dois eventos sobem de uma janela aberta por dentro (ex.: Mencionar registro):
+      // No React, estes dois eventos sobem de uma janela aberta por dentro (ex.: Relacionar registro):
       // cada janela só trata os próprios.
       onClose={(event) => {
         if (event.target !== event.currentTarget) return;

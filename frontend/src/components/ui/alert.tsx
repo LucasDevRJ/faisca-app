@@ -9,10 +9,10 @@ const toneClasses: Record<AlertTone, string> = {
 };
 
 // role=status para avisos e role=alert para problemas: o leitor de tela anuncia os dois.
-export function Alert({ tone = 'info', children }: { tone?: AlertTone; children: ReactNode }) {
+export function Alert({ tone = 'info', announce = true, children }: { tone?: AlertTone; announce?: boolean; children: ReactNode }) {
   return (
     <div
-      role={tone === 'attention' ? 'alert' : 'status'}
+      role={announce ? (tone === 'attention' ? 'alert' : 'status') : undefined}
       className={`rounded-md border-l-4 px-4 py-3 ${toneClasses[tone]}`}
     >
       {children}

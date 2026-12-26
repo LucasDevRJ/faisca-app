@@ -69,7 +69,7 @@ export type CompleteRequest = CompleteActivityInput & {
 
 // Toda gravação recarrega as semanas em memória. Mesmo depois de erro, porque um passo
 // duplo pode ter gravado a primeira parte.
-function useActivityMutation<TInput>(mutationFn: (input: TInput) => Promise<unknown>) {
+function useActivityMutation<TInput, TOutput = unknown>(mutationFn: (input: TInput) => Promise<TOutput>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,

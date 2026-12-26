@@ -7,6 +7,7 @@ import { getApiError } from '../features/auth/auth-api';
 import { PrivacyConsentGate } from '../features/auth/privacy-consent';
 import { useSession } from '../features/auth/use-session';
 import { PlanEntryForm } from '../features/plans/plan-entry-form';
+import { PARTIAL_RECORD_LINKS_WARNING } from '../features/record-links/use-record-link-draft';
 import { entryLoadError, planLoadError } from '../features/plans/plan-labels';
 import type { PlanEntry } from '../features/plans/plans-api';
 import { useCreatePlanEntry, usePlan, usePlanEntry, useUpdatePlanEntry } from '../features/plans/use-plans';
@@ -122,8 +123,16 @@ export function NewPlanEntryPage() {
         pending={create.isPending}
         apiError={formError(create.error)}
         cancelTo={backTo}
-        onSubmit={(input) =>
-          create.mutate({ planId: id, input }, { onSuccess: (entry) => backToPlan(entry, 'Registro salvo.') })
+        onSubmit={(input, syncLinks) =>
+          create.mutate(
+            { planId: id, input },
+            {
+              onSuccess: async (entry) => {
+                const { failed } = await syncLinks(entry.id);
+                backToPlan(entry, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Registro salvo.');
+              },
+            },
+          )
         }
       />
     </Frame>
@@ -193,8 +202,16 @@ export function EditPlanEntryPage() {
         pending={update.isPending}
         apiError={formError(update.error)}
         cancelTo={backTo}
-        onSubmit={(input) =>
-          update.mutate({ id: entryId, input }, { onSuccess: (saved) => backToPlan(saved, 'Alterações salvas.') })
+        onSubmit={(input, syncLinks) =>
+          update.mutate(
+            { id: entryId, input },
+            {
+              onSuccess: async (saved) => {
+                const { failed } = await syncLinks(saved.id);
+                backToPlan(saved, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Alterações salvas.');
+              },
+            },
+          )
         }
       />
     </Frame>
