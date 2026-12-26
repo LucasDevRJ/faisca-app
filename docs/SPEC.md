@@ -880,8 +880,10 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - O piloto do Consultório é para contas com perfil de psicóloga ou psiquiatra, e-mail convidado em
   `PRACTICE_ACCESS_EMAILS` e verificação em duas etapas ativa. A lista vazia fecha o piloto. A API
   confere a sessão, o perfil, o convite e a verificação em duas etapas a cada requisição de `/practice`.
-- `GET /practice/privacy` apresenta o aviso específico, versão `2026-12.12` (DEC-177), e informa se a conta
-  aceitou essa versão. `PUT /practice/privacy` registra o aceite explícito da versão mostrada.
+- `GET /practice/privacy` apresenta o aviso específico da conta e informa se ela o aceitou: versão
+  `2026-12.12` (DEC-177) ou, com os registros de sessão abertos, `2026-12.21` (DEC-193). O aceite de uma
+  versão posterior vale para as anteriores. `PUT /practice/privacy` registra o aceite explícito da
+  versão mostrada.
   Repetir o aceite preserva a data original. O comprovante é individual e inclui conta, versão e
   data. A exclusão da conta remove esse comprovante. O aceite geral do Faísca continua separado.
 - `GET /practice/access` só libera o acesso após o aceite da versão atual.
@@ -896,8 +898,8 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   ou atualizam a ficha ativa da profissional autenticada. `PUT /practice/patients/:id/archive`
   retira a ficha da lista ativa e preserva a data original do arquivamento em chamadas repetidas.
   A exclusão da conta da profissional remove suas fichas do banco ativo. A profissional pode
-  cadastrar pessoas com ou sem conta, sem convite ou e-mail. Anotações de sessão serão entregues
-  numa próxima etapa; os pagamentos estão no Financeiro (DEC-177).
+  cadastrar pessoas com ou sem conta, sem convite ou e-mail. O que acontece nas sessões fica nos
+  registros de sessão (DEC-193), e os pagamentos, no Financeiro (DEC-177).
 - `GET /practice/links` mostra os vínculos ativos da própria profissional para seleção.
   `PUT /practice/patients/:id/link` associa um desses vínculos ou retira a associação com
   `linkId: null`. O vínculo na conta do paciente segue governado pelas regras de vínculo.
@@ -965,6 +967,31 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   **Alterar pagamento**, que abre a mesma janela do Financeiro. Os dados vêm das rotas do Financeiro
   (`GET /practice/finance` do mês da consulta e `PUT /practice/finance/consultations/:id`), com as
   mesmas verificações; a consulta futura não busca nada e continua com Remarcar e Desmarcar.
+- **Registros de sessão (DEC-193):** API pronta, com a área fechada até as telas e o PDF. Só a psicóloga
+  com o e-mail também em `PRACTICE_NOTES_EMAILS` usa, sempre nas próprias fichas, inclusive arquivadas;
+  qualquer outra conta recebe 403. Sem a `PRACTICE_NOTES_KEYS`, ou se já há registros e nenhum deles usa
+  uma chave da lista, todas as rotas respondem 503.
+  - Cada registro tem **tipo** (demanda e objetivos, evolução, encerramento ou reservado), **texto** de
+    até 20.000 caracteres e **dia**: o da consulta ligada (da mesma ficha, já começada e não
+    desmarcada) ou uma data informada, de 1950 até hoje. Mandar os dois, ou nenhum, é 400.
+  - `GET /practice/patients/:id/notes` lista a versão atual de cada registro, 20 por vez, do
+    atendimento mais recente ao mais antigo (`before` e `next`), com rascunhos e anulados.
+    `POST` no mesmo caminho cria um **rascunho**.
+  - `PUT /practice/notes/:noteId` salva o rascunho e, com `finalize: true`, o finaliza.
+    `DELETE /practice/notes/:noteId?revision=N` apaga só rascunho. Depois de finalizado, os dois retornam
+    **409**.
+  - `POST /practice/notes/:noteId/corrections` grava a versão seguinte, já finalizada, e mantém a
+    anterior. São até 50 versões; depois disso, a correção retorna 409. `PUT /practice/notes/:noteId/void`
+    anula o finalizado, que continua no histórico e não muda mais. `GET /practice/notes/:noteId` traz a
+    versão atual e as anteriores.
+  - `revision` (rascunho) e `version` (finalizado) dizem o que a tela estava mostrando. Se o registro
+    mudou em outra aba, a gravação e a exclusão retornam 409 em vez de passar por cima.
+  - O texto é cifrado antes de ir para o banco. Um texto que não abre volta como `null`, e um rascunho
+    nessa situação não pode ser editado nem apagado (409).
+  - A ficha informa `sessionNotes` (a conta tem a área), e a agenda, só para quem tem a área, informa em
+    `noteStatus` se a consulta está sem registro, com rascunho ou com registro finalizado.
+  - O paciente não vê os registros no app, nenhuma IA os lê e o Faísca não os apaga por conta própria.
+    Excluir a conta da profissional apaga tudo.
 - Em **Consultório → Agenda**, a semana abre em colunas no computador. O celular abre no dia
   e mostra a semana em lista. Em **Meus registros**, um aviso neutro leva o paciente a **Consultas**,
   onde ele pode responder ao convite. Os horários aceitos seguem o resumo da agenda pessoal.

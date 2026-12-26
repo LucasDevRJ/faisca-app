@@ -54,6 +54,20 @@ describe('parseEnv', () => {
     expect(parsed.VAPID_SUBJECT).toBeUndefined();
   });
 
+  it('chaves dos registros de sessão: vazia ou de exemplo desliga; inválida impede a subida sem mostrar o valor (DEC-193)', () => {
+    const [first, second] = ['a1'.repeat(32), 'b2'.repeat(32)];
+    for (const value of [undefined, '', 'CHANGE_ME_gere_com_npm_run_notes_keys']) {
+      expect(parseEnv({ ...valid, PRACTICE_NOTES_KEYS: value }).PRACTICE_NOTES_KEYS).toBeUndefined();
+    }
+    expect(parseEnv(valid).PRACTICE_NOTES_EMAILS).toBe('');
+    expect(parseEnv({ ...valid, PRACTICE_NOTES_KEYS: `${second},${first}` }).PRACTICE_NOTES_KEYS).toBe(`${second},${first}`);
+    // Chave cortada, com letra fora do hexadecimal, vírgula sobrando ou repetida.
+    for (const value of [first.slice(1), `${first.slice(1)}z`, `${first},`, `${first},${first}`]) {
+      expect(() => parseEnv({ ...valid, PRACTICE_NOTES_KEYS: value })).toThrow('PRACTICE_NOTES_KEYS');
+      expect(() => parseEnv({ ...valid, PRACTICE_NOTES_KEYS: value })).toThrow(/^((?!a1a1a1).)*$/s);
+    }
+  });
+
   it('recusa VAPID configurado pela metade', () => {
     expect(() =>
       parseEnv({

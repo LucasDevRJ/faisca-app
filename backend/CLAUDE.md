@@ -50,6 +50,12 @@
   criar a consulta na agenda pessoal. Remarcar ou desmarcar no Consultório retira apenas o horário
   originado daquele convite ainda associado a um vínculo ativo. Qualquer escrita na agenda
   pessoal que possa conflitar com o aceite usa o lock transacional do paciente.
+  Nos registros de sessão (DEC-193), `requirePracticeNotes` exige psicóloga com e-mail em
+  `PRACTICE_NOTES_EMAILS` e a chave configurada. Sem ela, ou se já há registros e nenhum deles usa uma
+  chave da lista, responde 503. O texto só é cifrado e aberto em `practice-notes-crypto.ts`; o `content`
+  do banco nunca sai na resposta nem no log. Mudar o formato, a derivação da chave ou o que entra na
+  cifra (`context`) deixa ilegível o que já foi gravado: só com um formato `v2` ao lado do `v1`
+  (`lib/encrypted-text.ts`). Os testes de vetor fixo acusam isso; nunca os atualize.
 - Links privados (DEC-163) usam `GET /record-shares/:id` para encontrar o destino antes de saber
   o `patientId`. A referência só resolve para a profissional escolhida pelo paciente. O servidor
   confere o vínculo exato e ativo, a área liberada, os aceites aplicáveis dos dois e a existência do
@@ -76,6 +82,8 @@
 - Transições de estado da atividade ficam centralizadas no service de atividades. Nenhum outro
   lugar altera `status`.
 - Estado final (CONCLUIDA, NAO_REALIZADA) → 409 em edição ou exclusão.
+- Registro de sessão finalizado (DEC-193) → 409 em edição ou exclusão. Muda só por correção, que grava
+  outra versão, ou por anulação, que o mantém no histórico.
 - Na Ação, apenas o paciente dono pode corrigir uma AVALIADA no mesmo dia de `evaluatedAt`,
   pelo endpoint próprio (DEC-129). A exclusão e as mudanças em NAO_REALIZADA seguem bloqueadas.
 

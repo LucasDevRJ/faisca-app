@@ -9,13 +9,18 @@ import {
 import {
   cancelPracticeAppointment, listPracticeConsultations, movePracticeAppointment, schedulePracticeConsultations,
 } from './practice-agenda.service.js';
+import { hasPracticeNotes } from './practice-invitation.js';
 import { listPatientConsultationInvites, respondToPracticeInvitation } from './practice-invitations.service.js';
+import { withNoteStatus } from './practice-notes.service.js';
 
 const id = (req: Request) => practiceConsultationParams.parse(req.params).id;
 const ownUserId = (req: Request) => getAuthUser(req).id;
 
 export const listConsultations: RequestHandler = async (req, res) => {
-  res.json({ consultations: await listPracticeConsultations(ownUserId(req), practiceAgendaQuery.parse(req.query)) });
+  const account = getAuthUser(req);
+  const consultations = await listPracticeConsultations(account.id, practiceAgendaQuery.parse(req.query));
+  // Só quem escreve registros de sessão recebe a situação deles (DEC-193).
+  res.json({ consultations: hasPracticeNotes(account) ? await withNoteStatus(account.id, consultations) : consultations });
 };
 
 export const createConsultations: RequestHandler = async (req, res) => {

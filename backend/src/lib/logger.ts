@@ -141,6 +141,12 @@ const SENSITIVE_KEYS = [
   'totalCents',
   'months',
   'payments',
+  // Registros de sessão do Consultório (DEC-193): o texto, o tipo e a lista de registros já estão em
+  // 'text', 'content', 'kind' e 'notes'. Faltavam o dia do atendimento, as versões e as chaves.
+  'occurredOn',
+  'consultation',
+  'previousVersions',
+  'PRACTICE_NOTES_KEYS',
   // Notas da atividade: vontade, prazer e realização (DEC-028).
   'wantBefore',
   'pleasure',

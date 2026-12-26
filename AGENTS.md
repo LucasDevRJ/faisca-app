@@ -104,9 +104,13 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    Só o aceite do paciente inclui uma consulta na agenda pessoal. A desmarcação ou remarcação
    pela profissional retira apenas o horário originado daquele convite ainda associado, com
    vínculo ativo. Sem acesso à agenda ou a outros dados pessoais do paciente por esse fluxo.
+   Nos registros de sessão (DEC-193), só a psicóloga com a área aberta (`PRACTICE_NOTES_EMAILS`) lê e
+   escreve, e só nas próprias fichas. O texto é cifrado antes do banco e nunca aparece para o paciente.
    No contexto de paciente, só os próprios dados.
    Toda rota nova com dado de paciente precisa de teste de autorização (caso permitido e negado).
 2. **Registros finais são imutáveis.** Editar ou excluir atividade CONCLUIDA ou NAO_REALIZADA retorna 409.
+   O registro de sessão finalizado do Consultório (DEC-193) também: a correção grava outra versão e
+   mantém a anterior.
 3. **Notificações neutras.** Push e e-mail de lembrete nunca contêm nome de atividade, notas ou observações.
    Avisos de mensagens não contêm conteúdo, assunto, nome ou identificador da outra pessoa.
 4. **Sem segredos no repositório.** Nunca commitar `.env`. Variável nova vai para o `.env.example`
@@ -244,7 +248,7 @@ profissional (regra 5), nem e-mail pessoal, segredo ou falha de segurança ainda
   | Texto, documentação, ajuste pequeno | Sonnet | médio |
   | Código comum (tela, rota, teste) | Opus | alto |
   | Regra inviolável, migration, autorização | Opus | muito alto |
-  | Segurança crítica (2FA, criptografia) | Fable | máximo |
+  | Segurança crítica (2FA, criptografia; DEC-194) | Opus | máximo |
 - Uma branch por etapa (`feat/...`, `fix/...`, `docs/...`) e PR para a `main`.
 - Fuso America/Sao_Paulo; timestamps em UTC; `activityDate` como DATE.
 - Requisito mudou → atualize `docs/SPEC.md`. Decisão mudou → nova entrada em `docs/DECISIONS.md`.

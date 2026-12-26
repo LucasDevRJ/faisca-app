@@ -98,6 +98,8 @@ Gere quatro: a senha do `faisca_migrator`, a senha do `faisca_app`, o `JWT_SECRE
    | `COMMUNITY_MODERATOR_EMAILS` | lista separada por vírgulas dos e-mails das contas autorizadas a revisar conteúdo da comunidade (DEC-113). Cada conta precisa ter verificação em duas etapas ativa. Deixe vazia até escolher e configurar a pessoa moderadora. |
    | `TEAM_SUPPORT_EMAILS` | lista separada por vírgulas dos e-mails das contas da equipe autorizadas a gerenciar o mural da equipe (`/team/notices`, DEC-155). Ative o 2FA na conta **antes** de incluí-la aqui; não dá acesso a registros de pacientes. |
    | `PRACTICE_ACCESS_EMAILS` | lista separada por vírgulas dos e-mails convidados ao piloto do Consultório (DEC-170). Deixe vazia para manter o piloto fechado. Convide apenas contas com perfil de psicóloga ou psiquiatra. A API também exige 2FA ativo e aceite específico antes de liberar o Consultório. Remover um e-mail revoga o acesso após a nova configuração entrar no ar. |
+   | `PRACTICE_NOTES_EMAILS` | lista separada por vírgulas das psicólogas com os registros de sessão abertos (DEC-193). Cada uma também precisa estar em `PRACTICE_ACCESS_EMAILS`. Deixe vazia até cumprir a lista de [Abrir a área](#2-abrir-a-área-aos-poucos). |
+   | `PRACTICE_NOTES_KEYS` | chave que cifra os registros de sessão (DEC-193). **Perder a chave é perder os registros**, e as cópias do banco não ajudam. Não apague nem substitua direto: para criar ou trocar, siga [Registros de sessão do Consultório](#registros-de-sessão-do-consultório-dec-193). |
 
    - Sem o `PORT`, o Railway põe a API na 8080. O healthcheck passa, mas o domínio (3333) responde
      **502 "Application failed to respond"**. Foi o que aconteceu no primeiro deploy.
@@ -336,6 +338,13 @@ computador, e o contêiner leva tudo embora ao parar.
    docker exec -it faisca-restore sh
    ```
 
+   Se já houver registros de sessão (DEC-193), use este no lugar do primeiro comando. O passo 4 entra pela
+   porta 5440, que só o seu computador alcança. Invente a senha na hora, só com letras e números:
+
+   ```sh
+   docker run -d --rm --name faisca-restore --tmpfs /var/lib/postgresql -p 127.0.0.1:5440:5432 -e POSTGRES_PASSWORD=<senha inventada> postgres:18-alpine
+   ```
+
 3. Dentro do contêiner:
 
    ```sh
@@ -348,7 +357,21 @@ computador, e o contêiner leva tudo embora ao parar.
    ```
 
    A contagem precisa bater, mais ou menos, com o número de contas em produção.
-4. `docker stop faisca-restore` (o `--rm` apaga o contêiner, a chave e os dados) e apague o arquivo
+4. **Registros de sessão (DEC-193), se já houver algum:** prove que a chave guardada abre os textos. Em
+   outra janela do PowerShell, dentro de `backend/`, com a `main` atualizada:
+
+   ```powershell
+   $env:DATABASE_URL = 'postgresql://postgres:<senha do passo 2>@127.0.0.1:5440/restaurado'
+   npm run notes:keys -- conferir-copia
+   Remove-Item Env:DATABASE_URL
+   ```
+
+   Num mês, digite a chave **do papel**; no outro, cole a do cofre. Ela não aparece na tela nem fica no
+   histórico, e o comando só lê o banco. A primeira linha diz qual: precisa ser
+   `127.0.0.1:5440/restaurado`. O certo é `Registros abertos: N com a chave <id>`, com o N igual ao total. "Falta a chave de" quer dizer que aquela cópia da chave está errada ou é antiga: corrija a
+   cópia no mesmo dia, com a chave que está no Railway. "Não abriu", com a chave certa, é um registro
+   danificado: anote o id e investigue antes de a próxima cópia substituir as antigas.
+5. `docker stop faisca-restore` (o `--rm` apaga o contêiner, a chave e os dados) e apague o arquivo
    baixado.
 
 ### 6. Restaurar em produção (desastre)
@@ -377,7 +400,10 @@ Depois, num Postgres novo do Railway:
    INSERT INTO "DeletedAccount" ("userId") VALUES ('<id 1>'), ('<id 2>') ON CONFLICT DO NOTHING;
    ```
 
-5. troque o `DATABASE_URL` e o `MIGRATION_DATABASE_URL` da API para o banco novo e faça o deploy.
+5. troque o `DATABASE_URL` e o `MIGRATION_DATABASE_URL` da API para o banco novo e faça o deploy;
+6. **registros de sessão (DEC-193):** a API precisa da **mesma** `PRACTICE_NOTES_KEYS` de antes. No shell do
+   serviço da API, `npm run notes:keys -- conferir` mostra se todos os textos abrem. Se a chave foi trocada
+   depois dessa cópia, use `<nova>,<antiga>` e siga [Trocar a chave](#3-trocar-a-chave) a partir do passo 2.
 
 ## Armazenamento privado de mídia em desenvolvimento (#143)
 
@@ -502,6 +528,9 @@ O Railway **acumula** as mudanças ("Apply N changes") e só aplica tudo junto a
    O `TWO_FACTOR_SECRET` **fica como está** (DEC-092): trocá-lo faz os apps autenticadores e os
    códigos de recuperação de todo mundo pararem de funcionar. Ele só ajuda quem tem também uma cópia do banco; se os dois vazarem juntos, a saída é
    desligar o 2FA das contas (`npm run 2fa:disable`) e pedir para cada pessoa ligar de novo.
+   A `PRACTICE_NOTES_KEYS` também **não se substitui direto** (DEC-193): sem a chave antiga, os registros de
+   sessão não abrem. Num incidente do Railway, considere que ela vazou, porque é lá que ela fica: termine
+   esta lista e siga [Trocar a chave](#3-trocar-a-chave).
 3. **Preencher as variáveis da API, sem aplicar:** no `faisca-app`, troque só a senha dentro do
    `DATABASE_URL` e do `MIGRATION_DATABASE_URL` (entre `usuario:` e `@`), o `JWT_SECRET`, o
    `LINK_CODE_SECRET` e o `RESEND_API_KEY`. **Não clique em Deploy ainda.**
@@ -554,6 +583,92 @@ ligado os dois) e, quando existir, a recuperação com espera de 7 dias.
    O script desliga o 2FA, apaga os códigos de recuperação, **derruba as sessões abertas** e manda
    o e-mail neutro "A verificação em duas etapas foi desligada". Ele escreve só o id da conta.
 3. Peça para a pessoa entrar, criar uma senha nova em "Esqueci minha senha" e ligar o 2FA de novo.
+
+## Registros de sessão do Consultório (DEC-193)
+
+A API cifra o texto dos registros com a `PRACTICE_NOTES_KEYS`. O banco e as cópias de segurança guardam
+só o texto cifrado. **Perder a chave é perder os registros**, e não há como recuperar.
+
+### 1. Criar a chave (uma vez)
+
+Numa janela do PowerShell **fora do app do Claude** (o que aparece no terminal do app pode ser lido pela
+IA), dentro de `backend/`:
+
+```powershell
+npm run notes:keys -- gerar
+```
+
+1. Guarde a chave no gerenciador de senhas e num papel, os dois com o **id** ao lado. O papel fica longe
+   do computador.
+2. Confira cada cópia com `npm run notes:keys -- id`. Ele pede a chave sem mostrar o que você digita e
+   responde só com o id, que precisa ser o mesmo.
+3. No Railway, em *faisca-app → Variables*, crie a `PRACTICE_NOTES_KEYS` com a chave do cofre. **Antes do
+   Deploy**, copie o valor que ficou lá e confira o id com o mesmo comando. Só então clique em **Deploy**.
+4. No log da API, a linha "Chaves dos registros de sessão conferidas" traz o mesmo id em `activeKeyId`.
+5. Feche a janela do terminal e limpe a área de transferência (`Win+V` → *Limpar tudo*), porque a chave
+   ficou nas duas.
+
+Essa chave não vai para o `.env` do computador, que tem a dele, nem para conversa, print ou issue.
+
+### 2. Abrir a área aos poucos
+
+Com a `PRACTICE_NOTES_EMAILS` vazia, ninguém entra. Antes de incluir uma psicóloga que atende pacientes de
+verdade:
+
+- [ ] as telas, o PDF e o aviso na exclusão da conta estão no ar (#435);
+- [ ] a área abriu primeiro só para a conta de teste, com um registro fictício;
+- [ ] no shell do serviço da API, `npm run notes:keys -- conferir` abriu esse registro;
+- [ ] depois da cópia diária seguinte, a [restauração](#5-testar-a-restauração-uma-vez-por-mês) também abriu,
+      com a chave **do papel**;
+- [ ] está decidido se o app confirma a identidade de novo antes de mostrar os registros;
+- [ ] a revisão jurídica que a DEC-170 pede está decidida.
+
+Tirar um e-mail da lista fecha a área para a conta, e os registros continuam guardados.
+
+### 3. Trocar a chave
+
+Só se ela pode ter vazado, o que inclui um incidente do Railway. A chave antiga continua necessária até o
+último passo.
+
+1. Crie a chave nova (seção 1, passos 1 e 2) e guarde as duas.
+2. No Railway, mude a `PRACTICE_NOTES_KEYS` para `<nova>,<antiga>`, sem espaço. A primeira grava, e as duas
+   leem. **Antes do Deploy**, copie o valor que ficou lá e confira com `npm run notes:keys -- id`: ele
+   aceita as duas juntas e mostra o id da primeira, que precisa ser o da nova. Só então clique em
+   **Deploy** e veja se o `activeKeyId` do log é o mesmo.
+3. No shell do serviço da API, passe os textos para a nova e confira:
+
+   ```sh
+   npm run notes:keys -- trocar <id da nova>
+   npm run notes:keys -- conferir
+   ```
+
+   O `trocar` não grava nada se o id não for o da primeira chave da lista. O `conferir` precisa mostrar
+   todos os registros com o id da chave **nova**. Se algum mudou durante a troca, rode os dois de novo.
+4. Deixe só a chave nova na variável, confira o id outra vez e clique em **Deploy**.
+5. Feche a janela do terminal e limpe a área de transferência, como na seção 1.
+6. Guarde a antiga por mais 35 dias, porque as cópias de segurança desse período ainda dependem dela.
+   Depois, apague do cofre e destrua o papel.
+
+Se uma chave errada foi para o ar na frente da lista, **não a tire da variável**: ela já pode ter cifrado
+algum texto. Copie a errada para o cofre, use `<certa>,<errada>,<antiga>` e siga do passo 2.
+
+A troca protege daqui para a frente. Quem já tem a chave antiga **e** uma cópia antiga do banco ainda
+consegue ler aquela cópia.
+
+### 4. Um registro que não abre
+
+A API mostra os outros registros e escreve no log "Um registro de sessão não abriu", com `noteId`, `version`
+e `keyId`. O texto continua no banco, e o app não deixa editar nem apagar um rascunho assim. **Não apague
+nada** e resolva logo: as cópias diárias duram 7 dias, e as semanais, 28.
+
+1. **Falta uma chave:** o `keyId` não é o de nenhuma chave da variável. Ponha a que falta no fim da lista e
+   siga [Trocar a chave](#3-trocar-a-chave) do passo 2, com o id da primeira.
+2. **O texto mudou no banco:** a chave está lá, e mesmo assim não abre. Restaure uma cópia no computador
+   ([passo a passo](#5-testar-a-restauração-uma-vez-por-mês)) e procure a mais recente em que o
+   `conferir-copia` não acuse esse registro. Leve de lá para a produção a linha inteira daquela versão,
+   porque o tipo e a data de finalização também precisam bater.
+3. **Nenhuma cópia abre:** conte à psicóloga. Apague um rascunho só a pedido dela. Um finalizado continua
+   no histórico.
 
 ## Alertas de segurança (DEC-141)
 

@@ -1175,6 +1175,7 @@ model PracticePatient {
   professional  User                   @relation(fields: [professionalId], references: [id], onDelete: Cascade)
   link          TherapistLink?         @relation(fields: [linkId], references: [id], onDelete: SetNull)
   consultations PracticeConsultation[]
+  notes         PracticeNote[]
 
   @@index([professionalId, archivedAt])
   @@index([linkId])
@@ -1192,8 +1193,49 @@ model PracticeConsultation {
   practicePatient   PracticePatient              @relation(fields: [practicePatientId], references: [id], onDelete: Cascade)
   invitations       PracticeConsultationInvite[]
   charge            PracticeCharge?
+  notes             PracticeNote[]
 
   @@index([practicePatientId, startsAt])
+}
+
+// Registros de sessão do Consultório (DEC-193), só para psicólogas e nunca visíveis ao paciente.
+// RESERVADO é o registro documental: fica fora da cópia entregue à pessoa atendida.
+enum PracticeNoteKind {
+  DEMANDA
+  EVOLUCAO
+  ENCERRAMENTO
+  RESERVADO
+}
+
+// Uma linha por versão. O rascunho é sempre a versão 1 e muda no lugar; depois de finalizada, nenhuma
+// linha tem o texto alterado: a correção grava a versão seguinte e a anterior ganha supersededAt.
+// Índice único parcial na migration: cada registro tem uma versão atual só (supersededAt vazio).
+model PracticeNote {
+  noteId            String           @db.Uuid
+  version           Int              @default(1)
+  practicePatientId String           @db.Uuid
+  consultationId    String?          @db.Uuid
+  kind              PracticeNoteKind
+  // Dia do atendimento (America/Sao_Paulo): o da consulta ligada ou o que a profissional informou.
+  occurredOn        DateTime         @db.Date
+  // Texto cifrado pela API (lib/encrypted-text.ts). O CHECK da migration recusa texto aberto.
+  content           String
+  // Sobe a cada vez que o rascunho é salvo, para duas abas não gravarem uma por cima da outra.
+  revision          Int              @default(1)
+  // Quando o registro nasceu: igual em todas as versões. A data de cada versão é o finalizedAt.
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  finalizedAt       DateTime?
+  supersededAt      DateTime?
+  // Anulado (ex.: escrito na ficha errada): continua no histórico, sem valer como registro.
+  voidedAt          DateTime?
+
+  practicePatient PracticePatient       @relation(fields: [practicePatientId], references: [id], onDelete: Cascade)
+  consultation    PracticeConsultation? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+
+  @@id([noteId, version])
+  @@index([practicePatientId, occurredOn])
+  @@index([consultationId])
 }
 
 // Financeiro do Consultório (DEC-177). Toda consulta que já começou e não foi desmarcada entra no

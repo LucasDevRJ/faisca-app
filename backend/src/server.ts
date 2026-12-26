@@ -9,6 +9,7 @@ import { scheduleDeletedAccountsPrune } from './modules/auth/deleted-accounts.js
 import { createAnnouncementEmailsService, scheduleAnnouncementEmailsJob } from './modules/auth/announcement-emails.service.js';
 import { createRemindersService, scheduleRemindersJob } from './modules/reminders/reminders.service.js';
 import { configuredAiSynthesisJob, scheduleAiSynthesisJob } from './modules/ai-synthesis/ai-synthesis.job.js';
+import { reportPracticeNoteKeys } from './modules/practice/practice-notes-keys.js';
 
 const mailer = createResendMailer();
 const pushSender = createWebPushSender();
@@ -28,6 +29,11 @@ const stopAnnouncementEmails = scheduleAnnouncementEmailsJob(
 );
 // Síntese com IA (DEC-152): só roda com tudo configurado; desligada, não agenda nada.
 const stopAiSynthesis = scheduleAiSynthesisJob(configuredAiSynthesisJob());
+
+// Registros de sessão (DEC-193): acusa no log, já na subida, a falta da chave de algum texto gravado.
+reportPracticeNoteKeys().catch((err: unknown) => {
+  logger.error({ err }, 'Falha ao conferir as chaves dos registros de sessão');
+});
 
 // Encerramento gracioso: o Railway manda SIGTERM a cada deploy.
 function shutdown(signal: string) {

@@ -47,6 +47,9 @@ no diff, não o que se pretendia fazer. Responda em pt-BR.
      aviso passam antes do aceite. A dona vem da sessão e deve ser conferida em cada recurso,
      também entre duas convidadas. Ler registros vinculados exige as verificações de vínculo,
      área e aceite das rotas do paciente em contexto profissional.
+   - Registros de sessão (DEC-193): só psicóloga com e-mail em `PRACTICE_NOTES_EMAILS`, nas próprias
+     fichas. O texto entra cifrado no banco (sem a chave certa, 503) e não aparece em log, erro ou resposta a
+     outra pessoa. Finalizado retorna 409 ao editar ou apagar, e a correção mantém a versão anterior.
    - Qualquer escrita fora das permissões previstas para a terapeuta é problema.
    - Toda rota nova com dado de paciente tem teste de caso permitido **e** negado.
    - Resposta sem `userId`, `passwordHash`, hashes ou tokens.

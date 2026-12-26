@@ -41,6 +41,7 @@ jobs:
 
           - [ ] Baixar a cópia mais recente de \`daily/\` no R2 e conferir o SHA-256 com o log do Railway
           - [ ] Restaurar no contêiner descartável e conferir as contagens
+          - [ ] Se já houver registros de sessão (DEC-193), conferir se a chave guardada abre os textos
           - [ ] Parar o contêiner (leva tudo embora)
           - [ ] Fechar esta issue com um comentário: deu certo ou o que falhou
 
