@@ -4456,3 +4456,22 @@ continuam passando pelo `revisor-regras` e pelo `revisor-seguranca` antes do PR.
   dão conta disso sem virar uma coleção.
 - **Limite conhecido:** a API antiga só enxerga e muda o primeiro link. O limite de 3 é fixo; mais
   links ficam para depois, se fizer falta. Imagem anexada (#513) fica fora desta lista.
+
+## DEC-195 — Bloco único "Registros relacionados" nos formulários no lugar de menção por campo (26/12/2026)
+
+- **Decisão:** substituir o botão `+ Mencionar registro` repetido abaixo de cada campo de texto
+  narrativo (DEC-187) por **uma única seção opcional** `Registros relacionados` em cada formulário
+  de criação e edição das áreas ligáveis (Pensamentos, Tensão, Atividades, Ação, Tarefas, Meus
+  Planos e Sono e humor). O bloco usa o mesmo seletor `RecordLinkPicker` e aplica adições e
+  remoções via `/record-links` **somente ao salvar** o registro (preservando o descarte limpo ao
+  cancelar e a confirmação de saída sem salvar). As caixas de texto voltam a usar `<textarea>`
+  nativa sem editor `contentEditable`. Menções inline já gravadas anteriormente continuam sendo
+  exibidas na leitura (`MentionedLongText`) com as mesmas permissões e aceites da DEC-111.
+- **Motivo:** na prática clínica e no uso diário, o que mais importa é relacionar um registro ao
+  outro, e não inserir links no meio de cada frase. Repetir o botão em todo campo (até 5 vezes no
+  Registro de Pensamentos) aumentava o ruído visual e criava dois conceitos parecidos ("mencionar"
+  vs. "ligar"). Unificar em um bloco único por registro deixa os formulários mais leves e mantém
+  a experiência coerente com o painel **Registros relacionados** dos cartões salvos.
+- **Limite conhecido:** se o registro principal for salvo e alguma chamada de ligação falhar
+  (por exemplo, se o registro de destino tiver sido apagado no meio tempo), o registro permanece
+  salvo e o paciente recebe um aviso para ajustar as relações diretamente no cartão.

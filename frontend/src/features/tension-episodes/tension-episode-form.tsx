@@ -22,7 +22,8 @@ import {
 import { AttachmentDraftField } from '../record-attachments/record-attachments';
 import type { AttachmentDraft } from '../record-attachments/record-attachments-api';
 import { ExternalLinksField } from '../external-videos/external-links-field';
-import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { RecordLinksField } from '../record-links/record-links-field';
+import { useRecordLinkDraft, type SyncRecordLinksResult } from '../record-links/use-record-link-draft';
 import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 
 type TextKey = 'situation' | 'behavior' | 'consequence';
@@ -49,7 +50,11 @@ type TensionEpisodeFormProps = {
   // Erro da API: texto geral e erros por campo (VALIDATION_ERROR).
   apiError: { message: string; fields: Record<string, string> } | null;
   cancelTo: string;
-  onSubmit: (input: TensionEpisodeInput, attachment: AttachmentDraft | null) => void;
+  onSubmit: (
+    input: TensionEpisodeInput,
+    attachment: AttachmentDraft | null,
+    syncLinks: (recordId: string) => Promise<SyncRecordLinksResult>,
+  ) => void;
 };
 
 // Formulário dos Episódios de tensão, em página própria (DEC-043). Tudo obrigatório, menos a hora
@@ -70,7 +75,7 @@ export function TensionEpisodeForm({
   const [step, setStep] = useState(0);
   const [attachment, setAttachment] = useState<AttachmentDraft | null>(null);
   const [date, setDate] = useState(initial?.episodeDate ?? initialDate);
-  const mentions = useRecordMentionDraft({ type: 'TENSION_EPISODE', id: sourceId, date, version: initial?.updatedAt });
+  const relatedLinks = useRecordLinkDraft({ type: 'TENSION_EPISODE', id: sourceId, date });
   const [time, setTime] = useState(initial?.episodeTime ?? '');
   const [texts, setTexts] = useState<Record<TextKey, string>>({
     situation: initial?.situation ?? initialSituation ?? '',
@@ -92,7 +97,7 @@ export function TensionEpisodeForm({
     vocalizeUrge: initial?.vocalizeUrge ?? null,
   });
   const [errors, setErrors] = useState<Errors>({});
-  useUnsavedChanges([date, time, texts, filledLinkDrafts(linkDrafts), scores.tensionLevel, scores.vocalizeUrge, mentions.changed, attachment && [attachment.file.name, attachment.file.size, attachment.file.lastModified, attachment.caption]]);
+  useUnsavedChanges([date, time, texts, filledLinkDrafts(linkDrafts), scores.tensionLevel, scores.vocalizeUrge, relatedLinks.changed, attachment && [attachment.file.name, attachment.file.size, attachment.file.lastModified, attachment.caption]]);
 
   function validate(): Errors {
     const next: Errors = {};
@@ -160,8 +165,7 @@ export function TensionEpisodeForm({
       vocalizeUrge: scores.vocalizeUrge!,
       behavior: texts.behavior.trim(),
       consequence: texts.consequence.trim(),
-      mentions: mentions.payload(texts),
-    }, attachment);
+    }, attachment, relatedLinks.sync);
   }
 
   const fieldError = (key: string) => errors[key] ?? apiError?.fields[key];
@@ -177,7 +181,6 @@ export function TensionEpisodeForm({
       label={FIELD_TEXT[key].label}
       hint={key === 'situation' ? FIELD_TEXT.situation.hint : undefined}
       value={texts[key]}
-      mention={mentions.field(key, texts[key], (value) => setTexts((current) => ({ ...current, [key]: value })))}
       limit={TEXT_MAX}
       onChange={(e) => setTexts((current) => ({ ...current, [key]: e.target.value }))}
       error={fieldError(key)}
@@ -255,6 +258,7 @@ export function TensionEpisodeForm({
         <>
           {textArea('behavior')}
           {textArea('consequence')}
+          <RecordLinksField draft={relatedLinks} disabled={pending} />
         </>
       )}
 

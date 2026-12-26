@@ -7,7 +7,8 @@ import { DictationHint } from '../../components/ui/dictation-hint';
 import { TextAreaField, TextField } from '../../components/ui/text-field';
 import { isValidDateOnly, nowTimeInAppZone, todayInAppZone } from '../activities/week';
 import { useAccessibility } from '../profile/use-profile';
-import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { RecordLinksField } from '../record-links/record-links-field';
+import { useRecordLinkDraft, type SyncRecordLinksResult } from '../record-links/use-record-link-draft';
 import { useUnsavedChanges } from '../unsaved-changes/unsaved-changes-context';
 import { ANSWER_MAX } from './plan-labels';
 import type { PlanEntryInput } from './plans-api';
@@ -26,7 +27,7 @@ type PlanEntryFormProps = {
   // Erro da API: texto geral e erros por campo (VALIDATION_ERROR).
   apiError: { message: string; fields: Record<string, string> } | null;
   cancelTo: string;
-  onSubmit: (input: PlanEntryInput) => void;
+  onSubmit: (input: PlanEntryInput, syncLinks: (recordId: string) => Promise<SyncRecordLinksResult>) => void;
 };
 
 // Registro de um plano (DEC-095): o dia, a hora opcional e uma resposta por pergunta. As respostas
@@ -48,9 +49,9 @@ export function PlanEntryForm({
   const [date, setDate] = useState(initial?.entryDate ?? initialDate);
   const [time, setTime] = useState(initial?.entryTime ?? '');
   const [answers, setAnswers] = useState<string[]>(() => questions.map((_, index) => initial?.answers[index] ?? ''));
-  const mentions = useRecordMentionDraft({ type: 'PLAN_ENTRY', id: sourceId, date, version: initial?.updatedAt });
+  const relatedLinks = useRecordLinkDraft({ type: 'PLAN_ENTRY', id: sourceId, date });
   const [errors, setErrors] = useState<Errors>({});
-  useUnsavedChanges([date, time, answers, mentions.changed]);
+  useUnsavedChanges([date, time, answers, relatedLinks.changed]);
   const lastStep = questions.length;
 
   const emptyAnswers = directLanguage
@@ -113,8 +114,7 @@ export function PlanEntryForm({
       }
       return;
     }
-    onSubmit({ entryDate: date, entryTime: time || null, answers: answers.map((answer) => answer.trim()),
-      mentions: mentions.payload(Object.fromEntries(answers.map((answer, index) => [`answer:${index}`, answer]))) });
+    onSubmit({ entryDate: date, entryTime: time || null, answers: answers.map((answer) => answer.trim()) }, relatedLinks.sync);
   }
 
   const fieldError = (key: string) => errors[key] ?? apiError?.fields[key];
@@ -169,8 +169,6 @@ export function PlanEntryForm({
             key={index}
             label={question}
             value={answers[index]}
-            mention={mentions.field(`answer:${index}`, answers[index] ?? '', (value) =>
-              setAnswers((current) => current.map((answer, i) => i === index ? value : answer)))}
             limit={ANSWER_MAX}
             onChange={(e) =>
               setAnswers((current) => current.map((answer, i) => (i === index ? e.target.value : answer)))
@@ -184,6 +182,8 @@ export function PlanEntryForm({
           />
         ) : null,
       )}
+
+      {isLastStep && <RecordLinksField draft={relatedLinks} disabled={pending} />}
 
       <div className="flex flex-wrap gap-3">
         {isLastStep ? (

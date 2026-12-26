@@ -12,6 +12,7 @@ import { PrivacyConsentGate } from '../features/auth/privacy-consent';
 import { useSession } from '../features/auth/use-session';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
 import { useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
+import { PARTIAL_RECORD_LINKS_WARNING } from '../features/record-links/use-record-link-draft';
 import type { ActionsPageState } from './actions-page';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
@@ -77,7 +78,14 @@ export function NewActionPage() {
         pending={create.isPending}
         apiError={formError(create.error)}
         cancelTo="/acao"
-        onSubmit={(input) => create.mutate(input, { onSuccess: (action) => back(action, 'Ação salva.') })}
+        onSubmit={(input, syncLinks) =>
+          create.mutate(input, {
+            onSuccess: async (action) => {
+              const { failed } = await syncLinks(action.id);
+              back(action, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Ação salva.');
+            },
+          })
+        }
       />
     </Frame>
   );
@@ -154,13 +162,16 @@ export function EditActionPage() {
         pending={update.isPending || correct.isPending}
         apiError={formError(evaluated ? correct.error : update.error)}
         cancelTo="/acao"
-        onSubmit={(input) => {
+        onSubmit={(input, syncLinks) => {
           const { actionDate, name, category, expectation } = input;
           const fields = { actionDate, name, category, expectation };
-          const onSuccess = (saved: Action) => back(saved, 'Alterações salvas.');
+          const onSuccess = async (saved: Action) => {
+            const { failed } = await syncLinks(saved.id);
+            back(saved, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Alterações salvas.');
+          };
           if (input.status === 'AVALIADA') {
-            const { pleasure, achievement, observation, mentions } = input;
-            correct.mutate({ id, input: { ...fields, pleasure, achievement, observation, mentions } }, { onSuccess });
+            const { pleasure, achievement, observation } = input;
+            correct.mutate({ id, input: { ...fields, pleasure, achievement, observation } }, { onSuccess });
             return;
           }
           update.mutate({ id, input: fields }, { onSuccess });

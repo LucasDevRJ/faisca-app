@@ -10,6 +10,7 @@ import { TaskCard } from '../features/tasks/task-card';
 import { TaskDialog, TaskResponseDialog } from '../features/tasks/task-form';
 import type { Task } from '../features/tasks/tasks-api';
 import { useTasks, useCreateTask, useUpdateTask, useDeleteTask, useRespondTask } from '../features/tasks/use-tasks';
+import { PARTIAL_RECORD_LINKS_WARNING } from '../features/record-links/use-record-link-draft';
 type Action = { kind: 'edit' | 'respond' | 'delete'; task: Task } | { kind: 'create' };
 export function TasksPage() {
   const user = useSession();
@@ -42,9 +43,9 @@ export function TasksPage() {
         </div> : task.responseEditable ? <Button variant="secondary" className="self-start" onClick={() => open({ kind: 'respond', task })}>Editar resposta<span className="sr-only"> {task.title ?? ''}</span></Button> : <p className="text-sm text-muted">Resposta final, guardada para o seu histórico.</p>}
       </TaskCard>)}</div>
     </>}
-    {!blocked && action?.kind === 'create' && <TaskDialog pending={create.isPending} error={create.error} onClose={close} onSubmit={(input) => create.mutate(input, { onSuccess: () => done('Tarefa salva.') })} />}
-    {!blocked && action?.kind === 'edit' && <TaskDialog task={action.task} pending={update.isPending} error={update.error} onClose={close} onSubmit={(input) => update.mutate({ id: action.task.id, input }, { onSuccess: () => done('Tarefa salva.') })} />}
-    {!blocked && action?.kind === 'respond' && <TaskResponseDialog task={action.task} pending={respond.isPending} error={respond.error} onClose={close} onSubmit={(input) => respond.mutate({ id: action.task.id, input }, { onSuccess: () => done('Resposta salva.') })} />}
+    {!blocked && action?.kind === 'create' && <TaskDialog pending={create.isPending} error={create.error} onClose={close} onSubmit={(input, syncLinks) => create.mutate(input, { onSuccess: async (saved) => { const { failed } = await syncLinks(saved.id); done(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Tarefa salva.'); } })} />}
+    {!blocked && action?.kind === 'edit' && <TaskDialog task={action.task} pending={update.isPending} error={update.error} onClose={close} onSubmit={(input, syncLinks) => update.mutate({ id: action.task.id, input }, { onSuccess: async (saved) => { const { failed } = await syncLinks(saved.id); done(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Tarefa salva.'); } })} />}
+    {!blocked && action?.kind === 'respond' && <TaskResponseDialog task={action.task} pending={respond.isPending} error={respond.error} onClose={close} onSubmit={(input, syncLinks) => respond.mutate({ id: action.task.id, input }, { onSuccess: async (saved) => { const { failed } = await syncLinks(saved.id); done(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Resposta salva.'); } })} />}
     {!blocked && action?.kind === 'delete' && <Dialog title="Apagar esta tarefa?" onClose={close}>
       <DialogForm error={remove.error ? getApiError(remove.error).message : null} onSubmit={(e) => { e.preventDefault(); remove.mutate(action.task.id, { onSuccess: () => done('Tarefa apagada.') }); }}>
         <p>Esta tarefa ainda não tem resposta. Não dá para desfazer.</p>
