@@ -4524,7 +4524,7 @@ difícil de entender.
   (por exemplo, se o registro de destino tiver sido apagado no meio tempo), o registro permanece
   salvo e o paciente recebe um aviso para ajustar as relações diretamente no cartão.
 
-## DEC-196 — Imagens e GIFs visíveis por padrão com aviso de conteúdo sensível (26/12/2026)
+## DEC-197 — Imagens e GIFs visíveis por padrão com aviso de conteúdo sensível (26/12/2026)
 
 - **Decisão:** revê a exibição dos anexos de Pensamentos e Episódios de tensão (DEC-192):
   - **Visível por padrão:** quando o aviso não está ligado (`sensitive = false`), a imagem (ou a

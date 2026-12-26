@@ -242,7 +242,7 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   de vocalizar ao longo da semana, com os dias de consulta marcados.
 - Usar os episódios exige ter aceitado uma versão do aviso de privacidade que os cite.
 
-## Imagens e GIFs de Pensamentos e Tensão (#513, DEC-192, DEC-196)
+## Imagens e GIFs de Pensamentos e Tensão (#513, DEC-192, DEC-197)
 
 - Um anexo opcional por registro, independente dos links: JPEG, PNG, WebP ou GIF, até 20 MB,
   com legenda opcional de até 120 caracteres. O GIF tem até 60 segundos, sem som.
@@ -253,7 +253,7 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   estática e MP4 privado, convertido pela fila existente. Por padrão, a imagem (ou a primeira imagem
   estática do GIF) aparece diretamente no cartão (`loading="lazy"`); a reprodução do GIF continua
   manual (botão **Abrir reprodutor do GIF**) e imagem estática com movimentos desligados.
-- **Aviso de conteúdo sensível** (DEC-196, mesmo desenho da DEC-181): opcional e desligado por
+- **Aviso de conteúdo sensível** (DEC-197, mesmo desenho da DEC-181): opcional e desligado por
   padrão. Ao anexar, a pessoa pode marcar **Pôr aviso de conteúdo sensível** e informar um **motivo**
   opcional de até 100 caracteres (com as mesmas sugestões tocáveis dos links). Com o aviso ligado,
   a imagem/GIF e a legenda ficam escondidos (sem carregar `/image` nem `/play`) atrás do cartão de

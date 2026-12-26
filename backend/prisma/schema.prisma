@@ -999,7 +999,7 @@ model RecordAttachment {
   thoughtRecordId  String?  @unique @db.Uuid
   tensionEpisodeId String?  @unique @db.Uuid
   caption          String   @default("") @db.VarChar(120)
-  // Aviso de conteúdo sensível opcional do anexo (DEC-196, mesmo desenho da DEC-181).
+  // Aviso de conteúdo sensível opcional do anexo (DEC-197, mesmo desenho da DEC-181).
   sensitive        Boolean  @default(false)
   sensitiveReason  String?  @db.VarChar(100)
   image            Bytes

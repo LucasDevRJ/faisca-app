@@ -91,7 +91,7 @@ describe.each(['thought', 'tension'] as const)('anexo de %s', (target) => {
     expect((await reader.get(remote + '/image')).status).toBe(403);
   });
 
-  it('grava e valida aviso de conteúdo sensível e motivo opcional (DEC-196)', async () => {
+  it('grava e valida aviso de conteúdo sensível e motivo opcional (DEC-197)', async () => {
     const { patient, url, owner } = await scenario(target);
     const professional = await createConfirmedUser({ email: 'profissional-sensivel@faisca.test', patient: false, therapist: true, privacyVersion: version });
     const reader = await login(professional.email);
