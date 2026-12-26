@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isKeyRing } from '../lib/encrypted-text.js';
 
 // Só as variáveis usadas até agora. VAPID entra aqui na etapa dos lembretes,
 // para a API não exigir segredo que ainda não usa.
@@ -90,6 +91,12 @@ const envSchema = z.object({
   // Issue #183 / #400 / DEC-155: contas da equipe autorizadas ao mural da equipe e suporte; exige 2FA.
   TEAM_SUPPORT_EMAILS: z.string().default(''),
   PRACTICE_ACCESS_EMAILS: z.string().default(''),
+  // Registros de sessão do Consultório (DEC-193): psicólogas com a área aberta, separadas por vírgula.
+  // Vazia, a área fica fechada para todo mundo.
+  PRACTICE_NOTES_EMAILS: z.string().default(''),
+  // Chaves que cifram esses registros, separadas por vírgula: a primeira grava e todas leem. Sem ela
+  // (ou com o placeholder do .env.example), a área responde 503 e nada é gravado em texto aberto.
+  PRACTICE_NOTES_KEYS: z.string().refine(isKeyRing).optional(),
   // Issue #332 / DEC-142: destino das mensagens do formulário "Fale com a equipe" (Zoho Mail, DEC-093).
   SUPPORT_EMAIL: z.email().default('suporte@minhafaisca.com.br'),
   ACTION_VIDEOS_ENABLED: z.enum(['true', 'false']).default('false'),
@@ -129,6 +136,9 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
 
   if (!normalized.TWO_FACTOR_SECRET || normalized.TWO_FACTOR_SECRET.startsWith('CHANGE_ME')) {
     normalized.TWO_FACTOR_SECRET = undefined;
+  }
+  if (!normalized.PRACTICE_NOTES_KEYS || normalized.PRACTICE_NOTES_KEYS.startsWith('CHANGE_ME')) {
+    normalized.PRACTICE_NOTES_KEYS = undefined;
   }
 
   const result = envSchema.safeParse(normalized);
