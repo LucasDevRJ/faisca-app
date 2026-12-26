@@ -19,6 +19,7 @@ import { useAccessibility } from '../profile/use-profile';
 import {
   subscribeCurrentDevice,
   TIME_SLOTS,
+  type AppointmentReminderTiming,
   type PushInfo,
   type ReminderChannel,
   type ReminderSettings,
@@ -239,6 +240,51 @@ function TimeSelect({
   );
 }
 
+const APPOINTMENT_TIMING_OPTIONS: Array<{ value: AppointmentReminderTiming; label: string }> = [
+  { value: 'VESPERA', label: 'Na véspera (1 dia antes)' },
+  { value: 'DUAS_HORAS', label: '2 horas antes' },
+  { value: 'AMBOS', label: 'Na véspera e 2 horas antes' },
+];
+
+function AppointmentTimingSelect({
+  value,
+  onChange,
+  disabled,
+  error,
+}: {
+  value: AppointmentReminderTiming;
+  onChange: (value: AppointmentReminderTiming) => void;
+  disabled?: boolean;
+  error?: string;
+}) {
+  const id = useId();
+  const errorId = `${id}-error`;
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        Quando avisar
+      </label>
+      <select
+        id={id}
+        value={value}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        onChange={(e) => onChange(e.target.value as AppointmentReminderTiming)}
+        className={`min-h-11 sm:w-72 ${fieldClasses} disabled:cursor-not-allowed disabled:opacity-60`}
+      >
+        {APPOINTMENT_TIMING_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {error && <FieldError id={errorId}>{error}</FieldError>}
+    </div>
+  );
+}
+
 function RemindersForm({ initial, push }: { initial: ReminderSettings; push: PushInfo }) {
   const { directLanguage } = useAccessibility();
   const queryClient = useQueryClient();
@@ -249,6 +295,8 @@ function RemindersForm({ initial, push }: { initial: ReminderSettings; push: Pus
   const [morningTime, setMorningTime] = useState(initial.morningTime);
   const [eveningEnabled, setEveningEnabled] = useState(initial.eveningEnabled);
   const [eveningTime, setEveningTime] = useState(initial.eveningTime);
+  const [appointmentEnabled, setAppointmentEnabled] = useState(initial.appointmentEnabled);
+  const [appointmentTiming, setAppointmentTiming] = useState<AppointmentReminderTiming>(initial.appointmentTiming);
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(initial.quietHoursEnabled);
   const [quietStart, setQuietStart] = useState(initial.quietStart);
   const [quietEnd, setQuietEnd] = useState(initial.quietEnd);
@@ -313,6 +361,8 @@ function RemindersForm({ initial, push }: { initial: ReminderSettings; push: Pus
         morningTime,
         eveningEnabled,
         eveningTime,
+        appointmentEnabled,
+        appointmentTiming,
         quietHoursEnabled,
         quietStart,
         quietEnd,
@@ -336,8 +386,8 @@ function RemindersForm({ initial, push }: { initial: ReminderSettings; push: Pus
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <p className="text-muted">
         {directLanguage
-          ? 'Receba um lembrete quando houver atividades ou ações planejadas para o dia. O aviso nunca mostra o conteúdo dos seus registros.'
-          : 'Receba um aviso gentil quando tiver atividades ou ações planejadas para o dia. O texto nunca mostra o que você escreveu.'}
+          ? 'Receba um lembrete quando houver atividades, ações planejadas ou consultas agendadas. O aviso nunca mostra o conteúdo dos seus registros nem o nome da profissional.'
+          : 'Receba um aviso gentil quando tiver atividades, ações planejadas ou consultas marcadas. O texto nunca mostra o que você escreveu nem o nome da profissional.'}
       </p>
 
       {apiError && <Alert tone="attention">{apiError.message}</Alert>}
@@ -450,6 +500,39 @@ function RemindersForm({ initial, push }: { initial: ReminderSettings; push: Pus
                 setEveningTime(value);
               }}
               error={apiError?.fields.eveningTime}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-md border border-border bg-surface p-3">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={appointmentEnabled}
+              onChange={(e) => {
+                clearFeedback();
+                setAppointmentEnabled(e.target.checked);
+              }}
+              className="mt-0.5"
+            />
+            <span className="flex flex-col">
+              <span className="font-medium">Antes da consulta</span>
+              <span className="text-sm text-muted">
+                {directLanguage
+                  ? 'Avisa antes das consultas agendadas na sua agenda pessoal.'
+                  : 'Avisa antes das consultas da sua agenda pessoal (inclusive convites aceitos do Consultório).'}
+              </span>
+            </span>
+          </label>
+          <div className="pl-7">
+            <AppointmentTimingSelect
+              value={appointmentTiming}
+              disabled={!appointmentEnabled}
+              onChange={(value) => {
+                clearFeedback();
+                setAppointmentTiming(value);
+              }}
+              error={apiError?.fields.appointmentTiming}
             />
           </div>
         </div>

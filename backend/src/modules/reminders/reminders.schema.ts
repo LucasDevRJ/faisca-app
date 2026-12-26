@@ -8,6 +8,8 @@ export const quarterHourTimeSchema = z
     'Escolha um horário em intervalos de 15 minutos (ex.: 08:00, 08:15, 08:30, 08:45).',
   );
 
+export const appointmentReminderTimingSchema = z.enum(['VESPERA', 'DUAS_HORAS', 'AMBOS']);
+
 export const updateRemindersSchema = z
   .strictObject({
     channel: z.enum(['EMAIL', 'PUSH']),
@@ -15,6 +17,8 @@ export const updateRemindersSchema = z
     morningTime: quarterHourTimeSchema,
     eveningEnabled: z.boolean(),
     eveningTime: quarterHourTimeSchema,
+    appointmentEnabled: z.boolean().optional(),
+    appointmentTiming: appointmentReminderTimingSchema.optional(),
     quietHoursEnabled: z.boolean(),
     quietStart: quarterHourTimeSchema,
     quietEnd: quarterHourTimeSchema,

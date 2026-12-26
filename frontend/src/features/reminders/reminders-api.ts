@@ -1,6 +1,7 @@
 import { api } from '../../lib/api';
 
 export type ReminderChannel = 'EMAIL' | 'PUSH';
+export type AppointmentReminderTiming = 'VESPERA' | 'DUAS_HORAS' | 'AMBOS';
 
 export type ReminderSettings = {
   channel: ReminderChannel;
@@ -8,6 +9,8 @@ export type ReminderSettings = {
   morningTime: string;
   eveningEnabled: boolean;
   eveningTime: string;
+  appointmentEnabled: boolean;
+  appointmentTiming: AppointmentReminderTiming;
   quietHoursEnabled: boolean;
   quietStart: string;
   quietEnd: string;
@@ -33,6 +36,8 @@ export type UpdateRemindersInput = {
   morningTime: string;
   eveningEnabled: boolean;
   eveningTime: string;
+  appointmentEnabled: boolean;
+  appointmentTiming: AppointmentReminderTiming;
   quietHoursEnabled: boolean;
   quietStart: string;
   quietEnd: string;

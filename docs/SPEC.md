@@ -999,15 +999,16 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 
 ## Lembretes (somente perfil paciente)
 - Em Conta → Notificações, o paciente escolhe **um canal único** (DEC-089): **E-mail** (padrão) ou **Notificação no aparelho** (Web Push). Se o envio por notificação falhar ou não houver mais aparelho inscrito, o lembrete **cai automaticamente para o e-mail** e grava `lastFallbackAt` para avisar no app.
-- Existem dois tipos de lembrete, ligados por padrão para novos perfis de paciente (DEC-125),
-  cada um com liga/desliga e horário próprio. Contas existentes mantêm as escolhas anteriores:
+- Existem três tipos de lembrete, ligados por padrão para novos perfis de paciente (DEC-125, DEC-193),
+  cada um com liga/desliga próprio. Contas existentes mantêm as escolhas anteriores:
   - **Manhã** (padrão `08:00`): enviado se houver **Atividade `PLANEJADA`** ou **Ação `PLANEJADA`** para hoje.
   - **Noite** (padrão `20:00`): enviado se houver **Atividade `PLANEJADA` ou `PENDENTE`** ou **Ação `PLANEJADA`** com data até hoje.
-- **Horário de silêncio** (ligado por padrão, das `22:00` às `07:00`, ajustável): nenhum lembrete sai dentro desse intervalo; o que cairia nele aguarda e sai no fim do silêncio.
+  - **Antes da consulta** (padrão **Na véspera**, ajustável entre `Na véspera (1 dia antes)`, `2 horas antes` ou `Na véspera e 2 horas antes`, DEC-193): enviado antes de consultas `AGENDADA` da agenda pessoal do paciente — recorrentes, remarcadas ou avulsas, inclusive as aceitas por convite do Consultório (DEC-175). Consultas desmarcadas, dias em pausa da terapia e convites pendentes ou recusados não disparam lembrete; nenhum lembrete sai depois que a consulta já começou. Para consultas avulsas antigas sem horário, o aviso da véspera sai às `18:00` do dia anterior e o do dia sai às `08:00`.
+- **Horário de silêncio** (ligado por padrão, das `22:00` às `07:00`, ajustável): nenhum lembrete sai dentro desse intervalo; o que cairia nele aguarda e sai no fim do silêncio (no caso de consulta, somente se ela ainda não tiver começado).
 - **Pausar lembretes:** o paciente pode pausar os lembretes até uma data escolhida (de hoje até 1 ano à frente) ou retomar a qualquer momento; passada a data, os lembretes voltam sozinhos.
-- No máximo um envio por tipo por dia de referência (2 no total), garantido por `NotificationLog`.
-- Horários em intervalos de 15 minutos, no fuso America/Sao_Paulo.
-- O texto é sempre neutro (regra 3): nunca inclui nome de atividade, nome de ação, notas ou observações, e respeita o ajuste **Linguagem direta** (DEC-087).
+- No máximo um envio por tipo por dia de referência (`MANHA`, `NOITE`, `CONSULTA_VESPERA`, `CONSULTA_2H`), garantido por `NotificationLog`.
+- Horários de manhã, noite e silêncio em intervalos de 15 minutos, no fuso America/Sao_Paulo.
+- O texto é sempre neutro (regra 3): nunca inclui nome de atividade, nome de ação, nome ou tipo da profissional, motivo de remarcação, notas ou observações, e respeita o ajuste **Linguagem direta** (DEC-087).
 - Sair de um aparelho remove a inscrição de push daquela sessão; trocar a senha remove as dos outros aparelhos e mantém a do aparelho atual; "Sair de todos os aparelhos" remove todas (DEC-085, DEC-089).
 
 ## Privacidade (LGPD)

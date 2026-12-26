@@ -25,6 +25,8 @@ const baseSettings: ReminderSettings = {
   morningTime: '08:00',
   eveningEnabled: false,
   eveningTime: '20:00',
+  appointmentEnabled: false,
+  appointmentTiming: 'VESPERA',
   quietHoursEnabled: true,
   quietStart: '22:00',
   quietEnd: '07:00',
@@ -172,12 +174,17 @@ describe('Conta → Lembretes (paciente)', () => {
     expect(await within(section).findByRole('radio', { name: /E-mail/ })).toBeChecked();
     expect(within(section).getByRole('checkbox', { name: /De manhã/ })).not.toBeChecked();
     expect(within(section).getByRole('checkbox', { name: /À noite/ })).not.toBeChecked();
+    expect(within(section).getByRole('checkbox', { name: /Antes da consulta/ })).not.toBeChecked();
+    expect(within(section).getByLabelText('Quando avisar')).toBeDisabled();
     expect(within(section).getByRole('checkbox', { name: /Respeitar horário de silêncio/ })).toBeChecked();
 
     await user.click(within(section).getByRole('checkbox', { name: /De manhã/ }));
     await user.selectOptions(within(section).getByLabelText('Horário da manhã'), '08:30');
     await user.click(within(section).getByRole('checkbox', { name: /À noite/ }));
     await user.selectOptions(within(section).getByLabelText('Horário da noite'), '20:15');
+    await user.click(within(section).getByRole('checkbox', { name: /Antes da consulta/ }));
+    expect(within(section).getByLabelText('Quando avisar')).toBeEnabled();
+    await user.selectOptions(within(section).getByLabelText('Quando avisar'), 'AMBOS');
     await user.click(within(section).getByRole('button', { name: 'Salvar lembretes' }));
 
     await waitFor(() =>
@@ -188,6 +195,8 @@ describe('Conta → Lembretes (paciente)', () => {
           morningTime: '08:30',
           eveningEnabled: true,
           eveningTime: '20:15',
+          appointmentEnabled: true,
+          appointmentTiming: 'AMBOS',
           quietHoursEnabled: true,
           quietStart: '22:00',
           quietEnd: '07:00',
@@ -307,11 +316,14 @@ describe('Conta → Lembretes (paciente)', () => {
     const section = await screen.findByRole('region', { name: 'Lembretes' });
     expect(
       await within(section).findByText(
-        'Receba um lembrete quando houver atividades ou ações planejadas para o dia. O aviso nunca mostra o conteúdo dos seus registros.',
+        'Receba um lembrete quando houver atividades, ações planejadas ou consultas agendadas. O aviso nunca mostra o conteúdo dos seus registros nem o nome da profissional.',
       ),
     ).toBeInTheDocument();
     expect(
       within(section).getByText('Quando ainda houver atividade ou ação sem registro até hoje.'),
+    ).toBeInTheDocument();
+    expect(
+      within(section).getByText('Avisa antes das consultas agendadas na sua agenda pessoal.'),
     ).toBeInTheDocument();
     expect(within(section).getByText('Lembretes pausados até 20/12.')).toBeInTheDocument();
   });

@@ -489,7 +489,7 @@ model ThoughtRecord {
   readMarks         ReadMark[]
   sessionPriorities SessionPriority[]
 
-  attachment        RecordAttachment?
+  attachment RecordAttachment?
 
   @@index([userId, situationDate])
 }
@@ -548,7 +548,7 @@ model TensionEpisode {
   readMarks         ReadMark[]
   sessionPriorities SessionPriority[]
 
-  attachment        RecordAttachment?
+  attachment RecordAttachment?
 
   @@index([userId, episodeDate])
 }
@@ -994,17 +994,17 @@ model ActionPhoto {
 
 // Imagem estática ou primeira imagem do GIF, sempre regravada sem metadados.
 model RecordAttachment {
-  id String @id @default(uuid()) @db.Uuid
-  thoughtRecordId String? @unique @db.Uuid
-  tensionEpisodeId String? @unique @db.Uuid
-  caption String @default("") @db.VarChar(120)
-  image Bytes
-  isGif Boolean @default(false)
-  createdAt DateTime @default(now())
+  id               String   @id @default(uuid()) @db.Uuid
+  thoughtRecordId  String?  @unique @db.Uuid
+  tensionEpisodeId String?  @unique @db.Uuid
+  caption          String   @default("") @db.VarChar(120)
+  image            Bytes
+  isGif            Boolean  @default(false)
+  createdAt        DateTime @default(now())
 
-  thoughtRecord ThoughtRecord? @relation(fields: [thoughtRecordId], references: [id], onDelete: Cascade)
+  thoughtRecord  ThoughtRecord?  @relation(fields: [thoughtRecordId], references: [id], onDelete: Cascade)
   tensionEpisode TensionEpisode? @relation(fields: [tensionEpisodeId], references: [id], onDelete: Cascade)
-  video ActionVideo?
+  video          ActionVideo?
 }
 
 enum ActionVideoState {
@@ -1473,30 +1473,43 @@ enum ReminderChannel {
   PUSH
 }
 
-// Tipos de lembrete do paciente (SPEC, "Lembretes"; DEC-089).
+// Tipos de lembrete do paciente (SPEC, "Lembretes"; DEC-089, DEC-193).
 enum ReminderType {
   MANHA
   NOITE
+  CONSULTA_VESPERA
+  CONSULTA_2H
 }
 
-// Configuração dos lembretes do paciente (DEC-089, issue #32): canal único, manhã e noite em
-// intervalos de 15 minutos (CHECK no banco), horário de silêncio ajustável e pausa temporária.
+// Quando avisar o paciente antes de uma consulta da agenda pessoal (DEC-193, issue #503).
+enum AppointmentReminderTiming {
+  VESPERA
+  DUAS_HORAS
+  AMBOS
+}
+
+// Configuração dos lembretes do paciente (DEC-089, DEC-193, issues #32 e #503): canal único,
+// manhã e noite em intervalos de 15 minutos (CHECK no banco), lembrete antes da consulta,
+// horário de silêncio ajustável e pausa temporária.
 model ReminderSettings {
-  userId            String          @id @db.Uuid
-  channel           ReminderChannel @default(EMAIL)
-  morningEnabled    Boolean         @default(false)
-  morningTime       DateTime        @db.Time(0)
-  eveningEnabled    Boolean         @default(false)
-  eveningTime       DateTime        @db.Time(0)
-  quietHoursEnabled Boolean         @default(true)
-  quietStart        DateTime        @db.Time(0)
-  quietEnd          DateTime        @db.Time(0)
+  userId             String                    @id @db.Uuid
+  channel            ReminderChannel           @default(EMAIL)
+  morningEnabled     Boolean                   @default(false)
+  morningTime        DateTime                  @db.Time(0)
+  eveningEnabled     Boolean                   @default(false)
+  eveningTime        DateTime                  @db.Time(0)
+  // Lembrete neutro antes de consultas da agenda pessoal (DEC-193). Contas existentes ficam desligadas até ativar.
+  appointmentEnabled Boolean                   @default(false)
+  appointmentTiming  AppointmentReminderTiming @default(VESPERA)
+  quietHoursEnabled  Boolean                   @default(true)
+  quietStart         DateTime                  @db.Time(0)
+  quietEnd           DateTime                  @db.Time(0)
   // Até este dia (inclusive, no fuso America/Sao_Paulo), nenhum lembrete sai.
-  pausedUntil       DateTime?       @db.Date
+  pausedUntil        DateTime?                 @db.Date
   // Quando um lembrete escolhido como PUSH precisou cair para o e-mail (para avisar no app).
-  lastFallbackAt    DateTime?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  lastFallbackAt     DateTime?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -1770,8 +1783,8 @@ model RecordMention {
 
   link RecordLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
 
-  @@index([linkId])
   @@unique([sourceType, sourceId, field, order])
+  @@index([linkId])
 }
 
 // Referência opaca vinculada a uma profissional; o acesso é conferido a cada abertura (DEC-163).

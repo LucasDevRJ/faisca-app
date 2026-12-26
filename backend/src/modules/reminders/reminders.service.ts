@@ -1,4 +1,10 @@
-import { Prisma, type ReminderChannel, type ReminderSettings, type ReminderType } from '../../generated/prisma/client.js';
+import {
+  Prisma,
+  type AppointmentReminderTiming,
+  type ReminderChannel,
+  type ReminderSettings,
+  type ReminderType,
+} from '../../generated/prisma/client.js';
 import { AppError } from '../../errors/app-error.js';
 import {
   addDays,
@@ -14,7 +20,9 @@ import { logger } from '../../lib/logger.js';
 import type { Mailer } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
 import { isAllowedPushEndpoint, isValidPushKeys, type PushSender } from '../../lib/web-push.js';
-import { reminderEmail, reminderPushMessage } from './reminders.emails.js';
+import { loadAgenda } from '../appointments/appointments.service.js';
+import { sessionsBetween } from '../appointments/sessions.js';
+import { reminderEmail, reminderPushMessage, type ReminderMessageContext } from './reminders.emails.js';
 import type { PushSubscriptionInput, UpdateRemindersInput } from './reminders.schema.js';
 
 export const DEFAULT_REMINDER_SETTINGS = {
@@ -23,6 +31,8 @@ export const DEFAULT_REMINDER_SETTINGS = {
   morningTime: '08:00',
   eveningEnabled: false,
   eveningTime: '20:00',
+  appointmentEnabled: false,
+  appointmentTiming: 'VESPERA' as AppointmentReminderTiming,
   quietHoursEnabled: true,
   quietStart: '22:00',
   quietEnd: '07:00',
@@ -35,6 +45,8 @@ export function newPatientReminderSettings(userId: string) {
     userId,
     morningEnabled: true,
     eveningEnabled: true,
+    appointmentEnabled: true,
+    appointmentTiming: DEFAULT_REMINDER_SETTINGS.appointmentTiming,
     morningTime: timeOnlyToDate(DEFAULT_REMINDER_SETTINGS.morningTime),
     eveningTime: timeOnlyToDate(DEFAULT_REMINDER_SETTINGS.eveningTime),
     quietStart: timeOnlyToDate(DEFAULT_REMINDER_SETTINGS.quietStart),
@@ -44,6 +56,10 @@ export function newPatientReminderSettings(userId: string) {
 
 const MAX_PAUSE_DAYS_AHEAD = 365;
 const SCHEDULER_INTERVAL_MS = 5 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const UNTIMED_APPOINTMENT_EVE_TIME = '18:00';
+const UNTIMED_APPOINTMENT_DAY_TIME = '08:00';
 
 export type PublicReminderSettings = {
   channel: ReminderChannel;
@@ -51,6 +67,8 @@ export type PublicReminderSettings = {
   morningTime: string;
   eveningEnabled: boolean;
   eveningTime: string;
+  appointmentEnabled: boolean;
+  appointmentTiming: AppointmentReminderTiming;
   quietHoursEnabled: boolean;
   quietStart: string;
   quietEnd: string;
@@ -93,6 +111,8 @@ function toPublicSettings(row: ReminderSettings | null, today: string): PublicRe
     morningTime: dateToTimeOnly(row.morningTime),
     eveningEnabled: row.eveningEnabled,
     eveningTime: dateToTimeOnly(row.eveningTime),
+    appointmentEnabled: row.appointmentEnabled,
+    appointmentTiming: row.appointmentTiming,
     quietHoursEnabled: row.quietHoursEnabled,
     quietStart: dateToTimeOnly(row.quietStart),
     quietEnd: dateToTimeOnly(row.quietEnd),
@@ -100,6 +120,15 @@ function toPublicSettings(row: ReminderSettings | null, today: string): PublicRe
     pausedUntil: pausedUntil && pausedUntil >= today ? pausedUntil : null,
     lastFallbackAt: row.lastFallbackAt ? row.lastFallbackAt.toISOString() : null,
   };
+}
+
+function timeToMinutes(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours! * 60 + minutes!;
+}
+
+function sessionInstantMs(date: string, time: string): number {
+  return startOfDayInAppZone(date).getTime() + timeToMinutes(time) * 60_000;
 }
 
 export function createRemindersService(mailer: Mailer, pushSender: PushSender) {
@@ -168,6 +197,7 @@ export function createRemindersService(mailer: Mailer, pushSender: PushSender) {
     type: ReminderType,
     referenceDateStr: string,
     now: Date,
+    context?: ReminderMessageContext,
   ): Promise<boolean> {
     const referenceDate = dateOnlyToDate(referenceDateStr);
 
@@ -182,7 +212,10 @@ export function createRemindersService(mailer: Mailer, pushSender: PushSender) {
     });
     if (existingLog) return false;
 
-    if (!(await hasPendingItemsForReminder(user.id, type, referenceDateStr))) {
+    if (
+      (type === 'MANHA' || type === 'NOITE') &&
+      !(await hasPendingItemsForReminder(user.id, type, referenceDateStr))
+    ) {
       return false;
     }
 
@@ -218,7 +251,7 @@ export function createRemindersService(mailer: Mailer, pushSender: PushSender) {
         const expiredIds: string[] = [];
 
         if (pushSender.configured && subscriptions.length > 0) {
-          const message = reminderPushMessage(type, user.directLanguage);
+          const message = reminderPushMessage(type, user.directLanguage, context);
           const results = await Promise.all(
             subscriptions.map(async (sub) => ({
               id: sub.id,
@@ -255,6 +288,7 @@ export function createRemindersService(mailer: Mailer, pushSender: PushSender) {
           reminderEmail(user.email, user.name, type, {
             directLanguage: user.directLanguage,
             fallbackFromPush,
+            appointmentTime: context?.appointmentTime,
           }),
         );
       }
@@ -307,12 +341,24 @@ export function createRemindersService(mailer: Mailer, pushSender: PushSender) {
         }
       }
 
+      const existing =
+        input.appointmentEnabled === undefined || input.appointmentTiming === undefined
+          ? await prisma.reminderSettings.findUnique({
+              where: { userId },
+              select: { appointmentEnabled: true, appointmentTiming: true },
+            })
+          : null;
+
       const data = {
         channel: input.channel,
         morningEnabled: input.morningEnabled,
         morningTime: timeOnlyToDate(input.morningTime),
         eveningEnabled: input.eveningEnabled,
         eveningTime: timeOnlyToDate(input.eveningTime),
+        appointmentEnabled:
+          input.appointmentEnabled ?? existing?.appointmentEnabled ?? DEFAULT_REMINDER_SETTINGS.appointmentEnabled,
+        appointmentTiming:
+          input.appointmentTiming ?? existing?.appointmentTiming ?? DEFAULT_REMINDER_SETTINGS.appointmentTiming,
         quietHoursEnabled: input.quietHoursEnabled,
         quietStart: timeOnlyToDate(input.quietStart),
         quietEnd: timeOnlyToDate(input.quietEnd),
@@ -349,6 +395,8 @@ export function createRemindersService(mailer: Mailer, pushSender: PushSender) {
           morningTime: timeOnlyToDate(DEFAULT_REMINDER_SETTINGS.morningTime),
           eveningEnabled: DEFAULT_REMINDER_SETTINGS.eveningEnabled,
           eveningTime: timeOnlyToDate(DEFAULT_REMINDER_SETTINGS.eveningTime),
+          appointmentEnabled: DEFAULT_REMINDER_SETTINGS.appointmentEnabled,
+          appointmentTiming: DEFAULT_REMINDER_SETTINGS.appointmentTiming,
           quietHoursEnabled: DEFAULT_REMINDER_SETTINGS.quietHoursEnabled,
           quietStart: timeOnlyToDate(DEFAULT_REMINDER_SETTINGS.quietStart),
           quietEnd: timeOnlyToDate(DEFAULT_REMINDER_SETTINGS.quietEnd),
@@ -474,16 +522,18 @@ export function createRemindersService(mailer: Mailer, pushSender: PushSender) {
       await prisma.pushSubscription.deleteMany({ where: { id: existing.id, userId } });
     },
 
-    // Roda a cada 5 minutos (DEC-006, DEC-089) e avalia os lembretes pendentes no fuso America/Sao_Paulo.
+    // Roda a cada 5 minutos (DEC-006, DEC-089, DEC-193) e avalia os lembretes pendentes no fuso America/Sao_Paulo.
     async runDueReminders(now = new Date()): Promise<number> {
       const today = todayInAppZone(now);
       const yesterday = addDays(today, -1);
+      const tomorrow = addDays(today, 1);
       const startOfToday = startOfDayInAppZone(today);
       const nowTime = nowTimeInAppZone(now);
+      const nowMs = now.getTime();
 
       const activeSettings = await prisma.reminderSettings.findMany({
         where: {
-          OR: [{ morningEnabled: true }, { eveningEnabled: true }],
+          OR: [{ morningEnabled: true }, { eveningEnabled: true }, { appointmentEnabled: true }],
           user: {
             hasPatientProfile: true,
             emailConfirmedAt: { not: null },
@@ -534,6 +584,48 @@ export function createRemindersService(mailer: Mailer, pushSender: PushSender) {
         }
         if (row.eveningEnabled && nowTime >= eveningTime) {
           if (await dispatchReminder(row.user, row, 'NOITE', today, now)) sentCount++;
+        }
+
+        // Lembretes neutros antes das consultas da agenda pessoal (DEC-193, issue #503).
+        // Usa a mesma agenda pessoal do paciente (recorrentes, remarcadas e avulsas, inclusive
+        // convites aceitos do Consultório — DEC-175). Nunca dispara se a consulta já começou.
+        if (row.appointmentEnabled) {
+          const agenda = await loadAgenda(prisma, row.user.id);
+          const scheduled = sessionsBetween(agenda, today, tomorrow).filter(
+            (session) => session.status === 'AGENDADA',
+          );
+          const wantsEve = row.appointmentTiming === 'VESPERA' || row.appointmentTiming === 'AMBOS';
+          const wantsTwoHours = row.appointmentTiming === 'DUAS_HORAS' || row.appointmentTiming === 'AMBOS';
+
+          for (const session of scheduled) {
+            if (session.time) {
+              const startMs = sessionInstantMs(session.date, session.time);
+              if (nowMs >= startMs) continue;
+              const context = { appointmentTime: session.time };
+              if (wantsEve && nowMs >= startMs - DAY_MS) {
+                if (await dispatchReminder(row.user, row, 'CONSULTA_VESPERA', session.date, now, context)) {
+                  sentCount++;
+                }
+              }
+              if (wantsTwoHours && nowMs >= startMs - 2 * HOUR_MS) {
+                if (await dispatchReminder(row.user, row, 'CONSULTA_2H', session.date, now, context)) {
+                  sentCount++;
+                }
+              }
+            } else {
+              const context = { appointmentTime: null };
+              if (wantsEve && session.date === tomorrow && nowTime >= UNTIMED_APPOINTMENT_EVE_TIME) {
+                if (await dispatchReminder(row.user, row, 'CONSULTA_VESPERA', session.date, now, context)) {
+                  sentCount++;
+                }
+              }
+              if (wantsTwoHours && session.date === today && nowTime >= UNTIMED_APPOINTMENT_DAY_TIME) {
+                if (await dispatchReminder(row.user, row, 'CONSULTA_2H', session.date, now, context)) {
+                  sentCount++;
+                }
+              }
+            }
+          }
         }
       }
 

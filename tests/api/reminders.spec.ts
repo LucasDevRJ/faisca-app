@@ -61,6 +61,8 @@ test('paciente lê, configura, inscreve push, pausa e retoma lembretes; terapeut
     const initialBody = await initial.json();
     expect(initialBody.settings.channel).toBe('EMAIL');
     expect(initialBody.settings.morningEnabled).toBe(false);
+    expect(initialBody.settings.appointmentEnabled).toBe(false);
+    expect(initialBody.settings.appointmentTiming).toBe('VESPERA');
 
     // Inscreve aparelho de Web Push e muda o canal para PUSH:
     const sub = fakePushSubscription('https://fcm.googleapis.com/fcm/send/e2e-aparelho-1');
@@ -75,6 +77,8 @@ test('paciente lê, configura, inscreve push, pausa e retoma lembretes; terapeut
         morningTime: '08:30',
         eveningEnabled: true,
         eveningTime: '20:15',
+        appointmentEnabled: true,
+        appointmentTiming: 'AMBOS',
         quietHoursEnabled: true,
         quietStart: '22:00',
         quietEnd: '07:00',
@@ -87,6 +91,8 @@ test('paciente lê, configura, inscreve push, pausa e retoma lembretes; terapeut
       morningTime: '08:30',
       eveningEnabled: true,
       eveningTime: '20:15',
+      appointmentEnabled: true,
+      appointmentTiming: 'AMBOS',
     });
 
     // Pausa e retoma:
