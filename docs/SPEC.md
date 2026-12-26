@@ -242,7 +242,7 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   de vocalizar ao longo da semana, com os dias de consulta marcados.
 - Usar os episódios exige ter aceitado uma versão do aviso de privacidade que os cite.
 
-## Imagens e GIFs de Pensamentos e Tensão (#513, DEC-192)
+## Imagens e GIFs de Pensamentos e Tensão (#513, DEC-192, DEC-196)
 
 - Um anexo opcional por registro, independente dos links: JPEG, PNG, WebP ou GIF, até 20 MB,
   com legenda opcional de até 120 caracteres. O GIF tem até 60 segundos, sem som.
@@ -250,8 +250,16 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   anexo falhar, conserva o registro e permite nova tentativa no cartão enquanto estiver no prazo.
   Não copia anexos ao repetir um registro.
 - A imagem é regravada em WebP sem metadados e com até 2560 px; o GIF ganha primeira imagem
-  estática e MP4 privado, convertido pela fila existente. Nenhum arquivo é carregado antes de
-  Ver imagem ou Ver GIF; reprodução manual e imagem estática com movimentos desligados.
+  estática e MP4 privado, convertido pela fila existente. Por padrão, a imagem (ou a primeira imagem
+  estática do GIF) aparece diretamente no cartão (`loading="lazy"`); a reprodução do GIF continua
+  manual (botão **Abrir reprodutor do GIF**) e imagem estática com movimentos desligados.
+- **Aviso de conteúdo sensível** (DEC-196, mesmo desenho da DEC-181): opcional e desligado por
+  padrão. Ao anexar, a pessoa pode marcar **Pôr aviso de conteúdo sensível** e informar um **motivo**
+  opcional de até 100 caracteres (com as mesmas sugestões tocáveis dos links). Com o aviso ligado,
+  a imagem/GIF e a legenda ficam escondidos (sem carregar `/image` nem `/play`) atrás do cartão de
+  aviso com o motivo, o tipo (**Imagem** ou **GIF**) e o botão **Ver mesmo assim** (e **Ocultar de
+  novo** depois); a revelação vale só para aquela visita, não é gravada nem avisada, também na visão
+  da profissional. Motivo sem aviso ou acima de 100 caracteres retorna **400**.
 - Inclusão e remoção apenas pelo dono no dia da criação (São Paulo), rechecado na transação.
   Uma reserva de GIF que falhou pode ser descartada mesmo depois do prazo. Limite compartilhado de
   300 fotos e anexos por conta; uma reserva de GIF ou vídeo em andamento.

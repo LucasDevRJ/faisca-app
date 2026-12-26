@@ -12,12 +12,21 @@ function logged(value: object) {
 }
 
 describe('logger: redact (regra 7)', () => {
-  it('não grava anexos, imagens nem legendas', () => {
+  it('não grava anexos, imagens, legendas nem aviso sensível', () => {
     const output = logged({
-      attachment: { caption: 'Legenda fictícia' }, picture: { image: 'bytes fictícios' },
-      req: { headers: { 'x-attachment-caption': 'Texto fictício' } },
+      attachment: { caption: 'Legenda fictícia', sensitive: true, sensitiveReason: 'Motivo fictício' },
+      picture: { image: 'bytes fictícios' },
+      req: {
+        headers: {
+          'x-attachment-caption': 'Texto fictício',
+          'x-attachment-sensitive': 'true',
+          'x-attachment-sensitive-reason': 'Gatilho%20ficticio',
+        },
+      },
     });
-    for (const value of ['Legenda fictícia', 'bytes fictícios', 'Texto fictício']) expect(output).not.toContain(value);
+    for (const value of ['Legenda fictícia', 'Motivo fictício', 'bytes fictícios', 'Texto fictício', 'Gatilho%20ficticio']) {
+      expect(output).not.toContain(value);
+    }
   });
   it('não grava nome, valores e datas do financeiro, nem nas listas e somas', () => {
     const output = logged({

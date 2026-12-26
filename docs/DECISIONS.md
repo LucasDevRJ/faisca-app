@@ -4475,3 +4475,33 @@ continuam passando pelo `revisor-regras` e pelo `revisor-seguranca` antes do PR.
 - **Limite conhecido:** se o registro principal for salvo e alguma chamada de ligação falhar
   (por exemplo, se o registro de destino tiver sido apagado no meio tempo), o registro permanece
   salvo e o paciente recebe um aviso para ajustar as relações diretamente no cartão.
+
+## DEC-196 — Imagens e GIFs visíveis por padrão com aviso de conteúdo sensível (26/12/2026)
+
+- **Decisão:** revê a exibição dos anexos de Pensamentos e Episódios de tensão (DEC-192):
+  - **Visível por padrão:** quando o aviso não está ligado (`sensitive = false`), a imagem (ou a
+    primeira imagem estática do GIF) é exibida diretamente no cartão do registro com
+    `loading="lazy"`. A reprodução do GIF continua manual (**Abrir reprodutor do GIF**) e
+    desabilitada com redução de movimento.
+  - **Aviso de conteúdo sensível opcional:** reaproveita o mesmo desenho dos links (DEC-181). Ao
+    anexar uma imagem ou GIF, a pessoa pode marcar **Pôr aviso de conteúdo sensível** (desligado por
+    padrão) e escrever um **motivo** opcional de até 100 caracteres (com as mesmas sugestões
+    tocáveis). Quando ligado, a imagem/GIF e a legenda ficam escondidos — sem requisitar `/image`
+    nem `/play` — até alguém tocar em **Ver mesmo assim** (com **Ocultar de novo** depois). A
+    revelação vale só para aquela visita, sem gravar nem avisar, tanto para o paciente quanto para
+    a profissional.
+  - **Banco e API:** colunas novas `sensitive` (booleano, padrão `false`) e `sensitiveReason`
+    (`VARCHAR(100)`, opcional) em `RecordAttachment`, com `CHECK` garantindo que o motivo só exista
+    quando `sensitive = true` e com 1 a 100 caracteres. No `POST .../attachment`, os cabeçalhos
+    opcionais `X-Attachment-Sensitive` e `X-Attachment-Sensitive-Reason` passam pela mesma
+    normalização da DEC-181; motivo sem aviso ou acima de 100 caracteres retorna **400**. Os novos
+    cabeçalhos entram no `redact` do logger (regra 7). Anexos enviados antes desta mudança ficam
+    visíveis por padrão (`sensitive = false`).
+  - **Sem nova versão do aviso de privacidade:** o aviso e o motivo são metadados curtos dentro da
+    área de anexos que a pessoa já aceitou (mesmo critério da DEC-181).
+- **Motivo:** exigir um clique em "Ver imagem" para toda foto criava atrito desnecessário em
+  registros cotidianos e passava a impressão de conteúdo pesado quando não havia. Deixar a imagem
+  visível por padrão e oferecer o aviso sensível sob escolha da pessoa alinha os anexos às fotos
+  de Atividades/Ação e aos links com aviso da DEC-181.
+- **Limite conhecido:** o aviso é escolhido no momento de anexar; para mudar depois de enviado no
+  mesmo dia, a pessoa remove e envia novamente.

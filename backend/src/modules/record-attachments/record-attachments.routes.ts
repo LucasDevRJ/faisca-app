@@ -3,6 +3,7 @@ import { pipeline } from 'node:stream/promises';
 import { z } from 'zod';
 import { AppError } from '../../errors/app-error.js';
 import type { ActionVideoProcessingStore } from '../../lib/action-video-processing.js';
+import { externalLinkSensitiveReasonSchema } from '../../lib/external-video.js';
 import { createPhotoUploadLimit, PHOTO_CONTENT_TYPES, PHOTO_MAX_BYTES, sendPhoto } from '../../lib/photos.js';
 import { requireAuth, getAuthUser } from '../../middlewares/require-auth.js';
 import { requirePatient } from '../../middlewares/require-patient.js';
@@ -101,7 +102,26 @@ export function createRecordAttachmentRoutes(storage: ActionVideoProcessingStore
         } catch {
           throw new AppError(400, 'INVALID_CAPTION', 'A legenda pode ter até 120 caracteres.');
         }
-        res.status(isGif ? 202 : 201).json(await service.upload(getOwner(req), idSchema.parse(req.params.id), req.body, isGif, caption));
+        const rawSensitive = req.header('X-Attachment-Sensitive')?.trim().toLowerCase();
+        if (rawSensitive !== undefined && rawSensitive !== '' && rawSensitive !== 'true' && rawSensitive !== 'false') {
+          throw new AppError(400, 'INVALID_SENSITIVE_WARNING', 'Diga se o anexo tem aviso de conteúdo sensível.');
+        }
+        const sensitive = rawSensitive === 'true';
+        let sensitiveReason: string | null = null;
+        const rawReason = req.header('X-Attachment-Sensitive-Reason');
+        if (rawReason !== undefined && rawReason !== '') {
+          try {
+            const decoded = decodeURIComponent(rawReason);
+            if (decoded.includes('\0')) throw new Error('null byte');
+            sensitiveReason = externalLinkSensitiveReasonSchema.parse(decoded);
+          } catch {
+            throw new AppError(400, 'INVALID_SENSITIVE_REASON', 'O motivo pode ter até 100 caracteres.');
+          }
+        }
+        if (sensitiveReason && !sensitive) {
+          throw new AppError(400, 'INVALID_SENSITIVE_WARNING', 'Para explicar o motivo, marque o aviso de conteúdo sensível.');
+        }
+        res.status(isGif ? 202 : 201).json(await service.upload(getOwner(req), idSchema.parse(req.params.id), req.body, isGif, caption, sensitive, sensitiveReason));
       } finally {
         (res.locals.releaseAttachmentUpload as () => void)();
       }
