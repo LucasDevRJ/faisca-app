@@ -14,16 +14,21 @@ import { needsPrivacyConsent } from '../features/thought-records/use-thought-rec
 import { useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 import { PARTIAL_RECORD_LINKS_WARNING } from '../features/record-links/use-record-link-draft';
 import type { ActionsPageState } from './actions-page';
+import { playSaveFeedback } from '../features/sounds/save-sound';
+import { useSaveSoundUnlock } from '../features/sounds/use-save-sound-unlock';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
 
 // Volta para o ciclo do dia da ação, com o aviso de que deu certo (DEC-050).
 function useBackToPeriod() {
   const navigate = useNavigateWithoutAsking();
-  return (action: Action, notice: string) => {
+  const { data: user } = useSession();
+  useSaveSoundUnlock();
+  return (action: Action, notice: string, confirm = false) => {
     const search = action.actionDate === todayInAppZone() ? '' : `?ciclo=${action.actionDate}`;
-    const state: ActionsPageState = { notice };
+    const state: ActionsPageState = { notice, ...(confirm && { savedId: action.id }) };
     navigate(`/acao${search}`, { state });
+    if (confirm && user) playSaveFeedback(user.id, 'record');
   };
 }
 
@@ -82,7 +87,7 @@ export function NewActionPage() {
           create.mutate(input, {
             onSuccess: async (action) => {
               const { failed } = await syncLinks(action.id);
-              back(action, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Ação salva.');
+              back(action, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Ação salva.', failed === 0 && action.status === 'AVALIADA');
             },
           })
         }

@@ -17,6 +17,8 @@ import { needsPrivacyConsent } from '../features/thought-records/use-thought-rec
 import { useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 import type { TensionPageState } from './tension-page';
 import { useAttachmentSave } from '../features/record-attachments/use-attachment-save';
+import { playSaveFeedback } from '../features/sounds/save-sound';
+import { useSaveSoundUnlock } from '../features/sounds/use-save-sound-unlock';
 import { parseExternalLink } from '../features/external-videos/external-video';
 import { PARTIAL_RECORD_LINKS_WARNING } from '../features/record-links/use-record-link-draft';
 
@@ -25,11 +27,14 @@ const backLinkClass = 'self-start font-medium text-primary-text underline underl
 // Volta para o período do dia do episódio, com o aviso de que deu certo.
 function useBackToWeek() {
   const navigate = useNavigateWithoutAsking();
-  return (episode: TensionEpisode, notice: string) => {
+  const { data: user } = useSession();
+  useSaveSoundUnlock();
+  return (episode: TensionEpisode, notice: string, complete = true, detail?: string) => {
     // O ciclo do dia registrado (DEC-050); sem agenda, a tela mostra a semana dele.
     const search = episode.episodeDate === todayInAppZone() ? '' : `?ciclo=${episode.episodeDate}`;
-    const state: TensionPageState = { notice };
+    const state: TensionPageState = { notice, ...(complete && { savedId: episode.id, savedDetail: detail }) };
     navigate(`/tensao${search}`, { state });
+    if (complete && user) playSaveFeedback(user.id, 'record');
   };
 }
 
@@ -94,7 +99,7 @@ export function NewTensionEpisodePage() {
             {
               onSuccess: async (episode) => {
                 const { failed } = await syncLinks(episode.id);
-                await finish(episode, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Registro salvo.');
+                await finish(episode, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Registro salvo.', failed === 0);
               },
             },
           )
@@ -171,7 +176,7 @@ export function EditTensionEpisodePage() {
             {
               onSuccess: async (saved) => {
                 const { failed } = await syncLinks(saved.id);
-                await finish(saved, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Alterações salvas.');
+                await finish(saved, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Alterações salvas.', failed === 0);
               },
             },
           )

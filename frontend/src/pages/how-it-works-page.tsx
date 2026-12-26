@@ -184,6 +184,13 @@ export function HowItWorksPage() {
           que ordem, além de começar com o gráfico recolhido. Essas escolhas ficam salvas neste navegador.
         </p>
         <p>Em <strong>Cor de destaque</strong>, experimente uma cor para botões e links ou restaure a cor da paleta.</p>
+        <p id="som-ao-salvar">
+          Ao salvar um pensamento, episódio de tensão, atividade ou Ação finalizada, um ✓ discreto aparece no cartão
+          guardado. Isso também vale quando algo não aconteceu ou você registra diretamente em <strong>Já fiz</strong>.
+          Em <strong>Conta → Acessibilidade → Sons e vibração</strong>, escolha se quer ouvir um som suave ao salvar ou
+          sentir uma vibração, quando disponível. Ambos começam desligados e valem para este aparelho. Com
+          <strong> Menos movimento</strong>, o ✓ aparece pronto, sem animação; o som tem sua própria preferência.
+        </p>
       </Section>
 
       <Section id="vinculo" title="Vínculo e privacidade">

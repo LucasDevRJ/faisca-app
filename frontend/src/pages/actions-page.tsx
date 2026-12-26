@@ -22,12 +22,13 @@ import { daysInRange } from '../features/therapist/period';
 import { SavedFeedback } from '../components/ui/saved-feedback';
 import { playSaveFeedback } from '../features/sounds/save-sound';
 import { useSaveSoundUnlock } from '../features/sounds/use-save-sound-unlock';
+import { useSavedRecordId, type SavedRecordPageState } from '../features/sounds/use-saved-record-id';
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
 import { ListLoading } from '../components/ui/list-loading';
 import { EmptyState } from '../components/ui/empty-state';
 
 // Aviso vindo de outra página (ex.: "Ação salva."), por navigate(..., { state }).
-export type ActionsPageState = { notice?: string } | null;
+export type ActionsPageState = SavedRecordPageState;
 
 type OpenDialog = { kind: ActionCardAction; action: Action } | null;
 
@@ -97,7 +98,7 @@ export function ActionsPage() {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [notice, setNotice] = useState<string | null>((location.state as ActionsPageState)?.notice ?? null);
   // Ação que a pessoa acabou de avaliar: o cartão dela ganha o retorno calmo (issue #93).
-  const [savedId, setSavedId] = useState<string | null>(null);
+  const [savedId, setSavedId] = useSavedRecordId();
   useSaveSoundUnlock();
 
   const consented = Boolean(user?.privacyAreas.actions);
@@ -176,7 +177,7 @@ export function ActionsPage() {
           </p>
         )}
 
-        {notice && <Alert>{notice}</Alert>}
+        {notice && <Alert announce={!savedId}>{notice}</Alert>}
 
         {period && inCycle && list.isSuccess && <CycleGoal actions={actions} range={range} />}
 
@@ -259,7 +260,13 @@ export function ActionsPage() {
         />
       )}
       {dialog?.kind === 'notDone' && (
-        <NotDoneActionDialog action={dialog.action} onClose={() => setDialog(null)} onDone={done} />
+        <NotDoneActionDialog action={dialog.action} onClose={() => setDialog(null)} onDone={(message) => {
+          done(message);
+          if (!message) {
+            setSavedId(dialog.action.id);
+            if (user) playSaveFeedback(user.id, 'record');
+          }
+        }} />
       )}
       {dialog?.kind === 'delete' && (
         <DeleteActionDialog action={dialog.action} onClose={() => setDialog(null)} onDone={done} />

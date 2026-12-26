@@ -22,9 +22,11 @@ import { useDeleteTensionEpisode, useRangeTensionEpisodes } from '../features/te
 import { needsPrivacyConsent } from '../features/thought-records/use-thought-records';
 import { ListLoading } from '../components/ui/list-loading';
 import { EmptyState } from '../components/ui/empty-state';
+import { SavedFeedback } from '../components/ui/saved-feedback';
+import { useSavedRecordId, type SavedRecordPageState } from '../features/sounds/use-saved-record-id';
 
 // Aviso vindo de outra página (ex.: "Registro salvo."), por navigate(..., { state }).
-export type TensionPageState = { notice?: string } | null;
+export type TensionPageState = SavedRecordPageState;
 
 // "Tensão": os Episódios de tensão do paciente (SPEC, "Episódios de tensão"; DEC-043).
 // O período (ciclo da consulta ou semana) fica na URL, como em /registros (DEC-050).
@@ -33,6 +35,7 @@ export function TensionPage() {
   const location = useLocation();
   const [toDelete, setToDelete] = useState<TensionEpisode | null>(null);
   const [notice, setNotice] = useState<string | null>((location.state as TensionPageState)?.notice ?? null);
+  const [savedId, setSavedId] = useSavedRecordId();
 
   const consented = Boolean(user?.privacyAreas.tensionEpisodes);
   const today = todayInAppZone();
@@ -108,7 +111,7 @@ export function TensionPage() {
           </p>
         )}
 
-        {notice && <Alert>{notice}</Alert>}
+        {notice && <Alert announce={!savedId}>{notice}</Alert>}
 
         {period && week.isPending && (
           <ListLoading />
@@ -150,14 +153,16 @@ export function TensionPage() {
                     {episodes
                       .filter((e) => e.episodeDate === day)
                       .map((episode) => (
-                        <TensionEpisodeCard
-                          key={episode.id}
-                          episode={episode}
-                          onDelete={(e) => {
-                            setNotice(null);
-                            setToDelete(e);
-                          }}
-                        />
+                        <SavedFeedback key={episode.id} saved={savedId === episode.id} detail={savedId === episode.id ? (location.state as TensionPageState)?.savedDetail : undefined}>
+                          <TensionEpisodeCard
+                            episode={episode}
+                            onDelete={(e) => {
+                              setNotice(null);
+                              setSavedId(null);
+                              setToDelete(e);
+                            }}
+                          />
+                        </SavedFeedback>
                       ))}
                   </div>
                 </li>

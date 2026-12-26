@@ -38,6 +38,8 @@ import {
 import { useNavigateWithoutAsking, useReportUnsaved, useUnsavedChanges } from '../features/unsaved-changes/unsaved-changes-context';
 import type { ThoughtsPageState } from './thoughts-page';
 import { useAttachmentSave } from '../features/record-attachments/use-attachment-save';
+import { playSaveFeedback } from '../features/sounds/save-sound';
+import { useSaveSoundUnlock } from '../features/sounds/use-save-sound-unlock';
 import { parseExternalLink } from '../features/external-videos/external-video';
 
 const backLinkClass = 'self-start font-medium text-primary-text underline underline-offset-4';
@@ -45,11 +47,14 @@ const backLinkClass = 'self-start font-medium text-primary-text underline underl
 // Volta para o período do dia da situação, com o aviso de que deu certo.
 function useBackToWeek() {
   const navigate = useNavigateWithoutAsking();
-  return (record: ThoughtRecord, notice: string) => {
+  const { data: user } = useSession();
+  useSaveSoundUnlock();
+  return (record: ThoughtRecord, notice: string, complete = true, detail?: string) => {
     // O ciclo do dia registrado (DEC-050); sem agenda, a tela mostra a semana dele.
     const search = record.situationDate === todayInAppZone() ? '' : `?ciclo=${record.situationDate}`;
-    const state: ThoughtsPageState = { notice };
+    const state: ThoughtsPageState = { notice, ...(complete && { savedId: record.id, savedDetail: detail }) };
     navigate(`/pensamentos${search}`, { state });
+    if (complete && user) playSaveFeedback(user.id, 'record');
   };
 }
 
@@ -133,7 +138,7 @@ export function NewThoughtRecordPage() {
             {
               onSuccess: async (record) => {
                 const { failed } = await syncLinks(record.id);
-                await finish(record, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Registro salvo.');
+                await finish(record, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Registro salvo.', failed === 0);
               },
             },
           )
@@ -210,7 +215,7 @@ export function EditThoughtRecordPage() {
             {
               onSuccess: async (saved) => {
                 const { failed } = await syncLinks(saved.id);
-                await finish(saved, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Alterações salvas.');
+                await finish(saved, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Alterações salvas.', failed === 0);
               },
             },
           )
@@ -344,6 +349,7 @@ export function AddAlternativePage() {
                 backToWeek(
                   saved,
                   failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Explicação alternativa adicionada.',
+                  failed === 0,
                 );
               },
             },

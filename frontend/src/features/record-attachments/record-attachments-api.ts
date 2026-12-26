@@ -37,11 +37,12 @@ export async function removeAttachment(path: string) {
 
 // O registro já está salvo. Uma falha no anexo não deve causar a repetição do registro.
 export async function attachmentNotice(target: AttachmentTarget, id: string, draft: AttachmentDraft | null, notice: string) {
-  if (!draft) return notice;
+  if (!draft) return { notice, complete: true, detail: undefined };
   try {
     await uploadAttachment(attachmentPath(target, id), draft);
-    return notice + (draft.file.type === 'image/gif' ? ' Estamos preparando o GIF.' : ' Imagem anexada.');
+    const detail = draft.file.type === 'image/gif' ? 'Estamos preparando o GIF.' : 'Imagem anexada.';
+    return { notice: `${notice} ${detail}`, complete: true, detail };
   } catch {
-    return notice + ' Não foi possível anexar o arquivo. Você pode tentar novamente no cartão deste registro.';
+    return { notice: notice + ' Não foi possível anexar o arquivo. Você pode tentar novamente no cartão deste registro.', complete: false, detail: undefined };
   }
 }

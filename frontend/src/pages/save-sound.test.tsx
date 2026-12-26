@@ -1,4 +1,6 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +8,7 @@ import { playSaveFeedback, readSoundSettings, unlockAudioOnFirstTouch } from '..
 import { installFakeAudio } from '../test/fake-audio';
 import { renderRoute } from '../test/render';
 import { fakeActivity, fakeUser, loggedIn, server } from '../test/server';
+import { SavedFeedback } from '../components/ui/saved-feedback';
 
 // Som e vibração ao salvar (#93, #272, DEC-135): desligados por padrão, com prévia, guardados
 // só no aparelho. Dados fictícios (regra 5).
@@ -23,6 +26,22 @@ afterEach(() => {
   audio?.restore();
   audio = null;
   localStorage.clear();
+});
+
+it('anuncia a confirmação depois de montar a região vazia e preserva o detalhe do anexo', async () => {
+  render(
+    <MemoryRouter>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SavedFeedback saved detail="Estamos preparando o GIF.">
+          <article tabIndex={-1}>Registro fictício</article>
+        </SavedFeedback>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  const region = screen.getByRole('status');
+  expect(region).toBeEmptyDOMElement();
+  await waitFor(() => expect(region).toHaveTextContent('Registro guardado. Estamos preparando o GIF.'));
+  expect(screen.getByRole('article')).toHaveFocus();
 });
 
 describe('/conta/acessibilidade: Sons e vibração', () => {
