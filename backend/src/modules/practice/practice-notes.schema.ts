@@ -17,6 +17,9 @@ const hasOneDate = ({ consultationId, occurredOn }: { consultationId?: string; o
   (consultationId === undefined) !== (occurredOn === undefined);
 const oneDateOnly = { error: 'Escolha a consulta ou informe a data do registro.', path: ['occurredOn'] };
 
+// A senha da conta, com o formato das outras rotas que a conferem (DEC-196).
+export const practiceNotesPassword = z.strictObject({ password: z.string().min(1).max(200) });
+
 export const practiceNoteParams = z.object({ noteId: z.uuid() });
 export const practiceNotesQuery = z.strictObject({ before: z.uuid().optional() });
 

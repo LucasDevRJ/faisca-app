@@ -51,10 +51,13 @@
   originado daquele convite ainda associado a um vínculo ativo. Qualquer escrita na agenda
   pessoal que possa conflitar com o aceite usa o lock transacional do paciente.
   Nos registros de sessão (DEC-193), `requirePracticeNotes` exige psicóloga com e-mail em
-  `PRACTICE_NOTES_EMAILS` e a chave configurada. Sem ela, ou se já há registros e nenhum deles usa uma
-  chave da lista, responde 503. O texto só é cifrado e aberto em `practice-notes-crypto.ts`; o `content`
-  do banco nunca sai na resposta nem no log. Mudar o formato, a derivação da chave ou o que entra na
-  cifra (`context`) deixa ilegível o que já foi gravado: só com um formato `v2` ao lado do `v1`
+  `PRACTICE_NOTES_EMAILS`, a chave configurada e a senha digitada de novo naquele aparelho (DEC-196). Sem a
+  chave, ou se já há registros e nenhum deles usa uma chave da lista, responde 503. Toda rota que entrega ou
+  grava registro usa a guarda inteira, que fica nos prefixos `/notes` e `/patients/:id/notes`. Em
+  `/practice/notes-access`, abrir, consultar e avisar o uso pedem só a parte da área; trancar (`DELETE`) não
+  pede nem ela, para fechar sempre. O texto só é cifrado e aberto em `practice-notes-crypto.ts`; o `content`
+  do banco nunca sai na resposta nem no log. Mudar o formato, a derivação da chave ou o que entra na cifra
+  (`context`) deixa ilegível o que já foi gravado: só com um formato `v2` ao lado do `v1`
   (`lib/encrypted-text.ts`). Os testes de vetor fixo acusam isso; nunca os atualize.
 - Links privados (DEC-163) usam `GET /record-shares/:id` para encontrar o destino antes de saber
   o `patientId`. A referência só resolve para a profissional escolhida pelo paciente. O servidor

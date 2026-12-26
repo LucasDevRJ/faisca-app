@@ -613,9 +613,13 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
       return sessionVersion;
     },
 
-    // Sair deste aparelho: remove a inscrição de push ligada a esta sessão, se houver (DEC-089).
+    // Sair deste aparelho: fecha os registros de sessão do Consultório (DEC-196) e remove a inscrição de
+    // push ligada a esta sessão, se houver (DEC-089).
     async logoutSession(userId: string, sessionId: string): Promise<void> {
-      await prisma.pushSubscription.deleteMany({ where: { userId, sessionId } });
+      await prisma.$transaction([
+        prisma.practiceNotesAccess.deleteMany({ where: { userId, sessionId } }),
+        prisma.pushSubscription.deleteMany({ where: { userId, sessionId } }),
+      ]);
     },
 
     async forgotPassword(email: string): Promise<void> {
