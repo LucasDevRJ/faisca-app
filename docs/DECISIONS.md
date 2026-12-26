@@ -4132,6 +4132,69 @@ limite da conta. A profissional precisa tanto da caixa do registro quanto da esp
 de texto ou IA de que existe anexo sem a permissão específica. A versão do aviso depende das outras
 áreas habilitadas (2026-12.13 a 2026-12.20), preservando os aceites anteriores.
 
+## DEC-193 — Registros de sessão no Consultório, cifrados e com histórico (#435) (25/12/2026)
+
+**Decisão.** A psicóloga passa a escrever registros de sessão nas fichas do Consultório. Esta etapa
+entrega a API e a tabela, com a área **fechada**. As telas e o PDF vêm em PRs separados (DEC-056).
+- **Quem usa:** só psicólogas já convidadas ao Consultório (DEC-170) e com o e-mail também em
+  `PRACTICE_NOTES_EMAILS`. A lista vazia fecha a área para todo mundo. Uma lista, em vez de uma
+  variável de liga e desliga, permite abrir primeiro só para a conta de teste. Psiquiatras ficam para
+  depois: sem assinatura digital com certificado ICP-Brasil, o registro no app não substitui o papel
+  ([CFM 1.821/2007](https://sistemas.cfm.org.br/normas/arquivos/resolucoes/BR/2007/1821_2007.pdf)), e a tela vai precisar pedir para imprimir e assinar.
+- **Tipos:** demanda e objetivos, evolução, encerramento e **reservado**. O reservado é o registro
+  documental da psicóloga, de acesso restrito ([CFP 1/2009](https://www.legisweb.com.br/legislacao/?id=112145)),
+  e fica fora da cópia para o paciente.
+- **Dia do registro:** o da consulta ligada, que precisa ser da mesma ficha, já ter começado e não
+  estar desmarcada. Sem consulta, a psicóloga informa uma data até hoje.
+- **Do rascunho ao histórico:** todo registro nasce rascunho, que dá para editar e apagar. Depois de
+  **finalizado**, editar ou apagar retorna 409 (regra 2). A **correção** grava uma versão nova, já
+  finalizada, e mantém a anterior, até 50 versões. **Anular** serve para o registro escrito na ficha
+  errada: ele continua no histórico e fica fora da cópia para o paciente.
+- **Cifra:** a API cifra o texto com AES-256-GCM antes de gravar, com uma chave só para isso
+  (`PRACTICE_NOTES_KEYS`), e o banco recusa o que não tiver o formato cifrado. Cada texto guarda o id da
+  chave usada, o que permite trocar de chave sem perder o que já foi escrito. Ele também fica preso à
+  profissional, à ficha, ao registro, à versão, ao tipo e a ser rascunho ou finalizado: copiado no banco
+  para outro lugar, não abre.
+- **Quando algo falha:** sem a chave, ou se já há registros e nenhum deles usa uma chave da lista, a área
+  responde 503 e nada é gravado. Um texto que não abre volta como `null` e não esconde os outros. Se for
+  um rascunho, não dá para editar nem apagar, porque ele ainda pode ter volta. Na subida, a API acusa no
+  log a falta da chave de qualquer texto já gravado.
+- **Guarda:** o Faísca não apaga registros por conta própria, e a ficha arquivada continua com eles.
+- **Privacidade:** nenhuma IA lê os registros, eles não aparecem para o paciente e nada do texto vai
+  para o log (regra 7). O aviso do Consultório ganha a versão `2026-12.21`, só para quem tem a área
+  aberta. As outras contas continuam na `2026-12.12`, sem novo aceite. Os convites de consulta já
+  enviados continuam disponíveis para os pacientes enquanto a psicóloga não aceita a versão nova.
+- **Ferramenta:** `npm run notes:keys` cria a chave, confere se todos os textos abrem (também com a
+  chave digitada, para testar a cópia guardada) e passa os textos para uma chave nova. O roteiro está
+  no DEPLOY. Ele confere o id da chave antes de cada Deploy, porque a API não tem como saber se uma chave
+  que nunca gravou nada é a que foi guardada.
+
+**Motivo.** O registro do atendimento é obrigação da psicóloga (CFP 1/2009), e fazê-lo junto da ficha e
+da agenda evita um segundo sistema. É também o texto mais sensível do Faísca: uma cópia do banco,
+sozinha, não pode revelar o que foi dito numa sessão. O histórico dá ao registro valor de documento,
+porque uma correção aparece como correção.
+
+**Limite conhecido.**
+- Não é criptografia de ponta a ponta. O Faísca mantém a chave para mostrar o texto, então quem opera
+  o serviço tem acesso técnico. O aviso diz isso.
+- A chave fica numa variável do Railway, o mesmo provedor do banco. Um incidente lá, como o da DEC-062,
+  pode expor os dois, e a saída é trocar a chave. O ganho maior é contra uma cópia do banco que vaze
+  sozinha.
+- Só o texto é cifrado. O banco mostra que o registro existe, com tipo, data, ficha, consulta, versões e
+  o tamanho exato do texto.
+- A cifra protege contra quem lê o banco, e não contra quem escreve nele. Ela acusa um texto que mudou de
+  lugar, de tipo ou de rascunho para finalizado. Não acusa uma data ou consulta mudada, uma anulação
+  desfeita nem uma versão apagada. E quem consegue escrever no banco também consegue assumir a conta da
+  psicóloga e ler pelo app.
+- Perder a chave é perder os textos, e as cópias de segurança não ajudam. Ela fica no cofre de senhas
+  e em papel.
+- O Faísca não controla o prazo de guarda, que é da profissional: no mínimo 5 anos pelo CFP, e 20
+  quando o registro é prontuário de saúde ([manual do CFP](https://site.cfp.org.br/wp-content/uploads/2025/11/Manual_Orientativo.pdf),
+  [Lei 13.787/2018](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13787.htm)).
+- **Antes de abrir para pacientes de verdade:** as telas, o PDF com o aviso na exclusão da conta, um
+  ensaio de restauração da cópia com a chave e duas decisões: a revisão jurídica que a DEC-170 pede e se
+  o app confirma a identidade de novo antes de mostrar os registros, já que a sessão dura 30 dias.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

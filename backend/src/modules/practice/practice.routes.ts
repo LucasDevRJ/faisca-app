@@ -7,9 +7,11 @@ import {
   archivePatient, createPatient, getPatient, linkPatient, listLinks, listPatients, updatePatient,
 } from './practice-patients.controller.js';
 import { hasPracticePrivacyAcceptance } from './practice.service.js';
-import { isPracticeInvited } from './practice-invitation.js';
+import { hasPracticeNotes, isPracticeInvited } from './practice-invitation.js';
 import { cancelConsultation, createConsultations, listConsultations, rescheduleConsultation } from './practice-agenda.controller.js';
 import { saveCharge, showFinance, showFinanceYear } from './practice-finance.controller.js';
+import { ensureNoteKeys } from './practice-notes-keys.js';
+import { correctNote, createNote, deleteNoteDraft, getNote, listNotes, saveNoteDraft, voidNote } from './practice-notes.controller.js';
 
 const requirePracticeInvitation: RequestHandler = (req, _res, next) => {
   const account = getAuthUser(req);
@@ -23,9 +25,18 @@ const requirePracticeInvitation: RequestHandler = (req, _res, next) => {
 };
 
 const requirePracticePrivacyAcceptance: RequestHandler = async (req, _res, next) => {
-  if (!await hasPracticePrivacyAcceptance(getAuthUser(req).id)) {
+  if (!await hasPracticePrivacyAcceptance(getAuthUser(req))) {
     throw new AppError(403, 'PRACTICE_PRIVACY_REQUIRED', 'Leia e aceite o aviso de privacidade do Consultório para continuar.');
   }
+  next();
+};
+
+// Registros de sessão (DEC-193): só psicólogas com a área aberta. Sem a chave certa, a área inteira para.
+const requirePracticeNotes: RequestHandler = async (req, _res, next) => {
+  if (!hasPracticeNotes(getAuthUser(req))) {
+    throw new AppError(403, 'FORBIDDEN', 'Você não tem acesso aos registros de sessão.');
+  }
+  await ensureNoteKeys();
   next();
 };
 
@@ -54,5 +65,14 @@ export function createPracticeRoutes() {
   router.get('/finance', showFinance);
   router.get('/finance/year', showFinanceYear);
   router.put('/finance/consultations/:id', writeLimit, saveCharge);
+  // Registros de sessão (DEC-193): finalizado não se edita nem se apaga; corrige-se com outra versão.
+  router.get('/patients/:id/notes', requirePracticeNotes, listNotes);
+  router.post('/patients/:id/notes', requirePracticeNotes, writeLimit, createNote);
+  router.use('/notes', requirePracticeNotes);
+  router.get('/notes/:noteId', getNote);
+  router.put('/notes/:noteId', writeLimit, saveNoteDraft);
+  router.delete('/notes/:noteId', writeLimit, deleteNoteDraft);
+  router.post('/notes/:noteId/corrections', writeLimit, correctNote);
+  router.put('/notes/:noteId/void', writeLimit, voidNote);
   return router;
 }

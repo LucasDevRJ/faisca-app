@@ -26,7 +26,9 @@ em caso de dúvida, eles prevalecem sobre esta skill.
     2FA ativo e aceite da versão atual do aviso do Consultório. As rotas para ler e aceitar o aviso
     exigem as mesmas verificações até o 2FA. Use a sessão para determinar a dona de cada recurso e
     teste tanto o acesso dela quanto a recusa a outra profissional, ainda que convidada. Registros
-    na conta do paciente continuam no contexto B e seguem as regras atuais de leitura.
+    na conta do paciente continuam no contexto B e seguem as regras atuais de leitura. Rota com registro
+    de sessão (DEC-193) usa também `requirePracticeNotes`, e o texto só passa por
+    `practice-notes-crypto.ts`.
 - Escrever na conta do paciente só existe na criação estreita de plano da DEC-102. As demais
   escritas permitidas são os POSTs que criam o vínculo (DEC-031), as marcas de leitura dela em
   `/therapist/read-marks` (DEC-057, `src/modules/read-marks/`), que não tocam no registro, a resposta

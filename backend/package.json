@@ -29,6 +29,7 @@
     "help:eval": "tsx --env-file-if-exists=.env scripts/help-intent-eval.ts",
     "synthesis:eval": "tsx --env-file-if-exists=.env scripts/ai-synthesis-eval.ts",
     "2fa:disable": "tsx --env-file-if-exists=.env scripts/disable-two-factor.ts",
+    "notes:keys": "tsx --env-file-if-exists=.env scripts/practice-notes-keys.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

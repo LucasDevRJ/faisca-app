@@ -1,5 +1,6 @@
 import type { Request, RequestHandler } from 'express';
 import { getAuthUser } from '../../middlewares/require-auth.js';
+import { hasPracticeNotes } from './practice-invitation.js';
 import {
   practicePatientIdSchema, practicePatientLinkSchema, practicePatientSchema, practicePatientUpdateSchema,
 } from './practice-patients.schema.js';
@@ -16,7 +17,9 @@ export const listPatients: RequestHandler = async (req, res) => {
 };
 
 export const getPatient: RequestHandler = async (req, res) => {
-  res.json(await getPracticePatient(owner(req), patientId(req)));
+  const account = getAuthUser(req);
+  // sessionNotes diz à tela se mostra os registros de sessão; quem protege é a rota deles (DEC-193).
+  res.json({ ...await getPracticePatient(account.id, patientId(req)), sessionNotes: hasPracticeNotes(account) });
 };
 
 export const createPatient: RequestHandler = async (req, res) => {

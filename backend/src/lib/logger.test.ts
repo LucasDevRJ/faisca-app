@@ -42,4 +42,23 @@ describe('logger: redact (regra 7)', () => {
       expect(output).not.toContain(secret);
     }
   });
+
+  it('não grava os registros de sessão, nem as chaves que os cifram (DEC-193)', () => {
+    const note = {
+      kind: 'RESERVADO', text: 'Relato fictício', occurredOn: '2026-12-10', content: 'v1.cifrado',
+      consultation: { startsAt: '2026-12-11T17:00:00.000Z' },
+    };
+    const output = logged({
+      // A resposta do detalhe, o corpo de um pedido e a lista da ficha.
+      ...note,
+      previousVersions: [{ ...note, text: 'Versão anterior fictícia' }],
+      body: note,
+      notes: [note],
+      PRACTICE_NOTES_KEYS: 'a1a1a1',
+      env: { PRACTICE_NOTES_KEYS: 'a1a1a1' },
+    });
+    for (const secret of ['RESERVADO', 'Relato fictício', '2026-12-10', '2026-12-11', 'v1.cifrado', 'Versão anterior', 'a1a1a1']) {
+      expect(output).not.toContain(secret);
+    }
+  });
 });

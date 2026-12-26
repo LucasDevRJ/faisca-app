@@ -7,7 +7,7 @@ import {
   activePracticeLink, lockPracticePatient, practiceAgendaWrite, practiceUnavailable,
 } from './practice-agenda.service.js';
 import { isPracticeInvited } from './practice-invitation.js';
-import { practicePrivacyNotice } from './practice-privacy.js';
+import { practicePrivacyNotice, versionsCovering } from './practice-privacy.js';
 
 const providerSelect = {
   name: true,
@@ -21,9 +21,12 @@ const providerSelect = {
 type Provider = Prisma.UserGetPayload<{ select: typeof providerSelect }>;
 
 function availableProvider(provider: Provider) {
+  // O aviso dos registros de sessão (DEC-193) não muda nada nos convites: enquanto a profissional não o
+  // aceita, os convites que ela já mandou continuam disponíveis para os pacientes.
+  const accepted = versionsCovering(practicePrivacyNotice);
   return isPracticeInvited(provider)
     && (provider.twoFactorEmail || provider.totpEnabledAt !== null)
-    && provider.practicePrivacyAcceptances.some(({ version }) => version === practicePrivacyNotice.version);
+    && provider.practicePrivacyAcceptances.some(({ version }) => accepted.includes(version));
 }
 
 export async function listPatientConsultationInvites(patientId: string) {
