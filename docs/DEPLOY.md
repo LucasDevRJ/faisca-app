@@ -615,12 +615,13 @@ Essa chave não vai para o `.env` do computador, que tem a dele, nem para conver
 Com a `PRACTICE_NOTES_EMAILS` vazia, ninguém entra. Antes de incluir uma psicóloga que atende pacientes de
 verdade:
 
-- [ ] as telas, o PDF e o aviso na exclusão da conta estão no ar (#435);
+- [ ] as telas, inclusive a que pede a senha de novo (DEC-196), o PDF e o aviso na exclusão da conta estão
+      no ar (#435);
+- [ ] o aviso geral (`/privacidade`) não diz mais que o aparelho guarda só o cookie de sessão (DEC-196);
 - [ ] a área abriu primeiro só para a conta de teste, com um registro fictício;
 - [ ] no shell do serviço da API, `npm run notes:keys -- conferir` abriu esse registro;
 - [ ] depois da cópia diária seguinte, a [restauração](#5-testar-a-restauração-uma-vez-por-mês) também abriu,
       com a chave **do papel**;
-- [ ] está decidido se o app confirma a identidade de novo antes de mostrar os registros;
 - [ ] a revisão jurídica que a DEC-170 pede está decidida.
 
 Tirar um e-mail da lista fecha a área para a conta, e os registros continuam guardados.

@@ -17,8 +17,9 @@ export type SessionPayload = {
   userId: string;
   sessionVersion: number;
   issuedAt: Date;
-  // Identifica a sessão (o aparelho) do login até a última renovação (DEC-085): é a chave do limite
-  // de erros de senha por sessão. Não é segredo e não revoga nada: quem derruba é o sessionVersion.
+  // Identifica a sessão (o aparelho) do login até a última renovação (DEC-085): é a chave do limite de
+  // erros de senha por sessão e diz em qual aparelho os registros de sessão foram abertos (DEC-196).
+  // Não é segredo e não revoga nada: quem derruba é o sessionVersion.
   sessionId: string;
 };
 
@@ -58,8 +59,10 @@ export async function setSessionCookie(
   res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_MS });
 }
 
+// Quem perde a sessão perde junto os registros de sessão abertos nela (DEC-196).
 export function clearSessionCookie(res: Response) {
   res.clearCookie(SESSION_COOKIE, cookieOptions());
+  clearNotesCookie(res);
 }
 
 // Devolve null para qualquer token inválido, expirado ou adulterado.
@@ -115,4 +118,21 @@ export async function readMfaToken(token: string): Promise<MfaPayload | null> {
   } catch {
     return null;
   }
+}
+
+// Registros de sessão do Consultório abertos com a senha (DEC-196). É um token aleatório, de que o banco
+// guarda só o hash, e não abre nada sozinho: a API confere também a sessão e os prazos.
+export const NOTES_COOKIE = 'faisca_notes';
+
+// Strict: só os pedidos do próprio app usam este cookie. Um link em outro site não o leva junto.
+function notesCookieOptions(): CookieOptions {
+  return { ...cookieOptions(), sameSite: 'strict' };
+}
+
+export function setNotesCookie(res: Response, token: string, maxAge: number) {
+  res.cookie(NOTES_COOKIE, token, { ...notesCookieOptions(), maxAge });
+}
+
+export function clearNotesCookie(res: Response) {
+  res.clearCookie(NOTES_COOKIE, notesCookieOptions());
 }

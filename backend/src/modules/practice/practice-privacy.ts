@@ -1,7 +1,8 @@
 import { hasPracticeNotes, type PracticeAccount } from './practice-invitation.js';
 
 // Aviso próprio do Consultório, separado do aviso geral do Faísca (DEC-170).
-// - 2026-12.21: entram os registros de sessão (DEC-193). Só para quem tem essa área aberta.
+// - 2026-12.21: entram os registros de sessão (DEC-193) e a senha para abri-los (DEC-196). Só para quem tem
+//   essa área aberta.
 export const PRACTICE_PRIVACY_VERSIONS = ['2026-12.7', '2026-12.8', '2026-12.11', '2026-12.12', '2026-12.21'] as const;
 
 type NoticeVersion = (typeof PRACTICE_PRIVACY_VERSIONS)[number];
@@ -36,6 +37,10 @@ const notesSections: NoticeSection[] = [
   {
     heading: 'Registros de sessão',
     text: 'Em cada ficha, você pode escrever registros de sessão: demanda e objetivos, evolução, encerramento e registro reservado. Eles não aparecem para o paciente, e nenhuma IA os lê. O texto fica criptografado no banco, com uma chave guardada fora dele. O Faísca mantém essa chave para mostrar o texto a você. Por isso, a criptografia protege se uma cópia do banco vazar sozinha, mas não impede tecnicamente o acesso de quem opera o serviço. Só o texto é criptografado. O tipo, a data, a ficha, a consulta ligada, o tamanho do texto e as datas de correção ou anulação ficam sem criptografia.',
+  },
+  {
+    heading: 'Senha para abrir os registros',
+    text: 'Os registros de sessão só abrem depois que você digita de novo a senha da conta, em cada aparelho. Eles fecham sozinhos depois de 30 minutos sem uso ou 12 horas depois da senha, e você pode trancá-los quando quiser. Para isso, o Faísca guarda um cookie no aparelho e anota, na sua conta, quando cada aparelho abriu os registros e quando os usou pela última vez. Cerca de um dia depois que os registros fecham, esses horários são apagados.',
   },
   {
     heading: 'Correção e guarda dos registros',

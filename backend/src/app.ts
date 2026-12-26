@@ -21,6 +21,7 @@ import { createWebPushSender, type PushSender } from './lib/web-push.js';
 import { createSecurityAlerts, securityAlertsMiddleware, type SecurityAlerts } from './lib/security-alerts.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFound } from './middlewares/not-found.js';
+import { createPasswordCheckLimits } from './middlewares/rate-limit.js';
 import { createActivitiesRoutes } from './modules/activities/activities.routes.js';
 import { createAppointmentsRoutes } from './modules/appointments/appointments.routes.js';
 import { createAuthRoutes } from './modules/auth/auth.routes.js';
@@ -143,7 +144,8 @@ export function createApp({
   app.use(createHelpAssistantRoutes(helpProvider));
   // Revisão leve opcional com IA nos textos do paciente (DEC-160), começa desligada.
   app.use(createAiTextReviewRoutes(textReviewProvider, textReviewLimits));
-  app.use(createAuthRoutes(mailer, runAfterResponse, pushSender));
+  const passwordCheckLimits = createPasswordCheckLimits();
+  app.use(createAuthRoutes(mailer, runAfterResponse, passwordCheckLimits, pushSender));
   // Dicas discretas de recursos do app (DEC-163, issue #153).
   app.use(createTipsRoutes(tipsClock));
   app.use(createFavoritePhrasesRoutes());
@@ -190,7 +192,7 @@ export function createApp({
   // Conversa dentro do app entre profissional e equipe do Faísca (DEC-156): exige aceite da área na
   // profissional e TEAM_SUPPORT_EMAILS + 2FA na equipe, sem acesso a registros clínicos.
   app.use(createTeamConversationsRoutes(mailer, pushSender, runAfterResponse));
-  app.use('/practice', createPracticeRoutes());
+  app.use('/practice', createPracticeRoutes(passwordCheckLimits));
 
   app.use(notFound);
   app.use(errorHandler);

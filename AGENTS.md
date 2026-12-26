@@ -105,7 +105,8 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    pela profissional retira apenas o horário originado daquele convite ainda associado, com
    vínculo ativo. Sem acesso à agenda ou a outros dados pessoais do paciente por esse fluxo.
    Nos registros de sessão (DEC-193), só a psicóloga com a área aberta (`PRACTICE_NOTES_EMAILS`) lê e
-   escreve, e só nas próprias fichas. O texto é cifrado antes do banco e nunca aparece para o paciente.
+   escreve, e só nas próprias fichas. Cada aparelho pede a senha da conta de novo antes de abri-los
+   (DEC-196). O texto é cifrado antes do banco e nunca aparece para o paciente.
    No contexto de paciente, só os próprios dados.
    Toda rota nova com dado de paciente precisa de teste de autorização (caso permitido e negado).
 2. **Registros finais são imutáveis.** Editar ou excluir atividade CONCLUIDA ou NAO_REALIZADA retorna 409.
