@@ -73,9 +73,10 @@ curl -s -o /dev/null -w "%{http_code}" https://api.minhafaisca.com.br/<rota-nova
   versão `2026-…` logo antes do `baseURL:` da API (o nome da variável muda a cada build):
   ```bash
   js=$(curl -s https://minhafaisca.com.br/ | grep -oE 'assets/index-[^"]+\.js' | head -1)
-  curl -s "https://minhafaisca.com.br/$js" | grep -oE '2026-[0-9.]+`,[A-Za-z0-9_$]+=[A-Za-z0-9_$]+\.create\(\{baseURL:`/api`'
+  curl -s "https://minhafaisca.com.br/$js" | grep -oE '(\{[^{}]*\}\[)?`2026-[0-9.]+`\]?,[A-Za-z0-9_$]+=[A-Za-z0-9_$]+\.create\(\{baseURL:`/api`'
   ```
-  Diferentes = variáveis de ambiente
+  Com os anexos ligados, vem uma tabela seguida de uma chave entre colchetes: a versão é a que a
+  tabela dá para essa chave. Diferentes = variáveis de ambiente
   desalinhadas entre Railway e Vercel (ex.: `ACTIVITY_VIDEOS_ENABLED` só de um lado). O aceite
   grava a versão menor e a faixa avisa "há uma versão mais nova": alinhe as variáveis.
 
