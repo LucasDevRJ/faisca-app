@@ -10,8 +10,12 @@ import { isValidDateOnly, todayInAppZone } from '../features/activities/week';
 import { PrivacyConsentGate } from '../features/auth/privacy-consent';
 import { useAccessibility } from '../features/profile/use-profile';
 import { AlternativeFields } from '../features/thought-records/alternative-fields';
-import { useRecordMentionDraft } from '../features/record-links/use-record-mentions';
-import type { RecordMentionInput } from '../features/record-links/record-links-api';
+import { RecordLinksField } from '../features/record-links/record-links-field';
+import {
+  PARTIAL_RECORD_LINKS_WARNING,
+  useRecordLinkDraft,
+  type SyncRecordLinksResult,
+} from '../features/record-links/use-record-link-draft';
 import {
   emotionsAfter,
   initialAlternativeState,
@@ -123,7 +127,17 @@ export function NewThoughtRecordPage() {
         pending={create.isPending || uploadingAttachment}
         apiError={formError(create.error)}
         cancelTo="/pensamentos"
-        onSubmit={(input, attachment) => create.mutate({ ...input, ...(repeatFromId && { repeatFromId }) }, { onSuccess: (record) => finish(record, attachment, 'Registro salvo.') })}
+        onSubmit={(input, attachment, syncLinks) =>
+          create.mutate(
+            { ...input, ...(repeatFromId && { repeatFromId }) },
+            {
+              onSuccess: async (record) => {
+                const { failed } = await syncLinks(record.id);
+                await finish(record, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Registro salvo.');
+              },
+            },
+          )
+        }
       />}
     </Frame>
   );
@@ -190,8 +204,16 @@ export function EditThoughtRecordPage() {
         pending={update.isPending || uploadingAttachment}
         apiError={formError(update.error)}
         cancelTo="/pensamentos"
-        onSubmit={(input, attachment) =>
-          update.mutate({ id, input }, { onSuccess: (saved) => finish(saved, attachment, 'Alterações salvas.') })
+        onSubmit={(input, attachment, syncLinks) =>
+          update.mutate(
+            { id, input },
+            {
+              onSuccess: async (saved) => {
+                const { failed } = await syncLinks(saved.id);
+                await finish(saved, attachment, failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Alterações salvas.');
+              },
+            },
+          )
         }
       />
     </Frame>
@@ -313,8 +335,19 @@ export function AddAlternativePage() {
         record={data}
         pending={add.isPending}
         apiError={formError(add.error)}
-        onSubmit={(input) =>
-          add.mutate({ id, input }, { onSuccess: (saved) => backToWeek(saved, 'Explicação alternativa adicionada.') })
+        onSubmit={(input, syncLinks) =>
+          add.mutate(
+            { id, input },
+            {
+              onSuccess: async (saved) => {
+                const { failed } = await syncLinks(saved.id);
+                backToWeek(
+                  saved,
+                  failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Explicação alternativa adicionada.',
+                );
+              },
+            },
+          )
         }
       />
     </Frame>
@@ -347,13 +380,16 @@ function AddAlternativeForm({
   record: ThoughtRecord;
   pending: boolean;
   apiError: { message: string; fields: Record<string, string> } | null;
-  onSubmit: (input: { alternativeExplanation: string; emotionsAfter?: ReturnType<typeof emotionsAfter>; mentions?: RecordMentionInput[] }) => void;
+  onSubmit: (
+    input: { alternativeExplanation: string; emotionsAfter?: ReturnType<typeof emotionsAfter> },
+    syncLinks: (recordId: string) => Promise<SyncRecordLinksResult>,
+  ) => void;
 }) {
   const [state, setState] = useState(() => initialAlternativeState());
-  const mentions = useRecordMentionDraft({ type: 'THOUGHT_RECORD', id: record.id, date: record.situationDate, version: record.updatedAt });
+  const relatedLinks = useRecordLinkDraft({ type: 'THOUGHT_RECORD', id: record.id, date: record.situationDate });
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const emotions = record.emotions.map((e) => e.emotion);
-  useUnsavedChanges([state.text, state.feelNow, emotions.map((emotion) => state.after[emotion]), mentions.changed]);
+  useUnsavedChanges([state.text, state.feelNow, emotions.map((emotion) => state.after[emotion]), relatedLinks.changed]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -361,20 +397,23 @@ function AddAlternativeForm({
     if (!state.text.trim()) next.alternativeExplanation = 'Escreva a explicação alternativa.';
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
-    onSubmit({ alternativeExplanation: state.text.trim(), emotionsAfter: emotionsAfter(state, emotions), mentions: mentions.payload({ alternativeExplanation: state.text }) });
+    onSubmit(
+      { alternativeExplanation: state.text.trim(), emotionsAfter: emotionsAfter(state, emotions) },
+      relatedLinks.sync,
+    );
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
       {apiError && <Alert tone="attention">{apiError.message}</Alert>}
       <AlternativeFields
-        mention={mentions.field('alternativeExplanation', state.text, (value) => setState((current) => ({ ...current, text: value })))}
         state={state}
         onChange={setState}
         emotions={record.emotions.map((e) => ({ emotion: e.emotion, name: emotionName(e), before: e.intensity }))}
         error={(key) => errors[key] ?? apiError?.fields[key]}
         optional={false}
       />
+      <RecordLinksField draft={relatedLinks} disabled={pending} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? 'Salvando…' : 'Salvar explicação alternativa'}

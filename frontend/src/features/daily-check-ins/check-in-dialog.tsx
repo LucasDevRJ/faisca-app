@@ -7,7 +7,8 @@ import { ScoreField } from '../../components/ui/score-field';
 import { TextField, TextAreaField } from '../../components/ui/text-field';
 import { formatDayHeading } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
-import { useRecordMentionDraft } from '../record-links/use-record-mentions';
+import { RecordLinksField } from '../record-links/record-links-field';
+import { PARTIAL_RECORD_LINKS_WARNING, useRecordLinkDraft } from '../record-links/use-record-link-draft';
 import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 import {
   formatSleep,
@@ -41,13 +42,13 @@ export function CheckInDialog({
   const [sleepQuality, setSleepQuality] = useState<number | null>(checkIn?.sleepQuality ?? null);
   const [mood, setMood] = useState<number | null>(checkIn?.mood ?? null);
   const [moodWord, setMoodWord] = useState(checkIn?.moodWord ?? '');
-  const mentions = useRecordMentionDraft({ type: 'SLEEP_MOOD', id: checkIn?.id, date, version: checkIn?.mentionVersion });
+  const relatedLinks = useRecordLinkDraft({ type: 'SLEEP_MOOD', id: checkIn?.id, date });
   const [medication, setMedication] = useState<MedicationTaken | null>(checkIn?.medication ?? null);
   const [errors, setErrors] = useState<Errors>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const save = useSaveCheckIn();
   const remove = useDeleteCheckIn();
-  const dialog = useUnsavedDialog([bedTime, wakeTime, sleepQuality, mood, moodWord, medication, mentions.changed], onClose);
+  const dialog = useUnsavedDialog([bedTime, wakeTime, sleepQuality, mood, moodWord, medication, relatedLinks.changed], onClose);
 
   const minutes = bedTime && wakeTime ? sleepMinutesBetween(bedTime, wakeTime) : null;
   const title = `Sono e humor de ${formatDayHeading(date).toLowerCase()}`;
@@ -76,11 +77,19 @@ export function CheckInDialog({
       sleepQuality,
       mood,
       moodWord: moodWord.trim() || null,
-      mentions: mentions.payload({ moodWord }),
       // Desligada a pergunta, o que já estava guardado continua (só a pergunta some).
       medication: tracksMedication ? medication : (checkIn?.medication ?? null),
     };
-    save.mutate({ date, input }, { onSuccess: () => onDone('Registro do dia salvo.') });
+    save.mutate(
+      { date, input },
+      {
+        onSuccess: async (saved) => {
+          const recordId = saved.id ?? checkIn?.id;
+          const { failed } = recordId ? await relatedLinks.sync(recordId) : { failed: relatedLinks.changed ? 1 : 0 };
+          onDone(failed > 0 ? PARTIAL_RECORD_LINKS_WARNING : 'Registro do dia salvo.');
+        },
+      },
+    );
   }
 
   if (confirmDelete) {
@@ -154,7 +163,6 @@ export function CheckInDialog({
             placeholder="Ex.: cansado, tranquilo"
             hint={`Até ${MOOD_WORD_MAX} caracteres.`}
             value={moodWord}
-            mention={mentions.field('moodWord', moodWord, setMoodWord)}
             onChange={(event) => setMoodWord(event.target.value)}
             error={errors.moodWord}
           />
@@ -189,6 +197,8 @@ export function CheckInDialog({
             )}
           </fieldset>
         )}
+
+        <RecordLinksField draft={relatedLinks} disabled={save.isPending} />
 
         {/* Sem campo a apontar: o aviso é anunciado assim que aparece. */}
         <div role="alert" className="empty:hidden">
