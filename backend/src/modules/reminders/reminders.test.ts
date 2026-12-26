@@ -32,6 +32,8 @@ const validSettings = {
   morningTime: '08:15',
   eveningEnabled: true,
   eveningTime: '20:30',
+  appointmentEnabled: false,
+  appointmentTiming: 'VESPERA' as const,
   quietHoursEnabled: true,
   quietStart: '22:00',
   quietEnd: '07:00',
@@ -73,6 +75,8 @@ describe('configuração, pausa e inscrições de Web Push', () => {
         morningTime: '08:00',
         eveningEnabled: false,
         eveningTime: '20:00',
+        appointmentEnabled: false,
+        appointmentTiming: 'VESPERA',
         quietHoursEnabled: true,
         quietStart: '22:00',
         quietEnd: '07:00',
@@ -440,6 +444,180 @@ describe('agendador de lembretes, idempotência, horário de silêncio e regra 3
     const status = await service.get(patientId, eveningNow);
     expect(status.settings.lastFallbackAt).toBe(eveningNow.toISOString());
     expect(status.push.hasSubscription).toBe(false);
+  });
+
+  it('dispara lembrete neutro antes da consulta (véspera e 2h antes), respeita idempotência, silêncio e pausa (DEC-193)', async () => {
+    const service = createRemindersService(mailer, pushSender);
+    await service.update(patientId, {
+      ...validSettings,
+      morningEnabled: false,
+      eveningEnabled: false,
+      appointmentEnabled: true,
+      appointmentTiming: 'AMBOS',
+      quietHoursEnabled: true,
+      quietStart: '22:00',
+      quietEnd: '07:00',
+    });
+
+    // Consulta avulsa (como uma consulta aceita por convite do Consultório) em 11/11/2026 às 14:00 (SP).
+    await prisma.appointment.create({
+      data: {
+        userId: patientId,
+        appointmentDate: dateOnlyToDate('2026-11-11'),
+        appointmentTime: timeOnlyToDate('14:00'),
+      },
+    });
+
+    // 1. 10/11 às 13:55 SP (16:55 UTC): ainda faltam 24h05 → não envia.
+    expect(await service.runDueReminders(new Date('2026-11-10T16:55:00.000Z'))).toBe(0);
+
+    // 2. 10/11 às 14:00 SP (17:00 UTC): 24h antes → envia CONSULTA_VESPERA uma única vez.
+    expect(await service.runDueReminders(new Date('2026-11-10T17:00:00.000Z'))).toBe(1);
+    expect(await service.runDueReminders(new Date('2026-11-10T17:05:00.000Z'))).toBe(0);
+    expect(mailer.sent).toHaveLength(1);
+    expect(mailer.sent[0]?.subject).toBe('Lembrete da sua consulta amanhã no Faísca');
+    expect(mailer.sent[0]?.text).toContain('14:00');
+    expect(mailer.sent[0]?.text).toContain('/consultas');
+
+    // 3. 11/11 às 11:55 SP (14:55 UTC): ainda faltam 2h05 → não envia CONSULTA_2H.
+    expect(await service.runDueReminders(new Date('2026-11-11T14:55:00.000Z'))).toBe(0);
+
+    // 4. 11/11 às 12:00 SP (15:00 UTC): 2h antes → envia CONSULTA_2H uma única vez.
+    expect(await service.runDueReminders(new Date('2026-11-11T15:00:00.000Z'))).toBe(1);
+    expect(await service.runDueReminders(new Date('2026-11-11T15:05:00.000Z'))).toBe(0);
+    expect(mailer.sent).toHaveLength(2);
+    expect(mailer.sent[1]?.subject).toBe('Lembrete da sua consulta hoje no Faísca');
+    expect(mailer.sent[1]?.text).toContain('Sua consulta de hoje é às 14:00.');
+  });
+
+  it('retém lembrete de consulta no horário de silêncio e não envia depois que a consulta já começou', async () => {
+    const service = createRemindersService(mailer, pushSender);
+    await service.update(patientId, {
+      ...validSettings,
+      morningEnabled: false,
+      eveningEnabled: false,
+      appointmentEnabled: true,
+      appointmentTiming: 'DUAS_HORAS',
+      quietHoursEnabled: true,
+      quietStart: '22:00',
+      quietEnd: '07:00',
+    });
+
+    // Consulta às 08:00 (2h antes = 06:00, dentro do silêncio → sai às 07:00).
+    await prisma.appointment.create({
+      data: {
+        userId: patientId,
+        appointmentDate: dateOnlyToDate('2026-11-12'),
+        appointmentTime: timeOnlyToDate('08:00'),
+      },
+    });
+    // Consulta às 06:30 no dia seguinte (2h antes = 04:30, silêncio termina às 07:00 já depois do início → nunca sai).
+    await prisma.appointment.create({
+      data: {
+        userId: patientId,
+        appointmentDate: dateOnlyToDate('2026-11-13'),
+        appointmentTime: timeOnlyToDate('06:30'),
+      },
+    });
+
+    // 12/11 às 06:05 SP (09:05 UTC): dentro do silêncio → retém.
+    expect(await service.runDueReminders(new Date('2026-11-12T09:05:00.000Z'))).toBe(0);
+    // 12/11 às 07:00 SP (10:00 UTC): fim do silêncio, consulta ainda não começou (08:00) → envia.
+    expect(await service.runDueReminders(new Date('2026-11-12T10:00:00.000Z'))).toBe(1);
+
+    // 13/11 às 07:00 SP (10:00 UTC): fim do silêncio, mas consulta das 06:30 já começou → não envia.
+    expect(await service.runDueReminders(new Date('2026-11-13T10:00:00.000Z'))).toBe(0);
+    expect(mailer.sent).toHaveLength(1);
+  });
+
+  it('ignora consulta desmarcada, dia em pausa da terapia e respeita pausa de lembretes, push e linguagem direta', async () => {
+    const service = createRemindersService(mailer, pushSender);
+    await prisma.user.update({ where: { id: patientId }, data: { directLanguage: true } });
+    await service.savePushSubscription(patientId, 'sess-consulta', validSubscription);
+    await service.update(patientId, {
+      ...validSettings,
+      channel: 'PUSH',
+      morningEnabled: false,
+      eveningEnabled: false,
+      appointmentEnabled: true,
+      appointmentTiming: 'VESPERA',
+    });
+
+    // Regra semanal toda terça às 15:00 a partir de 10/11/2026; exceção DESMARCADA em 10/11 e
+    // REMARCADA com motivo sensível de 17/11 para 18/11 às 16:00.
+    const schedule = await prisma.appointmentSchedule.create({
+      data: {
+        userId: patientId,
+        startDate: dateOnlyToDate('2026-11-10'),
+        time: timeOnlyToDate('15:00'),
+        frequency: 'SEMANAL',
+      },
+    });
+    await prisma.appointmentException.createMany({
+      data: [
+        {
+          scheduleId: schedule.id,
+          originalDate: dateOnlyToDate('2026-11-10'),
+          type: 'DESMARCADA',
+          reason: 'MotivoPrivadoDesmarcacao',
+        },
+        {
+          scheduleId: schedule.id,
+          originalDate: dateOnlyToDate('2026-11-17'),
+          type: 'REMARCADA',
+          newDate: dateOnlyToDate('2026-11-18'),
+          newTime: timeOnlyToDate('16:00'),
+          reason: 'MotivoPrivadoRemarcacao',
+        },
+      ],
+    });
+
+    // 09/11 às 15:05 SP (18:05 UTC): consulta de 10/11 está DESMARCADA → não envia.
+    expect(await service.runDueReminders(new Date('2026-11-09T18:05:00.000Z'))).toBe(0);
+
+    // 17/11 às 16:05 SP (19:05 UTC): consulta remarcada para 18/11 às 16:00, mas lembretes pausados → não envia.
+    await service.pause(patientId, '2026-11-17', new Date('2026-11-17T12:00:00.000Z'));
+    expect(await service.runDueReminders(new Date('2026-11-17T19:05:00.000Z'))).toBe(0);
+
+    // Retoma e dispara por PUSH em Linguagem direta, sem vazar o motivo da remarcação (regra 3):
+    await service.resume(patientId, new Date('2026-11-17T19:05:00.000Z'));
+    expect(await service.runDueReminders(new Date('2026-11-17T19:05:00.000Z'))).toBe(1);
+    expect(pushSender.sent).toHaveLength(1);
+    expect(pushSender.sent[0]?.message).toEqual({
+      title: 'Faísca',
+      body: 'Há uma consulta agendada para amanhã às 16:00 no Faísca.',
+      url: '/consultas',
+    });
+    expect(pushSender.sent[0]?.message.body).not.toContain('MotivoPrivadoRemarcacao');
+  });
+
+  it('suporta consulta avulsa antiga sem horário (18:00 na véspera e 08:00 no dia)', async () => {
+    const service = createRemindersService(mailer, pushSender);
+    await service.update(patientId, {
+      ...validSettings,
+      morningEnabled: false,
+      eveningEnabled: false,
+      appointmentEnabled: true,
+      appointmentTiming: 'AMBOS',
+    });
+
+    await prisma.appointment.create({
+      data: {
+        userId: patientId,
+        appointmentDate: dateOnlyToDate('2026-11-20'),
+        appointmentTime: null,
+      },
+    });
+
+    // 19/11 às 17:55 SP (20:55 UTC): ainda não chegou 18:00 → não envia.
+    expect(await service.runDueReminders(new Date('2026-11-19T20:55:00.000Z'))).toBe(0);
+    // 19/11 às 18:00 SP (21:00 UTC): envia véspera sem hora.
+    expect(await service.runDueReminders(new Date('2026-11-19T21:00:00.000Z'))).toBe(1);
+    expect(mailer.sent[0]?.text).toContain('Você tem uma consulta amanhã.');
+
+    // 20/11 às 08:00 SP (11:00 UTC): envia lembrete do dia sem hora.
+    expect(await service.runDueReminders(new Date('2026-11-20T11:00:00.000Z'))).toBe(1);
+    expect(mailer.sent[1]?.text).toContain('Você tem uma consulta marcada para hoje.');
   });
 });
 

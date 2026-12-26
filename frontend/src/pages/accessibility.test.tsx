@@ -383,6 +383,8 @@ describe('Efeitos dos ajustes de acessibilidade nas telas', () => {
             morningTime: '08:00',
             eveningEnabled: false,
             eveningTime: '20:00',
+            appointmentEnabled: false,
+            appointmentTiming: 'VESPERA',
             quietHoursEnabled: true,
             quietStart: '22:00',
             quietEnd: '07:00',

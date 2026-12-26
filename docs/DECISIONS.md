@@ -4132,6 +4132,35 @@ limite da conta. A profissional precisa tanto da caixa do registro quanto da esp
 de texto ou IA de que existe anexo sem a permissão específica. A versão do aviso depende das outras
 áreas habilitadas (2026-12.13 a 2026-12.20), preservando os aceites anteriores.
 
+## DEC-193 — Lembrete neutro de consulta para o paciente (#503) (26/12/2026)
+
+**Decisão.** O paciente passa a contar com o lembrete **Antes da consulta** em **Conta → Lembretes**,
+usando o mesmo canal único (`EMAIL` ou `PUSH`, com queda automática para e-mail), o horário de
+silêncio e a pausa já existentes (DEC-089). Ele pode ligar ou desligar o aviso e escolher a
+antecedência (`VESPERA` — 24 horas antes, padrão; `DUAS_HORAS` — 2 horas antes; ou `AMBOS`). Novos
+perfis de paciente recebem o ajuste ligado na véspera por padrão (como Manhã e Noite na DEC-125);
+contas existentes permanecem com `appointmentEnabled = false` até ativarem.
+
+O disparo lê apenas a **agenda pessoal do paciente** (`sessionsBetween` em hoje e amanhã): cobre
+consultas recorrentes, remarcadas e avulsas, inclusive as aceitas por convite do Consultório
+(DEC-175). Consultas desmarcadas, dias em pausa da terapia e convites pendentes ou recusados não
+geram aviso. Se o horário de disparo cair no horário de silêncio, o aviso aguarda o fim do silêncio
+e só sai se a consulta ainda não tiver começado. Para consultas avulsas antigas sem hora, o disparo
+ocorre às `18:00` da véspera e às `08:00` do dia. A idempotência usa `NotificationLog` com os novos
+tipos `CONSULTA_VESPERA` e `CONSULTA_2H` e `referenceDate` igual à data da consulta.
+
+O texto é fixo e neutro (regra 3): informa apenas que há uma consulta amanhã ou hoje (e o horário,
+quando houver), com link para `/consultas`, respeitando **Linguagem direta** (DEC-076), sem nunca
+expor nome ou tipo da profissional, motivo de remarcação, notas ou registros clínicos.
+
+**Motivo.** Reduzir faltas e aproximar a experiência do Consultório do que profissionais esperam,
+preservando integralmente a autonomia do paciente sobre sua agenda (DEC-017, DEC-175) e a
+privacidade das notificações (regra 3).
+
+**Limite conhecido.** O WhatsApp continua fora desta entrega (issue #82, depende de API paga). O
+agendador roda a cada 5 minutos, então o envio pode ocorrer com até 5 minutos de diferença do minuto
+exato de 24h ou 2h antes.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

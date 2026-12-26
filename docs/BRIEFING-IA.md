@@ -147,8 +147,8 @@ Na prática clínica tradicional:
   Só a profissional escolhida abre o registro depois de entrar no Faísca, enquanto o vínculo e as
   permissões estiverem ativos.
 
-- **Lembretes de manhã e de noite:**
-  - Por e-mail ou como notificação no aparelho (Web Push), quando há atividades ou ações planejadas, sempre com **texto 100% neutro** (nunca mostram o que a pessoa escreveu), horário de silêncio e opção de pausar.
+- **Lembretes de manhã, de noite e antes da consulta:**
+  - Por e-mail ou como notificação no aparelho (Web Push), quando há atividades ou ações planejadas ou antes de consultas da agenda pessoal (inclusive convites aceitos do Consultório), sempre com **texto 100% neutro** (nunca mostram o que a pessoa escreveu nem o nome da profissional), horário de silêncio e opção de pausar.
 
 - **"Sobre mim" (em Conta):**
   - Três campos opcionais de texto livre (até 2.000 caracteres cada) para dar contexto à psicóloga:

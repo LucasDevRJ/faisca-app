@@ -287,6 +287,7 @@ export function HowItWorksPage() {
         </RecordGuide>
         <RecordGuide id="agenda" title="Consultas e ciclo da consulta" clinical>
           <p>Cadastre sua agenda para organizar o período entre sessões. O ciclo agrupa registros para você e sua psicóloga retomarem o que aconteceu nesse intervalo.</p>
+          <p>Em <strong>Conta → Notificações</strong>, você pode ativar lembretes neutros antes das consultas da sua agenda pessoal (na véspera, 2 horas antes ou nos dois momentos), sem exibir o nome da profissional nem o conteúdo dos seus registros.</p>
           <p><strong>Quem vê:</strong> você; a profissional só vê a agenda se você liberar Consultas.</p>
         </RecordGuide>
         <RecordGuide id="pauta-da-sessao" title="Pauta da próxima sessão">
