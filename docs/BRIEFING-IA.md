@@ -93,11 +93,13 @@ Na prática clínica tradicional:
     - A pessoa pode escrever uma **explicação alternativa** (outro jeito de olhar para a situação) e reavaliar a intensidade de cada emoção (**"Como me sinto agora"**), vendo no cartão o antes e o depois (`8 → 4`) e a alternativa destacada num bloco suave cor pêssego.
     - Como na vida real muitas vezes só conseguimos pensar numa alternativa quando a emoção baixa, o Faísca permite **adicionar a explicação alternativa depois do dia do registro, uma única vez, até o horário da próxima consulta agendada**.
   - **Links do que aconteceu:** até **3 links** por registro (vídeo, post, notícia, música ou outro site), na ordem que a pessoa escolher, cada um com o tipo e um **aviso de conteúdo sensível** opcional, com motivo. Nada carrega sozinho: o vídeo só aparece com um toque, e outros sites abrem fora do app depois de uma confirmação. Com o aviso, o link fica escondido até alguém tocar em *"Ver mesmo assim"*, também na visão da profissional.
+  - **Imagens e GIFs (#513):** uma imagem JPEG, PNG, WebP ou GIF de até 20 MB por registro, com legenda opcional de até 120 caracteres. O paciente pode adicionar ou remover o arquivo no dia em que cria o registro. O GIF tem até 60 segundos, sem som, e só se move ao iniciar a reprodução. A imagem ou GIF só abre quando a pessoa pede. O compartilhamento exige vínculo ativo, a área Pensamentos e sua permissão específica de imagens e GIFs liberadas, além dos aceites de privacidade das duas contas.
 
 - **Episódios de tensão:**
   - Para registrar momentos de tensão física/emocional ou tiques vocais/de ansiedade.
   - Campos: **dia**, **hora** (opcional, para quem não lembra a hora exata), **situação**, **tensão no corpo** (0 a 10), **vontade de vocalizar** (0 a 10 — falar, gritar ou se movimentar para expressar a ansiedade), **o que fez** e **o que aconteceu depois**.
   - Aceita os mesmos **links do que aconteceu** do Registro de Pensamentos (até 3, com tipo e aviso de conteúdo sensível).
+  - Aceita também **uma imagem ou GIF** com as mesmas condições de Pensamentos, com permissão específica de compartilhamento para Tensão.
   - No fim da tela, um **gráfico de linha** mostra a evolução da tensão e da vontade de vocalizar ao longo do período, marcando os dias em que houve consulta.
 - **Ação (Prazer, Conexão e Realização):**
   - Ações intencionais que a pessoa escolhe fazer no ciclo, divididas em três categorias claras:
@@ -159,7 +161,7 @@ Na prática clínica tradicional:
 
 - **Vínculo com a psicóloga e a psiquiatra ("Quem me acompanha") e Mural de avisos:**
   - O paciente pode ter **uma psicóloga e uma psiquiatra** ao mesmo tempo. Cria cada vínculo de duas formas: enviando um **convite por e-mail** ou gerando um **código de 8 caracteres** (`K7M4-P9QX`, válido por 24h) para a profissional digitar.
-  - **O paciente escolhe o que cada uma vê** ("O que [nome] pode ver"): atividades e as fotos delas, pensamentos, tensão, Ação e as fotos dela, "Sobre mim", agenda e Meus Planos. Uma profissional nova **começa sem ver nada**, e mudar vale na hora.
+  - **O paciente escolhe o que cada uma vê** ("O que [nome] pode ver"): atividades e as fotos delas, pensamentos, imagens e GIFs de Pensamentos, tensão, imagens e GIFs de Tensão, Ação e as fotos dela, "Sobre mim", agenda e Meus Planos. Uma profissional nova **começa sem ver nada**, e mudar vale na hora.
   - O paciente pode **desfazer cada vínculo a qualquer momento** em Conta, e o acesso daquela profissional cessa imediatamente.
   - Quando a psicóloga publica um comunicado no mural dela, o paciente vê um cartão discreto no topo de *Meus registros* com o selo `"Novo"` e a página `/avisos`.
   - **Ver quando a profissional leu (opcional, dos dois lados):** no cartão de cada profissional, o paciente pode marcar *"Quero ver quando [nome] ler os meus registros"*. Enquanto ela não ativa, a tela diz *"Pedido enviado"*. Com os dois ligados, aparece discretamente no fim do registro *"Lido pela sua psicóloga em 12/11"*, só nos registros já lidos e só das áreas liberadas para ela. **Nunca** aparece "não lido" nem o que falta ler, e o paciente nunca fica sabendo se ela preferiu não ativar. Qualquer um desliga quando quiser.
@@ -268,10 +270,6 @@ Na prática clínica tradicional:
 ---
 
 ## 5. Em breve — Roadmap (NUNCA divulgar como já existente)
-
-**Em desenvolvimento — Imagens e GIFs de Pensamentos e Tensão (#513):** um arquivo opcional de
-até 20 MB, GIF de até 60 segundos, legenda opcional e visualização sob demanda. Cada área tem
-permissão própria para compartilhar anexos com a profissional.
 
 **Em desenvolvimento — Vídeos e GIFs nas Atividades (#331):** um anexo opcional por atividade,
 com acesso controlado pelas permissões de Atividades e de vídeo e GIF. O GIF toca sob demanda.
