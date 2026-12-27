@@ -12,6 +12,10 @@ function logged(value: object) {
 }
 
 describe('logger: redact (regra 7)', () => {
+  it('oculta conteúdo do PDF e identificação do relatório do ciclo (DEC-199)', () => {
+    const output = logged({ patientName: 'Paciente Fictícia', pdf: 'PDF com dados fictícios', report: { patientName: 'Outra Pessoa Fictícia', pdf: 'Outro PDF fictício' } });
+    for (const value of ['Paciente Fictícia', 'PDF com dados fictícios', 'Outra Pessoa Fictícia', 'Outro PDF fictício']) expect(output).not.toContain(value);
+  });
   it('não grava anexos, imagens, legendas nem aviso sensível', () => {
     const output = logged({
       attachment: { caption: 'Legenda fictícia', sensitive: true, sensitiveReason: 'Motivo fictício' },

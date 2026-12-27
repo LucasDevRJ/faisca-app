@@ -275,6 +275,11 @@ Na prática clínica tradicional:
 **Em desenvolvimento — Vídeos e GIFs nas Atividades (#331):** um anexo opcional por atividade,
 com acesso controlado pelas permissões de Atividades e de vídeo e GIF. O GIF toca sob demanda.
 
+**Em desenvolvimento — PDF dos registros do ciclo (#223):** paciente e psicóloga vinculada poderão
+gerar um relatório A4 dos registros textuais do ciclo atual. A profissional só inclui as áreas
+compartilhadas com os aceites aplicáveis e a agenda liberada. O arquivo será entregue sob demanda
+sem persistência no servidor, para leitura offline e impressão. Ainda não publicado.
+
 **Busca nos registros (#152):** paciente e profissional podem localizar registros por texto, período e
 filtros, expandir o conteúdo na busca ou ir ao registro original. Para a profissional, os resultados
 respeitam vínculo, áreas compartilhadas e aceites de privacidade. O termo não é guardado no histórico
