@@ -8,7 +8,7 @@ import { getApiError } from '../auth/auth-api';
 import { useSession } from '../auth/use-session';
 import { acceptPracticeNotice, practiceKey, PRACTICE_PATIENTS_PATH, type PracticeNotice } from './practice-api';
 import { PRACTICE_FINANCE_PATH } from './practice-finance-api';
-import { needsPracticeTwoFactor, usePracticeNotice } from './use-practice';
+import { isPassingFailure, needsPracticeTwoFactor, usePracticeNotice } from './use-practice';
 
 export const PRACTICE_AGENDA_PATH = '/consultorio/agenda';
 
@@ -42,6 +42,9 @@ export function PracticeAccess({ title, children }: { title: string; children: (
   const notice = usePracticeNotice();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, [title]);
+  // O aviso é conferido a cada 30 segundos. Uma falha passageira não fecha a tela, que pode ter algo por
+  // salvar; uma recusa da API fecha.
+  const failed = notice.isError && !(notice.data && isPassingFailure(notice.error));
 
   return (
     <>
@@ -59,9 +62,9 @@ export function PracticeAccess({ title, children }: { title: string; children: (
         <p className="font-medium text-primary-text">Consultório</p>
         <h1 ref={heading} tabIndex={-1} className="text-4xl font-bold">{title}</h1>
       </header>
-      {(notice.isPending || (notice.isSuccess && !notice.isFetchedAfterMount)) &&
+      {(notice.isPending || (!!notice.data && !failed && !notice.isFetchedAfterMount)) &&
         <p role="status" className="text-muted">Carregando Consultório…</p>}
-      {notice.isError && (
+      {failed && (
         <div className="flex flex-col items-start gap-3">
           <Alert tone="attention">{getApiError(notice.error).message}</Alert>
           {needsPracticeTwoFactor(notice.error)
@@ -70,7 +73,7 @@ export function PracticeAccess({ title, children }: { title: string; children: (
               && <Button variant="secondary" onClick={() => { void notice.refetch(); }}>Tentar de novo</Button>}
         </div>
       )}
-      {user && notice.isSuccess && notice.isFetchedAfterMount && (notice.data.accepted
+      {user && notice.data && !failed && notice.isFetchedAfterMount && (notice.data.accepted
         ? children(user.id)
         : <PracticePrivacy notice={notice.data} userId={user.id} />)}
     </>

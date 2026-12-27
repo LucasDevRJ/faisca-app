@@ -4324,6 +4324,56 @@ fica no aparelho.
   A fonte local Noto Emoji preserva emojis na impressão monocromática. Caracteres sem glifo nas
   fontes incorporadas são representados pelo código Unicode e acompanhados de aviso no PDF.
 
+## DEC-200 — Telas dos registros de sessão no Consultório (#435) (26/12/2026)
+
+**Decisão.** A ficha ganha a seção **Registros da sessão**, e a Agenda, um lembrete discreto. A área
+continua fechada (`PRACTICE_NOTES_EMAILS` vazia) até a entrega do PDF (DEC-193).
+- **Abrir:** a tela pergunta se os registros estão abertos antes de pedir qualquer um. Se não estão, mostra
+  "Confirme que é você" com o campo da senha (DEC-196).
+- **Fechar:** o texto sai da tela e da memória do app quando o tempo acaba, quando ela tranca ou quando a API
+  recusa. O tempo é contado no aparelho por dois relógios, então também fecha sem internet, depois de o
+  computador dormir ou se alguém acertar a hora. Uma recusa vale até uma resposta nova da API: uma falha de
+  rede depois dela não traz o texto de volta.
+- **Trancar:** a tela cobre na hora e só diz "Registros trancados." depois que a API confirma. Tocar em Trancar
+  não conta como uso, então não renova o tempo antes de fechar. Outras janelas do mesmo navegador fecham assim
+  que a API confirma.
+- **Trancar sem internet:** a tela avisa que ainda não confirmou e tenta de novo sozinha, em qualquer tela do
+  app, até a API responder. Uma recusa da API também vale como fechado, porque o cookie dos registros já saiu do
+  aparelho. Até lá, nada abre naquele app sem a senha, nem depois de Sair e voltar para a
+  conta, e o navegador pergunta antes de fechar a página.
+- **Sair sem internet** com os registros abertos também pede para trancar, caso a conta volte sem a senha
+  (DEC-198).
+- **Senha:** se não abrir, sai do campo e da memória, para não ficar à vista de quem pegar o aparelho depois.
+- **Salvamento em andamento:** se os registros fecharem no meio, a janela volta ainda salvando.
+- **O que ainda não foi salvo** continua na memória daquela tela quando os registros fecham, sem aparecer, e
+  volta depois da senha. Nada vai para o armazenamento do aparelho. Sair da ficha pergunta antes (DEC-190).
+- **Escrever:** uma janela com a consulta, o tipo e o texto. A lista traz as consultas já começadas deste mês e
+  do anterior; para uma mais antiga, o caminho é a Agenda. Finalizar pede confirmação. Um registro finalizado
+  só oferece corrigir, ver as versões anteriores e anular.
+- **Corretor ortográfico:** fica desligado no campo do registro, porque alguns navegadores mandam o texto ao
+  fornecedor para corrigir.
+- **Texto que não abre:** aparece um aviso, sem nenhuma ação que mexa nele.
+- **Agenda:** a consulta que já começou mostra "Sem registro de sessão" ou "Registro em rascunho", e o detalhe
+  leva à ficha. Não há contador nem cobrança. Se a ficha está arquivada, o link não aparece.
+- **Falha passageira:** o Consultório confere o aviso e a ficha a cada 30 segundos. Uma queda de rede ou um erro
+  do servidor nessa conferência não fecha mais a tela aberta, porque ela pode ter texto por salvar. Uma recusa
+  da API (403) continua fechando.
+- **Página de privacidade:** passa a citar o segundo cookie, de até 12 horas. A versão do aviso não muda: a área
+  está fechada e o cookie não traz uso novo de dado.
+
+**Motivo.** Trancar por falta de uso não pode custar o que a psicóloga estava escrevendo, e guardar o rascunho
+no aparelho exporia o texto mais sensível do Faísca. Manter só na memória da tela resolve os dois.
+
+**Limite conhecido.**
+- A ficha arquivada continua com os registros, mas nenhuma tela os abre até o próximo PR, o do PDF. A janela de
+  arquivar avisa.
+- Recarregar ou fechar a página perde o que não foi salvo. O navegador pergunta antes.
+- Com os registros fechados, o texto por salvar ainda está na memória do navegador. Quem tem o aparelho
+  desbloqueado e usa as ferramentas de desenvolvedor consegue chegar a ele.
+- Depois de Trancar sem internet, recarregar a página abre os registros sem a senha se a API ainda não
+  confirmou e não passaram 30 minutos sem uso. A tela avisa.
+- Só ler, sem tocar, rolar nem digitar, não conta como uso: depois de 30 minutos, o texto fecha.
+
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
   do Consultório, DEC-177, e o PDF do ciclo da consulta, DEC-199).

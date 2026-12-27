@@ -10,6 +10,7 @@ import { getApiError } from '../features/auth/auth-api';
 import {
   fetchPracticePatient, fetchPracticePatients, PRACTICE_PATIENTS_PATH, practiceKey, practicePatientHref,
 } from '../features/practice/practice-api';
+import { forgetWhenRefused, isPassingFailure } from '../features/practice/use-practice';
 import { PracticeAccess } from '../features/practice/practice-access';
 import { PracticePatientForm } from '../features/practice/practice-patient-form';
 import { PracticePatientDetails } from '../features/practice/practice-patient-details';
@@ -55,12 +56,15 @@ function PracticeWorkspace({ userId }: { userId: string }) {
   const [filter, setFilter] = useState<Filter>('ALL');
   const newButton = useRef<HTMLButtonElement>(null);
   const backToList = useRef(false);
+  const patientsKey = [...practiceKey(userId), 'patients'];
   const patients = useQuery({
-    queryKey: [...practiceKey(userId), 'patients'],
-    queryFn: ({ signal }) => fetchPracticePatients(signal),
+    queryKey: patientsKey,
+    queryFn: ({ signal }) => forgetWhenRefused(client, patientsKey, fetchPracticePatients(signal)),
     retry: false,
     gcTime: 0,
   });
+  // Uma falha passageira na atualização não fecha a ficha aberta, que pode ter algo por salvar.
+  const listFailed = patients.isError && !(patients.data && isPassingFailure(patients.error));
   const allPatients = patients.data ?? [];
   const activeCount = allPatients.filter((p) => p.linkStatus === 'ACTIVE').length;
   const unlinkedCount = allPatients.length - activeCount;
@@ -73,14 +77,16 @@ function PracticeWorkspace({ userId }: { userId: string }) {
     return matchesFilter && matchesSearch;
   });
   const selectedId = id ?? visiblePatients[0]?.id;
+  const patientKey = [...practiceKey(userId), 'patient', selectedId];
   const selected = useQuery({
-    queryKey: [...practiceKey(userId), 'patient', selectedId],
-    queryFn: selectedId && !creating && !patients.isError
-      ? ({ signal }) => fetchPracticePatient(selectedId, signal) : skipToken,
+    queryKey: patientKey,
+    queryFn: selectedId && !creating && !listFailed
+      ? ({ signal }) => forgetWhenRefused(client, patientKey, fetchPracticePatient(selectedId, signal)) : skipToken,
     retry: false,
     gcTime: 0,
     refetchInterval: 30_000,
   });
+  const patientFailed = selected.isError && !(selected.data && isPassingFailure(selected.error));
   const denied = (patients.isError && getApiError(patients.error).status === 403)
     || (selected.isError && getApiError(selected.error).status === 403);
 
@@ -119,14 +125,14 @@ function PracticeWorkspace({ userId }: { userId: string }) {
         {!creating && <Button ref={newButton} className="ml-auto" onClick={() => confirmLeave(() => { setFeedback(''); setCreatingAt(pathname); })}>Nova ficha</Button>}
       </div>
       {patients.isPending && <ListLoading />}
-      {patients.isError ? (
+      {listFailed ? (
         <div className="flex flex-col items-start gap-2">
           <Alert tone="attention">{getApiError(patients.error).message}</Alert>
           <Button variant="secondary" onClick={() => { void client.invalidateQueries({ queryKey: practiceKey(userId) }); }}>
             Tentar de novo
           </Button>
         </div>
-      ) : patients.isSuccess && (
+      ) : patients.data && (
         <>
           <dl className={`${summaryHiddenOnMobile} grid-cols-2 gap-3 sm:grid-cols-3`} aria-label="Resumo das fichas">
             <SummaryCard title="Fichas ativas" value={allPatients.length} />
@@ -200,7 +206,7 @@ function PracticeWorkspace({ userId }: { userId: string }) {
               {creating ? <PracticePatientForm userId={userId}
                 onCancel={() => { stopCreating(); requestAnimationFrame(() => newButton.current?.focus()); }} onSaved={saved} />
                 : selectedId && (selected.isPending ? <ListLoading />
-                  : selected.isError ? <Alert tone="attention">{getApiError(selected.error).message}</Alert>
+                  : patientFailed ? <Alert tone="attention">{getApiError(selected.error).message}</Alert>
                     : selected.isFetchedAfterMount && selected.data
                       && <PracticePatientDetails key={selected.data.id} patient={selected.data} userId={userId}
                         focusHeading={Boolean(id)} onArchived={archived} />)}

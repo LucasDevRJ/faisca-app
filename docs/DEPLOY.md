@@ -615,8 +615,10 @@ Essa chave não vai para o `.env` do computador, que tem a dele, nem para conver
 Com a `PRACTICE_NOTES_EMAILS` vazia, ninguém entra. Antes de incluir uma psicóloga que atende pacientes de
 verdade:
 
-- [ ] as telas, inclusive a que pede a senha de novo (DEC-196), o PDF e o aviso na exclusão da conta estão
-      no ar (#435);
+- [ ] as telas (DEC-200), o PDF, a leitura das fichas arquivadas e o aviso na exclusão da conta estão no ar
+      (#435);
+- [ ] num iPhone e num Android de verdade, com o app instalado: a senha abre os registros, recarregar não a
+      pede de novo e Trancar fecha;
 - [ ] o aviso geral (`/privacidade`) não diz mais que o aparelho guarda só o cookie de sessão (DEC-196);
 - [ ] a área abriu primeiro só para a conta de teste, com um registro fictício;
 - [ ] no shell do serviço da API, `npm run notes:keys -- conferir` abriu esse registro;
