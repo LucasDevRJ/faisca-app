@@ -1,4 +1,5 @@
 import { createBrowserRouter, Outlet } from 'react-router';
+import { LogoutProvider } from '../features/auth/logout-provider';
 import { GuestOnly, HomeRedirect, RequireAuth, RequireProfile } from '../features/auth/route-guards';
 import { HelpAssistant } from '../features/help-assistant/help-assistant';
 import { EditActionPage, NewActionPage } from '../pages/action-form-page';
@@ -56,7 +57,8 @@ import { ThinkingPracticePage } from '../pages/thinking-practice-page';
 export const routes = [
   {
     path: '/',
-    element: <><Outlet /><HelpAssistant /></>,
+    // A saída da conta cobre todas as telas até terminar (DEC-198).
+    element: <LogoutProvider><Outlet /><HelpAssistant /></LogoutProvider>,
     errorElement: <ErrorPage />,
     children: [
       {

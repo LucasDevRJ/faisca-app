@@ -262,6 +262,7 @@ Na prática clínica tradicional:
 
 - **Segurança em Conta e Novidades:**
   - **Trocar senha:** exige a senha atual, mantém o aparelho em uso conectado, desconecta todos os outros aparelhos imediatamente e envia um e-mail neutro de alerta (sem link, para não servir de isca de *phishing*).
+  - **Sair sem internet:** se a conexão falhar, o app esconde os registros, avisa que a conta ainda está aberta no aparelho e termina de sair quando a conexão voltar.
   - **Sair de todos os aparelhos:** confirmado com a senha, invalida todas as sessões abertas.
   - **Verificação em duas etapas (opcional):** além da senha, um código por e-mail ou por app autenticador, com 10 códigos de recuperação. Mesmo que a senha vaze, ninguém entra sem o código.
   - **Aviso de novos acessos:** a cada login, um e-mail neutro (e um push, se ligado) com data, hora e aparelho.

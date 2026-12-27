@@ -5,11 +5,12 @@ import { ThemeSwitcher } from '../components/theme-switcher';
 import { Button } from '../components/ui/button';
 import { AnnouncementCard } from '../features/announcements/announcement-card';
 import { TipCard } from '../features/tips/tip-card';
-import { useLogout, useSession } from '../features/auth/use-session';
+import { useLeaveAccount } from '../features/auth/logout-context';
+import { useSession } from '../features/auth/use-session';
 import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
 import { fetchUnread } from '../features/messages/messages-api';
 import { prefersReducedMotion } from '../features/profile/accessibility';
-import { useConfirmLeave, useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
+import { useConfirmLeave } from '../features/unsaved-changes/unsaved-changes-context';
 import { UnsavedChangesProvider } from '../features/unsaved-changes/unsaved-changes-provider';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -32,8 +33,7 @@ export function AppLayout() {
 // Marca e sair no topo, alternância de perfil e tema no rodapé.
 function AppFrame() {
   const { data: user } = useSession();
-  const logout = useLogout();
-  const navigate = useNavigateWithoutAsking();
+  const leaveAccount = useLeaveAccount();
   const confirmLeave = useConfirmLeave();
   const bothProfiles = user?.profiles.patient && user.profiles.therapist;
   // Selo de mensagem nova no menu (DEC-127). Só com o aceite das Mensagens; consulta ao trocar de
@@ -111,12 +111,7 @@ function AppFrame() {
           <NavLink to="/conta" className={headerLinkClass}>
             Conta
           </NavLink>
-          <Button
-            variant="ghost"
-            className="min-w-11 px-1! sm:px-5!"
-            disabled={logout.isPending}
-            onClick={() => confirmLeave(() => logout.mutate(undefined, { onSettled: () => navigate('/entrar', { replace: true }) }))}
-          >
+          <Button variant="ghost" className="min-w-11 px-1! sm:px-5!" onClick={() => confirmLeave(leaveAccount)}>
             Sair
           </Button>
         </div>
