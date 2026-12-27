@@ -977,7 +977,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   **Alterar pagamento**, que abre a mesma janela do Financeiro. Os dados vêm das rotas do Financeiro
   (`GET /practice/finance` do mês da consulta e `PUT /practice/finance/consultations/:id`), com as
   mesmas verificações; a consulta futura não busca nada e continua com Remarcar e Desmarcar.
-- **Registros de sessão (DEC-193):** API pronta, com a área fechada até as telas e o PDF. Só a psicóloga
+- **Registros de sessão (DEC-193):** API e telas prontas, com a área fechada até o PDF. Só a psicóloga
   com o e-mail também em `PRACTICE_NOTES_EMAILS` usa, sempre nas próprias fichas, inclusive arquivadas;
   qualquer outra conta recebe 403. Sem a `PRACTICE_NOTES_KEYS`, ou se já há registros e nenhum deles usa
   uma chave da lista, as rotas dos registros e as da senha, menos a de trancar, respondem 503.
@@ -1013,6 +1013,12 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   - A ficha informa `sessionNotes` (a conta tem a área), e a agenda, só para quem tem a área, informa em
     `noteStatus` se a consulta está sem registro, com rascunho ou com registro finalizado. As duas
     funcionam com os registros trancados, porque não mostram o texto deles.
+  - **Telas (DEC-200):** na ficha, a seção **Registros da sessão** pede a senha, lista os registros e traz
+    **Novo registro** e **Trancar**. Quando fecham, o texto sai da tela e da memória. O que ainda não foi salvo
+    fica só na memória daquela tela e volta depois da senha. Sem internet, Trancar cobre na hora e insiste, em
+    qualquer tela do app aberto, até a API confirmar. Na Agenda, a consulta que já começou mostra "Sem registro de sessão" ou "Registro em
+    rascunho", e o detalhe leva à ficha. Uma falha passageira nas conferências automáticas do Consultório não
+    fecha a tela aberta.
   - O paciente não vê os registros no app, nenhuma IA os lê e o Faísca não os apaga por conta própria.
     Excluir a conta da profissional apaga tudo.
 - Em **Consultório → Agenda**, a semana abre em colunas no computador. O celular abre no dia

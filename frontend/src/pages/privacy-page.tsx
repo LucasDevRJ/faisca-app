@@ -236,9 +236,11 @@ export function PrivacyPage() {
               cada vínculo. Se você é profissional, a sua resposta a esse pedido.
             </li>
             <li>
-              No seu aparelho: só o cookie de sessão, se há uma saída da conta ainda por terminar (sem dizer qual
-              conta), a preferência de tema claro ou escuro, a paleta de cores e os
-              ajustes de leitura confortável e do nível das animações, a cor de destaque e as preferências de atalhos e cartões do início.
+              No seu aparelho: o cookie de sessão; para a psicóloga que usa os registros de sessão do Consultório,
+              outro cookie, por até 12 horas, que diz que eles estão abertos ali; a marca de uma saída da conta
+              ainda por terminar, se houver (sem dizer qual conta); a preferência de tema claro ou escuro, a paleta
+              de cores, os ajustes de leitura confortável e do nível das animações, a cor de destaque e as
+              preferências de atalhos e cartões do início.
               Essas escolhas do início ficam neste navegador, separadas por conta, sem o conteúdo dos registros.
             </li>
             <li>

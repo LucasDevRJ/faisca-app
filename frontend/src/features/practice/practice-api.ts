@@ -19,6 +19,8 @@ export type PracticePatient = PracticePatientItem & {
   // Valor padrão da sessão, em centavos (DEC-177). Opcional.
   sessionFeeCents: number | null;
   linkedPatientId: string | null;
+  // A conta tem os registros de sessão (DEC-193). Opcional enquanto a API anterior ainda estiver no ar.
+  sessionNotes?: boolean;
 };
 
 export type PracticePatientInput = Pick<PracticePatient, 'name' | 'contact' | 'observation' | 'sessionFeeCents'>;

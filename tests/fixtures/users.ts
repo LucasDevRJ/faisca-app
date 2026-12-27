@@ -69,6 +69,8 @@ export const users = {
   sessions: { email: 'sessoes@faisca.test', password: SEED_PASSWORD },
   // Usada só na verificação em duas etapas (api/two-factor.spec.ts, DEC-092).
   twoFactor: { email: 'duas-etapas@faisca.test', password: SEED_PASSWORD },
+  // Usada só nos registros de sessão do Consultório (e2e/practice-notes.spec.ts, DEC-193).
+  practiceNotes: { email: 'consultorio-psicologa@faisca.test', password: SEED_PASSWORD },
   // Usada só nos lembretes (api/reminders.spec.ts, DEC-089).
   reminders: { email: 'lembretes@faisca.test', password: SEED_PASSWORD },
 } as const;

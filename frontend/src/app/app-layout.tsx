@@ -9,6 +9,7 @@ import { useLeaveAccount } from '../features/auth/logout-context';
 import { useSession } from '../features/auth/use-session';
 import { HELP_ASSISTANT_ENABLED } from '../features/help-assistant/help-assistant-api';
 import { fetchUnread } from '../features/messages/messages-api';
+import { PracticeNotesLocker } from '../features/practice/use-notes-access';
 import { prefersReducedMotion } from '../features/profile/accessibility';
 import { useConfirmLeave } from '../features/unsaved-changes/unsaved-changes-context';
 import { UnsavedChangesProvider } from '../features/unsaved-changes/unsaved-changes-provider';
@@ -145,6 +146,7 @@ function AppFrame() {
         <AnnouncementCard />
         {/* Dica discreta de recurso, no máximo uma por dia e só sem Novidade/privacidade pendente (DEC-163). */}
         <TipCard />
+        {user?.profiles.therapist && <PracticeNotesLocker userId={user.id} />}
         <Outlet />
       </main>
 

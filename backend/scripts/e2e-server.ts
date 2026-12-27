@@ -16,6 +16,11 @@ process.env.TWO_FACTOR_SECRET ??= 'segredo-ficticio-da-verificacao-em-duas-etapa
 process.env.RESEND_API_KEY = 're_nao_usado_nos_testes';
 process.env.EMAIL_FROM ??= 'Faísca <testes@faisca.test>';
 process.env.LOG_LEVEL ??= 'warn';
+// Registros de sessão (e2e/practice-notes.spec.ts, DEC-200): a área aberta só para a conta desse teste, com
+// uma chave que não protege nada.
+process.env.PRACTICE_ACCESS_EMAILS = 'consultorio-psicologa@faisca.test';
+process.env.PRACTICE_NOTES_EMAILS = 'consultorio-psicologa@faisca.test';
+process.env.PRACTICE_NOTES_KEYS = 'e2'.repeat(32);
 
 await prepareTestDatabase();
 
@@ -101,6 +106,8 @@ const SEED_USERS: { name: string; email: string; patient: boolean; therapist: bo
   { name: 'Sara Fictícia', email: 'sessoes@faisca.test', patient: true, therapist: false },
   // Só para a verificação em duas etapas (api/two-factor.spec.ts, DEC-092).
   { name: 'Tereza Fictícia', email: 'duas-etapas@faisca.test', patient: true, therapist: false },
+  // Só para os registros de sessão do Consultório (e2e/practice-notes.spec.ts, DEC-193).
+  { name: 'Psicóloga Consultório Fictícia', email: 'consultorio-psicologa@faisca.test', patient: false, therapist: true },
   // Só para os lembretes (api/reminders.spec.ts, DEC-089).
   { name: 'Teca Fictícia', email: 'lembretes@faisca.test', patient: true, therapist: false },
 ];
