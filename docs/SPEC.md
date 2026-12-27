@@ -911,7 +911,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   do vínculo ativo com aceite da área, sem tocar em registros clínicos.
 - No Consultório (DEC-170), a psicóloga ou psiquiatra convidada acessa e altera apenas os dados
   que mantém no próprio Consultório. As verificações de acesso às áreas da conta do paciente
-  continuam as mesmas.
+  continuam as mesmas. Sem o convite, fica só a leitura dos registros de sessão que ela escreveu (DEC-201).
 - No papel de paciente: acesso somente aos próprios dados.
 - Qualquer outro caso retorna **403**: outro método, paciente sem vínculo, vínculo revogado, área não liberada ou dado de outra pessoa.
 - Tudo isso é garantido no backend, nunca só na interface.
@@ -921,6 +921,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - O piloto do Consultório é para contas com perfil de psicóloga ou psiquiatra, e-mail convidado em
   `PRACTICE_ACCESS_EMAILS` e verificação em duas etapas ativa. A lista vazia fecha o piloto. A API
   confere a sessão, o perfil, o convite e a verificação em duas etapas a cada requisição de `/practice`.
+  Só ler e baixar os registros de sessão que a conta já escreveu, e trancá-los, dispensa o convite (DEC-201).
 - `GET /practice/privacy` apresenta o aviso específico da conta e informa se ela o aceitou: versão
   `2026-12.12` (DEC-177) ou, com os registros de sessão abertos, `2026-12.21` (DEC-193). O aceite de uma
   versão posterior vale para as anteriores. `PUT /practice/privacy` registra o aceite explícito da
@@ -928,16 +929,22 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   Repetir o aceite preserva a data original. O comprovante é individual e inclui conta, versão e
   data. A exclusão da conta remove esse comprovante. O aceite geral do Faísca continua separado.
 - `GET /practice/access` só libera o acesso após o aceite da versão atual.
-- A sessão informa apenas se a própria profissional está convidada (`isPracticeInvited`), para
-  mostrar o atalho em Meus pacientes. A API confere todas as permissões independentemente do atalho.
+- A sessão informa se a própria profissional está convidada (`isPracticeInvited`) e em quantas fichas ela
+  tem registros de sessão (`practiceNotePatients`, DEC-201), para mostrar os atalhos em Meus pacientes. A API
+  confere todas as permissões independentemente do atalho.
 - Em **Meus pacientes → Consultório · Pacientes**, a convidada vê a lista e o detalhe lado a lado
   no computador. No celular, a ficha abre a partir da lista. A ficha reúne os dados que a
   profissional cadastrou e, quando há vínculo ativo, os acessos de leitura disponíveis.
 - Fichas (DEC-172): `GET` e `POST /practice/patients` listam as fichas ativas e criam uma ficha
-  própria. Cada ficha guarda nome ou apelido obrigatório (120 caracteres), contato opcional
-  (160) e observação administrativa opcional (300). `GET` e `PATCH /practice/patients/:id` leem
-  ou atualizam a ficha ativa da profissional autenticada. `PUT /practice/patients/:id/archive`
-  retira a ficha da lista ativa e preserva a data original do arquivamento em chamadas repetidas.
+  própria. Com `?archived=true`, a lista traz as arquivadas (DEC-201). Cada ficha guarda nome ou apelido
+  obrigatório (120 caracteres), contato opcional (160) e observação administrativa opcional (300).
+  `GET /practice/patients/:id` lê a ficha da profissional autenticada, ativa ou arquivada, e `PATCH` atualiza
+  a ativa. `PUT /practice/patients/:id/archive` retira a ficha da lista ativa e preserva a data original do
+  arquivamento em chamadas repetidas. `DELETE` no mesmo caminho **reativa a ficha**, que volta à lista com
+  tudo como estava. Na arquivada, mudar os dados, o vínculo ou os registros de sessão, ou marcar consulta
+  nova, retorna 409 `PRACTICE_PATIENT_ARCHIVED`. As consultas já marcadas ainda podem ser remarcadas ou
+  desmarcadas. Nos dois casos, o horário aceito sai da agenda do paciente vinculado, e a remarcação não manda
+  convite novo. O financeiro continua aceitando lançamento (DEC-177).
   A exclusão da conta da profissional remove suas fichas do banco ativo. A profissional pode
   cadastrar pessoas com ou sem conta, sem convite ou e-mail. O que acontece nas sessões fica nos
   registros de sessão (DEC-193), e os pagamentos, no Financeiro (DEC-177).
@@ -1008,17 +1015,18 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   **Alterar pagamento**, que abre a mesma janela do Financeiro. Os dados vêm das rotas do Financeiro
   (`GET /practice/finance` do mês da consulta e `PUT /practice/finance/consultations/:id`), com as
   mesmas verificações; a consulta futura não busca nada e continua com Remarcar e Desmarcar.
-- **Registros de sessão (DEC-193):** API e telas prontas, com a área fechada até o PDF. Só a psicóloga
-  com o e-mail também em `PRACTICE_NOTES_EMAILS` usa, sempre nas próprias fichas, inclusive arquivadas;
-  qualquer outra conta recebe 403. Sem a `PRACTICE_NOTES_KEYS`, ou se já há registros e nenhum deles usa
-  uma chave da lista, as rotas dos registros e as da senha, menos a de trancar, respondem 503.
+- **Registros de sessão (DEC-193):** API e telas prontas, com a área fechada até as telas do PDF (DEC-201).
+  Só a psicóloga com o e-mail também em `PRACTICE_NOTES_EMAILS` escreve, sempre nas próprias fichas ativas.
+  Ler vale também na ficha arquivada e para quem perdeu o acesso e já escreveu algum registro; qualquer outra
+  conta recebe 403. Sem a `PRACTICE_NOTES_KEYS`, ou se já há registros e nenhum deles usa uma chave da lista,
+  as rotas dos registros e as da senha, menos a de trancar, respondem 503.
   - **Senha de novo (DEC-196):** os registros só abrem depois que a psicóloga digita a senha da conta
     naquele aparelho. Até lá, as rotas que entregam ou gravam registro respondem 403
     `PRACTICE_NOTES_LOCKED`. Em `/practice/notes-access`, `POST` confere a senha e abre, `GET` diz se está
     aberto e quantos segundos faltam, `PUT` avisa que ela está usando os registros (responde como o `GET`,
     sem reabrir o que fechou) e `DELETE` tranca. Senha errada é 400 e conta no mesmo limite das outras rotas
-    que a conferem (DEC-085). O `DELETE` pede só o acesso ao Consultório (convite, 2FA e aceite), para
-    trancar até sem a chave ou com a área fechada; os outros três pedem também a área e a chave.
+    que a conferem (DEC-085). O `DELETE` pede só a sessão, para trancar até sem a chave, a área ou o convite;
+    os outros três são de quem pode ler os registros e pedem também a chave.
   - Os registros fecham depois de 30 minutos sem uso, 12 horas depois da senha (mesmo em uso) ou quando
     ela tranca, sai da conta, troca a senha ou sai de todos os aparelhos. Só o `PUT` conta como uso: a tela
     o manda quando ela toca, rola ou escreve, no máximo uma vez por minuto, porque ele divide o limite de
@@ -1041,9 +1049,32 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
     mudou em outra aba, a gravação e a exclusão retornam 409 em vez de passar por cima.
   - O texto é cifrado antes de ir para o banco. Um texto que não abre volta como `null`, e um rascunho
     nessa situação não pode ser editado nem apagado (409).
-  - A ficha informa `sessionNotes` (a conta tem a área), e a agenda, só para quem tem a área, informa em
-    `noteStatus` se a consulta está sem registro, com rascunho ou com registro finalizado. As duas
-    funcionam com os registros trancados, porque não mostram o texto deles.
+  - A ficha informa `sessionNotes` (dá para escrever: área aberta e ficha ativa) e `sessionNotesReadOnly` (há
+    registros, mas só para ler). A agenda, só para quem tem a área, informa em `noteStatus` se a consulta está
+    sem registro, com rascunho ou com registro finalizado. As duas funcionam com os registros trancados, porque
+    não mostram o texto deles.
+  - **PDF (DEC-201):** `POST /practice/patients/:id/notes/pdf` recebe o tipo, a senha da conta e, se quiser, o
+    período (`from` e `to`, a partir de 1950, pelo dia do atendimento, com as duas pontas dentro). Os dois tipos
+    vão do atendimento mais antigo ao mais novo:
+    - `COMPLETE`, o **arquivo da psicóloga**, leva tudo: finalizados com as versões anteriores, reservados,
+      anulados e rascunhos, cada um marcado. Um texto que não abre fica marcado no lugar dele.
+    - `PATIENT_COPY`, a **cópia para o paciente**, leva só o texto atual dos finalizados, com a data da correção
+      quando houve. Reservados, rascunhos, anulados e versões anteriores nunca entram. Uma frase igual em toda
+      cópia avisa dos três primeiros. Se um texto não abre, a cópia não é gerada (409).
+  - A senha é pedida a cada PDF. Errada, ela conta no limite da DEC-085; com a senha certa, um pedido recusado por
+    outro motivo não conta. Período sem registro retorna 409. Mais de 300 páginas, ou texto demais para montar,
+    retorna 413: nada é cortado. São até 5 pedidos por minuto por conta. A API monta dois PDFs por vez, um por
+    conta, somando os do ciclo (429). O PDF não fica guardado, e a API confere o acesso de novo antes de entregar.
+    O nome do arquivo é `faisca-registros-AAAA-MM-DD.pdf` ou `faisca-copia-paciente-AAAA-MM-DD.pdf`.
+  - Cada PDF manda um **e-mail** para a dona da conta, com o horário e o aparelho, sem o paciente nem o tipo do
+    arquivo. Não dá para desligar. Se o envio falhar, o PDF sai do mesmo jeito.
+  - `GET /practice/patients/:id/notes/summary` diz, no período, quantos registros vão na cópia e quantos são
+    reservados, rascunhos e anulados, sem abrir nenhum texto.
+  - **Sem o convite ou a área (DEC-201):** quem já escreveu registros continua com a leitura deles, o resumo e os
+    dois PDFs, com a verificação em duas etapas, o aviso dos registros aceito e a senha naquele aparelho.
+    `GET /practice/notes/patients` traz só o nome das fichas com registros, quantos são e, nas arquivadas, desde
+    quando.
+    Qualquer escrita retorna 403. Sem o convite, o resto do Consultório continua fechado.
   - **Telas (DEC-200):** na ficha, a seção **Registros da sessão** pede a senha, lista os registros e traz
     **Novo registro** e **Trancar**. Quando fecham, o texto sai da tela e da memória. O que ainda não foi salvo
     fica só na memória daquela tela e volta depois da senha. Sem internet, Trancar cobre na hora e insiste, em
@@ -1051,7 +1082,9 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
     rascunho", e o detalhe leva à ficha. Uma falha passageira nas conferências automáticas do Consultório não
     fecha a tela aberta.
   - O paciente não vê os registros no app, nenhuma IA os lê e o Faísca não os apaga por conta própria.
-    Excluir a conta da profissional apaga tudo.
+    Excluir a conta da profissional apaga tudo. Se há registros, `POST /auth/delete-account` só aceita com
+    `practiceNotesKept: true`, a confirmação de que ela guardou os que precisa manter. Sem ela, responde 409
+    antes de conferir a senha, e nada é apagado (DEC-201).
 - Em **Consultório → Agenda**, a semana abre em colunas no computador. O celular abre no dia
   e mostra a semana em lista. Em **Meus registros**, um aviso neutro leva o paciente a **Consultas**,
   onde ele pode responder ao convite. Os horários aceitos seguem o resumo da agenda pessoal.
@@ -1109,7 +1142,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 - O contato do aviso é `suporte@minhafaisca.com.br` (DEC-096).
 - Nenhum documento pessoal é solicitado.
 - **Cópia de segurança** diária do banco, criptografada antes de sair do Railway e guardada no Cloudflare R2: 7 cópias diárias e 4 semanais, que expiram em até 5 semanas. Só é aberta para recuperar dados depois de um problema grave (DEC-075, DEC-078).
-- A pessoa pode excluir a própria conta, o que apaga todos os seus dados e vínculos do app na hora. Nas cópias de segurança, eles expiram em até 5 semanas; se uma cópia for restaurada, as contas excluídas depois dela são apagadas de novo (DEC-077). A exclusão é confirmada com a senha, derruba todas as sessões abertas e gera um e-mail neutro avisando que a conta foi excluída e o prazo das cópias. A janela de excluir lembra ao paciente com vínculo ativo que, para só dar um tempo, basta desfazer o vínculo.
+- A pessoa pode excluir a própria conta, o que apaga todos os seus dados e vínculos do app na hora. Nas cópias de segurança, eles expiram em até 5 semanas; se uma cópia for restaurada, as contas excluídas depois dela são apagadas de novo (DEC-077). A exclusão é confirmada com a senha, derruba todas as sessões abertas e gera um e-mail neutro avisando que a conta foi excluída e o prazo das cópias. A janela de excluir lembra ao paciente com vínculo ativo que, para só dar um tempo, basta desfazer o vínculo. Quem tem registros de sessão no Consultório precisa antes confirmar que guardou o que precisa manter (DEC-201).
 - Nenhum dado real em seeds, fixtures ou testes.
 
 ## Praticar (DEC-188, #531; DEC-189, #536)
@@ -1229,7 +1262,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   mais dicas").
 
 ## Fora do escopo (por ora)
-- Exportação geral CSV/PDF (fora do PDF do ciclo e da planilha do financeiro)
+- Exportação geral CSV/PDF (fora do PDF do ciclo, do PDF dos registros de sessão e da planilha do financeiro)
 - Modo demo
 - Uso offline com sincronização
 - Mais de uma profissional do mesmo tipo por paciente (hoje, uma psicóloga e uma psiquiatra)
