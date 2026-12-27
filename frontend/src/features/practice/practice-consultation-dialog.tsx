@@ -12,10 +12,11 @@ import {
   bookPracticeConsultation, cancelPracticeConsultation, movePracticeConsultation, type PracticeConsultation,
   type PracticeFrequency, type PracticeSlot,
 } from './practice-agenda-api';
-import { fetchPracticePatients, PRACTICE_PATIENTS_PATH, practiceKey } from './practice-api';
+import { fetchPracticePatients, PRACTICE_PATIENTS_PATH, practiceKey, practicePatientHref } from './practice-api';
 import {
   chargeStatusLabel, fetchPracticeFinance, formatCents, paymentMethodLabel, type PracticeFinanceEntry,
 } from './practice-finance-api';
+import { NOTES_HASH } from './practice-notes-link';
 
 function consultationError(error: unknown) {
   const parsed = getApiError(error);
@@ -172,6 +173,41 @@ function ConsultationPayment({ entry, loading, failed }: {
   );
 }
 
+const noteSummary = {
+  NONE: { text: 'Ainda sem registro.', action: 'Escrever registro' },
+  DRAFT: { text: 'Em rascunho.', action: 'Continuar registro' },
+  FINAL: { text: 'Finalizado.', action: 'Ver registro' },
+};
+
+// Leva à ficha, onde a senha abre os registros (DEC-196). A Agenda não mostra o texto deles.
+function ConsultationNote({ item, status, patientId, userId }: {
+  item: PracticeConsultation;
+  status: NonNullable<PracticeConsultation['noteStatus']>;
+  patientId?: string;
+  userId: string;
+}) {
+  const titleId = useId();
+  const { text, action } = noteSummary[status];
+  // A ficha arquivada ainda não abre: sem isto, o link levaria a uma recusa da API.
+  const patients = useQuery({
+    queryKey: [...practiceKey(userId), 'patients'],
+    queryFn: ({ signal }) => fetchPracticePatients(signal),
+    retry: false,
+  });
+  const archived = !!patients.data && !!patientId && !patients.data.some(({ id }) => id === patientId);
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col items-start gap-1 border-t border-border pt-3">
+      <h3 id={titleId} className="text-sm font-semibold">Registro da sessão</h3>
+      <p className="text-muted">{text}{archived && ' A ficha está arquivada.'}</p>
+      {patientId && !patients.isPending && !archived && (
+        <Link to={practicePatientHref(patientId) + NOTES_HASH}
+          state={status === 'NONE' ? { noteFor: { id: item.id, startsAt: item.startsAt } } : undefined}
+          className="inline-flex min-h-11 items-center text-primary-text underline underline-offset-4">{action}</Link>
+      )}
+    </section>
+  );
+}
+
 export function ConsultationDetails({ userId, item, status, onEdit, onClose, onCancelled, onCharge }: {
   userId: string;
   item: PracticeConsultation;
@@ -204,6 +240,7 @@ export function ConsultationDetails({ userId, item, status, onEdit, onClose, onC
       {confirm ? <p className="text-muted">O horário sairá da agenda do Consultório. Com vínculo ativo, o convite associado também será desmarcado.</p>
         : <p className="text-muted">{status}{item.frequency ? ` · ${item.frequency === 'SEMANAL' ? 'Semanal' : 'Quinzenal'}` : ''}</p>}
       {!confirm && !future && <ConsultationPayment entry={entry} loading={finance.isPending} failed={finance.isError} />}
+      {!confirm && !future && item.noteStatus && <ConsultationNote item={item} status={item.noteStatus} patientId={entry?.practicePatientId} userId={userId} />}
       {cancel.error && <Alert tone="attention">{consultationError(cancel.error)}</Alert>}
       <DialogFooter>
         {confirm ? (

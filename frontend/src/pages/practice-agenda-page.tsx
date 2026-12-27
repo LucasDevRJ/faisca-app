@@ -21,17 +21,22 @@ const inviteLabel = {
   DECLINED: 'Convite recusado',
   EXPIRED: 'Convite expirado',
 };
+// Lembrete discreto: só na consulta que já começou e ainda não tem registro finalizado (DEC-200).
+const noteReminder = { NONE: 'Sem registro de sessão', DRAFT: 'Registro em rascunho', FINAL: '' };
 type ShowDialog = { kind: 'new' } | { kind: 'detail' | 'move'; item: PracticeConsultation }
   | { kind: 'charge'; item: PracticeConsultation; entry: PracticeFinanceEntry };
 
 function ConsultationSlot({ item, onOpen }: { item: PracticeConsultation; onOpen: (button: HTMLButtonElement) => void }) {
   const time = `${nowTimeInAppZone(new Date(item.startsAt))}–${nowTimeInAppZone(new Date(item.endsAt))}`;
+  const [now] = useState(Date.now);
+  const reminder = item.noteStatus && Date.parse(item.startsAt) <= now ? noteReminder[item.noteStatus] : '';
   return (
     <button type="button" onClick={(event) => onOpen(event.currentTarget)}
       className="flex min-h-11 min-w-0 flex-col gap-1 rounded-md border border-border bg-surface p-2.5 text-left hover:bg-bg focus-visible:ring-2 focus-visible:ring-primary">
       <span className="text-sm tabular-nums text-muted">{time}</span>
       <span className="font-semibold [overflow-wrap:anywhere]">{item.name}</span>
       <span className={`text-sm leading-snug ${item.status === 'ACCEPTED' ? 'text-primary-text' : 'text-muted'}`}>{inviteLabel[item.status]}</span>
+      {reminder && <span className="text-sm leading-snug text-muted">{reminder}</span>}
     </button>
   );
 }

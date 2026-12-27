@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { buttonClasses } from '../../components/ui/button-styles';
@@ -8,10 +8,13 @@ import { Dialog, DialogFooter } from '../../components/ui/dialog';
 import { fieldClasses } from '../../components/ui/field-styles';
 import { todayInAppZone } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
+import { useConfirmLeave, useNavigateWithoutAsking } from '../unsaved-changes/unsaved-changes-context';
 import {
-  archivePracticePatient, fetchPracticeLinks, practiceKey, setPracticePatientLink, type PracticePatient,
+  archivePracticePatient, fetchPracticeLinks, practiceKey, practicePatientHref, setPracticePatientLink, type PracticePatient,
 } from './practice-api';
 import { fetchPracticeFinance, formatCents, practiceFinanceHref } from './practice-finance-api';
+import { PracticeNotes } from './practice-notes';
+import { NOTES_HASH } from './practice-notes-link';
 import { PracticeLinkedRecords } from './practice-linked-records';
 import { PracticePatientForm } from './practice-patient-form';
 import { LINK_STATUS_LABEL, linkBadgeClasses, patientInitials } from './practice-patient-ui';
@@ -106,9 +109,18 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
+  const { hash, pathname } = useLocation();
+  const toNotes = hash === NOTES_HASH && !!patient.sessionNotes;
   useEffect(() => {
-    if (focusHeading) headingRef.current?.focus();
-  }, [focusHeading]);
+    if (focusHeading && !toNotes) headingRef.current?.focus();
+  }, [focusHeading, toNotes]);
+  const confirmLeave = useConfirmLeave();
+  const navigate = useNavigateWithoutAsking();
+  // Sem o endereço da ficha, buscar um nome trocaria a que está aberta e levaria junto o que foi escrito.
+  function keepPatientOpen() {
+    const href = practicePatientHref(patient.id);
+    if (pathname !== href) navigate(href, { replace: true });
+  }
   const client = useQueryClient();
   const invalidate = () => client.invalidateQueries({ queryKey: practiceKey(userId) });
   const link = useMutation({
@@ -154,7 +166,7 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
               <span className={linkBadgeClasses(patient.linkStatus)}>{LINK_STATUS_LABEL[patient.linkStatus]}</span>
             </div>
           </div>
-          <Button ref={editRef} variant="secondary" onClick={() => setEditing(true)}>Editar ficha</Button>
+          <Button ref={editRef} variant="secondary" onClick={() => confirmLeave(() => { keepPatientOpen(); setEditing(true); })}>Editar ficha</Button>
         </div>
         <div className="flex min-w-0 flex-col gap-3 border-t border-border pt-4">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Dados da ficha</h3>
@@ -179,6 +191,7 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
         </div>
       </section>
 
+      {patient.sessionNotes && <PracticeNotes patientId={patient.id} patientName={patient.name} userId={userId} onWrite={keepPatientOpen} />}
       <PracticePatientPayments patientId={patient.id} userId={userId} />
       <section className="flex min-w-0 flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-5">
         <div className="flex min-w-0 flex-col gap-3">
@@ -207,13 +220,14 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
 
       <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
         <Button variant="ghost" className="px-3 text-sm underline underline-offset-4" disabled={archive.isPending}
-          onClick={() => { archive.reset(); setConfirmArchive(true); }}>Arquivar ficha</Button>
+          onClick={() => confirmLeave(() => { archive.reset(); setConfirmArchive(true); })}>Arquivar ficha</Button>
         {!confirmArchive && archive.isError && <Alert tone="attention">{getApiError(archive.error).message}</Alert>}
       </div>
       <p role="status" className="text-sm text-primary-text empty:sr-only">{feedback}</p>
       {confirmArchive && (
         <Dialog title="Arquivar ficha" description="A ficha sai da lista de pacientes ativos."
           onClose={() => setConfirmArchive(false)}>
+          {patient.sessionNotes && <p>Os registros da sessão continuam guardados, mas ainda não dá para abri-los com a ficha arquivada.</p>}
           {archive.isError && <Alert tone="attention">{getApiError(archive.error).message}</Alert>}
           <DialogFooter>
             <Button variant="secondary" disabled={archive.isPending} onClick={() => setConfirmArchive(false)}>Cancelar</Button>

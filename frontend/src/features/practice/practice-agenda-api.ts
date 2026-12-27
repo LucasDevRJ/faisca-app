@@ -8,6 +8,8 @@ export type PracticeConsultation = {
   endsAt: string;
   frequency: PracticeFrequency | null;
   name: string;
+  // Só para quem tem os registros de sessão (DEC-193).
+  noteStatus?: 'NONE' | 'DRAFT' | 'FINAL';
   status: 'PRIVATE' | 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
 };
 

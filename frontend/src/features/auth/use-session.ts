@@ -13,6 +13,7 @@ import {
   setAnnouncementEmails,
   type SessionUser,
 } from './auth-api';
+import { isLockingKey, lockOnLeave } from '../practice/notes-locking';
 import { clearPendingLogout } from './pending-logout';
 
 export const SESSION_QUERY_KEY = ['session'] as const;
@@ -22,9 +23,11 @@ export const SESSION_ENDED_KEY = ['session', 'ended'] as const;
 // pendente, quando a tela de entrar avisa. A próxima pessoa não volta para a tela em que esta estava.
 export const SESSION_LEFT_KEY = ['session', 'left'] as const;
 
-// Tudo o que é da conta fica fora da chave ['session'].
+// Tudo o que é da conta fica fora da chave ['session']. Um pedido de trancar os registros de sessão que ainda
+// não foi confirmado continua (DEC-200): não tem dado nenhum, e se a conta voltar ele ainda precisa valer.
 function removeAccountQueries(queryClient: QueryClient) {
-  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0] });
+  lockOnLeave(queryClient);
+  queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION_QUERY_KEY[0] && !isLockingKey(queryKey) });
 }
 
 // Tira da memória tudo o que é da conta, inclusive o que estava sendo enviado, e deixa só o estado da
