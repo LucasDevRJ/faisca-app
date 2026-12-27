@@ -110,7 +110,10 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    Nos registros de sessão (DEC-193), só a psicóloga com a área aberta (`PRACTICE_NOTES_EMAILS`) lê e
    escreve, e só nas próprias fichas. Cada aparelho pede a senha da conta de novo antes de abri-los
    (DEC-196). O texto é cifrado antes do banco e nunca aparece para o paciente.
-   No contexto de paciente, só os próprios dados.
+   No contexto de paciente, só os próprios dados. A cópia da conta (`/account/export`, DEC-202) é
+   acessível aos dois perfis somente para a própria conta da sessão, com senha e 2FA quando ativa;
+   dados clínicos de outras contas e do Consultório seguem as suas rotas próprias. Conversas
+   privadas e conteúdos compartilhados só entram quando ainda acessíveis pela pessoa.
    Toda rota nova com dado de paciente precisa de teste de autorização (caso permitido e negado).
 2. **Registros finais são imutáveis.** Editar ou excluir atividade CONCLUIDA ou NAO_REALIZADA retorna 409.
    O registro de sessão finalizado do Consultório (DEC-193) também: a correção grava outra versão e
@@ -258,3 +261,6 @@ profissional (regra 5), nem e-mail pessoal, segredo ou falha de segurança ainda
 - Requisito mudou → atualize `docs/SPEC.md`. Decisão mudou → nova entrada em `docs/DECISIONS.md`.
   Os outros documentos (BRIEFING-IA, IDEIAS-TCC, DEPLOY) também acompanham cada mudança: veja a
   tabela na skill `finalizar-mudanca`.
+- Dado próprio novo armazenado na conta ou arquivo novo → confira a cópia em
+  `backend/src/modules/account-export/` (DEC-202). Atualize a seleção explícita, o manifesto e os
+  testes quando aplicável; preserve as guardas de conteúdos compartilhados e nunca exporte segredos.

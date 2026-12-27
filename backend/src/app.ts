@@ -56,6 +56,8 @@ import { createCommunityRoutes } from './modules/community/community.routes.js';
 import { createMessagesRoutes } from './modules/messages/messages.routes.js';
 import { createTipsRoutes } from './modules/tips/tips.routes.js';
 import { createFavoritePhrasesRoutes } from './modules/favorite-phrases/favorite-phrases.routes.js';
+import { createAccountExportRoutes } from './modules/account-export/account-export.routes.js';
+import { createTwoFactorService } from './modules/two-factor/two-factor.service.js';
 
 export type AppDependencies = {
   helpProvider?: HelpProvider;
@@ -146,7 +148,13 @@ export function createApp({
   // Revisão leve opcional com IA nos textos do paciente (DEC-160), começa desligada.
   app.use(createAiTextReviewRoutes(textReviewProvider, textReviewLimits));
   const passwordCheckLimits = createPasswordCheckLimits();
-  app.use(createAuthRoutes(mailer, runAfterResponse, passwordCheckLimits, pushSender));
+  const twoFactorService = createTwoFactorService(mailer);
+  app.use(createAuthRoutes(mailer, runAfterResponse, passwordCheckLimits, pushSender, twoFactorService));
+  app.use(createAccountExportRoutes(twoFactorService, passwordCheckLimits, {
+    action: actionVideoStorage ?? activityVideoStorage ?? recordAttachmentStorage,
+    activity: activityVideoStorage ?? actionVideoStorage ?? recordAttachmentStorage,
+    attachment: recordAttachmentStorage ?? activityVideoStorage ?? actionVideoStorage,
+  }));
   // Dicas discretas de recursos do app (DEC-163, issue #153).
   app.use(createTipsRoutes(tipsClock));
   app.use(createFavoritePhrasesRoutes());

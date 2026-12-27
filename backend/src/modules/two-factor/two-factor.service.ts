@@ -297,6 +297,16 @@ export function createTwoFactorService(mailer: Mailer) {
       }
     },
 
+    // A cópia da conta exige a mesma prova e os mesmos contadores das outras ações sensíveis.
+    async confirmSensitiveAction(user: User, password: string, proof?: { via: CodeVia; otp: string }) {
+      await this.checkPassword(user, password);
+      if (hasTwoFactor(user)) {
+        requireConfigured();
+        if (!proof) throw new AppError(400, 'CODE_REQUIRED', 'Confirme com um código de um jeito que já está ligado.');
+        await verifyActionCode(user, proof.via, proof.otp, new Date());
+      }
+    },
+
     async status(userId: string) {
       const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
       const recoveryCodesLeft = await prisma.recoveryCode.count({ where: { userId, usedAt: null } });

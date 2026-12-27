@@ -4,6 +4,23 @@ PWA para o Registro de Ativação (ativação comportamental da TCC).
 Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatras).
 
 ## Contas e perfis
+- **Baixar meus dados (DEC-202, #88):** em Conta, ambos os perfis podem solicitar uma cópia de todo
+  o período dos dados próprios, ou baixar por partes (conta, registros, arquivos e comunicação).
+  A API usa exclusivamente a identidade da sessão; exige confirmação da senha e do código de
+  verificação em duas etapas quando ligado, com os mesmos limites das ações sensíveis. A autorização
+  de download é de uso único, vinculada à sessão, válida por cinco minutos, em cookie httpOnly.
+  O ZIP contém HTML de leitura offline com a identidade do Faísca, JSON versionado e manifesto de
+  anexos, além dos arquivos processados disponíveis. Inclui conteúdos próprios, aceites, preferências,
+  registros, relacionamentos, publicações próprias e conversas ainda acessíveis; os dados do
+  Consultório sobre terceiros e as credenciais de segurança ficam fora. A leitura de conversas e
+  resultados compartilhados respeita as permissões atuais. Arquivo em processamento ou com falha
+  aparece no manifesto com seu estado. A exportação é gerada em fluxo, sem persistir uma cópia no
+  servidor, sem cache ou envio a terceiros, e sem marcar registros como lidos. Se falhar a leitura de
+  um arquivo disponível, o download é interrompido; o texto tem limite de tamanho e pode ser baixado
+  por partes. Depois de baixado, o arquivo fica sob controle da pessoa.
+  As preferências guardadas apenas no aparelho não fazem parte do conteúdo armazenado no servidor.
+  Ao acrescentar uma categoria de dados próprios ou de anexos (por exemplo, documentos #84), atualizar
+  a seleção explícita da cópia, o manifesto e os testes de cobertura e autorização.
 - Cadastro com **nome, e-mail e senha**; o e-mail precisa ser confirmado antes do primeiro uso.
   Para confirmar, a página do link pede a senha escolhida no cadastro. Se houver mais de um cadastro
   com o mesmo e-mail ainda não confirmado, cada link só confirma com a senha do próprio cadastro e
@@ -1229,7 +1246,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   mais dicas").
 
 ## Fora do escopo (por ora)
-- Exportação geral CSV/PDF (fora do PDF do ciclo e da planilha do financeiro)
+- Exportação geral CSV/PDF (fora do PDF do ciclo, da planilha do financeiro e da cópia dos dados próprios em ZIP)
 - Modo demo
 - Uso offline com sincronização
 - Mais de uma profissional do mesmo tipo por paciente (hoje, uma psicóloga e uma psiquiatra)
