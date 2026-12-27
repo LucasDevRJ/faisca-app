@@ -1,0 +1,38 @@
+name: Preencher conta de teste (semanal)
+
+# Gera registros fictícios da semana na conta de paciente de teste, pela API de produção,
+# para acompanhar o app do ponto de vista de psicóloga/psiquiatra.
+# Todo domingo às 20h de Brasília (23:00 UTC) ou manualmente pelo botão "Run workflow".
+on:
+  schedule:
+    - cron: '0 23 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preencher:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Testes do script
+        run: node --test scripts/preencher-conta-teste.test.mjs
+
+      - name: Preencher conta de teste da semana
+        env:
+          TEST_PATIENT_EMAIL: ${{ secrets.TEST_PATIENT_EMAIL }}
+          TEST_PATIENT_PASSWORD: ${{ secrets.TEST_PATIENT_PASSWORD }}
+        run: |
+          if [ -z "$TEST_PATIENT_EMAIL" ] || [ -z "$TEST_PATIENT_PASSWORD" ]; then
+            echo "Secrets TEST_PATIENT_EMAIL e TEST_PATIENT_PASSWORD não configurados; pulando."
+            exit 0
+          fi
+          node scripts/preencher-conta-teste.mjs --weekly --non-interactive
