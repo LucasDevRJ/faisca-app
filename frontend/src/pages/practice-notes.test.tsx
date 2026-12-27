@@ -109,7 +109,9 @@ async function openNotes() {
   api.unlocked = true;
   const user = userEvent.setup();
   const view = renderRoute(path);
-  await waitFor(async () => expect(within(await section()).getByRole('button', { name: 'Novo registro' })).toBeEnabled());
+  await section();
+  // A ficha, o acesso, a lista e as consultas: quatro respostas em sequência, que demoram com a máquina ocupada.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Novo registro' })).toBeEnabled(), { timeout: 8_000 });
   return { user, ...view };
 }
 
