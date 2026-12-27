@@ -21,6 +21,7 @@ import type { JourneySourceRef } from '../features/ai-journey/ai-journey-api';
 import { AI_JOURNEY_SHOWN, AI_SYNTHESIS_SHOWN } from '../features/auth/privacy-version';
 import { TherapistCycleSummary } from '../features/cycle/cycle-summary';
 import { PeriodNav } from '../features/cycle/period-nav';
+import { CycleReportButton } from '../features/cycle-report/cycle-report-button';
 import { usePeriod } from '../features/cycle/use-period';
 import { WeekChart } from '../features/activities/week-chart';
 import { statusBadge } from '../features/appointments/agenda-format';
@@ -486,6 +487,7 @@ function PatientRecords({ patientId, summary }: { patientId: string; summary: Pa
                   currentMonday={currentMonday}
                   onCycle={showCycle}
                   onWeek={showWeek}
+                  actions={shared.has('APPOINTMENTS') && period.isCurrent && (period.mode === 'cycle' || !period.hasCycle) ? <CycleReportButton key={patientId} patientId={patientId} /> : undefined}
                   summary={<TherapistCycleSummary patientId={patientId} range={period} />}
                 />
               ) : (

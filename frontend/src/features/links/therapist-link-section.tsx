@@ -244,6 +244,9 @@ function SharedAreasForm({ link, who, saved, onSaved, onEdit }: SharedAreasFormP
           ))}
         </ul>
       </fieldset>
+      {link.kind === 'PSICOLOGIA' && (
+        <p className="text-sm text-muted">Com a agenda compartilhada, sua psicóloga também pode baixar o PDF do ciclo com os registros das áreas liberadas. Alterar as permissões ou encerrar o vínculo impede novas cópias dessas áreas. Arquivos já baixados ou impressos ficam fora do controle do Faísca.</p>
+      )}
       {save.isError && <Alert tone="attention">{getApiError(save.error).message}</Alert>}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="secondary" disabled={save.isPending}>
