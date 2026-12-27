@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 import { inviteState, readInviteToken } from '../links/invite-state';
 import { SessionWatcher } from './session-watcher';
 import { sessionEndedState } from './session-ended';
-import { SESSION_ENDED_KEY, safeNextPath, useSession } from './use-session';
+import { SESSION_ENDED_KEY, SESSION_LEFT_KEY, safeNextPath, useSession } from './use-session';
 
 // A interface não é barreira de segurança (frontend/CLAUDE.md): estes guardas só evitam
 // mostrar tela vazia. Quem protege os dados é o 401/403 do backend.
@@ -34,6 +34,8 @@ export function RequireAuth() {
   if (isPending) return <SessionLoading />;
   if (isError) return <SessionError />;
   if (!user) {
+    // Saiu porque pediu (DEC-198): quem entrar depois começa do início, e não desta tela.
+    if (queryClient.getQueryData(SESSION_LEFT_KEY)) return <Navigate to="/entrar" replace />;
     // Com o #, para um link como /novidades#<id> voltar para a novidade certa depois do login.
     const next = location.pathname + location.search + location.hash;
     const target = next === '/' ? '/entrar' : `/entrar?next=${encodeURIComponent(next)}`;

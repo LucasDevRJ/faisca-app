@@ -94,6 +94,7 @@ describe('sair de um registro sem salvar', () => {
     let logouts = 0;
     server.use(http.post('*/api/auth/logout', () => {
       logouts += 1;
+      server.use(http.get('*/api/auth/me', () => apiError(401, 'UNAUTHENTICATED', 'Entre de novo.')));
       return new HttpResponse(null, { status: 204 });
     }));
     const user = userEvent.setup();

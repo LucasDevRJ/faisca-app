@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   acceptPrivacy,
   addProfile,
@@ -7,22 +7,59 @@ import {
   fetchSession,
   getApiError,
   login,
-  logout,
   logoutAll,
   markAnnouncementSeen,
   setLoginAlert,
   setAnnouncementEmails,
+  type SessionUser,
 } from './auth-api';
+import { clearPendingLogout } from './pending-logout';
 
 export const SESSION_QUERY_KEY = ['session'] as const;
 // Marca que a sessão terminou sem a pessoa pedir (DEC-088), para o RequireAuth levar o aviso.
 export const SESSION_ENDED_KEY = ['session', 'ended'] as const;
+// Marca que a pessoa pediu para sair e saiu (DEC-198): 'now', na hora, ou 'later', depois de uma saída
+// pendente, quando a tela de entrar avisa. A próxima pessoa não volta para a tela em que esta estava.
+export const SESSION_LEFT_KEY = ['session', 'left'] as const;
+
+// Tudo o que é da conta fica fora da chave ['session'].
+function removeAccountQueries(queryClient: QueryClient) {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0] });
+}
+
+// Tira da memória tudo o que é da conta, inclusive o que estava sendo enviado, e deixa só o estado da
+// sessão. A segunda limpeza, no fim da fila, pega o que uma tela ainda montada tenha pedido de novo
+// nesse meio-tempo.
+export function forgetAccountData(queryClient: QueryClient) {
+  const forget = () => {
+    removeAccountQueries(queryClient);
+    queryClient.getMutationCache().clear();
+  };
+  forget();
+  setTimeout(forget, 0);
+}
+
+// A sessão abriu, com a senha ou com o código. Antes de mostrar a conta, limpa de novo: um salvamento
+// lento de quem saiu pode ter respondido depois da limpeza da saída (DEC-198).
+export function openSession(queryClient: QueryClient, user: SessionUser) {
+  clearPendingLogout();
+  removeAccountQueries(queryClient);
+  queryClient.removeQueries({ queryKey: SESSION_ENDED_KEY, exact: true });
+  queryClient.setQueryData(SESSION_QUERY_KEY, user);
+}
+
+// Troca a conta em memória pela que a API devolveu, só se ela ainda é a que está aberta: uma resposta
+// atrasada não traz de volta quem já saiu nem entra no lugar de quem entrou depois.
+function updateSession(queryClient: QueryClient, user: SessionUser) {
+  queryClient.setQueryData<SessionUser | null>(SESSION_QUERY_KEY, (current) => (current?.id === user.id ? user : current));
+}
 
 // Quem está logado. `data` é null quando não há sessão.
 export function useSession() {
   return useQuery({
     queryKey: SESSION_QUERY_KEY,
-    queryFn: fetchSession,
+    // Sem repassar o contexto do Query: com o sinal dele, a consulta seria cancelada e refeita à toa.
+    queryFn: () => fetchSession(),
     // A sessão só muda por ação da pessoa (entrar/sair); não precisa recarregar sozinha.
     staleTime: Infinity,
     retry: false,
@@ -38,25 +75,12 @@ export function useLogin() {
     onSuccess: (result) => {
       // Passo do código: a sessão ainda não abriu.
       if (!('user' in result)) return;
-      queryClient.removeQueries({ queryKey: SESSION_ENDED_KEY, exact: true });
-      queryClient.setQueryData(SESSION_QUERY_KEY, result.user);
+      openSession(queryClient, result.user);
     },
   });
 }
 
-export function useLogout() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: logout,
-    // Apaga tudo o que estava em memória: nada da conta anterior fica para a próxima pessoa.
-    onSettled: () => {
-      queryClient.clear();
-      queryClient.setQueryData(SESSION_QUERY_KEY, null);
-    },
-  });
-}
-
-// Como no logout: nada da conta apagada fica em memória.
+// Como ao sair (LogoutProvider): nada da conta apagada fica em memória.
 export function useDeleteAccount() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -68,7 +92,7 @@ export function useDeleteAccount() {
   });
 }
 
-// Como no logout: este aparelho também sai, e nada da conta fica em memória (DEC-085).
+// Como ao sair: este aparelho também sai, e nada da conta fica em memória (DEC-085).
 export function useLogoutAll() {
   const queryClient = useQueryClient();
   function forget() {
@@ -93,7 +117,7 @@ export function useSetLoginAlert() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: setLoginAlert,
-    onSuccess: (user) => queryClient.setQueryData(SESSION_QUERY_KEY, user),
+    onSuccess: (user) => updateSession(queryClient, user),
   });
 }
 
@@ -101,7 +125,7 @@ export function useSetAnnouncementEmails() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: setAnnouncementEmails,
-    onSuccess: (user) => queryClient.setQueryData(SESSION_QUERY_KEY, user),
+    onSuccess: (user) => updateSession(queryClient, user),
   });
 }
 
@@ -115,7 +139,7 @@ export function useAddProfile() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: addProfile,
-    onSuccess: (user) => queryClient.setQueryData(SESSION_QUERY_KEY, user),
+    onSuccess: (user) => updateSession(queryClient, user),
   });
 }
 
@@ -126,7 +150,7 @@ export function useAcceptPrivacy() {
   return useMutation({
     mutationFn: acceptPrivacy,
     onSuccess: (user) => {
-      queryClient.setQueryData(SESSION_QUERY_KEY, user);
+      updateSession(queryClient, user);
       void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0] });
     },
   });
@@ -137,7 +161,7 @@ export function useMarkAnnouncementSeen() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: markAnnouncementSeen,
-    onSuccess: (user) => queryClient.setQueryData(SESSION_QUERY_KEY, user),
+    onSuccess: (user) => updateSession(queryClient, user),
   });
 }
 

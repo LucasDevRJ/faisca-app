@@ -22,6 +22,13 @@ Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatr
 - As telas de entrar e de cadastro têm "Por que Faísca?", fechado por padrão, que explica o nome
   pela ativação comportamental (o mesmo texto do `docs/BRIEFING-IA.md`).
 - Recuperação de senha por e-mail.
+- **Sair** (DEC-198): cobre a tela na hora com "Saindo…", apaga os registros da memória e só mostra a tela
+  de entrar quando a sessão terminou mesmo. Sem conseguir, mostra "Ainda não deu para sair", diz que a
+  conta continua aberta neste aparelho e oferece **Tentar de novo** e **Voltar para a conta**, que desiste
+  da saída. O app tenta de novo sozinho quando a conexão volta, a cada 30 segundos na tela e, se foi
+  fechado, na próxima vez que abrir com internet. Quando a saída termina depois, a tela de entrar avisa
+  "Pronto, você saiu da conta neste aparelho.". Para isso, o aparelho guarda só a marca de que há uma
+  saída por terminar, sem dizer de qual conta.
 - **Sair de todos os aparelhos**, em Conta: confirmado com a senha, encerra todas as sessões da
   própria conta, inclusive a do aparelho em uso (DEC-085). Os outros aparelhos percebem na
   próxima ida à API, ao voltar para o app ou ao trocar de tela, e levam para entrar com o aviso

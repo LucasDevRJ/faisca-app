@@ -4253,6 +4253,46 @@ difícil de entender.
 - A API para de responder, mas não apaga o que já está na tela. Cobrir o texto quando o tempo acabar, e
   tirá-lo da memória do app, é tarefa da tela.
 
+## DEC-198 — Sair só termina quando a sessão acabou mesmo (#554) (26/12/2026)
+
+**Decisão.** Tocar em **Sair** cobre a tela na hora e apaga os registros da memória. A tela de entrar só
+aparece quando a API confirma a saída ou responde que não há mais sessão.
+- **Sem conseguir** (sem rede, demora de mais de 8 segundos ou erro), a tela "Ainda não deu para sair" diz
+  que a conta continua aberta neste aparelho. **Tentar de novo** repete o pedido. **Voltar para a conta**
+  desiste da saída.
+- **Termina sozinho:** quando o aparelho volta a ter conexão, quando o app volta para a frente e a cada 30
+  segundos na tela, porque num Wi-Fi sem internet o aparelho não percebe que ficou sem rede.
+- **Marca de saída pendente:** o aparelho guarda (`localStorage`) só que há uma saída por terminar, sem
+  nome, conta ou registro. Se o app for fechado, a saída termina na próxima abertura com internet, antes
+  de mostrar a conta. A marca some quando a saída termina, quando a pessoa volta para a conta e em todo
+  login.
+- **Só vale com a sessão encerrada:** depois da confirmação da API, o app ainda confere se a sessão acabou.
+  Um pedido que já estava a caminho pode renovar o cookie logo depois de ele ser apagado; nesse caso, o app
+  sai de novo.
+- **Respostas atrasadas:** um salvamento lento de quem saiu não traz a conta de volta, e todo login limpa de
+  novo a memória antes de mostrar a conta.
+- **Mais de uma aba:** se a marca sumiu, outra aba já resolveu a saída. Esta só confere a sessão e nunca pede
+  para sair, para não derrubar quem acabou de entrar. "Voltar para a conta" também confere quem está nela.
+- **Aviso de privacidade:** a marca entrou na lista do que fica no aparelho. A versão não muda, porque não é
+  dado de saúde (DEC-055, DEC-061).
+
+**Motivo.** Com a rede falhando, o app mostrava a tela de entrar e a conta voltava sozinha na abertura
+seguinte. Em modo avião, o botão só ficava apagado, com os registros à vista. Quem divide o aparelho podia
+achar que tinha saído.
+
+**Descartado.** Apagar a sessão só no aparelho: o cookie é `httpOnly`, e o app não consegue apagá-lo sem a
+API. Deixar a tela de entrar com um aviso: quem lê rápido entende que saiu.
+
+**Limite conhecido.** Até a saída terminar, quem estiver com o aparelho pode tocar em **Voltar para a conta**
+e abri-la de novo com internet. A tela orienta a esperar ou a usar "Sair de todos os aparelhos" em outro
+aparelho. Uma segunda aba já aberta continua na conta até a saída terminar. A API não invalida a sessão ao
+sair, só apaga o cookie: uma renovação que chegue depois da conferência ainda reabriria a conta, numa janela
+muito curta. Se a API confirma a saída e a rede cai antes da conferência, vale a confirmação. Um salvamento de
+quem saiu que só responda depois de outra pessoa entrar, em até 15 segundos, ainda pode ficar na memória de
+"Sobre mim", do perfil e dos lembretes até a busca seguinte. Quando o app reabre sem internet, a tela
+usa os textos padrão mesmo para quem escolheu Linguagem direta, porque essa preferência vem da conta e não
+fica no aparelho.
+
 ## Adiado
 - **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
   do Consultório, DEC-177).

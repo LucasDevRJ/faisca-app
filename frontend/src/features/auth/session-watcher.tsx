@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../../lib/api';
 import type { SessionUser } from './auth-api';
-import { SESSION_ENDED_KEY, SESSION_QUERY_KEY } from './use-session';
+import { forgetAccountData, SESSION_ENDED_KEY, SESSION_QUERY_KEY } from './use-session';
 
 // Ao voltar para o app ou trocar de tela, confere a sessão no máximo uma vez a cada 15 s.
 const RECHECK_AFTER_MS = 15_000;
@@ -27,16 +27,10 @@ export function SessionWatcher() {
     function endSession() {
       if (queryClient.getQueryData(SESSION_QUERY_KEY) === null) return;
       // A sessão vira null primeiro, para o RequireAuth tirar as telas da conta; depois some tudo o
-      // que é da conta, inclusive o que estava sendo enviado. A segunda limpeza, no fim da fila,
-      // pega o que uma tela ainda montada tenha pedido de novo nesse meio-tempo.
+      // que é da conta.
       queryClient.setQueryData(SESSION_ENDED_KEY, true);
       queryClient.setQueryData(SESSION_QUERY_KEY, null);
-      const forget = () => {
-        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0] });
-        queryClient.getMutationCache().clear();
-      };
-      forget();
-      setTimeout(forget, 0);
+      forgetAccountData(queryClient);
     }
 
     // Pergunta à API se a sessão deste aparelho ainda vale. Com fetch, e não com o api, para não

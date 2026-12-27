@@ -12,7 +12,7 @@ import { readSessionEnded } from '../features/auth/session-ended';
 import type { TwoFactorLoginStep } from '../features/auth/two-factor-api';
 import { TwoFactorLogin } from '../features/auth/two-factor-login';
 import { WhyFaisca } from '../features/auth/why-faisca';
-import { SESSION_ENDED_KEY, safeNextPath, useLogin } from '../features/auth/use-session';
+import { SESSION_ENDED_KEY, SESSION_LEFT_KEY, safeNextPath, useLogin } from '../features/auth/use-session';
 import { validateEmail } from '../features/auth/validation';
 import { inviteState, readInviteToken } from '../features/links/invite-state';
 
@@ -54,6 +54,14 @@ export function LoginPage() {
     sessionEndedRef.current?.focus();
     queryClient.removeQueries({ queryKey: SESSION_ENDED_KEY, exact: true });
   }, [arrivedFromEndedSession, queryClient]);
+  // Uma saída que ficou pendente terminou agora, talvez sem a pessoa fazer nada (DEC-198): avisa, com o
+  // foco no aviso. Lida uma vez só; uma visita nova a /entrar não mostra nada.
+  const [leftLater] = useState(() => queryClient.getQueryData(SESSION_LEFT_KEY) === 'later');
+  const leftLaterRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (leftLater) leftLaterRef.current?.focus();
+    queryClient.removeQueries({ queryKey: SESSION_LEFT_KEY, exact: true });
+  }, [leftLater, queryClient]);
   const resend = useMutation({ mutationFn: resendConfirmation });
 
   const apiError = login.error ? getApiError(login.error) : null;
@@ -110,6 +118,11 @@ export function LoginPage() {
         {sessionEnded && (
           <div ref={sessionEndedRef} tabIndex={-1} className="rounded-md focus:outline-none">
             <Alert>Sua sessão terminou. Entre de novo para continuar.</Alert>
+          </div>
+        )}
+        {leftLater && login.isIdle && (
+          <div ref={leftLaterRef} tabIndex={-1} className="rounded-md focus:outline-none">
+            <Alert>Pronto, você saiu da conta neste aparelho.</Alert>
           </div>
         )}
         {restartMessage && (

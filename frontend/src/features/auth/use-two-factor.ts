@@ -8,7 +8,7 @@ import {
   startTwoFactorSetup,
   verifyTwoFactorLogin,
 } from './two-factor-api';
-import { SESSION_ENDED_KEY, SESSION_QUERY_KEY } from './use-session';
+import { openSession, SESSION_QUERY_KEY } from './use-session';
 
 export const TWO_FACTOR_QUERY_KEY = ['two-factor'] as const;
 
@@ -61,8 +61,7 @@ export function useVerifyTwoFactorLogin() {
     mutationFn: verifyTwoFactorLogin,
     gcTime: 0,
     onSuccess: (user) => {
-      queryClient.removeQueries({ queryKey: SESSION_ENDED_KEY, exact: true });
-      queryClient.setQueryData(SESSION_QUERY_KEY, user);
+      openSession(queryClient, user);
     },
   });
 }

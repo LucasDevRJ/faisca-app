@@ -114,9 +114,11 @@ export function getApiError(error: unknown): ApiErrorInfo {
 }
 
 // 401 aqui não é erro: só quer dizer que ninguém entrou ainda.
-export async function fetchSession(): Promise<SessionUser | null> {
+export async function fetchSession(
+  config: { signal?: AbortSignal; timeout?: number } = {},
+): Promise<SessionUser | null> {
   try {
-    const { data } = await api.get<{ user: SessionUser }>('/auth/me');
+    const { data } = await api.get<{ user: SessionUser }>('/auth/me', config);
     return data.user;
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) return null;
@@ -133,8 +135,26 @@ export async function login(input: { email: string; password: string }): Promise
   return data;
 }
 
-export async function logout(): Promise<void> {
-  await api.post('/auth/logout');
+// Encerra a sessão deste aparelho e diz se ela terminou mesmo (DEC-198). Sem a confirmação da API, por
+// falta de rede, demora ou erro, pergunta se ainda há sessão: a saída pode ter valido no servidor.
+// Com a confirmação, pergunta também: um pedido que já estava a caminho pode renovar o cookie logo depois
+// de ele ser apagado, e aí é preciso sair de novo.
+export async function logout({
+  signal,
+  stillLeaving = () => true,
+}: { signal?: AbortSignal; stillLeaving?: () => boolean } = {}): Promise<boolean> {
+  // Outra aba pode ter resolvido a saída, e outra pessoa, entrado: aí não repete o pedido.
+  for (let round = 0; round < 3 && (round === 0 || stillLeaving()); round += 1) {
+    const confirmed = await api
+      .post('/auth/logout', undefined, { signal, timeout: 8_000 })
+      .then(({ status }) => status === 204, () => false);
+    const session = await fetchSession({ signal, timeout: 4_000 }).catch(() => undefined);
+    if (session === null) return true;
+    // A API apagou o cookie, e a rede caiu antes da pergunta.
+    if (confirmed && session === undefined) return true;
+    if (!confirmed) return false;
+  }
+  return false;
 }
 
 // Pede a senha de novo (DEC-035). A conta apagada é sempre a da sessão.
