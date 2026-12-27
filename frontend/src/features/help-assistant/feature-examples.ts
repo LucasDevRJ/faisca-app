@@ -532,6 +532,15 @@ export const FEATURE_EXAMPLES = [
     ],
   },
   {
+    id: "exemplo-uso-baixar-dados", title: "Baixar meus dados", group: "Conta, preferências e acesso",
+    aliases: "cópia, exportar, ZIP, JSON, HTML offline, portabilidade, baixar registros",
+    fields: [
+      ["Situação","Você quer guardar uma cópia pessoal de tudo o que registrou ao longo do uso do Faísca."],
+      ["Como usar","Em Conta, abra Baixar meus dados, confirme sua senha e a verificação em duas etapas se estiver ligada. Escolha baixar o ZIP completo ou por partes."],
+      ["O que aparece","Um arquivo ZIP com dados em JSON, uma página HTML de leitura sem internet e os anexos disponíveis. Guarde-o em um lugar privado."],
+    ],
+  },
+  {
     id: "exemplo-uso-compartilhar-faisca", title: "Convidar alguém a conhecer o Faísca", group: "Conta, preferências e acesso",
     aliases: "compartilhar aplicativo, convite, whatsapp, copiar convite",
     fields: [

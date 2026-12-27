@@ -1,0 +1,31 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { users } from '../fixtures/users.js';
+
+test('abre a cópia pela Conta, confirma a identidade e baixa o ZIP no navegador', async ({ page }, testInfo) => {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(users.exportScreenPatient.email);
+  await page.getByLabel('Senha', { exact: true }).fill(users.exportScreenPatient.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/registros$/);
+  await page.goto('/conta');
+  await page.getByRole('navigation', { name: 'Preferências da conta' }).getByRole('link', { name: 'Baixar meus dados' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Baixar meus dados' })).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath('copia-computador.png') });
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('copia-celular.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Preparar minha cópia' }).click();
+  await page.getByLabel('Sua senha').fill(users.exportScreenPatient.password);
+  await page.getByRole('button', { name: 'Confirmar e preparar' }).click();
+  const link = page.getByRole('link', { name: 'Baixar arquivo ZIP' });
+  await expect(link).toBeVisible();
+  const downloadPromise = page.waitForEvent('download');
+  await link.click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('faisca-meus-dados.zip');
+  expect(await download.failure()).toBeNull();
+  const path = await download.path();
+  expect((await readFile(path)).subarray(0, 2).toString()).toBe('PK');
+  await expect(page.getByRole('heading', { level: 1, name: 'Download solicitado' })).toBeVisible();
+});

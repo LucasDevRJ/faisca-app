@@ -8,6 +8,7 @@ import { CheckEmailPage } from '../pages/check-email-page';
 import { AppointmentsPage } from '../pages/appointments-page';
 import { AccountPage } from '../pages/account-page';
 import { AccountSettingsPage } from '../pages/account-settings-page';
+import { AccountExportPage } from '../pages/account-export-page';
 import { AnnouncementsPage } from '../pages/announcements-page';
 import { ConfirmEmailPage } from '../pages/confirm-email-page';
 import { InvitePage } from '../pages/invite-page';
@@ -73,6 +74,7 @@ export const routes = [
               { path: 'conta/personalizacao', element: <AccountSettingsPage section="personalizacao" /> },
               { path: 'conta/acessibilidade', element: <AccountSettingsPage section="acessibilidade" /> },
               { path: 'conta/notificacoes', element: <AccountSettingsPage section="notificacoes" /> },
+              { path: 'conta/baixar-dados', element: <AccountExportPage /> },
               { path: 'mensagens', element: <MessagesPage /> },
               { path: 'mensagens/avisos', element: <MessagesPage settings /> },
               { path: 'mensagens/:linkId', element: <MessagesPage /> },

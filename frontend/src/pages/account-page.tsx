@@ -19,6 +19,7 @@ const settings: ReadonlyArray<{ path: string; title: string; description: string
   { path: 'personalizacao', title: 'Personalização', description: 'Paleta e cor de destaque', patientExtra: 'organização do início' },
   { path: 'acessibilidade', title: 'Acessibilidade', description: 'Leitura, linguagem, movimento, sons e formulários' },
   { path: 'notificacoes', title: 'Notificações', description: 'Novidades por e-mail, dicas e avisos de mensagens', patientExtra: 'lembretes' },
+  { path: 'baixar-dados', title: 'Baixar meus dados', description: 'Uma cópia do seu histórico, configurações e arquivos' },
 ];
 
 const accountLinkClasses = 'flex min-h-11 gap-1 rounded-lg border border-border bg-surface px-4 py-3 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
