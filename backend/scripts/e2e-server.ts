@@ -65,6 +65,8 @@ const SEED_USERS: { name: string; email: string; patient: boolean; therapist: bo
   // Só para criar plano pela psicóloga (api/therapist.spec.ts), já aceitaram o aviso que cita Meus Planos.
   { name: 'Lia Fictícia', email: 'plano-paciente@faisca.test', patient: true, therapist: false, privacyVersion: '2026-11.4' },
   { name: 'Mila Fictícia', email: 'plano-terapeuta@faisca.test', patient: false, therapist: true, privacyVersion: '2026-11.4' },
+  { name: 'PDF Paciente Fictícia', email: 'pdf-ciclo-paciente@faisca.test', patient: true, therapist: false, privacyVersion: '2026-11.9' },
+  { name: 'PDF Psicóloga Fictícia', email: 'pdf-ciclo-terapeuta@faisca.test', patient: false, therapist: true, privacyVersion: '2026-11.9' },
   // Só para o teste de excluir a conta: some no meio da execução.
   { name: 'Edu Fictício', email: 'excluir@faisca.test', patient: true, therapist: false },
   // Só para o Registro de Pensamentos (api/thought-records.spec.ts): vínculo e aceite próprios.

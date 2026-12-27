@@ -4293,9 +4293,40 @@ quem saiu que só responda depois de outra pessoa entrar, em até 15 segundos, a
 usa os textos padrão mesmo para quem escolheu Linguagem direta, porque essa preferência vem da conta e não
 fica no aparelho.
 
+## DEC-199 — PDF dos registros do ciclo da consulta (#223) (26/12/2026)
+
+- **Decisão:** em Meus registros e na visão da psicóloga, o botão **Gerar PDF do ciclo** oferece
+  as áreas textuais disponíveis, inicialmente marcadas. O documento A4, com logotipo, Nunito e Inter,
+  fundo claro, identificação pelo primeiro nome, período, data da consulta e horário de geração em
+  São Paulo, organiza os registros completos por data e tipo, com páginas numeradas. A pessoa pode
+  desmarcar áreas, baixar e ler ou imprimir o arquivo. O ciclo usa o mesmo cálculo da agenda
+  (DEC-049, DEC-182), inclusive as duas horas da virada, o teto de 42 dias e o ciclo em aberto até
+  hoje; sem ciclo ou sem registros nas áreas escolhidas, a tela orienta e não produz arquivo vazio.
+- **Autorização:** GET próprio do paciente e GET da psicóloga sob `/therapist/patients/:patientId`,
+  sempre com sessão. Na psicóloga, vínculo ativo, agenda compartilhada e as áreas liberadas com os
+  aceites de ambas as contas, conforme a busca (DEC-112). A API só consulta os dados escolhidos;
+  as duas pontas de cada relação precisam estar no próprio documento. A mudança de ciclo ou
+  permissões entre a seleção e a entrega exige nova confirmação, ou recusa o acesso. Nenhuma
+  geração altera marcas de leitura, registros, pauta ou dados do Consultório.
+- **Privacidade:** PDF em memória, entregue diretamente com `Cache-Control: no-store`, nome neutro
+  e sem persistência, logs de conteúdo, e-mail ou push. O aviso na geração e em Quem me acompanha
+  explica que a psicóloga pode baixar as áreas compartilhadas no ciclo, que a revogação impede
+  downloads futuros e que as cópias já baixadas ou impressas ficam fora do controle do Faísca.
+  Os dados e as permissões de leitura são os mesmos já previstos no aviso de privacidade.
+- **Motivo:** facilitar a leitura em papel e quando a conexão estiver indisponível, preservando a
+  organização da consulta e a identidade visual do Faísca.
+- **Limite conhecido:** fotos, vídeos, GIFs e endereços dos links externos não entram no arquivo;
+  ficam no aplicativo. Remédios e o que sinto entra pelos acontecimentos com data no ciclo; tarefas
+  entram pela criação ou resposta no período; Sobre mim entra quando atualizado no ciclo. O PDF é
+  de leitura do ciclo, separado da portabilidade (#88). Consultas em lotes, limite de tamanho,
+  páginas e concorrência evitam que uma exportação excessiva prejudique as outras pessoas. Se o
+  limite for excedido, a pessoa pode diminuir as áreas, sem cortes silenciosos no documento.
+  A fonte local Noto Emoji preserva emojis na impressão monocromática. Caracteres sem glifo nas
+  fontes incorporadas são representados pelo código Unicode e acompanhados de aviso no PDF.
+
 ## Adiado
-- **Exportação CSV/PDF:** os dados são consultados direto no app (exceção: a planilha do financeiro
-  do Consultório, DEC-177).
+- **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
+  do Consultório, DEC-177, e o PDF do ciclo da consulta, DEC-199).
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
 - **Síntese com IA para a psiquiatra:** etapa posterior da #108, depois da DEC-152 e da DEC-169.
 

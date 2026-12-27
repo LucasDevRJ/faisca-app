@@ -200,6 +200,31 @@ O período que cada sessão olha: o que a pessoa viveu desde a sessão anterior 
   usam o dia seguinte para abrir o ciclo seguinte. Isso deixa possível navegar entre os dois ciclos
   que compartilham o dia da consulta.
 
+### PDF do ciclo da consulta (DEC-199, #223)
+
+- API aditiva implementada nesta etapa. O botão e os avisos da interface entram no PR seguinte,
+  depois da confirmação do deploy da API (DEC-056).
+- Em **Meus registros**, o paciente toca em **Gerar PDF do ciclo**. A psicóloga tem o mesmo botão na
+  visão do paciente, com vínculo ativo e agenda compartilhada. A psiquiatra usa sua visão por meses.
+- O servidor oferece as áreas textuais disponíveis e seus aceites; a pessoa escolhe quais entram.
+  O período é sempre o ciclo atual calculado na API, até a consulta ou até hoje no ciclo em aberto.
+  Se não há ciclo, seleção ou registros nas áreas escolhidas, o app orienta. O limite de 42 dias
+  continua valendo.
+- O documento A4 inclui dados completos dos registros, organizados por data e tipo, primeiro nome,
+  período e horário de geração no fuso de São Paulo. Atividades, Pensamentos, Tensão, Ação, Meus
+  Planos, Tarefas, Sono e humor, Remédio do dia, Sobre mim e Remédios e o que sinto seguem as datas
+  próprias dos registros. Tarefas incluem criação ou resposta do período, Sobre mim a atualização,
+  e o histórico de remédios e sintomas somente os acontecimentos datados dentro do ciclo. As ligações
+  aparecem por referência entre os itens incluídos no PDF. Anexos e links externos ficam no app.
+- `GET /records/cycle-report` e `GET /records/cycle-report/pdf` usam a sessão do paciente; no
+  contexto da psicóloga, os mesmos sufixos sob `/therapist/patients/:patientId` exigem vínculo ativo,
+  agenda liberada e permissões/aceites das áreas de cada registro. A revisão do ciclo e das áreas é
+  validada na geração e antes da entrega, junto da sessão e do vínculo. Nenhuma rota grava registros.
+- O PDF é entregue sob demanda, sem cache e sem persistência no servidor. Cópias baixadas ou
+  impressas ficam fora do controle do Faísca; o aviso também aparece no compartilhamento da conta.
+  Um limite de tamanho e páginas recusa documentos excessivos, sem omitir registros de forma
+  silenciosa. O relatório é distinto da cópia dos dados da conta (#88).
+
 ## Registro de Pensamentos (RPD)
 Registro da TCC, independente das atividades. O paciente alterna entre as abas **Atividades** e
 **Pensamentos**, e o formulário fica numa página própria.
@@ -1200,7 +1225,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   mais dicas").
 
 ## Fora do escopo (por ora)
-- Exportação CSV/PDF
+- Exportação geral CSV/PDF (fora do PDF do ciclo e da planilha do financeiro)
 - Modo demo
 - Uso offline com sincronização
 - Mais de uma profissional do mesmo tipo por paciente (hoje, uma psicóloga e uma psiquiatra)

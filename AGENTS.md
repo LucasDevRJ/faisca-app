@@ -84,6 +84,9 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    continua podendo editar, encerrar ou apagar. Exceção de leitura: `POST
    /therapist/patients/:patientId/records/search` apenas pesquisa com termo no corpo, sem gravar ou
    alterar registros, e mantém as mesmas verificações de vínculo, área e aceite de cada resultado.
+   No contexto profissional, o PDF do ciclo (DEC-199) é leitura sob demanda, só pela psicóloga com
+   vínculo ativo, agenda compartilhada e os aceites/áreas de cada registro, conferidos novamente antes da entrega. A API
+   só inclui referências entre registros presentes e autorizados no PDF, que não fica guardado.
    As rotas próprias `/messages` (DEC-125) permitem ler e enviar mensagens privadas somente entre
    as duas pessoas do vínculo ativo após aceite de ambas. Esse acesso é separado dos registros.
    Cada uma grava também o próprio "visto" da conversa (`PUT /messages/:linkId/seen`, DEC-127), só a

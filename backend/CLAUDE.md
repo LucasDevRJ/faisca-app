@@ -17,6 +17,9 @@
   compartilhadas e aceites válidos das duas pessoas. Qualquer outra escrita continua 403 antes de
   tudo. Cada rota com dado de uma área pede também
   `requireSharedArea(...)`: a área precisa estar liberada pelo paciente no vínculo (DEC-097).
+  O PDF do ciclo (DEC-199) usa GET, exige psicóloga e agenda compartilhada, e valida todas as áreas
+  selecionadas dentro da consulta. O contexto de paciente usa só a própria sessão. O serviço confere
+  sessão, vínculo, áreas e ciclo novamente antes de entregar o PDF em memória.
 - As escritas do lado da terapeuta são limitadas. Duas são os POSTs que criam o vínculo (`/links/redeem-code`
   e `/links/accept-invite`, DEC-031) e as marcas de leitura dela (`PUT`/`DELETE
   /therapist/read-marks/:patientId`, DEC-057), num prefixo próprio, com sessão, perfil e vínculo

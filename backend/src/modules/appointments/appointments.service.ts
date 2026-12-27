@@ -197,11 +197,11 @@ export function createAppointmentsService() {
   }
 
   // O ciclo vem junto com o relógio de São Paulo para virar na hora da sessão (DEC-109).
-  async function cycle(userId: string, query: CycleQuery = {}) {
+  async function cycle(userId: string, query: CycleQuery = {}, db: Db = prisma) {
     const { today, nowTime } = now();
     // O cálculo vai até o dia pedido: sem teto, uma data muito distante pesaria na API.
     if (query.date && query.date > addDays(today, MAX_AHEAD_DAYS)) throw tooFarAhead();
-    const agenda = await loadAgenda(prisma, userId);
+    const agenda = await loadAgenda(db, userId);
     const cycle = cycleFor(agenda, query.date ?? today, today, nowTime, query.date === undefined);
     if (!cycle) return { today, cycle: null };
     return {
