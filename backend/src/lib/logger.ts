@@ -65,6 +65,9 @@ const SENSITIVE_KEYS = [
   'text',
   'fields',
   'records',
+  // Relatório do ciclo (#223): conteúdo do arquivo e identificação que aparece no documento.
+  'patientName',
+  'pdf',
   'AI_SYNTHESIS_OPENAI_API_KEY',
   // Minha jornada com IA (DEC-173): chave própria e payload/resposta longitudinal.
   'AI_JOURNEY_OPENAI_API_KEY',

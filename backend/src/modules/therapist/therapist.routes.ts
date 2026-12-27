@@ -9,7 +9,7 @@ import {
   requireSharedArea,
 } from '../../middlewares/require-patient-access.js';
 import { getAuthUser, requireAuth } from '../../middlewares/require-auth.js';
-import { createRecordWriteLimit } from '../../middlewares/rate-limit.js';
+import { createRateLimit, createRecordWriteLimit } from '../../middlewares/rate-limit.js';
 import { requirePrivacy } from '../../middlewares/require-privacy.js';
 import { requireTherapist } from '../../middlewares/require-therapist.js';
 import { AppError } from '../../errors/app-error.js';
@@ -36,6 +36,7 @@ import { createThoughtRecordsService } from '../thought-records/thought-records.
 import { createTherapistController } from './therapist.controller.js';
 import { createTherapistService } from './therapist.service.js';
 import { createRecordSearchController } from '../record-search/record-search.controller.js';
+import { cycleReportController } from '../cycle-report/cycle-report.controller.js';
 import { createAiSynthesisController } from '../ai-synthesis/ai-synthesis.controller.js';
 import { createAiSynthesisService } from '../ai-synthesis/ai-synthesis.service.js';
 import { createAiJourneyController } from '../ai-journey/ai-journey.controller.js';
@@ -97,6 +98,9 @@ export function createTherapistRoutes(
   // Ciclo da consulta (DEC-049): só dias, como o resumo, sem pedir o aceite da agenda, mas com a
   // agenda liberada pelo paciente.
   router.get(`${PREFIX}/cycle`, requireSharedArea('APPOINTMENTS'), controller.cycle);
+  const cycleReport = cycleReportController(true);
+  router.get(`${PREFIX}/records/cycle-report`, requireSharedArea('APPOINTMENTS'), cycleReport.options);
+  router.get(`${PREFIX}/records/cycle-report/pdf`, requireSharedArea('APPOINTMENTS'), createRateLimit({ windowMinutes: 1, limit: 5, key: 'user' }), cycleReport.download);
   // RPD (DEC-039), episódios de tensão (DEC-042) e agenda com motivos e pausas (DEC-045): a
   // terapeuta também precisa ter aceitado uma versão do aviso de privacidade que fale deles.
   router.get(

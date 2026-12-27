@@ -50,6 +50,7 @@ import { healthRoutes } from './modules/health/health.routes.js';
 import { createRecordLinksRoutes } from './modules/record-links/record-links.routes.js';
 import { createRecordSharesRoutes } from './modules/record-shares/record-shares.routes.js';
 import { createRecordSearchRoutes } from './modules/record-search/record-search.routes.js';
+import { createCycleReportRoutes } from './modules/cycle-report/cycle-report.routes.js';
 import { createSessionPrioritiesRoutes } from './modules/session-priorities/session-priorities.routes.js';
 import { createCommunityRoutes } from './modules/community/community.routes.js';
 import { createMessagesRoutes } from './modules/messages/messages.routes.js';
@@ -163,6 +164,7 @@ export function createApp({
   app.use(createRecordLinksRoutes());
   app.use(createRecordSharesRoutes());
   app.use(createRecordSearchRoutes());
+  app.use(createCycleReportRoutes());
   app.use(createSessionPrioritiesRoutes());
   app.use(createCommunityRoutes());
   app.use(createMessagesRoutes(mailer, pushSender, runAfterResponse));
