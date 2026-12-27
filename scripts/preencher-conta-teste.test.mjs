@@ -2,7 +2,7 @@
 // depende de rede (o teste só monta o plano, sem entrar em nenhuma conta).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlan, resolveApi } from './preencher-conta-teste.mjs';
+import { buildPlan, resolveApi, resolveCredentials } from './preencher-conta-teste.mjs';
 
 const TODAY = '2026-12-09';
 const plan = buildPlan(TODAY);
@@ -65,4 +65,65 @@ test('a senha só vai para a API de produção ou para a máquina local', () => 
     assert.throws(() => resolveApi(['--api', url]), /não permitido|inválido/, url);
   }
   assert.throws(() => resolveApi(['--api']), /inválido/);
+});
+
+test('modo semanal cobre exatamente as 7 áreas na janela de uma semana', () => {
+  const sunday = '2026-12-27';
+  const weekly = buildPlan(sunday, { weekly: true });
+  const areas = new Set(weekly.map((t) => t.area));
+  assert.deepEqual(
+    areas,
+    new Set(['activities', 'thoughtRecords', 'tensionEpisodes', 'sleepMood', 'actions', 'tasks', 'plans']),
+  );
+
+  // Atividades: passadas nos últimos 6 dias; planejadas de hoje até +6 dias (sem sobrepor semana seguinte).
+  for (const t of weekly.filter((x) => x.kind === 'activity-done' || x.kind === 'activity-not-done')) {
+    assert.ok(t.body.activityDate >= addDays(sunday, -6) && t.body.activityDate < sunday);
+  }
+  for (const t of weekly.filter((x) => x.kind === 'activity-planned')) {
+    assert.ok(t.body.activityDate >= sunday && t.body.activityDate <= addDays(sunday, 6));
+  }
+
+  // Pensamentos e tensão dentro da semana passada (segunda a sábado).
+  const thoughts = weekly.filter((x) => x.kind === 'thought');
+  const tensions = weekly.filter((x) => x.kind === 'tension');
+  assert.equal(thoughts.length, 2);
+  assert.ok(tensions.length === 1 || tensions.length === 2);
+
+  // Tarefas: 1 respondida (com texto) e 1 pendente.
+  const answered = weekly.filter((x) => x.kind === 'task-answered');
+  const open = weekly.filter((x) => x.kind === 'task-open');
+  assert.equal(answered.length, 1);
+  assert.equal(open.length, 1);
+  assert.ok(answered[0].body.description.length > 0);
+  assert.ok(answered[0].response.responseText.length > 0);
+
+  // Plano: reaproveita plano ativo e lança 2 entradas na semana.
+  const plans = weekly.filter((x) => x.kind === 'plan');
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0].reuseActivePlan, true);
+  assert.equal(plans[0].entries.length, 2);
+  for (const e of plans[0].entries) {
+    assert.ok(e.entryDate >= addDays(sunday, -6) && e.entryDate <= sunday);
+  }
+});
+
+test('modo semanal é repetível no mesmo dia e varia entre semanas diferentes', () => {
+  const week1 = buildPlan('2026-12-27', { weekly: true });
+  const week1Again = buildPlan('2026-12-27', { weekly: true });
+  const week2 = buildPlan('2027-01-03', { weekly: true });
+  assert.deepEqual(week1, week1Again);
+  assert.notDeepEqual(
+    week1.map((t) => t.body),
+    week2.map((t) => t.body),
+  );
+});
+
+test('credenciais não interativas exigem e-mail e senha', () => {
+  assert.throws(() => resolveCredentials({}), /TEST_PATIENT_EMAIL/);
+  assert.throws(() => resolveCredentials({ TEST_PATIENT_EMAIL: 'teste@example.com' }), /TEST_PATIENT_PASSWORD/);
+  assert.deepEqual(
+    resolveCredentials({ TEST_PATIENT_EMAIL: ' teste@example.com ', TEST_PATIENT_PASSWORD: 'segredo-ficticio' }),
+    { email: 'teste@example.com', password: 'segredo-ficticio' },
+  );
 });
