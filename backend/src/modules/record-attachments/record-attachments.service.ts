@@ -14,7 +14,7 @@ const accountRecords = (userId: string) => ({
   OR: [{ thoughtRecord: { userId } }, { tensionEpisode: { userId } }],
 });
 const metadata = {
-  id: true, isGif: true, caption: true, video: { select: { state: true } },
+  id: true, isGif: true, caption: true, sensitive: true, sensitiveReason: true, video: { select: { state: true } },
 } satisfies Prisma.RecordAttachmentSelect;
 
 function notFound() {
@@ -68,10 +68,28 @@ export function createRecordAttachmentsService(storage: ActionVideoProcessingSto
     if (!attachment) return null;
     const state = attachment.isGif ? attachment.video?.state ?? 'FAILED' : 'READY';
     if (professional && state !== 'READY') return null;
-    return { id: attachment.id, isGif: attachment.isGif, caption: attachment.caption, state };
+    return {
+      id: attachment.id,
+      isGif: attachment.isGif,
+      caption: attachment.caption,
+      sensitive: attachment.sensitive,
+      sensitiveReason: attachment.sensitiveReason,
+      state,
+    };
   }
 
-  async function upload(userId: string, id: string, input: Buffer, isGif: boolean, caption: string) {
+  async function upload(
+    userId: string,
+    id: string,
+    input: Buffer,
+    isGif: boolean,
+    caption: string,
+    sensitive = false,
+    sensitiveReason: string | null = null,
+  ) {
+    if (sensitiveReason && !sensitive) {
+      throw new AppError(400, 'INVALID_SENSITIVE_WARNING', 'Para explicar o motivo, marque o aviso de conteúdo sensível.');
+    }
     await assertEditable(userId, id);
     if (!input.length || input.length > ATTACHMENT_MAX_BYTES) {
       throw new AppError(413, 'ATTACHMENT_TOO_LARGE', 'Envie uma imagem ou GIF de até 20 MB.');
@@ -98,7 +116,12 @@ export function createRecordAttachmentsService(storage: ActionVideoProcessingSto
       }
       const attachment = await tx.recordAttachment.create({
         data: {
-          ...key(id), caption, image, isGif,
+          ...key(id),
+          caption,
+          sensitive,
+          sensitiveReason: sensitive ? sensitiveReason : null,
+          image,
+          isGif,
           ...(isGif && { video: { create: { isGif: true, keepAudio: false } } }),
         },
         select: { id: true, video: { select: { id: true } } },
