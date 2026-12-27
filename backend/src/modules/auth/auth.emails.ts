@@ -1,5 +1,5 @@
 import { env } from '../../config/env.js';
-import { APP_TIME_ZONE } from '../../lib/dates.js';
+import { formatWhen } from '../../lib/dates.js';
 import type { EmailMessage } from '../../lib/mailer.js';
 import type { PushMessage } from '../../lib/web-push.js';
 
@@ -85,13 +85,6 @@ As cópias de segurança do Faísca, que são criptografadas e não são abertas
 
 Obrigado por ter usado o Faísca. Se quiser voltar um dia, é só criar uma conta nova.`,
   };
-}
-
-// "09/11/2026, às 21:40", no horário de Brasília.
-function formatWhen(when: Date): string {
-  const date = when.toLocaleDateString('pt-BR', { timeZone: APP_TIME_ZONE });
-  const time = when.toLocaleTimeString('pt-BR', { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' });
-  return `${date}, às ${time}`;
 }
 
 // Aviso de login novo (DEC-091): sem link, como o de senha trocada, para não servir de isca. Só o
