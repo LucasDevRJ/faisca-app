@@ -8,17 +8,21 @@
 //
 // Uso (Node 24, sem dependências):
 //   node scripts/preencher-conta-teste.mjs            # produção (https://api.minhafaisca.com.br)
+//   node scripts/preencher-conta-teste.mjs --weekly   # gera só 1 semana (variada pela data)
 //   node scripts/preencher-conta-teste.mjs --dry-run  # só mostra o que seria criado, sem entrar
 //   node scripts/preencher-conta-teste.mjs --api http://localhost:3333   # API local
+//   node scripts/preencher-conta-teste.mjs --weekly --non-interactive    # CI (lê TEST_PATIENT_EMAIL/PASSWORD)
 //
 // O que ele NÃO faz: mudar as áreas liberadas, aceitar aviso de privacidade, mexer no vínculo,
 // apagar ou editar registros que já existem, nem entrar na conta da profissional.
 
-import { stdin, stdout } from 'node:process';
+import { env, stdin, stdout } from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
+const WEEKLY = args.includes('--weekly');
+const NON_INTERACTIVE = args.includes('--non-interactive');
 const PRODUCTION_API = 'https://api.minhafaisca.com.br';
 
 // Só a API de produção (https) ou uma API na própria máquina (http): qualquer outro endereço
@@ -197,6 +201,56 @@ const ACTIONS_PLAN = [
   { offset: 6, name: 'Passear no parque no domingo de manhã', category: 'PRAZER' },
 ];
 
+const ACTIONS_POOL = [
+  { name: 'Ouvir um disco inteiro sem celular', category: 'PRAZER', observation: 'Foi melhor do que eu esperava.' },
+  { name: 'Mandar mensagem para um amigo antigo', category: 'CONEXAO', observation: 'A conversa fluiu super bem.' },
+  { name: 'Terminar a organização da papelada', category: 'REALIZACAO', observation: 'Deu um alívio ver tudo em ordem.' },
+  { name: 'Passear no parque no domingo de manhã', category: 'PRAZER', observation: 'Voltei com a cabeça mais leve.' },
+  { name: 'Preparar um café da manhã caprichado', category: 'PRAZER', observation: 'Comecei o dia sem pressa.' },
+  { name: 'Convidar um familiar para tomar um café', category: 'CONEXAO', observation: 'Rimos bastante e matei a saudade.' },
+  { name: 'Revisar o orçamento do mês', category: 'REALIZACAO', observation: 'Ficou menos assustador depois de anotar.' },
+  { name: 'Caminhar por uma rua nova do bairro', category: 'PRAZER', observation: 'Reparei em lugares que nunca tinha visto.' },
+];
+
+const TASKS_POOL = [
+  {
+    title: 'Anotar três momentos bons do dia',
+    description: 'Antes de dormir, registrar três coisas pequenas que trouxeram alívio ou prazer durante a semana.',
+    responseStatus: 'RESPONDIDA',
+    responseText: 'Consegui anotar em cinco dias. Percebi que os momentos simples, como o café da manhã calmo, fazem diferença.',
+  },
+  {
+    title: 'Testar pausa de respiração antes das reuniões',
+    description: 'Fazer três respirações lentas antes de entrar nas reuniões mais tensas do trabalho.',
+    responseStatus: 'RESPONDIDA',
+    responseText: 'Lembrei de fazer na terça e na quinta. Entrei menos acelerado e consegui ouvir melhor.',
+  },
+  {
+    title: 'Escolher uma atividade prazerosa para o fim de semana',
+    description: 'Planejar com antecedência algo leve só para descansar, sem transformar em obrigação.',
+    responseStatus: 'NAO_CONSEGUI',
+    responseText: 'Acabei deixando para a última hora e fiquei sem energia no sábado. Quero tentar escolher já na quinta.',
+  },
+  {
+    title: 'Observar pensamentos antes de dormir',
+    description: 'Quando o sono demorar a chegar, anotar a preocupação principal para retomar no dia seguinte.',
+    responseStatus: 'RESPONDIDA',
+    responseText: 'Escrever num papel ao lado da cama tirou a sensação de que eu precisava resolver tudo naquela hora.',
+  },
+  {
+    title: 'Reduzir o uso de telas 30 minutos antes de deitar',
+    description: 'Trocar o celular por leitura leve ou música calma na última meia hora da noite.',
+    responseStatus: 'RESPONDIDA',
+    responseText: 'Nos dias em que consegui cumprir, acordei menos cansado no dia seguinte.',
+  },
+  {
+    title: 'Pedir ajuda em uma tarefa prática da semana',
+    description: 'Treinar dividir uma demanda pequena com alguém de confiança, em vez de assumir tudo sozinho.',
+    responseStatus: 'NAO_CONSEGUI',
+    responseText: 'Senti receio de incomodar e acabei fazendo tudo por conta própria. Podemos conversar sobre isso na sessão.',
+  },
+];
+
 const PLAN = {
   title: 'Retomar a leitura aos poucos',
   questions: ['Quantas páginas li hoje?', 'Como me senti lendo?', 'O que ajudou ou atrapalhou?'],
@@ -217,9 +271,27 @@ const MESSAGES = [
 // ---------------------------------------------------------------------------------------------
 // Montagem do que vai ser criado (em ordem de data, misturando os tipos)
 
-export function buildPlan(today) {
-  random = seededRandom(SEED);
-  const start = addDays(today, -WEEKS * 7);
+function seedForDate(date) {
+  return Number(date.replaceAll('-', '')) || SEED;
+}
+
+function weekNumber(date) {
+  return Math.floor(Date.parse(`${date}T12:00:00Z`) / (7 * 86_400_000));
+}
+
+function pickUnique(list, count) {
+  const copy = [...list];
+  const chosen = [];
+  while (chosen.length < count && copy.length > 0) {
+    const idx = Math.floor(random() * copy.length);
+    chosen.push(copy.splice(idx, 1)[0]);
+  }
+  return chosen;
+}
+
+export function buildPlan(today, { weekly = false } = {}) {
+  random = seededRandom(weekly ? seedForDate(today) : SEED);
+  const start = addDays(today, weekly ? -6 : -WEEKS * 7);
   const tasks = [];
 
   for (let date = start; date <= today; date = addDays(date, 1)) {
@@ -251,14 +323,16 @@ export function buildPlan(today) {
     }
   }
 
-  // Próximos 7 dias: atividades planejadas.
-  for (let d = 1; d <= 7; d += 1) {
+  // Próximos dias: atividades planejadas (6 dias no modo semanal para não sobrepor a semana seguinte).
+  const futureDays = weekly ? 6 : 7;
+  const futureList = weekly ? pickUnique(FUTURE_ACTIVITIES, futureDays) : FUTURE_ACTIVITIES;
+  for (let d = 1; d <= futureDays; d += 1) {
     const date = addDays(today, d);
-    tasks.push({ area: 'activities', kind: 'activity-planned', date, body: { status: 'PLANEJADA', name: FUTURE_ACTIVITIES[d - 1], activityDate: date } });
+    tasks.push({ area: 'activities', kind: 'activity-planned', date, body: { status: 'PLANEJADA', name: futureList[d - 1], activityDate: date } });
   }
 
   // Pensamentos: 2 por semana (segunda e quinta), sem repetir em seguida.
-  let thoughtIndex = 0;
+  let thoughtIndex = weekly ? Math.floor(random() * THOUGHTS.length) : 0;
   for (let date = start; date < today; date = addDays(date, 1)) {
     if (weekday(date) !== 1 && weekday(date) !== 4) continue;
     const t = THOUGHTS[thoughtIndex % THOUGHTS.length];
@@ -286,12 +360,12 @@ export function buildPlan(today) {
   }
 
   // Tensão: terça de toda semana e sábado em semanas alternadas.
-  let tensionIndex = 0;
+  let tensionIndex = weekly ? Math.floor(random() * TENSIONS.length) : 0;
   let week = 0;
   for (let date = start; date < today; date = addDays(date, 1)) {
     if (weekday(date) === 0) week += 1;
     const isTuesday = weekday(date) === 2;
-    const isAltSaturday = weekday(date) === 6 && week % 2 === 0;
+    const isAltSaturday = weekday(date) === 6 && (weekly ? weekNumber(today) % 2 === 0 : week % 2 === 0);
     if (!isTuesday && !isAltSaturday) continue;
     const [situation, behavior, consequence] = TENSIONS[tensionIndex % TENSIONS.length];
     tensionIndex += 1;
@@ -328,35 +402,86 @@ export function buildPlan(today) {
     });
   }
 
-  // Ações: de hoje até 7 dias à frente (o limite da API); a de hoje já avaliada.
-  for (const action of ACTIONS_PLAN) {
-    const date = addDays(today, action.offset);
+  // Ações: de hoje até 6/7 dias à frente (o limite da API); a de hoje já avaliada.
+  if (weekly) {
+    const offsets = [0, 2, 4, 6];
+    const picked = pickUnique(ACTIONS_POOL, offsets.length);
+    for (let i = 0; i < picked.length; i += 1) {
+      const action = picked[i];
+      const date = addDays(today, offsets[i]);
+      tasks.push({
+        area: 'actions',
+        kind: 'action',
+        date,
+        body: i === 0
+          ? { status: 'AVALIADA', actionDate: date, name: action.name, category: action.category, expectation: between(4, 6), pleasure: between(7, 9), achievement: between(6, 8), observation: action.observation }
+          : { status: 'PLANEJADA', actionDate: date, name: action.name, category: action.category, expectation: between(4, 7) },
+      });
+    }
+  } else {
+    for (const action of ACTIONS_PLAN) {
+      const date = addDays(today, action.offset);
+      tasks.push({
+        area: 'actions',
+        kind: 'action',
+        date,
+        body: action.evaluated
+          ? { status: 'AVALIADA', actionDate: date, name: action.name, category: action.category, expectation: 5, pleasure: 8, achievement: 6, observation: 'Foi melhor do que eu esperava.' }
+          : { status: 'PLANEJADA', actionDate: date, name: action.name, category: action.category, expectation: between(4, 7) },
+      });
+    }
+  }
+
+  // Tarefas: 2 por semana (1 respondida e 1 pendente); 3 no modo completo (2 respondidas e 1 pendente).
+  const taskCount = weekly ? 2 : 3;
+  const pickedTasks = pickUnique(TASKS_POOL, taskCount);
+  for (let i = 0; i < pickedTasks.length; i += 1) {
+    const item = pickedTasks[i];
+    const isAnswered = i < taskCount - 1;
     tasks.push({
-      area: 'actions',
-      kind: 'action',
-      date,
-      body: action.evaluated
-        ? { status: 'AVALIADA', actionDate: date, name: action.name, category: action.category, expectation: 5, pleasure: 8, achievement: 6, observation: 'Foi melhor do que eu esperava.' }
-        : { status: 'PLANEJADA', actionDate: date, name: action.name, category: action.category, expectation: between(4, 7) },
+      area: 'tasks',
+      kind: isAnswered ? 'task-answered' : 'task-open',
+      date: isAnswered ? addDays(today, -2) : today,
+      body: { title: item.title, description: item.description },
+      ...(isAnswered && {
+        response: { responseStatus: item.responseStatus, responseText: item.responseText },
+      }),
     });
   }
 
-  // Plano com registros espalhados pelas 6 semanas.
-  tasks.push({
-    area: 'plans',
-    kind: 'plan',
-    date: start,
-    body: { title: PLAN.title, questions: PLAN.questions },
-    entries: PLAN.entries.map((answers, i) => ({ entryDate: addDays(today, -(WEEKS * 7) + 3 + i * 8), answers })),
-  });
+  // Plano com registros: no modo semanal, lança 2 entradas na semana (reaproveita plano ativo se existir).
+  if (weekly) {
+    const pickedEntries = pickUnique(PLAN.entries, 2);
+    tasks.push({
+      area: 'plans',
+      kind: 'plan',
+      date: addDays(today, -4),
+      body: { title: PLAN.title, questions: PLAN.questions },
+      reuseActivePlan: true,
+      entries: [
+        { entryDate: addDays(today, -4), answers: pickedEntries[0] },
+        { entryDate: addDays(today, -1), answers: pickedEntries[1] },
+      ],
+    });
+  } else {
+    tasks.push({
+      area: 'plans',
+      kind: 'plan',
+      date: start,
+      body: { title: PLAN.title, questions: PLAN.questions },
+      entries: PLAN.entries.map((answers, i) => ({ entryDate: addDays(today, -(WEEKS * 7) + 3 + i * 8), answers })),
+    });
+  }
 
-  // Agenda semanal: toda quarta às 14h, começando há 6 semanas.
-  let firstWednesday = start;
-  while (weekday(firstWednesday) !== 3) firstWednesday = addDays(firstWednesday, 1);
-  tasks.push({ area: 'appointmentSchedule', kind: 'schedule', date: firstWednesday, body: { startDate: firstWednesday, time: '14:00', frequency: 'SEMANAL' } });
+  if (!weekly) {
+    // Agenda semanal: toda quarta às 14h, começando há 6 semanas.
+    let firstWednesday = start;
+    while (weekday(firstWednesday) !== 3) firstWednesday = addDays(firstWednesday, 1);
+    tasks.push({ area: 'appointmentSchedule', kind: 'schedule', date: firstWednesday, body: { startDate: firstWednesday, time: '14:00', frequency: 'SEMANAL' } });
 
-  // Mensagens para a profissional, se a área estiver aceita pelas duas pessoas.
-  for (const body of MESSAGES) tasks.push({ area: 'messages', kind: 'message', date: today, body: { topic: 'DUVIDA', body } });
+    // Mensagens para a profissional, se a área estiver aceita pelas duas pessoas.
+    for (const body of MESSAGES) tasks.push({ area: 'messages', kind: 'message', date: today, body: { topic: 'DUVIDA', body } });
+  }
 
   return tasks.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
@@ -369,6 +494,8 @@ const KIND_NAMES = {
   tension: 'Episódios de tensão',
   'check-in': 'Sono e humor',
   action: 'Ações',
+  'task-answered': 'Tarefas respondidas',
+  'task-open': 'Tarefas pendentes',
   plan: 'Plano (com registros)',
   schedule: 'Agenda de consultas',
   message: 'Mensagens',
@@ -506,11 +633,27 @@ async function prompt(question, { hidden = false } = {}) {
 // ---------------------------------------------------------------------------------------------
 // Execução
 
+export function resolveCredentials(source = env) {
+  const email = (source.TEST_PATIENT_EMAIL ?? '').trim();
+  const password = source.TEST_PATIENT_PASSWORD ?? '';
+  if (!email || !password) {
+    throw new Error('Defina TEST_PATIENT_EMAIL e TEST_PATIENT_PASSWORD para rodar com --non-interactive.');
+  }
+  return { email, password };
+}
+
 async function login() {
-  const email = await prompt('E-mail da conta de paciente de TESTE: ');
-  const password = await prompt('Senha (não aparece enquanto digita): ', { hidden: true });
+  const { email, password } = NON_INTERACTIVE
+    ? resolveCredentials()
+    : {
+        email: await prompt('E-mail da conta de paciente de TESTE: '),
+        password: await prompt('Senha (não aparece enquanto digita): ', { hidden: true }),
+      };
   let res = await request('POST', '/auth/login', { email, password });
   if (res.status === 200 && res.data?.twoFactor) {
+    if (NON_INTERACTIVE) {
+      throw new Error('Esta conta exige 2FA; no modo --non-interactive use uma conta de teste sem 2FA.');
+    }
     const methods = res.data.twoFactor.methods ?? [];
     let via = methods.includes('TOTP') ? 'TOTP' : 'EMAIL';
     if (via === 'EMAIL') {
@@ -560,14 +703,28 @@ async function run(task, ctx) {
       return paced(task.area, () => request('PUT', `/daily-check-ins/${task.date}`, task.body));
     case 'action':
       return paced(task.area, () => request('POST', '/actions', task.body));
-    case 'plan': {
-      const created = await paced(task.area, () => request('POST', '/plans', task.body));
+    case 'task-open':
+      return paced(task.area, () => request('POST', '/tasks', task.body));
+    case 'task-answered': {
+      const created = await paced(task.area, () => request('POST', '/tasks', task.body));
       if (created.status !== 201) return created;
-      for (const entry of task.entries) {
-        const res = await paced(task.area, () => request('POST', `/plans/${created.data.plan.id}/entries`, entry));
-        if (res.status !== 201) return res;
+      return paced(task.area, () => request('PUT', `/tasks/${created.data.task.id}/response`, task.response));
+    }
+    case 'plan': {
+      let planId = task.reuseActivePlan ? ctx.activePlanId : null;
+      let result = null;
+      if (!planId) {
+        const created = await paced(task.area, () => request('POST', '/plans', task.body));
+        if (created.status !== 201) return created;
+        planId = created.data.plan.id;
+        result = created;
       }
-      return created;
+      for (const entry of task.entries) {
+        const res = await paced(task.area, () => request('POST', `/plans/${planId}/entries`, entry));
+        if (res.status !== 201) return res;
+        result = res;
+      }
+      return result ?? { status: 200 };
     }
     case 'schedule':
       if (ctx.hasSchedule) return { status: 0, skipped: 'a conta já tem agenda de consultas' };
@@ -584,11 +741,11 @@ async function main() {
   API = resolveApi(args);
   IS_LOCAL_API = API !== PRODUCTION_API;
   const today = todayInSaoPaulo();
-  const tasks = buildPlan(today);
+  const tasks = buildPlan(today, { weekly: WEEKLY });
   const planned = countByKind(tasks);
 
-  console.log(`\nFaísca: preencher conta de TESTE (${API})`);
-  console.log(`Período: ${addDays(today, -WEEKS * 7)} até ${addDays(today, 7)}\n`);
+  console.log(`\nFaísca: preencher conta de TESTE${WEEKLY ? ' (semanal)' : ''} (${API})`);
+  console.log(`Período: ${addDays(today, WEEKLY ? -6 : -WEEKS * 7)} até ${addDays(today, WEEKLY ? 6 : 7)}\n`);
   for (const [kind, count] of orderedCounts(planned)) console.log(`  ${KIND_NAMES[kind]}: ${count}`);
 
   if (DRY_RUN) {
@@ -609,38 +766,47 @@ async function main() {
     loggedIn = true;
     if (!user.profiles?.patient) throw new Error('Esta conta não tem perfil de paciente. Nada foi gravado.');
 
-    const [link, checkIns, agenda, conversations, existing] = await Promise.all([
+    const [link, checkIns, agenda, conversations, plansRes, existing] = await Promise.all([
       request('GET', '/link'),
       request('GET', `/daily-check-ins?from=${addDays(today, -6)}&to=${today}`),
       request('GET', '/appointments'),
       request('GET', '/messages'),
-      existingCounts(today),
+      request('GET', '/plans'),
+      NON_INTERACTIVE ? Promise.resolve(null) : existingCounts(today),
     ]);
 
-    console.log(`\nConta: ${user.name}`);
-    const links = link.data?.links ?? [];
-    if (links.length === 0) console.log('Vínculo: nenhum (os registros ficam só na conta do paciente).');
-    for (const l of links) {
-      const kind = l.kind === 'PSIQUIATRIA' ? 'psiquiatra' : 'psicóloga';
-      console.log(`Vínculo com ${l.therapist.name} (${kind}). Áreas liberadas: ${l.sharedAreas.length ? l.sharedAreas.join(', ') : 'nenhuma'}`);
-    }
-    console.log(`Já existem nas últimas 6 semanas: ${existing.activities} atividades, ${existing.thoughts} pensamentos, ${existing.tensions} episódios de tensão, ${existing.plans} planos.`);
-    if (existing.activities + existing.thoughts + existing.tensions > 0) {
-      console.log('Atenção: rodar de novo DUPLICA os registros (nada é apagado).');
-    }
-    console.log('\nConfira: os registros novos aparecem para a profissional nas áreas liberadas, e ela pode receber avisos.');
-    console.log('Use só com uma conta de TESTE vinculada a uma conta profissional de TESTE.');
+    if (!NON_INTERACTIVE) {
+      console.log(`\nConta: ${user.name}`);
+      const links = link.data?.links ?? [];
+      if (links.length === 0) console.log('Vínculo: nenhum (os registros ficam só na conta do paciente).');
+      for (const l of links) {
+        const kind = l.kind === 'PSIQUIATRIA' ? 'psiquiatra' : 'psicóloga';
+        console.log(`Vínculo com ${l.therapist.name} (${kind}). Áreas liberadas: ${l.sharedAreas.length ? l.sharedAreas.join(', ') : 'nenhuma'}`);
+      }
+      console.log(`Já existem nas últimas 6 semanas: ${existing.activities} atividades, ${existing.thoughts} pensamentos, ${existing.tensions} episódios de tensão, ${existing.plans} planos.`);
+      if (existing.activities + existing.thoughts + existing.tensions > 0) {
+        console.log('Atenção: rodar de novo DUPLICA os registros (nada é apagado).');
+      }
+      console.log('\nConfira: os registros novos aparecem para a profissional nas áreas liberadas, e ela pode receber avisos.');
+      console.log('Use só com uma conta de TESTE vinculada a uma conta profissional de TESTE.');
 
-    const answer = await prompt('\nDigite "sim" para cadastrar: ');
-    if (answer.toLowerCase() !== 'sim') {
-      console.log('Tudo bem, nada foi gravado.');
-      return;
+      const answer = await prompt('\nDigite "sim" para cadastrar: ');
+      if (answer.toLowerCase() !== 'sim') {
+        console.log('Tudo bem, nada foi gravado.');
+        return;
+      }
     }
+
+    const activePlans = (plansRes.data?.plans ?? []).filter((p) => !p.archived);
+    const matchingPlan = activePlans.find(
+      (p) => p.title === PLAN.title && Array.isArray(p.questions) && p.questions.length === PLAN.questions.length,
+    );
 
     const ctx = {
       checkInDates: new Set((checkIns.data?.checkIns ?? []).map((c) => c.date)),
       hasSchedule: Boolean(agenda.data?.schedule),
       conversationId: (Array.isArray(conversations.data) ? conversations.data : []).find((c) => c.available)?.id ?? null,
+      activePlanId: matchingPlan?.id ?? null,
     };
 
     const done = {};
@@ -670,7 +836,7 @@ async function main() {
       } else {
         failed.push(`${KIND_NAMES[task.kind]} (${task.date}): ${errorText(res)}`);
       }
-      if (index % 10 === 0 || index === tasks.length) {
+      if (!NON_INTERACTIVE && (index % 10 === 0 || index === tasks.length)) {
         const minutes = ((Date.now() - started) / 60_000).toFixed(1);
         stdout.write(`\r  ${index}/${tasks.length} (${minutes} min)   `);
       }
@@ -685,6 +851,9 @@ async function main() {
     if (failed.length) {
       console.log('\nNão entraram:');
       for (const line of failed) console.log(`  - ${line}`);
+      if (NON_INTERACTIVE && Object.values(done).reduce((a, b) => a + b, 0) === 0) {
+        process.exitCode = 1;
+      }
     }
   } finally {
     if (loggedIn) await request('POST', '/auth/logout');
