@@ -29,6 +29,7 @@ import { formatDayHeading, todayInAppZone } from '../features/activities/week';
 import { WeekChart } from '../features/activities/week-chart';
 import { PatientCycleSummary } from '../features/cycle/cycle-summary';
 import { PeriodNav } from '../features/cycle/period-nav';
+import { CycleReportButton } from '../features/cycle-report/cycle-report-button';
 import { cycleQuery } from '../features/cycle/use-cycle';
 import { usePeriod, type Period } from '../features/cycle/use-period';
 import { daysInRange } from '../features/therapist/period';
@@ -172,16 +173,19 @@ function PeriodRecords({ period, today, currentMonday, collapseChart, onCycle, o
           }}
           summary={<PatientCycleSummary range={period} />}
           actions={
-            // No celular, o botão flutua no canto de baixo, ao alcance do polegar durante a rolagem.
-            <Button
-              className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 shadow-soft sm:static sm:shadow-none"
-              onClick={() => openCreate(days.includes(today) ? today : period.from)}
-            >
-              <span aria-hidden="true" className="text-xl leading-none sm:hidden">
-                +
-              </span>
-              Nova atividade
-            </Button>
+            <>
+              {period.isCurrent && (period.mode === 'cycle' || !period.hasCycle) && <CycleReportButton />}
+              {/* No celular, o botão flutua no canto de baixo, ao alcance do polegar. */}
+              <Button
+                className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 shadow-soft sm:static sm:shadow-none"
+                onClick={() => openCreate(days.includes(today) ? today : period.from)}
+              >
+                <span aria-hidden="true" className="text-xl leading-none sm:hidden">
+                  +
+                </span>
+                Nova atividade
+              </Button>
+            </>
           }
         />
 

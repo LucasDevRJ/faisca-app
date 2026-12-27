@@ -202,8 +202,6 @@ O período que cada sessão olha: o que a pessoa viveu desde a sessão anterior 
 
 ### PDF do ciclo da consulta (DEC-199, #223)
 
-- API aditiva implementada nesta etapa. O botão e os avisos da interface entram no PR seguinte,
-  depois da confirmação do deploy da API (DEC-056).
 - Em **Meus registros**, o paciente toca em **Gerar PDF do ciclo**. A psicóloga tem o mesmo botão na
   visão do paciente, com vínculo ativo e agenda compartilhada. A psiquiatra usa sua visão por meses.
 - O servidor oferece as áreas textuais disponíveis e seus aceites; a pessoa escolhe quais entram.

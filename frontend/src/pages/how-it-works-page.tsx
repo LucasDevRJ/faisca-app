@@ -21,6 +21,7 @@ const sections = [
   ['tensao', 'Tensão'],
   ['acao', 'Ação'],
   ['agenda', 'Consultas e ciclo'],
+  ['pdf-ciclo', 'PDF do ciclo'],
   ['pauta-da-sessao', 'Pauta da próxima sessão'],
   ['planos', 'Meus Planos'],
   ['tarefas', 'Tarefas'],
@@ -295,6 +296,10 @@ export function HowItWorksPage() {
         <RecordGuide id="agenda" title="Consultas e ciclo da consulta" clinical>
           <p>Cadastre sua agenda para organizar o período entre sessões. O ciclo agrupa registros para você e sua psicóloga retomarem o que aconteceu nesse intervalo.</p>
           <p><strong>Quem vê:</strong> você; a profissional só vê a agenda se você liberar Consultas.</p>
+        </RecordGuide>
+        <RecordGuide id="pdf-ciclo" title="PDF do ciclo da consulta">
+          <p>Em <strong>Meus registros</strong>, no ciclo atual, use <strong>Gerar PDF do ciclo</strong>. Escolha as áreas e toque em <strong>Baixar PDF</strong>. Você pode abrir o documento sem internet ou imprimir quando quiser.</p>
+          <p><strong>Quem pode gerar:</strong> você, nos seus registros. Sua psicóloga vinculada pode gerar com a agenda compartilhada, somente nas áreas liberadas e com os aceites em dia. As cópias baixadas ou impressas ficam fora do controle do Faísca. Guarde-as com cuidado.</p>
         </RecordGuide>
         <RecordGuide id="pauta-da-sessao" title="Pauta da próxima sessão">
           <p>Para levar um registro à próxima consulta, toque em <strong>Quero conversar na próxima sessão</strong> nos cartões que têm essa opção. Você pode marcar vários registros e retirar marcas da pauta atual. A pauta fica em <strong>Meus registros</strong> e vai para o histórico quando o ciclo vira.</p>

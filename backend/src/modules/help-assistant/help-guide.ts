@@ -3,7 +3,7 @@ import { RECORD_EXAMPLES } from './record-examples.js';
 import { FEATURE_EXAMPLES } from './feature-examples.js';
 
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-26.3';
+export const HELP_GUIDE_VERSION = '2026-12-26.4';
 export const HELP_REFERENCE_GUIDE = [
   { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
   { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
@@ -18,6 +18,7 @@ export const HELP_REFERENCE_GUIDE = [
   { id: 'acao', title: 'Ação', text: 'Na aba Ação, você pode planejar algo de Prazer, Conexão ou Realização. Depois, toque em “Conta como foi?” para avaliar. Se não aconteceu, escolha “Não deu desta vez”. Com Linguagem direta, os botões aparecem como “Avaliar ação” e “Não realizada”. Você pode corrigir a avaliação no mesmo dia.' },
   { id: 'agenda', title: 'Consultas e ciclo', text: 'Na agenda, você encontra as datas e os horários das consultas. No dia da consulta, o ciclo continua na semana que passou durante a sessão e vira 2 horas depois do horário marcado (ou na meia-noite seguinte, para consultas à noite ou sem horário), então o dia da consulta pode aparecer nos dois ciclos. Enquanto estiver sem consulta marcada, você pode acompanhar os registros por semana.' },
   { id: 'pauta-da-sessao', title: 'Pauta da próxima sessão', text: 'Nos cartões que têm a opção, toque em Quero conversar na próxima sessão. Você pode marcar vários registros e retirar marcas da pauta atual pelo mesmo botão. A pauta fica em Meus registros. A psicóloga vê as prioridades no topo de Para ler para as áreas liberadas, com vínculo ativo e os aceites em dia. Em Para ler, a profissional pode tocar em Selecionar registros, escolher vários itens e confirmar em Marcar selecionados como lidos. Marcar como lido mantém o registro na pauta até o ciclo virar, quando ela vai para o histórico.' },
+  { id: 'pdf-ciclo', title: 'Baixar ou imprimir os registros do ciclo em PDF', text: 'Em Meus registros, no ciclo atual, toque em Gerar PDF do ciclo. Escolha as áreas e toque em Baixar PDF. O documento contém os registros textuais do período, com datas em português, pode ser lido sem internet e impresso. A psicóloga vinculada tem a opção na visão do paciente, quando a agenda e as áreas estiverem liberadas e os aceites em dia. Fotos, vídeos, GIFs e links externos ficam no aplicativo. Cópias baixadas ou impressas ficam fora do controle do Faísca; guarde-as com cuidado.' },
   { id: 'planos', title: 'Meus Planos', text: 'Em Meus Planos, você pode criar perguntas e respondê-las quando uma situação acontecer. Sua psicóloga também pode criar um plano se vocês tiverem vínculo ativo, você liberar a área e os dois aceitarem o aviso correspondente. Você gerencia os planos que ficam na sua conta.' },
   { id: 'tarefas', title: 'Tarefas', text: 'Use Tarefas para anotar o que ficou combinado na consulta e escrever sua resposta. Sua profissional pode acompanhar o que você compartilhar. Se quiser editar a resposta, confira o prazo mostrado na tela.' },
   { id: 'buscar-registros', title: 'Buscar e filtrar registros', text: 'Abra Buscar nos registros. Você pode combinar texto, tipo, período, emoção e intensidade mínima. Se deixar todos os tipos desmarcados, a busca considera os tipos disponíveis. Em cada resultado, Abrir registro completo permite ler ali mesmo; Ir ao registro original abre o registro na área correspondente.' },
@@ -99,4 +100,4 @@ export const HELP_OFF_TOPIC = {
 // A conferência do guia deve acompanhar mudanças na página pública. A seção da síntese com IA só
 // entra no guia ativo quando AI_SYNTHESIS_ENABLED está ligada (DEC-158, DEC-166); o texto da revisão
 // leve entra no PR que ligar a funcionalidade (DEC-160).
-export const HELP_PAGE_FINGERPRINT = '25edfd602e45b976cbd1d461235a5e1e87fa187423f870813fb654e3d619d5fd';
+export const HELP_PAGE_FINGERPRINT = '3f1e2fc89bb6bffe5486453c84a4749a796910f7048a3949f8cc3a6a9c5e584b';
