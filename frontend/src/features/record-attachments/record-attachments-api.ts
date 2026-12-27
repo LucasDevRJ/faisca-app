@@ -1,11 +1,19 @@
 import { api } from '../../lib/api';
+import { normalizeSensitiveReason } from '../external-videos/external-video';
 
 export type AttachmentTarget = 'thought' | 'tension';
-export type AttachmentDraft = { file: File; caption: string };
+export type AttachmentDraft = {
+  file: File;
+  caption: string;
+  sensitive: boolean;
+  sensitiveReason: string;
+};
 export type AttachmentStatus = {
   id: string;
   isGif: boolean;
   caption: string;
+  sensitive?: boolean;
+  sensitiveReason?: string | null;
   state: 'UPLOADING' | 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED';
 };
 
@@ -22,11 +30,17 @@ export async function getAttachment(path: string, signal?: AbortSignal) {
 }
 
 export async function uploadAttachment(path: string, draft: AttachmentDraft) {
+  const headers: Record<string, string> = {
+    'Content-Type': draft.file.type,
+    'X-Attachment-Caption': encodeURIComponent(draft.caption.trim()),
+    'X-Attachment-Sensitive': draft.sensitive ? 'true' : 'false',
+  };
+  const reason = draft.sensitive ? normalizeSensitiveReason(draft.sensitiveReason) : '';
+  if (reason) {
+    headers['X-Attachment-Sensitive-Reason'] = encodeURIComponent(reason);
+  }
   await api.post(path, draft.file, {
-    headers: {
-      'Content-Type': draft.file.type,
-      'X-Attachment-Caption': encodeURIComponent(draft.caption.trim()),
-    },
+    headers,
     timeout: 120_000,
   });
 }

@@ -3,7 +3,7 @@ import { RECORD_EXAMPLES } from './record-examples.js';
 import { FEATURE_EXAMPLES } from './feature-examples.js';
 
 // Seleção do guia público. Ao mudar Como funciona, revisar este conteúdo e a versão.
-export const HELP_GUIDE_VERSION = '2026-12-26.2';
+export const HELP_GUIDE_VERSION = '2026-12-26.3';
 export const HELP_REFERENCE_GUIDE = [
   { id: 'o-que-e', title: 'O que é o Faísca?', text: 'O Faísca é um aplicativo para registrar o que acontece entre consultas e organizar os assuntos que você quer levar à sessão. Você escolhe o que compartilhar com cada profissional vinculada.' },
   { id: 'entre-consultas', title: 'Como o Faísca me ajuda na terapia?', text: 'O Faísca ajuda a lembrar o que aconteceu e a escolher assuntos para a sessão. Por exemplo, anote um pensamento no dia em que ele surgiu. Depois, toque em “Quero conversar na próxima sessão” para marcar o registro. Sua psicóloga vê a prioridade em “Para ler” se o vínculo estiver ativo, Pensamentos estiver compartilhado com ela e os aceites estiverem em dia.' },
@@ -53,7 +53,7 @@ export type HelpGuideSection = { readonly id: string; readonly title: string; re
 const ATTACHMENT_GUIDE_SECTION: HelpGuideSection = {
   id: 'imagens-gifs',
   title: 'Imagens e GIFs de Pensamentos e Tensão',
-  text: 'Em Pensamentos e Tensão, você pode anexar uma imagem ou GIF de até 20 MB, com legenda opcional. Selecione o arquivo no formulário ou no cartão no dia em que criou o registro. Abra com Ver imagem ou Ver GIF. Para compartilhar com sua profissional, libere a caixa de imagens e GIFs junto da área correspondente em Conta. O GIF só se move quando você abre o reprodutor e inicia a reprodução.',
+  text: 'Em Pensamentos e Tensão, você pode anexar uma imagem ou GIF de até 20 MB, com legenda opcional. Selecione o arquivo no formulário ou no cartão no dia em que criou o registro. A imagem aparece no cartão por padrão; se preferir, marque o aviso de conteúdo sensível (com motivo opcional) para deixá-la escondida até alguém tocar em Ver mesmo assim. Para compartilhar com sua profissional, libere a caixa de imagens e GIFs junto da área correspondente em Conta. O GIF só se move quando você abre o reprodutor e inicia a reprodução.',
 };
 
 // A seção da síntese com IA só entra no guia ativo quando AI_SYNTHESIS_ENABLED está ligada (DEC-166).
@@ -99,4 +99,4 @@ export const HELP_OFF_TOPIC = {
 // A conferência do guia deve acompanhar mudanças na página pública. A seção da síntese com IA só
 // entra no guia ativo quando AI_SYNTHESIS_ENABLED está ligada (DEC-158, DEC-166); o texto da revisão
 // leve entra no PR que ligar a funcionalidade (DEC-160).
-export const HELP_PAGE_FINGERPRINT = '8da0fcc87981b346ca7feaa88d8a88997e33d73cfee83db65c4c8de1a004c755';
+export const HELP_PAGE_FINGERPRINT = '25edfd602e45b976cbd1d461235a5e1e87fa187423f870813fb654e3d619d5fd';

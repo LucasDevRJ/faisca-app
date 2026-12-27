@@ -9,6 +9,11 @@ import { getApiError } from '../auth/auth-api';
 import { PrivacyConsentGate } from '../auth/privacy-consent';
 import { RECORD_ATTACHMENTS_ENABLED } from '../auth/privacy-version';
 import { useSession } from '../auth/use-session';
+import {
+  normalizeSensitiveReason,
+  SENSITIVE_REASON_MAX,
+  SENSITIVE_REASON_SUGGESTIONS,
+} from '../external-videos/external-video';
 import { useAccessibility } from '../profile/use-profile';
 import { useUnsavedDialog } from '../unsaved-changes/unsaved-changes-context';
 import { usePatientSummary } from '../therapist/use-therapist';
@@ -30,10 +35,20 @@ function useAttachmentStatus(target: AttachmentTarget, id: string | undefined, p
   });
 }
 
+const chipClasses = (selected: boolean) =>
+  `min-h-11 rounded-full border px-4 text-sm transition-colors motion-reduce:transition-none ${
+    selected
+      ? 'border-primary bg-primary font-medium text-on-primary'
+      : 'border-field-border bg-surface text-text hover:border-primary'
+  }`;
+
 function DraftPicker({ draft, onChange }: { draft: AttachmentDraft | null; onChange: (draft: AttachmentDraft | null) => void }) {
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
+  const { directLanguage } = useAccessibility();
+  const isGif = draft?.file.type === 'image/gif';
+  const reasonLength = draft ? normalizeSensitiveReason(draft.sensitiveReason).length : 0;
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <p className="text-sm text-muted" id={id}>JPEG, PNG, WebP ou GIF de até 20 MB. GIFs de até 60 segundos. Confira se outras pessoas que aparecem estão de acordo.</p>
@@ -52,7 +67,12 @@ function DraftPicker({ draft, onChange }: { draft: AttachmentDraft | null; onCha
               return;
             }
             setError('');
-            onChange({ file, caption: draft?.caption ?? '' });
+            onChange({
+              file,
+              caption: draft?.caption ?? '',
+              sensitive: draft?.sensitive ?? false,
+              sensitiveReason: draft?.sensitiveReason ?? '',
+            });
           }} />
       </div>
       {error && <div id={`${id}-error`}><Alert tone="attention">{error}</Alert></div>}
@@ -60,6 +80,57 @@ function DraftPicker({ draft, onChange }: { draft: AttachmentDraft | null; onCha
         <p className="break-all text-sm text-muted">Arquivo selecionado: {draft.file.name}</p>
         <TextField label="Legenda (opcional)" maxLength={120}
           value={draft.caption} onChange={(event) => onChange({ ...draft, caption: event.target.value })} />
+        <div className="flex flex-col gap-3 rounded-md border border-border bg-bg p-3">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-1 size-5 shrink-0 accent-primary"
+              checked={draft.sensitive}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                onChange({ ...draft, sensitive: checked, sensitiveReason: checked ? draft.sensitiveReason : '' });
+              }}
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium">Pôr aviso de conteúdo sensível</span>
+              <span className="text-sm text-muted">
+                {directLanguage
+                  ? `${isGif ? 'O GIF' : 'A imagem'} fica escondid${isGif ? 'o' : 'a'} até alguém tocar em "Ver mesmo assim". Vale para você e para a profissional.`
+                  : `${isGif ? 'O GIF' : 'A imagem'} fica escondid${isGif ? 'o' : 'a'} até alguém tocar em "Ver mesmo assim", para você e para a profissional. Bom para rever o registro sem surpresa.`}
+              </span>
+            </span>
+          </label>
+          {draft.sensitive && (
+            <div className="flex flex-col gap-2">
+              <TextField
+                label="Motivo do aviso (opcional)"
+                maxLength={SENSITIVE_REASON_MAX}
+                hint={`Até ${SENSITIVE_REASON_MAX} caracteres. ${reasonLength} de ${SENSITIVE_REASON_MAX}.`}
+                value={draft.sensitiveReason}
+                onChange={(event) => onChange({ ...draft, sensitiveReason: event.target.value })}
+              />
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="mb-1.5 text-sm text-muted">Sugestões (toque para usar)</legend>
+                <div className="flex flex-wrap gap-2">
+                  {SENSITIVE_REASON_SUGGESTIONS.map((suggestion) => {
+                    const selected = draft.sensitiveReason.trim() === suggestion;
+                    return (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => onChange({ ...draft, sensitiveReason: selected ? '' : suggestion })}
+                        className={chipClasses(selected)}
+                      >
+                        {suggestion}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </div>
+          )}
+        </div>
         <Button variant="ghost" className="self-start" onClick={() => { onChange(null); setError(''); if (fileInput.current) fileInput.current.value = ''; }}>Retirar arquivo selecionado</Button>
       </>}
     </div>
@@ -91,11 +162,12 @@ export function AttachmentDraftField({ target, sourceId, draft, onChange }: {
 }
 
 function AttachmentViewer({ path, attachment }: { path: string; attachment: AttachmentStatus }) {
-  const contentId = useId();
-  const [visible, setVisible] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState(false);
-  const { reducedMotion } = useAccessibility();
+  const revealButton = useRef<HTMLButtonElement>(null);
+  const hideButton = useRef<HTMLButtonElement>(null);
+  const { reducedMotion, directLanguage } = useAccessibility();
   const [systemReduced, setSystemReduced] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -105,29 +177,77 @@ function AttachmentViewer({ path, attachment }: { path: string; attachment: Atta
     return () => media.removeEventListener('change', update);
   }, []);
   const canPlay = !reducedMotion && !systemReduced;
-  const name = attachment.isGif ? 'GIF' : 'imagem';
+  const sensitive = attachment.sensitive === true;
+  const label = attachment.isGif ? 'GIF' : 'Imagem';
+
+  if (sensitive && !revealed) {
+    return (
+      <div className="flex min-w-0 flex-col gap-2 rounded-md border border-dashed border-field-border bg-bg p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">Conteúdo sensível</span>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-text">
+            {label}
+          </span>
+        </div>
+        {attachment.sensitiveReason && (
+          <p className="text-sm break-words">
+            Motivo: <bdi dir="auto">{attachment.sensitiveReason}</bdi>
+          </p>
+        )}
+        <p className="text-xs leading-relaxed text-muted">
+          {directLanguage
+            ? `${attachment.isGif ? 'O GIF' : 'A imagem'} está escondid${attachment.isGif ? 'o' : 'a'}. Toque em "Ver mesmo assim" para mostrar.`
+            : `${attachment.isGif ? 'O GIF' : 'A imagem'} está escondid${attachment.isGif ? 'o' : 'a'}. Você escolhe se quer ver agora.`}
+        </p>
+        <Button
+          ref={revealButton}
+          type="button"
+          variant="secondary"
+          className="self-start"
+          onClick={() => {
+            setRevealed(true);
+            setPlaying(false);
+            setError(false);
+            requestAnimationFrame(() => hideButton.current?.focus());
+          }}
+        >
+          Ver mesmo assim
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {attachment.caption && <p className="break-words text-sm text-muted">{attachment.caption}</p>}
-      <Button variant="secondary" className="self-start" aria-expanded={visible} aria-controls={contentId}
-        onClick={() => { setVisible(!visible); setPlaying(false); setError(false); }}>
-        {visible ? 'Ocultar' : 'Ver'} {name}
-      </Button>
-      {!visible && <p className="text-sm text-muted">Conteúdo oculto. Abra quando quiser.</p>}
-      <div id={contentId} hidden={!visible} className="flex min-w-0 flex-col gap-2">{visible && <>
-        {playing && canPlay
-          ? <video className="max-h-96 w-full rounded-md bg-bg object-contain" controls playsInline muted
-              preload="none" aria-label="GIF do registro" src={`/api${path}/play`} onError={() => setError(true)} />
-          : <img className="max-h-96 w-full rounded-md object-contain" src={`/api${path}/image`}
-              alt={attachment.caption || (attachment.isGif ? 'Primeira imagem do GIF' : 'Imagem anexada ao registro')}
-              onError={() => setError(true)} />}
-        {attachment.isGif && canPlay && <Button variant="secondary" className="self-start"
-          onClick={() => { setPlaying(!playing); setError(false); }}>
-          {playing ? 'Ver imagem estática' : 'Abrir reprodutor do GIF'}
-        </Button>}
-        {attachment.isGif && !canPlay && <p className="text-sm text-muted">Imagem estática. As animações estão desligadas.</p>}
-        {error && <Alert tone="attention">Não foi possível abrir o anexo. Oculte e tente novamente.</Alert>}
-      </>}</div>
+      {playing && canPlay
+        ? <video className="max-h-96 w-full rounded-md bg-bg object-contain" controls playsInline muted
+            preload="none" aria-label="GIF do registro" src={`/api${path}/play`} onError={() => setError(true)} />
+        : <img className="max-h-96 w-full rounded-md object-contain" loading="lazy" src={`/api${path}/image`}
+            alt={attachment.caption || (attachment.isGif ? 'Primeira imagem do GIF' : 'Imagem anexada ao registro')}
+            onError={() => setError(true)} />}
+      {attachment.isGif && canPlay && <Button variant="secondary" className="self-start"
+        onClick={() => { setPlaying(!playing); setError(false); }}>
+        {playing ? 'Ver imagem estática' : 'Abrir reprodutor do GIF'}
+      </Button>}
+      {attachment.isGif && !canPlay && <p className="text-sm text-muted">Imagem estática. As animações estão desligadas.</p>}
+      {sensitive && (
+        <Button
+          ref={hideButton}
+          type="button"
+          variant="ghost"
+          className="self-start"
+          onClick={() => {
+            setRevealed(false);
+            setPlaying(false);
+            setError(false);
+            requestAnimationFrame(() => revealButton.current?.focus());
+          }}
+        >
+          Ocultar de novo
+        </Button>
+      )}
+      {error && <Alert tone="attention">Não foi possível abrir o anexo. Tente novamente mais tarde.</Alert>}
     </div>
   );
 }
@@ -142,7 +262,7 @@ function AttachmentPanel({ target, id, patientId, canChange, permitted = true }:
   const client = useQueryClient();
   const [dialog, setDialog] = useState<'upload' | 'remove' | null>(null);
   const [draft, setDraft] = useState<AttachmentDraft | null>(null);
-  const guardedUpload = useUnsavedDialog([draft && [draft.file.name, draft.file.size, draft.file.lastModified, draft.caption]], () => {
+  const guardedUpload = useUnsavedDialog([draft && [draft.file.name, draft.file.size, draft.file.lastModified, draft.caption, draft.sensitive, draft.sensitiveReason]], () => {
     setDialog(null);
     setDraft(null);
   });

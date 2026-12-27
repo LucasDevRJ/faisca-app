@@ -51,7 +51,7 @@ describe.each(['thought', 'tension'] as const)('anexo de %s', (target) => {
     expect((await request(app).get(url)).status).toBe(401);
     expect((await other.post(url).type('image/png').send(data)).status).toBe(404);
     expect((await owner.post(url).type('image/png').set('X-Attachment-Caption', encodeURIComponent('Legenda de teste')).send(data)).status).toBe(201);
-    expect((await owner.get(url)).body).toMatchObject({ isGif: false, caption: 'Legenda de teste', state: 'READY' });
+    expect((await owner.get(url)).body).toMatchObject({ isGif: false, caption: 'Legenda de teste', sensitive: false, sensitiveReason: null, state: 'READY' });
     expect((await owner.post(url).type('image/png').send(data)).status).toBe(409);
     const image = await owner.get(url + '/image');
     expect(image.status).toBe(200);
@@ -89,6 +89,36 @@ describe.each(['thought', 'tension'] as const)('anexo de %s', (target) => {
     await prisma.user.update({ where: { id: professional.id }, data: { privacyVersion: version } });
     await prisma.therapistLink.update({ where: { id: link.id }, data: { revokedAt: new Date() } });
     expect((await reader.get(remote + '/image')).status).toBe(403);
+  });
+
+  it('grava e valida aviso de conteúdo sensível e motivo opcional (DEC-197)', async () => {
+    const { patient, url, owner } = await scenario(target);
+    const professional = await createConfirmedUser({ email: 'profissional-sensivel@faisca.test', patient: false, therapist: true, privacyVersion: version });
+    const reader = await login(professional.email);
+    const base: SharedArea = target === 'thought' ? 'THOUGHT_RECORDS' : 'TENSION_EPISODES';
+    const extra: SharedArea = target === 'thought' ? 'THOUGHT_ATTACHMENTS' : 'TENSION_ATTACHMENTS';
+    await createTestLink({ patientId: patient.id, therapistId: professional.id, sharedAreas: [base, extra] });
+    const data = await photo();
+
+    expect((await owner.post(url).type('image/png').set('X-Attachment-Sensitive', 'talvez').send(data)).status).toBe(400);
+    expect((await owner.post(url).type('image/png').set('X-Attachment-Sensitive-Reason', encodeURIComponent('Cena forte')).send(data)).status).toBe(400);
+    expect((await owner.post(url).type('image/png')
+      .set('X-Attachment-Sensitive', 'true')
+      .set('X-Attachment-Sensitive-Reason', encodeURIComponent('a'.repeat(101)))
+      .send(data)).status).toBe(400);
+
+    const maxReason = 'a'.repeat(100);
+    const created = await owner.post(url).type('image/png')
+      .set('X-Attachment-Sensitive', 'true')
+      .set('X-Attachment-Sensitive-Reason', encodeURIComponent(`  ${maxReason}\u200B `))
+      .send(data);
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ sensitive: true, sensitiveReason: maxReason, state: 'READY' });
+    expect((await reader.get(`/therapist/patients/${patient.id}${url}`)).body).toMatchObject({
+      sensitive: true,
+      sensitiveReason: maxReason,
+      state: 'READY',
+    });
   });
 
   it('respeita o dia de criação e mantém a leitura depois da data', async () => {

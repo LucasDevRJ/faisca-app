@@ -199,6 +199,8 @@ export const logRedactPaths = [
   'req.headers.cookie',
   'req.headers.authorization',
   'req.headers["x-attachment-caption"]',
+  'req.headers["x-attachment-sensitive"]',
+  'req.headers["x-attachment-sensitive-reason"]',
   'res.headers["set-cookie"]',
 ];
 

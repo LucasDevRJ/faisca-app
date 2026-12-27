@@ -43,7 +43,7 @@ describe('imagem ou GIF no registro', () => {
     const post = vi.spyOn(api, 'post');
     const done = vi.fn();
     const record = { id: recordId };
-    const draft = { file: new File(['ficticio'], 'imagem.png', { type: 'image/png' }), caption: '' };
+    const draft = { file: new File(['ficticio'], 'imagem.png', { type: 'image/png' }), caption: '', sensitive: false, sensitiveReason: '' };
     try {
       const { result } = renderHook(() => useAttachmentSave('thought', done));
       post.mockRejectedValueOnce(new Error('Falha fictícia de envio'));
@@ -62,25 +62,43 @@ describe('imagem ou GIF no registro', () => {
     }
   });
 
-  it('não coloca a imagem no DOM antes do toque e a retira ao ocultar', async () => {
-    server.use(http.get(endpoint, () => HttpResponse.json({ id: 'anexo', caption: 'Legenda fictícia', isGif: false, state: 'READY' })));
+  it('exibe a imagem diretamente por padrão quando não há aviso de conteúdo sensível', async () => {
+    server.use(http.get(endpoint, () => HttpResponse.json({
+      id: 'anexo', caption: 'Violão dado de presente.', isGif: false, sensitive: false, sensitiveReason: null, state: 'READY',
+    })));
+    show(<RecordAttachment target="thought" id={recordId} canChange={false} />);
+    const img = await screen.findByRole('img', { name: 'Violão dado de presente.' });
+    expect(img).toHaveAttribute('src', `/api/thought-records/${recordId}/attachment/image`);
+    expect(img).toHaveAttribute('loading', 'lazy');
+    expect(screen.queryByRole('button', { name: 'Ver mesmo assim' })).toBeNull();
+  });
+
+  it('esconde imagem e legenda com aviso de conteúdo sensível até o toque em Ver mesmo assim', async () => {
+    server.use(http.get(endpoint, () => HttpResponse.json({
+      id: 'anexo', caption: 'Legenda fictícia', isGif: false, sensitive: true, sensitiveReason: 'Cena forte', state: 'READY',
+    })));
     const user = userEvent.setup();
     show(<RecordAttachment target="thought" id={recordId} canChange={false} />);
-    const open = await screen.findByRole('button', { name: 'Ver imagem' });
+    const reveal = await screen.findByRole('button', { name: 'Ver mesmo assim' });
+    expect(screen.getByText('Conteúdo sensível')).toBeInTheDocument();
+    expect(screen.getByText('Cena forte')).toBeInTheDocument();
+    expect(screen.queryByText('Legenda fictícia')).toBeNull();
     expect(screen.queryByRole('img')).toBeNull();
-    await user.click(open);
+    await user.click(reveal);
+    expect(screen.getByText('Legenda fictícia')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Legenda fictícia' })).toHaveAttribute('src', `/api/thought-records/${recordId}/attachment/image`);
-    await user.click(screen.getByRole('button', { name: 'Ocultar imagem' }));
+    await user.click(screen.getByRole('button', { name: 'Ocultar de novo' }));
     expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByText('Legenda fictícia')).toBeNull();
   });
 
   it('mantém GIF como imagem estática com movimento reduzido', async () => {
     session(true);
-    server.use(http.get(endpoint, () => HttpResponse.json({ id: 'anexo', caption: '', isGif: true, state: 'READY' })));
-    const user = userEvent.setup();
+    server.use(http.get(endpoint, () => HttpResponse.json({
+      id: 'anexo', caption: '', isGif: true, sensitive: false, sensitiveReason: null, state: 'READY',
+    })));
     const view = show(<RecordAttachment target="thought" id={recordId} canChange={false} />);
-    await user.click(await screen.findByRole('button', { name: 'Ver GIF' }));
-    expect(screen.getByRole('img', { name: 'Primeira imagem do GIF' })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Primeira imagem do GIF' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Abrir reprodutor do GIF' })).toBeNull();
     expect(view.container.querySelector('video')).toBeNull();
   });
@@ -120,7 +138,7 @@ describe('imagem ou GIF no registro', () => {
     await waitFor(() => expect(removed).toBe(true));
   });
 
-  it('seleciona arquivo e legenda sem baixar prévia nem enviar antes de salvar', async () => {
+  it('seleciona arquivo, legenda e aviso sensível sem baixar prévia nem enviar antes de salvar', async () => {
     let current: AttachmentDraft | null = null;
     function Field() {
       const [draft, setDraft] = useState<AttachmentDraft | null>(null);
@@ -131,7 +149,12 @@ describe('imagem ou GIF no registro', () => {
     const input = await screen.findByLabelText('Arquivo de imagem ou GIF');
     await user.upload(input, new File(['ficticio'], 'imagem.png', { type: 'image/png' }));
     await user.type(screen.getByLabelText('Legenda (opcional)'), 'Teste');
-    expect(current).toMatchObject({ caption: 'Teste' });
+    expect(current).toMatchObject({ caption: 'Teste', sensitive: false, sensitiveReason: '' });
+    await user.click(screen.getByRole('checkbox', { name: /Pôr aviso de conteúdo sensível/ }));
+    await user.click(screen.getByRole('button', { name: 'Cena forte' }));
+    expect(current).toMatchObject({ caption: 'Teste', sensitive: true, sensitiveReason: 'Cena forte' });
+    await user.click(screen.getByRole('checkbox', { name: /Pôr aviso de conteúdo sensível/ }));
+    expect(current).toMatchObject({ sensitive: false, sensitiveReason: '' });
     expect(screen.queryByRole('img')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Retirar arquivo selecionado' }));
     expect(current).toBeNull();
