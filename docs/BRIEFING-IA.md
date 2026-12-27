@@ -119,6 +119,7 @@ Na prática clínica tradicional:
   - Pode baixar um arquivo `.ics` para colocar as sessões no **calendário do celular** (com o título neutro `"Consulta"`, sem expor motivos).
   - **Ciclo da consulta automático:** as abas de Atividades, Pensamentos, Tensão e Ação abrem no período entre uma sessão e a próxima. No dia da sessão, o ciclo continua na semana que passou durante a consulta, vira 2 horas depois do horário marcado e esse dia aparece nos dois ciclos (com alternância `Ciclo | Semana` e atalho para rever o ciclo encerrado), mostrando um resumo neutro de cada período.
   - **"Meu resumo":** em Meus registros, o paciente abre o mesmo resumo em números que as profissionais veem, comparado com o período anterior do mesmo tamanho.
+  - **PDF dos registros do ciclo (#223):** em Meus registros, o paciente escolhe as áreas e baixa um relatório A4 do ciclo atual, com a identidade visual do Faísca, datas brasileiras, registros textuais completos e referências entre os registros incluídos. A psicóloga vinculada também pode gerar o PDF na visão do paciente quando a agenda e as áreas estiverem compartilhadas e os aceites estiverem em dia. O documento é gerado sob demanda e entregue sem persistência no servidor, para leitura offline e impressão. Cópias baixadas ou impressas ficam fora do controle do Faísca.
 
 - **Meus Planos:**
   - Planos de ação combinados com a psicóloga, como *"Quando surgir vontade de ___, registrar: …"*, com até 10 perguntas próprias (há um modelo de 6 perguntas para começar, inserido por um botão).
@@ -274,11 +275,6 @@ Na prática clínica tradicional:
 
 **Em desenvolvimento — Vídeos e GIFs nas Atividades (#331):** um anexo opcional por atividade,
 com acesso controlado pelas permissões de Atividades e de vídeo e GIF. O GIF toca sob demanda.
-
-**Em desenvolvimento — PDF dos registros do ciclo (#223):** paciente e psicóloga vinculada poderão
-gerar um relatório A4 dos registros textuais do ciclo atual. A profissional só inclui as áreas
-compartilhadas com os aceites aplicáveis e a agenda liberada. O arquivo será entregue sob demanda
-sem persistência no servidor, para leitura offline e impressão. Ainda não publicado.
 
 **Busca nos registros (#152):** paciente e profissional podem localizar registros por texto, período e
 filtros, expandir o conteúdo na busca ou ir ao registro original. Para a profissional, os resultados
