@@ -1,16 +1,28 @@
 import { AppError } from '../../errors/app-error.js';
 import { prisma } from '../../lib/prisma.js';
 import type { PracticeAccount } from './practice-invitation.js';
-import { practiceNoticeFor, versionsCovering } from './practice-privacy.js';
+import { NOTES_VERSIONS, practiceNoticeFor, versionsCovering } from './practice-privacy.js';
 
 type Professional = PracticeAccount & { id: string };
 
-export async function hasPracticePrivacyAcceptance(account: Professional): Promise<boolean> {
+export const practicePrivacyRequired = () =>
+  new AppError(403, 'PRACTICE_PRIVACY_REQUIRED', 'Leia e aceite o aviso de privacidade do Consultório para continuar.');
+
+async function hasAccepted(professionalId: string, versions: readonly string[]): Promise<boolean> {
   const acceptance = await prisma.practicePrivacyAcceptance.findFirst({
-    where: { professionalId: account.id, version: { in: versionsCovering(practiceNoticeFor(account)) } },
+    where: { professionalId, version: { in: [...versions] } },
     select: { acceptedAt: true },
   });
   return acceptance !== null;
+}
+
+export function hasPracticePrivacyAcceptance(account: Professional): Promise<boolean> {
+  return hasAccepted(account.id, versionsCovering(practiceNoticeFor(account)));
+}
+
+// Para reler o que já escreveu, sem a área aberta (DEC-201): vale qualquer versão que trate dos registros.
+export function hasNotesPrivacyAcceptance(professionalId: string): Promise<boolean> {
+  return hasAccepted(professionalId, NOTES_VERSIONS);
 }
 
 export async function acceptPracticePrivacy(account: Professional, version: string): Promise<void> {

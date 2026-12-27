@@ -1,160 +1,29 @@
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../../app.js';
+import { describe, expect, it, vi } from 'vitest';
 import { env } from '../../config/env.js';
-import type { ProfessionalKind } from '../../generated/prisma/client.js';
-import { addDays, dateOnlyToDate, todayInAppZone } from '../../lib/dates.js';
+import { addDays, dateOnlyToDate } from '../../lib/dates.js';
 import { parseKeyRing } from '../../lib/encrypted-text.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { hashToken } from '../../lib/secure-token.js';
 import { NOTES_COOKIE, SESSION_COOKIE } from '../../lib/session.js';
-import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
-import { FakeMailer } from '../../test/fake-mailer.js';
+import { createTestLink } from '../../test/db.js';
+import {
+  ACCESS, app, bulkDrafts, CLOSED, COLLEAGUE, consultation, draft, everyRoute, ficha, finalNote, input, invited, KEY_A, KEY_B,
+  keyId, list, newDevice, notePatients, OUTSIDE, PASSWORD, PATIENT, professional, PSYCHIATRIST, PSYCHOLOGIST, readRoutes, signIn,
+  stored, TEXT, today, UNKNOWN_ID, unlock, usePracticeNotes, WRONG_PASSWORD, writeRoutes, type Account, type Note,
+} from '../../test/practice-notes.js';
 import { pruneNotesAccess } from './practice-notes-access.service.js';
-import { sealNote } from './practice-notes-crypto.js';
 import { checkPracticeNotes, reencryptPracticeNotes, reportPracticeNoteKeys } from './practice-notes-keys.js';
 import { practiceNotesPrivacyNotice, practicePrivacyNotice, versionsCovering } from './practice-privacy.js';
 
-// Registros de sessão do Consultório (DEC-193). Só dados e chaves fictícios (regra 5).
-const PSYCHOLOGIST = 'psicologa-registros@faisca.test';
-const COLLEAGUE = 'colega-registros@faisca.test';
-const CLOSED = 'psicologa-sem-registros@faisca.test';
-const PSYCHIATRIST = 'psiquiatra-registros@faisca.test';
-const PATIENT = 'paciente-registros@faisca.test';
-const OUTSIDE = 'fora-do-piloto-registros@faisca.test';
-const KEY_A = 'a1'.repeat(32);
-const KEY_B = 'b2'.repeat(32);
-const DAY = 86_400_000;
-const TEXT = 'Relato fictício da sessão: ação, coração e respiração.\nSegunda linha.';
-const UNKNOWN_ID = '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b';
-const PASSWORD = 'senha-ficticia-123';
-const WRONG_PASSWORD = 'senha-errada-456';
-const ACCESS = '/practice/notes-access';
-
-const configured = {
-  PRACTICE_ACCESS_EMAILS: env.PRACTICE_ACCESS_EMAILS,
-  PRACTICE_NOTES_EMAILS: env.PRACTICE_NOTES_EMAILS,
-  PRACTICE_NOTES_KEYS: env.PRACTICE_NOTES_KEYS,
-};
-let app: ReturnType<typeof createApp>;
-
-beforeEach(async () => {
-  await resetDatabase();
-  env.PRACTICE_ACCESS_EMAILS = [PSYCHOLOGIST, COLLEAGUE, CLOSED, PSYCHIATRIST, PATIENT].join(',');
-  // A psiquiatra, a paciente e quem está fora do piloto entram na lista de propósito: ela sozinha não abre nada.
-  env.PRACTICE_NOTES_EMAILS = ` ${PSYCHOLOGIST.toUpperCase()} , ${[COLLEAGUE, PSYCHIATRIST, PATIENT, OUTSIDE].join(',')}`;
-  env.PRACTICE_NOTES_KEYS = KEY_A;
-  app = createApp({ mailer: new FakeMailer() });
-});
-
-afterEach(() => {
-  Object.assign(env, configured);
-  vi.restoreAllMocks();
-});
-
-async function newDevice(id: string, email: string, { twoFactor = true, password = PASSWORD } = {}) {
-  // A verificação em duas etapas é testada no módulo de autenticação; aqui só o estado da conta.
-  await prisma.user.update({ where: { id }, data: { twoFactorEmail: false } });
-  const agent = request.agent(app);
-  await agent.post('/auth/login').send({ email, password }).expect(200);
-  if (twoFactor) await prisma.user.update({ where: { id }, data: { twoFactorEmail: true } });
-  return { agent, id, email };
-}
-type Account = Awaited<ReturnType<typeof newDevice>>;
-
-async function signIn(email: string, professionalKind?: ProfessionalKind, twoFactor = true) {
-  const { id } = await createConfirmedUser({ email, patient: !professionalKind, therapist: !!professionalKind, professionalKind });
-  return newDevice(id, email, { twoFactor });
-}
-
-const unlock = ({ agent }: Account, password = PASSWORD) => agent.post(ACCESS).send({ password });
-
-// Já no Consultório, mas sem ter digitado a senha de novo.
-async function invited(email = PSYCHOLOGIST, kind: ProfessionalKind = 'PSICOLOGIA') {
-  const account = await signIn(email, kind);
-  const { body } = await account.agent.get('/practice/privacy').expect(200);
-  await account.agent.put('/practice/privacy').send({ version: body.version, accepted: true }).expect(204);
-  return account;
-}
-
-async function professional(email = PSYCHOLOGIST, kind: ProfessionalKind = 'PSICOLOGIA') {
-  const account = await invited(email, kind);
-  // Quem tem a área começa com os registros abertos (DEC-196). Para as outras, a senha certa não abre nada.
-  const hasArea = kind === 'PSICOLOGIA' && env.PRACTICE_NOTES_EMAILS.toLowerCase().includes(email);
-  await unlock(account).expect(hasArea ? 200 : 403);
-  return account;
-}
-
-async function ficha(owner: Account, name = 'Ficha Fictícia') {
-  const { body } = await owner.agent.post('/practice/patients').send({ name }).expect(201);
-  return body.id as string;
-}
-
-// A agenda só aceita horários futuros; as consultas já realizadas entram direto no banco.
-async function consultation(practicePatientId: string, daysAgo: number, extra: { cancelledAt?: Date } = {}) {
-  const startsAt = new Date(Date.now() - daysAgo * DAY);
-  const { id } = await prisma.practiceConsultation.create({
-    data: { practicePatientId, startsAt, endsAt: new Date(startsAt.getTime() + 50 * 60_000), ...extra },
-  });
-  return { id, startsAt, date: todayInAppZone(startsAt) };
-}
-
-type Note = {
-  id: string; version: number; revision: number; status: string; kind: string; occurredOn: string; text: string | null;
-  consultation: { id: string; startsAt: string } | null; createdAt: string; finalizedAt: string | null; voidedAt: string | null;
-};
-const today = () => todayInAppZone();
-const input = (extra: object = {}) => ({ kind: 'EVOLUCAO', text: TEXT, occurredOn: today(), ...extra });
-
-async function draft(owner: Account, practicePatientId: string, extra: object = {}) {
-  const { body } = await owner.agent.post(`/practice/patients/${practicePatientId}/notes`).send(input(extra)).expect(201);
-  return body as Note;
-}
-
-async function finalNote(owner: Account, practicePatientId: string, extra: object = {}) {
-  const note = await draft(owner, practicePatientId);
-  const { body } = await owner.agent.put(`/practice/notes/${note.id}`)
-    .send(input({ revision: note.revision, finalize: true, ...extra })).expect(200);
-  return body as Note;
-}
-
-async function list(owner: Account, practicePatientId: string, before?: string) {
-  const { body } = await owner.agent.get(`/practice/patients/${practicePatientId}/notes`).query(before ? { before } : {}).expect(200);
-  return body as { notes: Note[]; next: string | null };
-}
-
-const stored = () => prisma.practiceNote.findMany({ orderBy: [{ noteId: 'asc' }, { version: 'asc' }] });
-const keyId = (key: string) => parseKeyRing(key).active.id;
-
-// Vários rascunhos de uma vez, direto no banco: pela API seriam dezenas de pedidos.
-async function bulkDrafts(owner: Account, practicePatientId: string, total: number, extra: (index: number) => object = () => ({})) {
-  const ring = parseKeyRing(KEY_A);
-  await prisma.practiceNote.createMany({
-    data: Array.from({ length: total }, (_, index) => {
-      const note = { noteId: crypto.randomUUID(), version: 1, practicePatientId, kind: 'EVOLUCAO' as const, finalizedAt: null };
-      const content = sealNote(ring, { professionalId: owner.id, ...note }, `Registro ${index}`);
-      return { ...note, content, occurredOn: dateOnlyToDate(today()), ...extra(index) };
-    }),
-  });
-}
-
-// Todas as rotas da área, para conferir a mesma recusa em cada uma.
-function everyRoute(agent: Pick<request.Agent, 'get' | 'post' | 'put' | 'delete'>, practicePatientId: string, noteId: string) {
-  return [
-    agent.get(`/practice/patients/${practicePatientId}/notes`),
-    agent.post(`/practice/patients/${practicePatientId}/notes`).send(input()),
-    agent.get(`/practice/notes/${noteId}`),
-    agent.put(`/practice/notes/${noteId}`).send(input({ revision: 1 })),
-    agent.delete(`/practice/notes/${noteId}`).query({ revision: 1 }),
-    agent.post(`/practice/notes/${noteId}/corrections`).send(input({ version: 1 })),
-    agent.put(`/practice/notes/${noteId}/void`).send({ version: 1 }),
-  ];
-}
+// Registros de sessão do Consultório (DEC-193). O PDF e a leitura sem o convite (DEC-201) ficam no
+// practice-notes-pdf.test.ts.
+usePracticeNotes();
 
 describe('registros de sessão: autorização (regra 1, DEC-193)', () => {
   it('sem sessão: 401 em todas as rotas', async () => {
-    for (const call of everyRoute(request(app), UNKNOWN_ID, UNKNOWN_ID)) await call.expect(401);
+    for (const call of [...everyRoute(request(app), UNKNOWN_ID, UNKNOWN_ID), notePatients(request(app))]) await call.expect(401);
   });
 
   it('paciente vinculado, fora do piloto, sem 2FA, psiquiatra e área fechada: 403 em todas, sem gravar', async () => {
@@ -174,7 +43,7 @@ describe('registros de sessão: autorização (regra 1, DEC-193)', () => {
       await professional(CLOSED),
     ];
     for (const { agent } of denied) {
-      for (const call of everyRoute(agent, practicePatientId, note.id)) {
+      for (const call of [...everyRoute(agent, practicePatientId, note.id), notePatients(agent)]) {
         // A recusa vem da conta, e não da senha que ela não digitou (DEC-196).
         expect((await call.expect(403)).body.error.code).not.toBe('PRACTICE_NOTES_LOCKED');
       }
@@ -193,12 +62,12 @@ describe('registros de sessão: autorização (regra 1, DEC-193)', () => {
   it('quem aceitou só o aviso anterior precisa ler o novo antes', async () => {
     const owner = await signIn(PSYCHOLOGIST, 'PSICOLOGIA');
     await prisma.practicePrivacyAcceptance.create({ data: { professionalId: owner.id, version: practicePrivacyNotice.version } });
-    for (const call of everyRoute(owner.agent, UNKNOWN_ID, UNKNOWN_ID)) {
+    for (const call of [...everyRoute(owner.agent, UNKNOWN_ID, UNKNOWN_ID), notePatients(owner.agent)]) {
       expect((await call.expect(403)).body.error.code).toBe('PRACTICE_PRIVACY_REQUIRED');
     }
   });
 
-  it('outra psicóloga com a área aberta não lê, escreve, corrige, anula nem apaga', async () => {
+  it('outra psicóloga com a área aberta não lê, baixa, escreve, corrige, anula nem apaga', async () => {
     const owner = await professional();
     const practicePatientId = await ficha(owner);
     const open = await draft(owner, practicePatientId);
@@ -217,6 +86,7 @@ describe('registros de sessão: autorização (regra 1, DEC-193)', () => {
       }
     }
     expect((await list(colleague, own)).notes.map(({ text }) => text)).toEqual(['Outro texto fictício.']);
+    expect((await notePatients(colleague.agent).expect(200)).body.patients.map(({ id }: { id: string }) => id)).toEqual([own]);
     expect((await stored()).filter((row) => row.practicePatientId === practicePatientId)).toEqual(before);
   });
 
@@ -268,24 +138,26 @@ describe('registros de sessão: autorização (regra 1, DEC-193)', () => {
     expect(await prisma.practiceNote.count()).toBe(0);
   });
 
-  it('perder o convite, a área ou o 2FA fecha na próxima requisição', async () => {
+  it('perder o convite ou a área fecha a escrita na próxima requisição, e perder o 2FA fecha tudo', async () => {
     const owner = await professional();
     const practicePatientId = await ficha(owner);
-    await draft(owner, practicePatientId);
-    const path = `/practice/patients/${practicePatientId}/notes`;
-    const notesEmails = env.PRACTICE_NOTES_EMAILS;
-    const accessEmails = env.PRACTICE_ACCESS_EMAILS;
-
-    env.PRACTICE_NOTES_EMAILS = '';
-    await owner.agent.get(path).expect(403);
-    env.PRACTICE_NOTES_EMAILS = notesEmails;
-    env.PRACTICE_ACCESS_EMAILS = '';
-    await owner.agent.get(path).expect(403);
-    env.PRACTICE_ACCESS_EMAILS = accessEmails;
-    await owner.agent.get(path).expect(200);
+    const note = await draft(owner, practicePatientId);
+    const before = await stored();
+    for (const list of ['PRACTICE_NOTES_EMAILS', 'PRACTICE_ACCESS_EMAILS'] as const) {
+      const emails = env[list];
+      env[list] = '';
+      for (const call of writeRoutes(owner.agent, practicePatientId, note.id)) {
+        expect((await call.expect(403)).body.error.code).toBe('FORBIDDEN');
+      }
+      // Ela ainda lê e baixa o que escreveu (DEC-201).
+      for (const call of [...readRoutes(owner.agent, practicePatientId, note.id), notePatients(owner.agent)]) await call.expect(200);
+      env[list] = emails;
+    }
     await prisma.user.update({ where: { id: owner.id }, data: { twoFactorEmail: false } });
-    await owner.agent.get(path).expect(403);
-    expect(await prisma.practiceNote.count()).toBe(1);
+    for (const call of [...everyRoute(owner.agent, practicePatientId, note.id), notePatients(owner.agent)]) {
+      expect((await call.expect(403)).body.error.code).toBe('PRACTICE_TWO_FACTOR_REQUIRED');
+    }
+    expect(await stored()).toEqual(before);
   });
 });
 
@@ -319,7 +191,7 @@ describe('registros de sessão: a senha de novo antes de abrir (DEC-196)', () =>
     await owner.agent.delete(ACCESS).expect(204);
 
     expect(await state(owner)).toEqual(LOCKED);
-    for (const call of everyRoute(owner.agent, practicePatientId, note.id)) {
+    for (const call of [...everyRoute(owner.agent, practicePatientId, note.id), notePatients(owner.agent)]) {
       const { body } = await call.expect(403);
       expect(body.error.code).toBe('PRACTICE_NOTES_LOCKED');
       expect(JSON.stringify(body)).not.toContain('fictício');
@@ -353,11 +225,8 @@ describe('registros de sessão: a senha de novo antes de abrir (DEC-196)', () =>
     for (const [{ agent, email }, code] of [...outside, ...withoutArea]) {
       for (const call of accessRoutes(agent)) expect((await call.expect(403)).body.error.code, email).toBe(code);
     }
-    // Trancar também é só de quem entra no Consultório, mas não pede a área: assim fecha sempre.
-    for (const [{ agent, email }, code] of outside) {
-      expect((await agent.delete(ACCESS).expect(403)).body.error.code, email).toBe(code);
-    }
-    for (const [{ agent }] of withoutArea) await agent.delete(ACCESS).expect(204);
+    // Trancar pede só a sessão: assim fecha sempre.
+    for (const [{ agent }] of [...outside, ...withoutArea]) await agent.delete(ACCESS).expect(204);
     expect(await prisma.practiceNotesAccess.count()).toBe(0);
   });
 
@@ -490,7 +359,7 @@ describe('registros de sessão: a senha de novo antes de abrir (DEC-196)', () =>
     await expectLocked((await newDevice(owner.id, owner.email, { password: newPassword })).agent.get(path));
   });
 
-  it('trancar funciona até sem a chave ou com a área fechada', async () => {
+  it('trancar funciona até sem a chave, com a área fechada ou sem o convite', async () => {
     const owner = await professional();
     env.PRACTICE_NOTES_KEYS = undefined;
     for (const call of accessRoutes(owner.agent)) {
@@ -500,10 +369,14 @@ describe('registros de sessão: a senha de novo antes de abrir (DEC-196)', () =>
     env.PRACTICE_NOTES_KEYS = KEY_A;
     expect(await state(owner)).toEqual(LOCKED);
 
-    await unlock(owner).expect(200);
-    env.PRACTICE_NOTES_EMAILS = '';
-    await owner.agent.delete(ACCESS).expect(204);
-    expect(await prisma.practiceNotesAccess.count()).toBe(0);
+    for (const list of ['PRACTICE_NOTES_EMAILS', 'PRACTICE_ACCESS_EMAILS'] as const) {
+      const emails = env[list];
+      await unlock(owner).expect(200);
+      env[list] = '';
+      await owner.agent.delete(ACCESS).expect(204);
+      expect(await prisma.practiceNotesAccess.count()).toBe(0);
+      env[list] = emails;
+    }
   });
 
   it('com o banco fora, trancar e sair ainda tiram os cookies do aparelho', async () => {
@@ -700,15 +573,26 @@ describe('registros de sessão: rascunho, finalização, correção e anulação
     expect(await prisma.practiceNote.count({ where: { noteId: other.id } })).toBe(saved === 200 ? 1 : 0);
   });
 
-  it('a ficha arquivada continua com os registros; excluir a conta leva tudo', async () => {
+  it('na ficha arquivada os registros só se leem; reativar libera a escrita, e excluir a conta leva tudo (DEC-201)', async () => {
     const owner = await professional();
     const practicePatientId = await ficha(owner);
     const session = await consultation(practicePatientId, 2);
-    const note = await finalNote(owner, practicePatientId, { occurredOn: undefined, consultationId: session.id });
+    const closed = await finalNote(owner, practicePatientId, { occurredOn: undefined, consultationId: session.id });
+    const open = await draft(owner, practicePatientId);
     await owner.agent.put(`/practice/patients/${practicePatientId}/archive`).expect(204);
-    await owner.agent.post(`/practice/notes/${note.id}/corrections`).send(input({ version: 1, kind: 'ENCERRAMENTO' })).expect(201);
+    const before = await stored();
+    for (const note of [closed, open]) {
+      for (const call of writeRoutes(owner.agent, practicePatientId, note.id)) {
+        expect((await call.expect(409)).body.error.code).toBe('PRACTICE_PATIENT_ARCHIVED');
+      }
+      for (const call of readRoutes(owner.agent, practicePatientId, note.id)) await call.expect(200);
+    }
+    expect(await stored()).toEqual(before);
+
+    await owner.agent.delete(`/practice/patients/${practicePatientId}/archive`).expect(204);
+    await owner.agent.post(`/practice/notes/${closed.id}/corrections`).send(input({ version: 1, kind: 'ENCERRAMENTO' })).expect(201);
     await draft(owner, practicePatientId);
-    expect((await list(owner, practicePatientId)).notes).toHaveLength(2);
+    expect((await list(owner, practicePatientId)).notes).toHaveLength(3);
     await prisma.user.delete({ where: { id: owner.id } });
     expect(await prisma.practiceNote.count()).toBe(0);
   });
@@ -759,7 +643,7 @@ describe('registros de sessão: chaves e cifra (DEC-193)', () => {
     // A errada tem o formato certo: gravar com ela perderia o texto quando a certa voltasse.
     for (const key of [undefined, KEY_B]) {
       env.PRACTICE_NOTES_KEYS = key;
-      for (const call of everyRoute(owner.agent, practicePatientId, note.id)) {
+      for (const call of [...everyRoute(owner.agent, practicePatientId, note.id), notePatients(owner.agent)]) {
         const { body } = await call.expect(503);
         expect(body.error.code).toBe('PRACTICE_NOTES_UNAVAILABLE');
       }
