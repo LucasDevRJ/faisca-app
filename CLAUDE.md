@@ -46,3 +46,4 @@
 - Aplique a regra 1 do `AGENTS.md` às rotas `/practice` (DEC-170). Confira convite, 2FA e aceite
   próprio. Use a dona da sessão para autorizar o acesso a cada recurso do Consultório. Consultar
   registros da conta do paciente continua sujeito à autorização de leitura de `/therapist/patients`.
+  Só ler e baixar os registros de sessão que a própria conta escreveu dispensa o convite (DEC-201).

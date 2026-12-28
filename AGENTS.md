@@ -110,6 +110,9 @@ Testes de API e E2E (rodar dentro de `tests/`; precisa do Postgres ligado):
    Nos registros de sessão (DEC-193), só a psicóloga com a área aberta (`PRACTICE_NOTES_EMAILS`) lê e
    escreve, e só nas próprias fichas. Cada aparelho pede a senha da conta de novo antes de abri-los
    (DEC-196). O texto é cifrado antes do banco e nunca aparece para o paciente.
+   Quem perdeu o convite ou a área continua podendo ler e baixar só os registros de sessão que escreveu
+   (DEC-201), com sessão, 2FA, aviso aceito e a senha de novo naquele aparelho. Qualquer escrita retorna 403.
+   Trancar os registros pede só a sessão.
    No contexto de paciente, só os próprios dados.
    Toda rota nova com dado de paciente precisa de teste de autorização (caso permitido e negado).
 2. **Registros finais são imutáveis.** Editar ou excluir atividade CONCLUIDA ou NAO_REALIZADA retorna 409.

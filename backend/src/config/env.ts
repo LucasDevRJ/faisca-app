@@ -92,7 +92,7 @@ const envSchema = z.object({
   TEAM_SUPPORT_EMAILS: z.string().default(''),
   PRACTICE_ACCESS_EMAILS: z.string().default(''),
   // Registros de sessão do Consultório (DEC-193): psicólogas com a área aberta, separadas por vírgula.
-  // Vazia, a área fica fechada para todo mundo.
+  // Vazia, ninguém escreve: só lê quem já escreveu algum (DEC-201).
   PRACTICE_NOTES_EMAILS: z.string().default(''),
   // Chaves que cifram esses registros, separadas por vírgula: a primeira grava e todas leem. Sem ela
   // (ou com o placeholder do .env.example), a área responde 503 e nada é gravado em texto aberto.
