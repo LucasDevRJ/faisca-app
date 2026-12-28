@@ -477,6 +477,10 @@ export function HowItWorksPage() {
           <p className="mt-2 text-muted">Os serviços e cópias ficam em diferentes regiões, inclusive fora do Brasil. O aviso de privacidade informa os provedores e os locais.</p>
         </details>
         <details className="border-t border-border pt-3">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">Como baixo uma cópia dos meus dados?</summary>
+          <p className="mt-2 text-muted">Em Conta, escolha “Baixar meus dados” e confirme sua senha e a verificação em duas etapas, quando estiver ligada. Baixe o ZIP e extraia os arquivos para consultar meus-dados.html sem internet, além dos dados em JSON e anexos disponíveis. Guarde a cópia em um local privado. Você também pode baixar por partes.</p>
+        </details>
+        <details className="border-t border-border pt-3">
           <summary className="min-h-11 cursor-pointer content-center font-semibold">Como excluo minha conta?</summary>
           <p className="mt-2 text-muted">Em Conta, escolha “Excluir conta” e confirme com a senha. A exclusão dos dados no app é imediata e não pode ser desfeita. As cópias de segurança expiram em até cinco semanas; veja os detalhes no <Link to="/privacidade" className={linkClass}>aviso de privacidade</Link>.</p>
         </details>
