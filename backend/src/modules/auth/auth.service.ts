@@ -13,6 +13,7 @@ import { toAccessibilitySettings, type AccessibilitySettings } from '../profile/
 import { isCommunityModeratorAccount } from '../../middlewares/require-community-moderator.js';
 import { isTeamSupportAccount } from '../../middlewares/require-team-support.js';
 import { isPracticeInvited } from '../practice/practice-invitation.js';
+import { countPatientsWithNotes, lockPracticeNotes } from '../practice/practice-patients.service.js';
 import {
   accountDeletedEmail,
   accountExistsEmail,
@@ -64,9 +65,12 @@ export type PublicUser = {
   // Permissão da própria conta para mostrar o atalho da fila (DEC-113).
   isCommunityModerator: boolean;
   isPracticeInvited: boolean;
+  // Em quantas fichas a conta tem registros de sessão (DEC-201): o caminho para eles aparece mesmo sem o
+  // convite, e a exclusão da conta avisa antes.
+  practiceNotePatients: number;
 };
 
-export function toPublicUser(
+export async function toPublicUser(
   user: Pick<
     User,
     | 'id'
@@ -90,7 +94,7 @@ export function toPublicUser(
     | 'twoFactorEmail'
     | 'totpEnabledAt'
   >,
-): PublicUser {
+): Promise<PublicUser> {
   return {
     id: user.id,
     name: user.name,
@@ -112,6 +116,7 @@ export function toPublicUser(
     isTeamSupport: isTeamSupportAccount(user),
     isCommunityModerator: isCommunityModeratorAccount(user),
     isPracticeInvited: isPracticeInvited(user),
+    practiceNotePatients: user.hasTherapistProfile ? await countPatientsWithNotes(user.id) : 0,
   };
 }
 
@@ -545,12 +550,21 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
     // vínculos, convites, códigos, tokens e o Registro de Pensamentos. As sessões abertas caem porque o requireAuth não
     // acha mais o usuário. O id fica na lista de contas excluídas (DEC-077), para a conta não voltar
     // se uma cópia de segurança for restaurada.
-    async deleteAccount(userId: string, password: string): Promise<void> {
+    async deleteAccount(userId: string, password: string, practiceNotesKept = false): Promise<void> {
+      const assertNotesKept = async (db?: Prisma.TransactionClient) => {
+        if (!practiceNotesKept && await countPatientsWithNotes(userId, db) > 0) {
+          throw new AppError(409, 'PRACTICE_NOTES_NOT_CONFIRMED', 'Excluir a conta apaga os registros de sessão do Consultório, e guardar esses registros continua com você. Antes, baixe o PDF completo de cada ficha e confirme que guardou o que precisa manter. Se a confirmação não aparecer, atualize o app.');
+        }
+      };
+      await assertNotesKept();
       const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
       if (!(await verifyPassword(password, user.passwordHash))) {
         throw new AppError(400, 'INVALID_PASSWORD', 'A senha não confere.');
       }
       await prisma.$transaction(async (tx) => {
+        // De novo: o primeiro registro pode ter sido salvo em outra aba enquanto a senha era conferida.
+        await lockPracticeNotes(tx, userId);
+        await assertNotesKept(tx);
         // deleteMany: se dois pedidos chegarem juntos, o segundo não apaga nada e não quebra.
         const { count } = await tx.user.deleteMany({ where: { id: userId } });
         if (count > 0) await tx.deletedAccount.create({ data: { userId } });

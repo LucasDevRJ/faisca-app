@@ -107,6 +107,29 @@ describe('agenda e convites do Consultório (DEC-175)', () => {
     await other.agent.put(`${practice}/${items[0]!.id}/cancel`).send({ revision: 1 }).expect(403);
   });
 
+  it('na ficha arquivada não marca consulta nova; as já marcadas ainda mudam, sem mandar convite novo (DEC-201)', async () => {
+    const { owner, patient, practicePatientId, slot } = await setup();
+    await owner.agent.post(practice).send({
+      ...slot, practicePatientId, recurrence: { frequency: 'SEMANAL', until: addDays(slot.date, 7) },
+    }).expect(201, { count: 2 });
+    for (const { id } of await viewInvites(patient)) await response(patient, id).expect(204);
+    expect(await prisma.appointment.count({ where: { userId: patient.id } })).toBe(2);
+
+    await owner.agent.put(`/practice/patients/${practicePatientId}/archive`).expect(204);
+    const refused = await owner.agent.post(practice).send({ ...slot, date: addDays(slot.date, 1), practicePatientId }).expect(409);
+    expect(refused.body.error.code).toBe('PRACTICE_PATIENT_ARCHIVED');
+    // Para outra profissional, a ficha continua inexistente: o 409 contaria que ela existe.
+    const other = await signIn(PSYCHIATRIST, 'PSIQUIATRIA', 'totp');
+    await other.agent.put('/practice/privacy').send(acceptedNotice).expect(204);
+    await other.agent.post(practice).send({ ...slot, practicePatientId }).expect(403);
+    const [first, second] = await viewConsultations(owner);
+    await owner.agent.patch(`${practice}/${first!.id}`).send({ ...slot, time: '16:00', revision: 1 }).expect(204);
+    await owner.agent.put(`${practice}/${second!.id}/cancel`).send({ revision: 1 }).expect(204);
+    expect(await viewConsultations(owner)).toEqual([expect.objectContaining({ id: first!.id, revision: 2, status: 'PRIVATE' })]);
+    expect(await prisma.appointment.count({ where: { userId: patient.id } })).toBe(0);
+    expect((await viewInvites(patient)).filter(({ status }) => status === 'PENDING')).toEqual([]);
+  });
+
   it('preserva a agenda pessoal em conflito e registra uma recusa sem criar consulta', async () => {
     const { owner, patient, practicePatientId, slot } = await setup();
     await owner.agent.post(practice).send({ ...slot, practicePatientId }).expect(201);
@@ -317,13 +340,14 @@ describe('fichas do Consultório (DEC-172)', () => {
     const created = await owner.agent.post('/practice/patients').send({ ...input, contact: 'a'.repeat(160) }).expect(201);
     const path = `/practice/patients/${created.body.id}`;
     const list = await owner.agent.get('/practice/patients').expect('Cache-Control', 'no-store').expect(200);
-    expect(list.body.patients).toEqual([{ id: created.body.id, name: input.name, linkStatus: 'UNLINKED' }]);
+    expect(list.body.patients).toEqual([{ id: created.body.id, name: input.name, archivedAt: null, linkStatus: 'UNLINKED' }]);
     expect(await prisma.user.count()).toBe(3);
     expect((await other.agent.get('/practice/patients').expect(200)).body.patients).toEqual([]);
     for (const { agent } of [other, patient]) {
       await agent.get(path).expect(403);
       await agent.patch(path).send({ name: 'Outro nome' }).expect(403);
       await agent.put(`${path}/archive`).expect(403);
+      await agent.delete(`${path}/archive`).expect(403);
       await agent.put(`${path}/link`).send({ linkId: null }).expect(403);
     }
     await owner.agent.patch(path).send({}).expect(400);
@@ -338,10 +362,43 @@ describe('fichas do Consultório (DEC-172)', () => {
     expect((await prisma.practicePatient.findUniqueOrThrow({ where: { id: created.body.id } })).archivedAt)
       .toEqual(archived.archivedAt);
     expect((await owner.agent.get('/practice/patients').expect(200)).body.patients).toEqual([]);
-    await owner.agent.get(path).expect(403);
-    await owner.agent.patch(path).send({ name: 'Nova' }).expect(403);
     await prisma.user.delete({ where: { id: owner.id } });
     expect(await prisma.practicePatient.count()).toBe(0);
+  });
+
+  it('a ficha arquivada aparece no filtro, só se lê e volta como estava ao ser reativada (DEC-201)', async () => {
+    const owner = await professional();
+    const other = await professional(PSYCHIATRIST, 'PSIQUIATRIA');
+    const patient = await signIn(PATIENT);
+    const link = await createTestLink({ patientId: patient.id, therapistId: owner.id });
+    const { body: { id } } = await owner.agent.post('/practice/patients').send(input).expect(201);
+    const path = `/practice/patients/${id}`;
+    await owner.agent.put(`${path}/link`).send({ linkId: link.id }).expect(204);
+    const before = (await owner.agent.get(path).expect(200)).body;
+    expect(before).toMatchObject({ archivedAt: null, sessionNotes: false, sessionNotesReadOnly: false });
+    await owner.agent.put(`${path}/archive`).expect(204);
+
+    const names = async (archived: boolean, { agent } = owner) =>
+      (await agent.get('/practice/patients').query(archived ? { archived } : {}).expect(200)).body.patients as object[];
+    const archivedAt = expect.any(String);
+    expect(await names(false)).toEqual([]);
+    expect(await names(true)).toEqual([{ id, name: input.name, archivedAt, linkStatus: 'ACTIVE' }]);
+    expect(await names(true, other)).toEqual([]);
+    for (const query of [{ archived: 'false' }, { archived: true, name: input.name }]) {
+      await owner.agent.get('/practice/patients').query(query).expect(400);
+    }
+    expect((await owner.agent.get(path).expect(200)).body).toEqual({ ...before, archivedAt });
+    for (const call of [owner.agent.patch(path).send({ name: 'Nova' }), owner.agent.put(`${path}/link`).send({ linkId: null })]) {
+      expect((await call.expect(409)).body.error.code).toBe('PRACTICE_PATIENT_ARCHIVED');
+    }
+
+    await other.agent.delete(`${path}/archive`).expect(403);
+    expect(await names(true)).toHaveLength(1);
+    // Repetir não muda nada.
+    for (let attempt = 0; attempt < 2; attempt += 1) await owner.agent.delete(`${path}/archive`).expect(204);
+    expect([await names(false), await names(true)]).toEqual([[{ id, name: input.name, archivedAt: null, linkStatus: 'ACTIVE' }], []]);
+    expect((await owner.agent.get(path).expect(200)).body).toEqual(before);
+    await owner.agent.patch(path).send({ name: 'Nova' }).expect(204);
   });
 
   it('associa o vínculo exato da profissional sem alterar permissões e mantém a ficha após revogação', async () => {

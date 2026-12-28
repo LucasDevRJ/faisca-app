@@ -67,11 +67,12 @@ export const addProfileSchema = z.strictObject({
   professionalKind: professionalKindSchema.optional(),
 });
 
-// Excluir a conta pede a senha de novo (DEC-035). Como no login, sem a política de senha nova.
-export const deleteAccountSchema = z.strictObject({ password: z.string().min(1).max(200) });
+// "Sair de todos os aparelhos" pede a senha de novo (DEC-085). Como no login, sem a política de senha nova.
+export const logoutAllSchema = z.strictObject({ password: z.string().min(1).max(200) });
 
-// "Sair de todos os aparelhos" também pede a senha (DEC-085), com o mesmo formato.
-export const logoutAllSchema = deleteAccountSchema;
+// Excluir a conta também (DEC-035). Quem tem registros de sessão no Consultório confirma antes que já guardou
+// os que precisa manter (DEC-201).
+export const deleteAccountSchema = logoutAllSchema.extend({ practiceNotesKept: z.literal(true).optional() });
 
 // "Trocar senha" com a sessão aberta (DEC-085): a atual como no login, a nova com a política do cadastro.
 export const changePasswordSchema = z.strictObject({

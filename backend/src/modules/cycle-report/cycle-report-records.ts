@@ -1,6 +1,8 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../errors/app-error.js';
-import { addDays, dateOnlyToDate, dateToDateOnly, dateToTimeOnly, startOfDayInAppZone, todayInAppZone } from '../../lib/dates.js';
+import {
+  addDays, brazilianDate, dateOnlyToDate, dateToDateOnly, dateToTimeOnly, startOfDayInAppZone, todayInAppZone,
+} from '../../lib/dates.js';
 import { sleepMinutes } from '../daily-check-ins/daily-check-ins.service.js';
 import { hasBoxContent } from '../record-links/record-access.js';
 import { linkedRecordTypeSchema, type LinkedRecordType } from '../record-links/record-links.schema.js';
@@ -26,10 +28,6 @@ const emotionLabels = {
   TRISTEZA: 'Tristeza', ANSIEDADE: 'Ansiedade', MEDO: 'Medo', RAIVA: 'Raiva', CULPA: 'Culpa', VERGONHA: 'Vergonha',
   FRUSTRACAO: 'Frustração', SOLIDAO: 'Solidão', ALEGRIA: 'Alegria', ALIVIO: 'Alívio', OUTRA: 'Outra',
 };
-
-export function brazilianDate(date: string) {
-  return date.split('-').reverse().join('/');
-}
 
 function score(value: number | null) { return value === null ? null : `${value}/10`; }
 function time(value: Date | null) { return value === null ? null : dateToTimeOnly(value); }

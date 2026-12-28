@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { practiceAmountCents } from './practice-finance.schema.js';
 
 export const practicePatientIdSchema = z.uuid();
+export const practicePatientsQuery = z.strictObject({ archived: z.literal('true').optional() });
 
 const singleLine = (max: number) => z.string().trim().min(1).max(max)
   .regex(/^[^\p{Cc}]*$/u, { error: 'Use texto em uma única linha.' });

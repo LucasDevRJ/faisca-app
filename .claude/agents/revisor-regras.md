@@ -44,12 +44,16 @@ no diff, não o que se pretendia fazer. Responda em pt-BR.
      e 2FA ativo e nunca acessam dados clínicos.
    - Consultório (DEC-170): confira sessão, perfil de psicóloga ou psiquiatra, convite em
      `PRACTICE_ACCESS_EMAILS`, 2FA e aceite atual em `/practice`. Só as rotas de ler e aceitar o
-     aviso passam antes do aceite. A dona vem da sessão e deve ser conferida em cada recurso,
+     aviso passam antes do aceite, além de trancar os registros de sessão, que pede só a sessão
+     (DEC-201). A dona vem da sessão e deve ser conferida em cada recurso,
      também entre duas convidadas. Ler registros vinculados exige as verificações de vínculo,
      área e aceite das rotas do paciente em contexto profissional.
    - Registros de sessão (DEC-193): só psicóloga com e-mail em `PRACTICE_NOTES_EMAILS`, nas próprias
      fichas e com a senha digitada de novo no aparelho (DEC-196). O texto entra cifrado no banco (sem a chave certa, 503) e não aparece em log, erro ou resposta a
      outra pessoa. Finalizado retorna 409 ao editar ou apagar, e a correção mantém a versão anterior.
+     Quem perdeu o convite ou a área só lê e baixa os registros que escreveu, com sessão, 2FA, aviso aceito e a
+     senha naquele aparelho; qualquer escrita retorna 403 (DEC-201). A cópia em PDF para o paciente nunca leva
+     reservado, rascunho, anulado nem versão anterior.
    - Qualquer escrita fora das permissões previstas para a terapeuta é problema.
    - Toda rota nova com dado de paciente tem teste de caso permitido **e** negado.
    - Resposta sem `userId`, `passwordHash`, hashes ou tokens.

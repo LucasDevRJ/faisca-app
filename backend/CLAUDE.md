@@ -53,12 +53,20 @@
   criar a consulta na agenda pessoal. Remarcar ou desmarcar no Consultório retira apenas o horário
   originado daquele convite ainda associado a um vínculo ativo. Qualquer escrita na agenda
   pessoal que possa conflitar com o aceite usa o lock transacional do paciente.
-  Nos registros de sessão (DEC-193), `requirePracticeNotes` exige psicóloga com e-mail em
-  `PRACTICE_NOTES_EMAILS`, a chave configurada e a senha digitada de novo naquele aparelho (DEC-196). Sem a
-  chave, ou se já há registros e nenhum deles usa uma chave da lista, responde 503. Toda rota que entrega ou
-  grava registro usa a guarda inteira, que fica nos prefixos `/notes` e `/patients/:id/notes`. Em
-  `/practice/notes-access`, abrir, consultar e avisar o uso pedem só a parte da área; trancar (`DELETE`) não
-  pede nem ela, para fechar sempre. O texto só é cifrado e aberto em `practice-notes-crypto.ts`; o `content`
+  Nos registros de sessão (DEC-193), escrever pede `requireNotesArea`: psicóloga com e-mail em
+  `PRACTICE_NOTES_EMAILS`, além de tudo o que o Consultório já pede. Ler e baixar pede `requireNotesReader`
+  (DEC-201), que também aceita quem perdeu o convite ou a área e já escreveu algum registro, com 2FA e o aviso
+  dos registros aceito. As duas conferem a chave: sem ela, ou se já há registros e nenhum deles usa uma chave da
+  lista, respondem 503. Toda rota que entrega ou grava registro pede ainda `requireUnlockedNotes`, a senha
+  digitada de novo naquele aparelho (DEC-196). Em `practice.routes.ts`, as de leitura ficam antes da guarda do
+  convite, uma a uma; o resto dos prefixos `/notes` e `/patients/:id/notes` cai na guarda de escrita. Em
+  `/practice/notes-access`, abrir, consultar e avisar o uso pedem só `requireNotesReader`; trancar (`DELETE`)
+  pede só a sessão, para fechar sempre. Na ficha arquivada, mudar os dados, o vínculo ou um registro, ou marcar
+  consulta nova, é 409 até reativar (DEC-201). As consultas já marcadas e o financeiro continuam podendo mudar.
+  O PDF (DEC-201) pede a senha a cada arquivo, avisa por e-mail e confere o acesso de novo antes da entrega. A
+  cópia para o paciente usa uma lista do que pode entrar (`PATIENT_KINDS`, em `practice-notes-pdf.service.ts`):
+  um tipo de registro novo fica de fora até alguém decidir que entra.
+  O texto só é cifrado e aberto em `practice-notes-crypto.ts`; o `content`
   do banco nunca sai na resposta nem no log. Mudar o formato, a derivação da chave ou o que entra na cifra
   (`context`) deixa ilegível o que já foi gravado: só com um formato `v2` ao lado do `v1`
   (`lib/encrypted-text.ts`). Os testes de vetor fixo acusam isso; nunca os atualize.
@@ -88,6 +96,10 @@
 - Transições de estado da atividade ficam centralizadas no service de atividades. Nenhum outro
   lugar altera `status`.
 - Estado final (CONCLUIDA, NAO_REALIZADA) → 409 em edição ou exclusão.
+- PDF novo usa `lib/pdf-document.ts` (fontes, limites, cabeçalho e rodapé) e `withPdfSlot`: dois por vez em toda a
+  API, um por conta. Texto escrito por alguém passa sempre por `text` ou `writeText`, nunca direto por `doc.text`:
+  é ali que ficam as linhas no lugar certo e os limites de trabalho. Depois de cada texto, devolva a vez para a API
+  com `await setImmediate()`. Um erro ao montar passa por `pdfFailure`, para o texto de ninguém ir para o log.
 - Registro de sessão finalizado (DEC-193) → 409 em edição ou exclusão. Muda só por correção, que grava
   outra versão, ou por anulação, que o mantém no histórico.
 - Na Ação, apenas o paciente dono pode corrigir uma AVALIADA no mesmo dia de `evaluatedAt`,
