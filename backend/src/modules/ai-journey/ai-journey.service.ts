@@ -269,7 +269,7 @@ export function createAiJourneyService({ enabled, provider, monthlyLimit, now = 
       return { shared: true };
     },
 
-    async getState(userId: string, privacyVersion: string | null): Promise<JourneyStateResponse> {
+    async getState(userId: string, privacyVersion: string | null, { repairStale = true } = {}): Promise<JourneyStateResponse> {
       const privacyAccepted = coversArea(privacyVersion, 'aiJourney');
       const sharePrivacyAccepted = coversArea(privacyVersion, 'aiJourneyShare');
       if (!enabled) {
@@ -287,7 +287,7 @@ export function createAiJourneyService({ enabled, provider, monthlyLimit, now = 
       }
 
       const currentNow = now();
-      await expireStaleGenerating(userId, currentNow);
+      if (repairStale) await expireStaleGenerating(userId, currentNow);
 
       const [user, psychLink] = await Promise.all([
         prisma.user.findUnique({

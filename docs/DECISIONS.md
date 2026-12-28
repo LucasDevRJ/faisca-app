@@ -4433,9 +4433,38 @@ ela. A frase é igual em toda cópia para avisar que esse limite existe sem reve
 - **Para a revisão jurídica (DEC-170):** a cópia sem as versões anteriores, a frase sobre o que ela não leva e o
   texto sobre o prazo de guarda na exclusão da conta.
 
+## DEC-202 — Cópia dos dados próprios da conta (#88) (27/12/2026)
+
+- **Ordem de entrega:** API aditiva primeiro, interface e guia público em um PR separado após a
+  confirmação da API em produção (DEC-056).
+- **Decisão:** criar Conta → Baixar meus dados para paciente e profissional. A cópia de todo o
+  período é um ZIP com `meus-dados.json` (estrutura versionada por área), `meus-dados.html` (texto
+  escapado, estilo local, índice navegável, sem dependência de internet), `manifesto.json`,
+  instruções e arquivos associados disponíveis. O download por partes usa as mesmas verificações.
+- **Autorização:** `/account/export/csrf`, `/account/export/authorize` e `/account/export/download`
+  usam a própria sessão, sem id fornecido pela pessoa. A confirmação usa senha e 2FA, quando ativa,
+  com o serviço e contadores já compartilhados das ações sensíveis. CSRF vinculado à sessão; a
+  autorização de cinco minutos, de uso único, tem segredo aleatório, só hash na memória do servidor,
+  cookie httpOnly SameSite=Strict e vínculo à conta, sessão e versão. A API verifica novamente a
+  sessão e as conversas acessíveis antes de enviar o arquivo. Nenhum registro clínico de outra
+  conta é copiado pela profissional. Pressupostos de acesso do Consultório seguem suas próprias
+  exportações. O conteúdo compartilhado derivado usa as projeções públicas do próprio paciente;
+  segredos, chaves de armazenamento, credenciais e dados já apagados ficam fora da cópia.
+- **Motivo:** oferecer uma cópia pessoal de fácil leitura e reaproveitamento sem exigir a consulta
+  ativa, complementando o PDF de um ciclo (DEC-199). Dados já disponíveis, sem nova coleta ou envio
+  a provedores, e sem pedir um novo aceite do aviso geral.
+- **Limite conhecido:** a cópia usa o formato processado realmente guardado pelo Faísca (inclusive
+  GIF convertido em MP4). Arquivos ainda indisponíveis têm o estado no manifesto. O texto é lido
+  em lotes, com limite de 24 MiB e opção por partes; uma exportação por instância evita sobrecarga.
+  Anexos são transmitidos um por vez, com prazo máximo de dez minutos de download; falha ou mudança de acesso interrompe o ZIP, sem índice final
+  válido. As cópias baixadas ficam sob controle da pessoa. Eventos, dados técnicos ou registros de
+  terceiros que exigem tratamento específico continuam disponíveis por pedido à equipe, conforme
+  o aviso de privacidade.
+
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
-  do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, e o dos registros de sessão, DEC-201).
+  do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, o dos registros de sessão, DEC-201,
+  e a cópia dos próprios dados em ZIP, DEC-202).
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
 - **Síntese com IA para a psiquiatra:** etapa posterior da #108, depois da DEC-152 e da DEC-169.
 

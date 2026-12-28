@@ -73,6 +73,10 @@ const SEED_USERS: { name: string; email: string; patient: boolean; therapist: bo
   { name: 'PDF Paciente Fictícia', email: 'pdf-ciclo-paciente@faisca.test', patient: true, therapist: false, privacyVersion: '2026-11.9' },
   { name: 'PDF Psicóloga Fictícia', email: 'pdf-ciclo-terapeuta@faisca.test', patient: false, therapist: true, privacyVersion: '2026-11.9' },
   { name: 'PDF Tela Fictícia', email: 'pdf-ciclo-tela@faisca.test', patient: true, therapist: false, privacyVersion: '2026-11.9' },
+  // Baixar meus dados (#88), separados dos outros testes de API e navegador.
+  { name: 'Cópia Paciente Fictícia', email: 'copia-paciente@faisca.test', patient: true, therapist: false, privacyVersion: '2026-12.19' },
+  { name: 'Cópia Profissional Fictícia', email: 'copia-profissional@faisca.test', patient: false, therapist: true, privacyVersion: '2026-12.19' },
+  { name: 'Cópia Tela Fictícia', email: 'copia-tela@faisca.test', patient: true, therapist: false, privacyVersion: '2026-12.19' },
   // Só para o teste de excluir a conta: some no meio da execução.
   { name: 'Edu Fictício', email: 'excluir@faisca.test', patient: true, therapist: false },
   // Só para o Registro de Pensamentos (api/thought-records.spec.ts): vínculo e aceite próprios.

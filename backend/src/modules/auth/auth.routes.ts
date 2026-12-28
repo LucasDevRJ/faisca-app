@@ -18,8 +18,8 @@ export function createAuthRoutes(
   // Um só conjunto de contadores no app, dividido com o Consultório (createPasswordCheckLimits).
   passwordCheckLimits: RequestHandler[],
   pushSender?: PushSender,
+  twoFactorService = createTwoFactorService(mailer),
 ) {
-  const twoFactorService = createTwoFactorService(mailer);
   const controller = createAuthController(
     createAuthService(mailer, createLinksService(mailer), pushSender),
     runAfterResponse,
