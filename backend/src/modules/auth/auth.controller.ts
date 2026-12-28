@@ -83,7 +83,7 @@ export function createAuthController(
     // Aviso de login novo (DEC-091) depois da resposta: não atrasa a entrada, e uma falha no envio
     // não derruba o login.
     await queueLoginAlert(user.id, req.get('user-agent'));
-    res.status(200).json({ user: toPublicUser(user) });
+    res.status(200).json({ user: await toPublicUser(user) });
   };
 
   const logout: RequestHandler = async (req, res) => {
@@ -97,30 +97,30 @@ export function createAuthController(
     res.status(204).end();
   };
 
-  const me: RequestHandler = (req, res) => {
-    res.status(200).json({ user: toPublicUser(getAuthUser(req)) });
+  const me: RequestHandler = async (req, res) => {
+    res.status(200).json({ user: await toPublicUser(getAuthUser(req)) });
   };
 
   const addProfile: RequestHandler = async (req, res) => {
     const user = await service.addProfile(getAuthUser(req).id, addProfileSchema.parse(req.body));
-    res.status(200).json({ user: toPublicUser(user) });
+    res.status(200).json({ user: await toPublicUser(user) });
   };
 
   const acceptPrivacy: RequestHandler = async (req, res) => {
     const { privacyVersion } = acceptPrivacySchema.parse(req.body);
     const user = await service.acceptPrivacy(getAuthUser(req).id, privacyVersion);
-    res.status(200).json({ user: toPublicUser(user) });
+    res.status(200).json({ user: await toPublicUser(user) });
   };
 
   const announcementSeen: RequestHandler = async (req, res) => {
     const { announcement } = announcementSeenSchema.parse(req.body);
     const user = await service.markAnnouncementSeen(getAuthUser(req).id, announcement);
-    res.status(200).json({ user: toPublicUser(user) });
+    res.status(200).json({ user: await toPublicUser(user) });
   };
 
   const deleteAccount: RequestHandler = async (req, res) => {
-    const { password } = deleteAccountSchema.parse(req.body);
-    await service.deleteAccount(getAuthUser(req).id, password);
+    const { password, practiceNotesKept } = deleteAccountSchema.parse(req.body);
+    await service.deleteAccount(getAuthUser(req).id, password, practiceNotesKept);
     clearSessionCookie(res);
     res.status(204).end();
   };
@@ -145,13 +145,13 @@ export function createAuthController(
   const loginAlert: RequestHandler = async (req, res) => {
     const { enabled } = loginAlertSchema.parse(req.body);
     const user = await service.setLoginAlert(getAuthUser(req).id, enabled);
-    res.status(200).json({ user: toPublicUser(user) });
+    res.status(200).json({ user: await toPublicUser(user) });
   };
 
   const announcementEmails: RequestHandler = async (req, res) => {
     const { enabled } = announcementEmailsSchema.parse(req.body);
     const user = await service.setAnnouncementEmails(getAuthUser(req).id, enabled);
-    res.status(200).json({ user: toPublicUser(user) });
+    res.status(200).json({ user: await toPublicUser(user) });
   };
 
   const forgotPassword: RequestHandler = async (req, res) => {

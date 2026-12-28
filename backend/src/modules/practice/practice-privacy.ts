@@ -1,13 +1,13 @@
 import { hasPracticeNotes, type PracticeAccount } from './practice-invitation.js';
 
 // Aviso próprio do Consultório, separado do aviso geral do Faísca (DEC-170).
-// - 2026-12.21: entram os registros de sessão (DEC-193) e a senha para abri-los (DEC-196). Só para quem tem
-//   essa área aberta.
+// - 2026-12.21: entram os registros de sessão (DEC-193), a senha para abri-los (DEC-196), o PDF e a leitura de
+//   quem perdeu o acesso (DEC-201). Só para quem tem essa área aberta.
 export const PRACTICE_PRIVACY_VERSIONS = ['2026-12.7', '2026-12.8', '2026-12.11', '2026-12.12', '2026-12.21'] as const;
 
 type NoticeVersion = (typeof PRACTICE_PRIVACY_VERSIONS)[number];
 // Só estas trazem as seções dos registros de sessão. Uma versão nova com elas entra nas duas listas.
-const NOTES_VERSIONS: readonly NoticeVersion[] = ['2026-12.21'];
+export const NOTES_VERSIONS: readonly NoticeVersion[] = ['2026-12.21'];
 
 type NoticeSection = { heading: string; text: string };
 type PracticePrivacyNotice = {
@@ -45,6 +45,14 @@ const notesSections: NoticeSection[] = [
   {
     heading: 'Correção e guarda dos registros',
     text: 'Um rascunho pode ser editado ou apagado. Depois de finalizado, o registro não muda: a correção cria uma versão nova e mantém a anterior, e um registro anulado continua no histórico. O Faísca não apaga registros por conta própria. Cabe a você guardá-los pelo prazo que a sua profissão exige e entregar cópia a quem tem direito.',
+  },
+  {
+    heading: 'PDF dos registros',
+    text: 'Você pode baixar os registros de uma ficha em PDF, completos ou na cópia para o paciente. O Faísca pede a senha de novo, não guarda o arquivo e avisa você por e-mail, sem o nome do paciente. Depois de baixado, o arquivo fica sob a sua responsabilidade.',
+  },
+  {
+    heading: 'Se a área fechar para a sua conta',
+    text: 'Você continua podendo ler e baixar os registros de sessão que escreveu, com a mesma senha e a verificação em duas etapas. Só não dá para criar nem corrigir registros.',
   },
 ];
 

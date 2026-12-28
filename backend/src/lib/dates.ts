@@ -27,6 +27,18 @@ export function dateToDateOnly(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
+// '2026-12-27' vira '27/12/2026'.
+export function brazilianDate(date: string): string {
+  return date.split('-').reverse().join('/');
+}
+
+// "27/12/2026, às 10:32", no horário de Brasília.
+export function formatWhen(when: Date): string {
+  const date = when.toLocaleDateString('pt-BR', { timeZone: APP_TIME_ZONE });
+  const time = when.toLocaleTimeString('pt-BR', { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' });
+  return `${date}, às ${time}`;
+}
+
 // Quantidade de dias entre duas datas 'AAAA-MM-DD' (to - from).
 export function daysBetween(from: string, to: string): number {
   return Math.round((dateOnlyToDate(to).getTime() - dateOnlyToDate(from).getTime()) / DAY_MS);

@@ -32,6 +32,9 @@ export function createRateLimit({ windowMinutes, limit, key, onlyFailures = fals
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     skipSuccessfulRequests: onlyFailures,
+    // Nas rotas que conferem a senha, um pedido recusado por outro motivo depois da senha certa não é uma tentativa
+    // errada. Quem marca é a rota: sem a marca, qualquer recusa conta.
+    requestWasSuccessful: (_req, res) => res.statusCode < 400 || res.locals.passwordConfirmed === true,
     // O e-mail entra na chave, mas a chave nunca é logada.
     keyGenerator: (req) => {
       if (key === 'ip') return clientIp(req);
@@ -57,9 +60,10 @@ export function createRateLimit({ windowMinutes, limit, key, onlyFailures = fals
 }
 
 // Rotas que conferem a senha com a sessão aberta (DEC-085): excluir a conta, "Sair de todos os aparelhos",
-// "Trocar senha", verificação em duas etapas e registros de sessão do Consultório (DEC-196). Os contadores
-// valem para todas juntas: trocar de rota não dá tentativas novas. Por sessão, o mesmo limite do login; por
-// conta, um teto mais folgado, para quem roubou uma sessão não travar o "Sair de todos" da dona da conta.
+// "Trocar senha", verificação em duas etapas e, no Consultório, abrir os registros de sessão (DEC-196) e baixar
+// um PDF deles (DEC-201). Os contadores valem para todas juntas: trocar de rota não dá tentativas novas. Por
+// sessão, o mesmo limite do login; por conta, um teto mais folgado, para quem roubou uma sessão não travar o
+// "Sair de todos" da dona da conta.
 export function createPasswordCheckLimits() {
   return [
     createRateLimit({ windowMinutes: 15, limit: 10, key: 'session', onlyFailures: true }),

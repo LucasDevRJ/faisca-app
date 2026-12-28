@@ -5,8 +5,8 @@ import { dateOnlyToDate, dateToDateOnly, todayInAppZone } from '../../lib/dates.
 import { textKeyId, UnknownTextKeyError, UnreadableTextError, type KeyRing } from '../../lib/encrypted-text.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
-import { lockTransaction } from '../../lib/transaction-lock.js';
 import { practiceUnavailable } from './practice-agenda.service.js';
+import { assertNotArchived, lockPracticeNotes, ownedPracticePatient } from './practice-patients.service.js';
 import { openNote, requireNoteKeys, sealNote } from './practice-notes-crypto.js';
 import {
   PRACTICE_NOTE_MAX_VERSIONS, type PracticeNoteCorrection, type PracticeNoteDraft, type PracticeNoteInput,
@@ -18,7 +18,7 @@ import {
 
 const PAGE_SIZE = 20;
 
-const noteSelect = {
+export const noteSelect = {
   noteId: true,
   version: true,
   practicePatientId: true,
@@ -36,7 +36,6 @@ const noteSelect = {
 type NoteRow = Prisma.PracticeNoteGetPayload<{ select: typeof noteSelect }>;
 
 // O mesmo 403 para o que não existe e para o que é de outra profissional.
-const patientUnavailable = () => new AppError(403, 'FORBIDDEN', 'Você não tem acesso a esta ficha.');
 const noteUnavailable = () => new AppError(403, 'FORBIDDEN', 'Você não tem acesso a este registro.');
 const finalized = () => new AppError(409, 'PRACTICE_NOTE_FINALIZED', 'Este registro já foi finalizado. Para mudar algo, faça uma correção.');
 const notFinal = () => new AppError(409, 'PRACTICE_NOTE_NOT_FINAL', 'Este registro ainda é um rascunho. Você pode continuar escrevendo ou apagar.');
@@ -48,7 +47,7 @@ const tooManyVersions = () => new AppError(409, 'PRACTICE_NOTE_TOO_MANY_VERSIONS
 // Um texto que não abre não pode esconder os outros: ele volta como null e a tela avisa. Acontece se
 // alguém mexeu nele no banco ou se falta a chave antiga só dele. A chave errada para todos os registros
 // já parou o pedido na rota (ensureNoteKeys).
-function readText(ring: KeyRing, professionalId: string, row: NoteRow): string | null {
+export function readText(ring: KeyRing, professionalId: string, row: NoteRow): string | null {
   try {
     return openNote(ring, { professionalId, ...row }, row.content);
   } catch (error) {
@@ -84,7 +83,7 @@ function toSavedNote(ring: KeyRing, professionalId: string, row: NoteRow) {
 // outra aba finalize ou corrija no meio.
 function noteWrite<T>(professionalId: string, run: (tx: Prisma.TransactionClient) => Promise<T>) {
   return prisma.$transaction(async (tx) => {
-    await lockTransaction(tx, `practice-notes:${professionalId}`);
+    await lockPracticeNotes(tx, professionalId);
     return run(tx);
   }).catch((error: unknown) => {
     if (error instanceof AppError) throw error;
@@ -94,19 +93,14 @@ function noteWrite<T>(professionalId: string, run: (tx: Prisma.TransactionClient
   });
 }
 
-// Ficha arquivada também vale: o registro pode ser escrito ou consultado depois do fim do atendimento.
-async function ownedPatient(client: Prisma.TransactionClient, professionalId: string, id: string) {
-  const patient = await client.practicePatient.findFirst({ where: { id, professionalId }, select: { id: true } });
-  if (!patient) throw patientUnavailable();
-  return patient;
-}
-
+// O registro que vai mudar, na versão atual. Na ficha arquivada nada muda: ela só se lê (DEC-201).
 async function currentNote(tx: Prisma.TransactionClient, professionalId: string, noteId: string) {
   const note = await tx.practiceNote.findFirst({
     where: { noteId, supersededAt: null, practicePatient: { professionalId } },
-    select: noteSelect,
+    select: { ...noteSelect, practicePatient: { select: { archivedAt: true } } },
   });
   if (!note) throw noteUnavailable();
+  assertNotArchived(note.practicePatient);
   return note;
 }
 
@@ -146,7 +140,7 @@ async function noteDate(
 
 export async function listPracticeNotes(professionalId: string, practicePatientId: string, before?: string) {
   const ring = requireNoteKeys();
-  const patient = await ownedPatient(prisma, professionalId, practicePatientId);
+  const patient = await ownedPracticePatient(prisma, professionalId, practicePatientId);
   const where = { practicePatientId: patient.id, supersededAt: null } satisfies Prisma.PracticeNoteWhereInput;
   const anchor = before ? await prisma.practiceNote.findFirst({
     where: { ...where, noteId: before }, select: { noteId: true, occurredOn: true, createdAt: true },
@@ -194,7 +188,8 @@ export async function getPracticeNote(professionalId: string, noteId: string) {
 export function createPracticeNote(professionalId: string, practicePatientId: string, input: PracticeNoteInput) {
   const ring = requireNoteKeys();
   return noteWrite(professionalId, async (tx) => {
-    const patient = await ownedPatient(tx, professionalId, practicePatientId);
+    const patient = await ownedPracticePatient(tx, professionalId, practicePatientId);
+    assertNotArchived(patient);
     const date = await noteDate(tx, patient.id, input, new Date());
     const note = { noteId: randomUUID(), version: 1, practicePatientId: patient.id, kind: input.kind, finalizedAt: null };
     const row = await tx.practiceNote.create({

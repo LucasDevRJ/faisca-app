@@ -4374,6 +4374,65 @@ no aparelho exporia o texto mais sensível do Faísca. Manter só na memória da
   confirmou e não passaram 30 minutos sem uso. A tela avisa.
 - Só ler, sem tocar, rolar nem digitar, não conta como uso: depois de 30 minutos, o texto fecha.
 
+## DEC-201 — Registros de sessão em PDF, na ficha arquivada e para quem perdeu o convite (#435) (27/12/2026)
+
+**Decisão.** A psicóloga passa a baixar em PDF os registros de uma ficha, a abrir fichas arquivadas e a
+continuar lendo o que escreveu se perder o acesso à área. Esta etapa entrega a API. As telas vêm no PR
+seguinte (DEC-056), e a área continua fechada até lá.
+- **Dois PDFs.** O **arquivo da psicóloga** leva tudo, do mais antigo ao mais novo: os finalizados com as
+  versões anteriores, os reservados, os anulados e os rascunhos, cada um marcado. A **cópia para o paciente**
+  leva só o texto atual dos finalizados, com a data da correção quando houve. Reservados, rascunhos, anulados
+  e versões anteriores nunca entram nela.
+- **A cópia diz o que não leva.** A mesma frase, sobre reservados, rascunhos e anulados, sai em toda cópia, tenha a
+  ficha algum deles ou não. De um registro corrigido, ela mostra a data da correção.
+- **Período:** todos os registros ou um intervalo, pelo dia do atendimento.
+- **Senha a cada PDF,** mesmo com os registros já abertos no aparelho (DEC-196). A senha errada conta no mesmo
+  limite das outras rotas que a conferem (DEC-085). Um pedido recusado por outro motivo, com a senha certa, não.
+- **E-mail a cada PDF** para a dona da conta, com o horário e o aparelho. Não diz o paciente nem qual dos dois
+  PDFs, não tem link e não pode ser desligado, porque é ele que denuncia um download feito por outra pessoa.
+- **Sem cópia no Faísca:** o PDF é montado na memória e entregue direto. O nome do arquivo leva só o tipo e a
+  data. Antes de entregar, a API confere o acesso de novo.
+- **Grande demais:** a API recusa e pede um período menor. Nada é cortado em silêncio.
+- **Base comum com o PDF do ciclo (DEC-199):** as mesmas fontes, limites e vagas. São dois PDFs por vez na API e um
+  por conta, para ninguém ocupar as duas vagas. O do ciclo também melhora: o texto de várias linhas com emoji, que
+  saía com linhas fora do lugar, sai em ordem, e "->" fica como foi escrito, em vez de virar uma seta.
+- **Texto que não abre:** o arquivo da psicóloga marca o lugar e continua. A cópia para o paciente não é gerada,
+  porque sairia incompleta.
+- **Ficha arquivada:** volta a abrir, só para leitura e com os dois PDFs. Para escrever, corrigir, anular ou mudar
+  os dados, a psicóloga **reativa a ficha**, que volta à lista com tudo como estava. As consultas já marcadas ainda
+  podem ser remarcadas ou desmarcadas, e o financeiro continua aceitando lançamento (DEC-177). A remarcação tira o
+  horário da agenda do paciente vinculado, como sempre, mas não manda convite novo.
+- **Quem perdeu o convite ou a área** continua lendo e baixando só os registros que escreveu, com a sessão, a
+  verificação em duas etapas, o aviso dos registros aceito e a senha no aparelho. Qualquer escrita retorna 403.
+  Sem o convite, a agenda, o financeiro e os dados das fichas continuam fechados: a lista mostra só o nome das
+  fichas com registros, quantos são e, nas arquivadas, desde quando. E só depois da senha.
+- **Trancar** passa a pedir só a sessão (na DEC-196, pedia o acesso ao Consultório), para fechar também para quem
+  perdeu o convite.
+- **Excluir a conta** com registros guardados pede uma confirmação a mais. Sem ela, a API recusa antes de conferir
+  a senha, e nada é apagado. Na hora de apagar, ela confere de novo: se o primeiro registro acabou de ser salvo em
+  outra aba, também pede a confirmação.
+- **Aviso:** a versão `2026-12.21` do Consultório ganha as seções "PDF dos registros" e "Se a área fechar para a
+  sua conta". O número não muda, pelo mesmo motivo da DEC-196.
+
+**Motivo.** Guardar os registros por pelo menos 5 anos e dar ao paciente acesso ao prontuário são obrigações da
+psicóloga ([CFP 1/2009](https://www.legisweb.com.br/legislacao/?id=112145)). Ela não pode depender de o Faísca
+existir, nem de continuar convidada, para cumpri-las. O reservado é o registro documental, de acesso restrito a
+ela. A frase é igual em toda cópia para avisar que esse limite existe sem revelar se há algum naquela ficha.
+
+**Limite conhecido.**
+- O PDF não tem senha própria: quem tiver o arquivo lê. A tela avisa antes de baixar.
+- A senha da conta tem os limites da DEC-196: salva no navegador, ela protege pouco.
+- O e-mail sai quando o PDF fica pronto, então chega mesmo que a internet caia no meio do download. Se o envio
+  falhar, o PDF sai sem o aviso.
+- O PDF vai até 300 páginas. Se um dia só passar disso, nenhum período resolve: os registros continuam no app.
+  Perto desse tamanho, ele leva alguns segundos para ficar pronto.
+- A confirmação ao excluir a conta pergunta, mas não verifica se ela baixou os PDFs. O Faísca também não sabe o
+  prazo de guarda de cada ficha.
+- Quem perdeu o acesso não finaliza os rascunhos. Eles vão no arquivo dela marcados como rascunho.
+- Baixar no iPhone, com o app instalado, só se confirma num aparelho de verdade.
+- **Para a revisão jurídica (DEC-170):** a cópia sem as versões anteriores, a frase sobre o que ela não leva e o
+  texto sobre o prazo de guarda na exclusão da conta.
+
 ## DEC-202 — Cópia dos dados próprios da conta (#88) (27/12/2026)
 
 - **Ordem de entrega:** API aditiva primeiro, interface e guia público em um PR separado após a
@@ -4404,7 +4463,8 @@ no aparelho exporia o texto mais sensível do Faísca. Manter só na memória da
 
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
-  do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, e a cópia dos próprios dados em ZIP, DEC-202).
+  do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, o dos registros de sessão, DEC-201,
+  e a cópia dos próprios dados em ZIP, DEC-202).
 - **Modo demo:** quando existir, terá deploy e banco próprios, só com dados fictícios.
 - **Síntese com IA para a psiquiatra:** etapa posterior da #108, depois da DEC-152 e da DEC-169.
 

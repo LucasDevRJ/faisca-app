@@ -6,6 +6,7 @@ import { prisma } from '../../lib/prisma.js';
 import { lockTransaction } from '../../lib/transaction-lock.js';
 import { lockPatientAgenda } from '../appointments/appointments.service.js';
 import type { MovePracticeConsultation, NewPracticeConsultation, PracticeAgendaQuery } from './practice-agenda.schema.js';
+import { assertNotArchived } from './practice-patients.service.js';
 
 const MAX_DAYS_AHEAD = 365;
 const MINUTE = 60_000;
@@ -132,7 +133,7 @@ export async function listPracticeConsultations(professionalId: string, range: P
 export function schedulePracticeConsultations(professionalId: string, input: NewPracticeConsultation) {
   return practiceAgendaWrite(professionalId, async (tx) => {
     const patient = await lockPracticePatient(tx, professionalId, input.practicePatientId);
-    if (patient.archivedAt) throw practiceUnavailable();
+    assertNotArchived(patient);
     const now = new Date();
     const slots = desiredDates(input, now).map((date) => toSlot(date, input.time, input.duration, now));
     await assertSlotsFree(tx, professionalId, slots);

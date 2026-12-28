@@ -97,7 +97,7 @@ Gere quatro: a senha do `faisca_migrator`, a senha do `faisca_app`, o `JWT_SECRE
    | `SECURITY_ALERT_EMAIL` | e-mail de quem cuida do Faísca, que recebe os alertas de segurança (DEC-141). Vazia, o alerta fica só no log |
    | `COMMUNITY_MODERATOR_EMAILS` | lista separada por vírgulas dos e-mails das contas autorizadas a revisar conteúdo da comunidade (DEC-113). Cada conta precisa ter verificação em duas etapas ativa. Deixe vazia até escolher e configurar a pessoa moderadora. |
    | `TEAM_SUPPORT_EMAILS` | lista separada por vírgulas dos e-mails das contas da equipe autorizadas a gerenciar o mural da equipe (`/team/notices`, DEC-155). Ative o 2FA na conta **antes** de incluí-la aqui; não dá acesso a registros de pacientes. |
-   | `PRACTICE_ACCESS_EMAILS` | lista separada por vírgulas dos e-mails convidados ao piloto do Consultório (DEC-170). Deixe vazia para manter o piloto fechado. Convide apenas contas com perfil de psicóloga ou psiquiatra. A API também exige 2FA ativo e aceite específico antes de liberar o Consultório. Remover um e-mail revoga o acesso após a nova configuração entrar no ar. |
+   | `PRACTICE_ACCESS_EMAILS` | lista separada por vírgulas dos e-mails convidados ao piloto do Consultório (DEC-170). Deixe vazia para manter o piloto fechado. Convide apenas contas com perfil de psicóloga ou psiquiatra. A API também exige 2FA ativo e aceite específico antes de liberar o Consultório. Remover um e-mail revoga o acesso após a nova configuração entrar no ar, menos a leitura dos registros de sessão que a conta já escreveu (DEC-201). |
    | `PRACTICE_NOTES_EMAILS` | lista separada por vírgulas das psicólogas com os registros de sessão abertos (DEC-193). Cada uma também precisa estar em `PRACTICE_ACCESS_EMAILS`. Deixe vazia até cumprir a lista de [Abrir a área](#2-abrir-a-área-aos-poucos). |
    | `PRACTICE_NOTES_KEYS` | chave que cifra os registros de sessão (DEC-193). **Perder a chave é perder os registros**, e as cópias do banco não ajudam. Não apague nem substitua direto: para criar ou trocar, siga [Registros de sessão do Consultório](#registros-de-sessão-do-consultório-dec-193). |
 
@@ -612,13 +612,13 @@ Essa chave não vai para o `.env` do computador, que tem a dele, nem para conver
 
 ### 2. Abrir a área aos poucos
 
-Com a `PRACTICE_NOTES_EMAILS` vazia, ninguém entra. Antes de incluir uma psicóloga que atende pacientes de
-verdade:
+Com a `PRACTICE_NOTES_EMAILS` vazia, ninguém escreve registros de sessão, e só lê quem já escreveu algum. Antes
+de incluir uma psicóloga que atende pacientes de verdade:
 
-- [ ] as telas (DEC-200), o PDF, a leitura das fichas arquivadas e o aviso na exclusão da conta estão no ar
-      (#435);
+- [ ] as telas (DEC-200), o PDF, a leitura das fichas arquivadas e o aviso na exclusão da conta (DEC-201) estão
+      no ar (#435);
 - [ ] num iPhone e num Android de verdade, com o app instalado: a senha abre os registros, recarregar não a
-      pede de novo e Trancar fecha;
+      pede de novo, Trancar fecha, e os dois PDFs baixam e abrem;
 - [ ] o aviso geral (`/privacidade`) não diz mais que o aparelho guarda só o cookie de sessão (DEC-196);
 - [ ] a área abriu primeiro só para a conta de teste, com um registro fictício;
 - [ ] no shell do serviço da API, `npm run notes:keys -- conferir` abriu esse registro;
@@ -626,7 +626,10 @@ verdade:
       com a chave **do papel**;
 - [ ] a revisão jurídica que a DEC-170 pede está decidida.
 
-Tirar um e-mail da lista fecha a área para a conta, e os registros continuam guardados.
+Tirar um e-mail da `PRACTICE_NOTES_EMAILS` fecha só a escrita dos registros. Tirar da `PRACTICE_ACCESS_EMAILS`
+fecha também as fichas, a agenda e o financeiro. Nos dois casos, a psicóloga continua lendo e baixando os
+registros que já escreveu, porque guardá-los é dever dela (DEC-201). Isso não serve para barrar uma conta
+invadida: nesse caso, ela cria uma senha nova em "Esqueci minha senha", que tira a conta de todos os aparelhos.
 
 ### 3. Trocar a chave
 
@@ -661,8 +664,9 @@ consegue ler aquela cópia.
 ### 4. Um registro que não abre
 
 A API mostra os outros registros e escreve no log "Um registro de sessão não abriu", com `noteId`, `version`
-e `keyId`. O texto continua no banco, e o app não deixa editar nem apagar um rascunho assim. **Não apague
-nada** e resolva logo: as cópias diárias duram 7 dias, e as semanais, 28.
+e `keyId`. O texto continua no banco, e o app não deixa editar nem apagar um rascunho assim. Se ele fizer parte
+da cópia em PDF para o paciente, ela não é gerada enquanto ele não abrir, e a psicóloga recebe a orientação de
+falar com a equipe (DEC-201). **Não apague nada** e resolva logo: as cópias diárias duram 7 dias, e as semanais, 28.
 
 1. **Falta uma chave:** o `keyId` não é o de nenhuma chave da variável. Ponha a que falta no fim da lista e
    siga [Trocar a chave](#3-trocar-a-chave) do passo 2, com o id da primeira.
@@ -687,7 +691,8 @@ Ao receber um alerta:
 3. **403 de uma conta:** veja se é alguém tentando abrir dado de outra pessoa (rotas de outro
    paciente) ou só um defeito do front. Se for tentativa, encerre as sessões da conta e, se preciso,
    siga "Trocar os segredos".
-4. **500:** procure `Erro não tratado` nos logs e confira o `/health/ready`.
+4. **500:** procure `Erro não tratado` e `Falha ao` nos logs e confira o `/health/ready`. As falhas ao gravar ou ao
+   montar um PDF aparecem só com o nome ou o código do erro, porque a mensagem poderia levar texto de alguém.
 
 ### Monitor de queda (#330)
 O UptimeRobot (plano grátis) confere a cada 5 minutos e avisa por e-mail e pelo app do celular:

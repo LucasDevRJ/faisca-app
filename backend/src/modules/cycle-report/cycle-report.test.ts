@@ -1,8 +1,10 @@
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app.js';
+import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { addDays, dateOnlyToDate, todayInAppZone } from '../../lib/dates.js';
+import { reportFontRuns } from '../../lib/pdf-document.js';
 import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
 import * as renderer from './cycle-report-pdf.js';
@@ -56,7 +58,7 @@ function pdfRequest(agent: Awaited<ReturnType<typeof login>>, path: string, revi
 
 describe('PDF do ciclo (#223)', () => {
   it('preserva emojis em fonte local e representa caracteres raros sem glifo', async () => {
-    const parts = renderer.reportFontRuns('Alegria 😊 漢', 'Body');
+    const parts = reportFontRuns('Alegria 😊 漢', 'Body');
     expect(parts.runs).toContainEqual({ font: 'Emoji', value: '😊' });
     expect(parts.runs.map((run) => run.value).join('')).toContain('[U+6F22]');
     expect(parts.unsupported).toBe(true);
@@ -163,6 +165,18 @@ describe('PDF do ciclo (#223)', () => {
       return Buffer.from('%PDF-1.7');
     });
     expect((await pdfRequest(patient, own, options.body.revision, 'ACTIVITIES')).status).toBe(401);
+  });
+
+  it('um erro ao montar fica no log só com o nome dele, sem levar o registro para lá nem para a resposta (regra 7)', async () => {
+    await activity(today, 'Registro fictício');
+    const patient = await login('pdf@faisca.test');
+    const options = await patient.get(own);
+    const logs = (['info', 'warn', 'error'] as const).map((level) => vi.spyOn(logger, level).mockImplementation(() => undefined).mock);
+    vi.spyOn(renderer, 'renderCycleReport').mockRejectedValueOnce(new Error('falhou em: Registro fictício'));
+    const { status, body } = await pdfRequest(patient, own, options.body.revision, 'ACTIVITIES');
+    expect([status, body.error.code]).toEqual([500, 'REPORT_GENERATION_FAILED']);
+    expect(JSON.stringify([body, logs.map(({ calls }) => calls)])).not.toContain('Registro fictício');
+    expect(logs[2]!.calls).toEqual([[{ errName: 'Error', errCode: undefined }, 'Falha ao montar um PDF']]);
   });
 
   it('orienta ciclo vazio e recalcula o período se a consulta mudar', async () => {

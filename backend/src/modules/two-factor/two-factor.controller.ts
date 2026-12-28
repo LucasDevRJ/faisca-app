@@ -85,7 +85,7 @@ export function createTwoFactorController(
     await setSessionCookie(res, user.id, user.sessionVersion);
     clearMfaCookie(res);
     await queueLoginAlert(user.id, req.get('user-agent'));
-    res.status(200).json({ user: toPublicUser(user) });
+    res.status(200).json({ user: await toPublicUser(user) });
   };
 
   return {

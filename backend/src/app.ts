@@ -202,7 +202,7 @@ export function createApp({
   // Conversa dentro do app entre profissional e equipe do Faísca (DEC-156): exige aceite da área na
   // profissional e TEAM_SUPPORT_EMAILS + 2FA na equipe, sem acesso a registros clínicos.
   app.use(createTeamConversationsRoutes(mailer, pushSender, runAfterResponse));
-  app.use('/practice', createPracticeRoutes(passwordCheckLimits));
+  app.use('/practice', createPracticeRoutes({ mailer, runAfterResponse, passwordCheckLimits }));
 
   app.use(notFound);
   app.use(errorHandler);
