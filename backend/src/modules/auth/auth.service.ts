@@ -2,6 +2,7 @@ import { AppError } from '../../errors/app-error.js';
 import { Prisma, type AuthTokenType, type Palette, type User } from '../../generated/prisma/client.js';
 import { logger } from '../../lib/logger.js';
 import { describeDevice } from '../../lib/device.js';
+import { createEmailCap } from '../../lib/email-cap.js';
 import type { EmailMessage, Mailer } from '../../lib/mailer.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
@@ -136,11 +137,8 @@ type PreparedSignup = Omit<SignupInput, 'password' | 'privacyVersion'> & {
 // Os dados de um cadastro, guardados no link de confirmação que ele gerou (DEC-072).
 type PendingSignup = { passwordHash: string; name: string; patient: boolean; therapist: boolean };
 
-// Aviso de login novo (DEC-091): no máximo 5 e-mails por conta a cada 24 h (o push não tem teto,
-// porque não gasta a cota do Resend), e um aviso pendente por conta na fila, que expira em 2 min
-// caso a fila tenha descartado a tarefa.
-const LOGIN_ALERT_EMAILS_PER_DAY = 5;
-const DAY_MS = 24 * 60 * 60 * 1000;
+// Aviso de login novo (DEC-091): um aviso pendente por conta na fila, que expira em 2 min caso a fila
+// tenha descartado a tarefa.
 const LOGIN_ALERT_CLAIM_MS = 2 * 60 * 1000;
 
 export function createAuthService(mailer: Mailer, links: LinksService, pushSender?: PushSender) {
@@ -151,17 +149,9 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
     string,
     { claimedAt: number; extra?: { userAgent: string | undefined; at: Date } }
   >();
-  const loginAlertEmailsSent = new Map<string, number[]>();
-
-  // Teto de 5 e-mails por conta em 24 h, somando o aviso de acesso e o de "aviso desligado".
-  function takeLoginAlertEmailSlot(userId: string, now: number): boolean {
-    const recent = (loginAlertEmailsSent.get(userId) ?? []).filter((at) => now - at < DAY_MS);
-    const allowed = recent.length < LOGIN_ALERT_EMAILS_PER_DAY;
-    if (allowed) recent.push(now);
-    if (recent.length > 0) loginAlertEmailsSent.set(userId, recent);
-    else loginAlertEmailsSent.delete(userId);
-    return allowed;
-  }
+  // O mesmo teto soma o aviso de acesso e o de "aviso desligado". O push não tem teto, porque não gasta a
+  // cota do Resend.
+  const takeLoginAlertEmailSlot = createEmailCap();
 
   // Falha no envio não derruba a requisição: a pessoa pode pedir o e-mail de novo.
   // O log leva só o tipo do e-mail, nunca o destinatário nem o link.

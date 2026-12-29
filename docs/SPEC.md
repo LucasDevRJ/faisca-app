@@ -1077,14 +1077,16 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
       anulados e rascunhos, cada um marcado. Um texto que não abre fica marcado no lugar dele.
     - `PATIENT_COPY`, a **cópia para o paciente**, leva só o texto atual dos finalizados, com a data da correção
       quando houve. Reservados, rascunhos, anulados e versões anteriores nunca entram. Uma frase igual em toda
-      cópia avisa dos três primeiros. Se um texto não abre, a cópia não é gerada (409).
+      cópia diz que ela é do período indicado, que os corrigidos aparecem com o texto atual e que os três
+      primeiros não fazem parte dela (DEC-204). Se um texto não abre, a cópia não é gerada (409).
   - A senha é pedida a cada PDF. Errada, ela conta no limite da DEC-085; com a senha certa, um pedido recusado por
     outro motivo não conta. Período sem registro retorna 409. Mais de 300 páginas, ou texto demais para montar,
     retorna 413: nada é cortado. São até 5 pedidos por minuto por conta. A API monta dois PDFs por vez, um por
     conta, somando os do ciclo (429). O PDF não fica guardado, e a API confere o acesso de novo antes de entregar.
     O nome do arquivo é `faisca-registros-AAAA-MM-DD.pdf` ou `faisca-copia-paciente-AAAA-MM-DD.pdf`.
   - Cada PDF manda um **e-mail** para a dona da conta, com o horário e o aparelho, sem o paciente nem o tipo do
-    arquivo. Não dá para desligar. Se o envio falhar, o PDF sai do mesmo jeito.
+    arquivo. Não dá para desligar. São no máximo 5 avisos por conta em 24 horas (DEC-204): do sexto PDF em diante,
+    ou se o envio falhar, o PDF sai sem o e-mail.
   - `GET /practice/patients/:id/notes/summary` diz, no período, quantos registros vão na cópia e quantos são
     reservados, rascunhos e anulados, sem abrir nenhum texto.
   - **Sem o convite ou a área (DEC-201):** quem já escreveu registros continua com a leitura deles, o resumo e os
