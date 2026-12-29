@@ -7,7 +7,7 @@ import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { createTestLink } from '../../test/db.js';
 import {
-  ACCESS, bulkDrafts, draft, emailsDone, ficha, finalNote, input, KEY_A, mailer, newDevice, notePatients, PASSWORD, PATIENT,
+  ACCESS, bulkDrafts, COLLEAGUE, draft, emailsDone, ficha, finalNote, input, KEY_A, mailer, newDevice, notePatients, PASSWORD, PATIENT,
   professional, PSYCHOLOGIST, readRoutes, signIn, stored, TEXT, today, unlock, usePracticeNotes, WRONG_PASSWORD, writeRoutes,
   type Account, type Note,
 } from '../../test/practice-notes.js';
@@ -95,7 +95,7 @@ describe('PDF dos registros de sessão: o que entra em cada arquivo (DEC-201)', 
     for (const line of [
       'Cópia para o paciente', 'Registros da sessão de Ana Fictícia', `${shortDate(9)} a ${shortDate(3)}`,
       `EVOLUÇÃO · CORRIGIDO EM ${shortDate()}`, 'Paula Completa Fictícia · CRP 00/00000',
-      'Esta cópia traz os registros finalizados do prontuário. Registros documentais de uso restrito da psicóloga, rascunhos e registros anulados não fazem parte dela.',
+      'Esta cópia traz os registros finalizados do prontuário no período indicado. Os corrigidos aparecem com o texto atual. Registros documentais de uso restrito da psicóloga, rascunhos e registros anulados não fazem parte dela.',
     ]) expect(delivered).toContain(line);
     expect(delivered.filter((line) => /versão anterior|reservado|anulado em|rascunho,/i.test(line))).toEqual([]);
 
@@ -245,6 +245,38 @@ describe('PDF dos registros de sessão: senha, e-mail e entrega (DEC-201)', () =
     await download(owner, id).expect(200);
     await emailsDone();
     expect(mailer.attempts.at(-1)!.message.to).toBe(PSYCHOLOGIST);
+  });
+
+  it('avisa no máximo 5 vezes por conta em 24 h; do sexto em diante, o PDF sai sem o e-mail (DEC-204)', async () => {
+    const colleague = await professional(COLLEAGUE);
+    const theirs = await ficha(colleague, 'Bia Fictícia');
+    await finalNote(colleague, theirs);
+    await emailsDone();
+    mailer.sent.length = 0;
+    const recipients = async () => {
+      await emailsDone();
+      return mailer.sent.splice(0).map(({ to }) => to);
+    };
+
+    const start = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now: start });
+    try {
+      for (let count = 0; count < 5; count += 1) await download(owner, id).expect(200);
+      expect(await recipients()).toEqual(Array(5).fill(PSYCHOLOGIST));
+
+      // Depois do limite de cinco pedidos por minuto, que é outro.
+      vi.setSystemTime(start + 2 * 60_000);
+      expect((await download(owner, id).expect(200)).headers['content-type']).toBe('application/pdf');
+      await download(colleague, theirs).expect(200);
+      expect(await recipients()).toEqual([COLLEAGUE]);
+
+      vi.setSystemTime(start + 24 * 60 * 60_000 + 60_000);
+      await unlock(owner).expect(200);
+      await download(owner, id).expect(200);
+      expect(await recipients()).toEqual([PSYCHOLOGIST]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('confere tudo de novo antes de entregar: o que mudou durante a montagem descarta o arquivo', async () => {
