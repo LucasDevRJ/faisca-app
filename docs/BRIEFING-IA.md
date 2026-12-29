@@ -207,6 +207,13 @@ Na prática clínica tradicional:
 
 ### 4.3. Para Todos (Personalização, Acessibilidade e Segurança da Conta)
 
+- **Baixar meus dados (#88):** em Conta, paciente e profissional podem guardar uma cópia dos seus
+  dados de todo o período, confirmar a identidade com senha e verificação em duas etapas quando ligada
+  e baixar um ZIP completo ou por partes. O pacote inclui JSON, uma página HTML de leitura offline
+  com a identidade visual do Faísca, manifesto e anexos disponíveis. As conversas entram enquanto
+  ainda acessíveis e os dados clínicos de terceiros no Consultório seguem as exportações próprias.
+  A cópia é gerada sob demanda e entregue ao aparelho; guarde-a em um local privado.
+
 - **Como funciona (#140):** guia público sobre as áreas do Faísca, o vínculo, as permissões, as
   ferramentas para profissionais, a instalação no celular e a privacidade. Inclui capturas de tela
   datadas e pode ser acessado com a conta aberta ou pelo link público.
@@ -303,9 +310,8 @@ Estes itens estão planejados no backlog e **ainda não estão no ar**:
 1. **Perfil de saúde opcional (Parte 2 da #87):** pergunta opcional sobre neurodivergência, condições de saúde (TEA, TDAH, Dislexia, Ansiedade, Depressão, TOC, Bipolaridade, Altas habilidades/Superdotação, Outra) com sugestão automática dos ajustes de acessibilidade, lista de remédios em uso e contatos de emergência (visíveis em modo leitura para a psicóloga vinculada, com consentimento próprio).
 2. **Lembretes também por WhatsApp (#82):** o e-mail e o Web Push já estão no ar; o WhatsApp é o próximo canal, com o mesmo texto neutro.
 3. **Trava do app (#137) e entrar com passkey.**
-4. **Baixar cópia dos próprios dados (portabilidade LGPD, #88).**
-5. **Síntese do período com IA, para a psicóloga (#384):** opcional e ligada pelo paciente em Conta, por vínculo. Antes das consultas, uma IA resume os registros das áreas já liberadas (o que mais aparece, o que mudou, o que parece ajudar, hipóteses e perguntas para a sessão), com links para os registros de origem. Sem diagnóstico, tratamento ou remédios; não identifica crise e não substitui a avaliação da psicóloga. A psiquiatra não vê. Código completo atrás das flags (API, telas, novidade só para psicólogas, guia da Faísquinha e script de avaliação fictícia), desligada em produção até o contrato com o provedor e a revisão jurídica.
-6. **Revisão leve opcional com IA nos relatos longos do paciente (#422):** em desenvolvimento (API pronta atrás de flag desligada; telas na próxima etapa). Permite corrigir apenas ortografia, pontuação e parágrafos sem trocar palavras nem suavizar emoções (deixando o pensamento automático do RPD de fora), com comparação antes/depois, filtro local de crise e conferência no servidor. Desligada até validação clínica com a psicóloga e contrato/retenção com o provedor.
+4. **Síntese do período com IA, para a psicóloga (#384):** opcional e ligada pelo paciente em Conta, por vínculo. Antes das consultas, uma IA resume os registros das áreas já liberadas (o que mais aparece, o que mudou, o que parece ajudar, hipóteses e perguntas para a sessão), com links para os registros de origem. Sem diagnóstico, tratamento ou remédios; não identifica crise e não substitui a avaliação da psicóloga. A psiquiatra não vê. Código completo atrás das flags (API, telas, novidade só para psicólogas, guia da Faísquinha e script de avaliação fictícia), desligada em produção até o contrato com o provedor e a revisão jurídica.
+5. **Revisão leve opcional com IA nos relatos longos do paciente (#422):** em desenvolvimento (API pronta atrás de flag desligada; telas na próxima etapa). Permite corrigir apenas ortografia, pontuação e parágrafos sem trocar palavras nem suavizar emoções (deixando o pensamento automático do RPD de fora), com comparação antes/depois, filtro local de crise e conferência no servidor. Desligada até validação clínica com a psicóloga e contrato/retenção com o provedor.
 
 ---
 

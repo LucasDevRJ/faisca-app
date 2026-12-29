@@ -383,9 +383,10 @@ export function PrivacyPage() {
 
         <Section title="Seus direitos (LGPD)">
           <p>
-            Você pode ver os seus dados no app, excluí-los junto com a conta e retirar o seu consentimento
-            excluindo a conta. Para qualquer outro pedido, escreva para {contact}.
+            Você pode ver os seus dados no app, baixar uma cópia em <strong>Conta → Baixar meus dados</strong>,
+            excluí-los junto com a conta e retirar o seu consentimento excluindo a conta. Para qualquer outro pedido, escreva para {contact}.
           </p>
+          <p>Para baixar a cópia, confirme sua identidade. O ZIP é gerado sob demanda e entregue ao seu aparelho, com os seus dados, anexos disponíveis e conversas ainda acessíveis. O arquivo baixado fica sob seus cuidados. Os dados de pacientes mantidos no Consultório seguem as regras próprias daquele espaço.</p>
         </Section>
 
         <Section title="Importante">
