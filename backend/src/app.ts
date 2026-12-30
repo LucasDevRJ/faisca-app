@@ -162,7 +162,7 @@ export function createApp({
   app.use(createAppointmentsRoutes());
   app.use(createThoughtRecordsRoutes());
   app.use(createTensionEpisodesRoutes());
-  if (recordAttachmentStorage) app.use(createRecordAttachmentRoutes(recordAttachmentStorage));
+  if (recordAttachmentStorage || activityVideoStorage) app.use(createRecordAttachmentRoutes(recordAttachmentStorage, false, activityVideoStorage));
   app.use(createActionsRoutes(actionVideos));
   app.use(createAboutMeRoutes());
   app.use(createPlansRoutes());
@@ -191,7 +191,7 @@ export function createApp({
   );
   app.use(createProfileRoutes(mailer));
   app.use(createRemindersRoutes(mailer, pushSender));
-  app.use(createTherapistRoutes(actionVideos, activityVideos, aiSynthesisEnabled, aiJourneyEnabled, recordAttachmentStorage));
+  app.use(createTherapistRoutes(actionVideos, activityVideos, aiSynthesisEnabled, aiJourneyEnabled, recordAttachmentStorage, activityVideoStorage));
   // Marcas de leitura da terapeuta (DEC-057), num prefixo próprio, fora do só leitura.
   app.use(createReadMarksRoutes());
   app.use(createReadReceiptsRoutes());

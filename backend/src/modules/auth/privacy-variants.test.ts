@@ -23,15 +23,21 @@ afterEach(() => {
 
 describe('versão atual conforme as chaves', () => {
   it.each([
-    [{}, '2026-12.2'],
-    [{ actionVideos: true }, '2026-12.3'],
-    [{ help: true }, '2026-12.4'],
-    [{ ai: true }, '2026-12.1'],
-    [{ ai: true, actionVideos: true }, '2026-12.5'],
-    [{ ai: true, activityVideos: true }, '2026-12.6'],
-    [{ ai: true, help: true }, '2026-12.6'],
-  ] as const)('%o → %s', async (flags, expected) => {
-    expect((await load(flags)).PRIVACY_VERSION).toBe(expected);
+    [{}, '2026-12.2', '2026-12.40'],
+    [{ actionVideos: true }, '2026-12.3', '2026-12.41'],
+    [{ help: true }, '2026-12.4', '2026-12.42'],
+    [{ ai: true }, '2026-12.1', '2026-12.43'],
+    [{ ai: true, actionVideos: true }, '2026-12.5', '2026-12.44'],
+    [{ ai: true, activityVideos: true }, '2026-12.6', '2026-12.45'],
+    [{ ai: true, help: true }, '2026-12.6', '2026-12.45'],
+  ] as const)('%o → vigente %s, galeria %s', async (flags, current, expected) => {
+    const privacy = await load(flags);
+    expect(privacy.PRIVACY_VERSION).toBe(current);
+    expect(privacy.GALLERY_PRIVACY_VERSION).toBe(expected);
+    expect(privacy.versionToRecord(expected)).toBe(expected);
+    expect(privacy.privacyUpToDate(current)).toBe(true);
+    expect(privacy.privacyAreas(current)).not.toHaveProperty('activityAttachmentMetadata');
+    expect(privacy.privacyAreas(expected).activityAttachmentMetadata).toBe(true);
   });
 });
 
@@ -108,6 +114,8 @@ describe('variação da síntese já aceita, com a síntese desligada', () => {
     expect(recorded).toBe('2026-12.6');
     expect(coversArea(recorded, 'activityVideos')).toBe(true);
     expect(privacyUpToDate(recorded)).toBe(true);
+    expect(versionToRecord('2026-12.42', recorded)).toBe('2026-12.45');
+    expect(privacyUpToDate('2026-12.45')).toBe(true);
   });
 
   it('12.1 aceita e atual 12.3: aceitar a 12.3 grava a 12.5, sem os vídeos das atividades', async () => {
@@ -126,8 +134,8 @@ describe('variação da síntese já aceita, com a síntese desligada', () => {
 
   it('variação com todos os vídeos continua em dia com qualquer base', async () => {
     const { privacyUpToDate } = await load({ help: true });
-    expect(privacyUpToDate('2026-12.6')).toBe(true);
-    expect((await load({})).privacyUpToDate('2026-12.1')).toBe(true);
+    expect(privacyUpToDate('2026-12.45')).toBe(true);
+    expect((await load({})).privacyUpToDate('2026-12.43')).toBe(true);
   });
 
   it('nunca junta com uma versão de antes da conversa com a equipe', async () => {
@@ -145,17 +153,22 @@ describe('variação da síntese já aceita, com a síntese desligada', () => {
 
 describe('aviso de imagens e GIFs de Pensamentos e Tensão', () => {
   it.each([
-    [{ attachments: true }, '2026-12.13', false, false, false],
-    [{ attachments: true, actionVideos: true }, '2026-12.14', true, false, false],
-    [{ attachments: true, help: true }, '2026-12.15', true, true, false],
-    [{ attachments: true, ai: true }, '2026-12.16', false, false, true],
-    [{ attachments: true, ai: true, actionVideos: true }, '2026-12.17', true, false, true],
-    [{ attachments: true, ai: true, help: true }, '2026-12.18', true, true, true],
-    [{ attachments: true, journey: true }, '2026-12.19', true, true, true],
-  ] as const)('%o → %s', async (flags, expected, action, activity, ai) => {
+    [{ attachments: true }, '2026-12.13', '2026-12.48', false, false, false],
+    [{ attachments: true, actionVideos: true }, '2026-12.14', '2026-12.49', true, false, false],
+    [{ attachments: true, help: true }, '2026-12.15', '2026-12.50', true, true, false],
+    [{ attachments: true, ai: true }, '2026-12.16', '2026-12.51', false, false, true],
+    [{ attachments: true, ai: true, actionVideos: true }, '2026-12.17', '2026-12.52', true, false, true],
+    [{ attachments: true, ai: true, help: true }, '2026-12.18', '2026-12.53', true, true, true],
+    [{ attachments: true, journey: true }, '2026-12.19', '2026-12.55', true, true, true],
+  ] as const)('%o → vigente %s, galeria %s', async (flags, current, expected, action, activity, ai) => {
     const privacy = await load(flags);
-    expect(privacy.PRIVACY_VERSION).toBe(expected);
+    expect(privacy.PRIVACY_VERSION).toBe(current);
+    expect(privacy.GALLERY_PRIVACY_VERSION).toBe(expected);
+    expect(privacy.privacyUpToDate(current)).toBe(true);
+    expect(privacy.privacyAreas(current)).not.toHaveProperty('activityAttachmentMetadata');
     expect(privacy.coversArea(expected, 'recordAttachments')).toBe(true);
+    expect(privacy.coversArea(expected, 'activityAttachmentMetadata')).toBe(true);
+    expect(privacy.coversArea('2026-12.19', 'activityAttachmentMetadata')).toBe(false);
     expect(privacy.coversArea(expected, 'actionVideos')).toBe(action);
     expect(privacy.coversArea(expected, 'activityVideos')).toBe(activity);
     expect(privacy.coversArea(expected, 'aiSynthesis')).toBe(ai);
@@ -168,5 +181,7 @@ describe('aviso de imagens e GIFs de Pensamentos e Tensão', () => {
     expect(privacy.versionToRecord('2026-12.13', '2026-12.9')).toBe('2026-12.20');
     expect(privacy.coversArea('2026-12.20', 'aiJourneyShare')).toBe(false);
     expect(privacy.versionToRecord('2026-12.2', '2026-12.13')).toBe('2026-12.13');
+    expect(privacy.versionToRecord('2026-12.48', '2026-12.9')).toBe('2026-12.54');
+    expect(privacy.coversArea('2026-12.54', 'aiJourneyShare')).toBe(false);
   });
 });

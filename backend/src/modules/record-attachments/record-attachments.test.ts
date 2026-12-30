@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import sharp from 'sharp';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -210,4 +211,70 @@ it('serializa dois envios para o mesmo registro e mantém somente um arquivo', a
   ]);
   expect(results.map(({ status }) => status).sort()).toEqual([201, 409]);
   expect(await prisma.recordAttachment.count()).toBe(1);
+});
+
+describe.each(['thought', 'tension'] as const)('galeria em %s', (target) => {
+  it('preserva anexos anteriores, limita a dez e remove apenas o escolhido', async () => {
+    const { owner, url, record } = await scenario(target);
+    const gallery = url + 's';
+    const image = await photo();
+    const initial = await owner.post(url).type('image/png').send(image);
+    expect(initial.status).toBe(201);
+    const uploadId = randomUUID();
+    const add = () => owner.post(gallery).type('image/png').set('X-Attachment-Upload-Id', uploadId).set('X-Attachment-Caption', 'Outra').send(image);
+    const additional = await add();
+    expect(additional.status).toBe(201);
+    expect((await add()).body.id).toBe(additional.body.id);
+    expect((await owner.get(gallery)).body.map((item: { id: string }) => item.id)).toEqual([initial.body.id, additional.body.id]);
+    const idKey = target === 'thought' ? { thoughtRecordId: record.id } : { tensionEpisodeId: record.id };
+    await prisma.recordAttachment.createMany({ data: Array.from({ length: 8 }, () => ({ ...idKey, image })) });
+    expect((await owner.post(gallery + '/').type('image/png').send(image)).status).toBe(409);
+    expect((await owner.delete(gallery + '/' + additional.body.id)).status).toBe(204);
+    expect(await prisma.recordAttachment.count()).toBe(9);
+    expect((await owner.get(gallery + '/' + initial.body.id + '/image')).status).toBe(200);
+    expect((await owner.get(gallery + '/' + additional.body.id + '/image')).status).toBe(404);
+  });
+
+  it('protege todos os IDs por vínculo, área, dono e registro', async () => {
+    const { patient, owner, url } = await scenario(target);
+    const gallery = url + 's';
+    const first = await owner.post(gallery).type('image/png').set('X-Attachment-Sensitive', 'true')
+      .set('X-Attachment-Caption', 'Legenda fictícia').send(await photo());
+    const other = await login((await createConfirmedUser({ email: 'outra@faisca.test', privacyVersion: version })).email);
+    const professional = await createConfirmedUser({ email: 'profissional@faisca.test', patient: false, therapist: true, privacyVersion: version });
+    const reader = await login(professional.email);
+    const base: SharedArea = target === 'thought' ? 'THOUGHT_RECORDS' : 'TENSION_EPISODES';
+    const extra: SharedArea = target === 'thought' ? 'THOUGHT_ATTACHMENTS' : 'TENSION_ATTACHMENTS';
+    const link = await createTestLink({ patientId: patient.id, therapistId: professional.id, sharedAreas: [base, extra] });
+    const remote = `/therapist/patients/${patient.id}${gallery}`;
+    const itemPath = '/' + first.body.id;
+    expect((await reader.get(remote)).body).toHaveLength(1);
+    expect((await reader.get(remote)).body[0].caption).toBe('');
+    expect((await reader.get(remote + itemPath + '/caption')).body.caption).toBe('Legenda fictícia');
+    expect((await reader.get(remote + itemPath + '/image')).status).toBe(200);
+    expect((await reader.delete(remote + itemPath)).status).toBe(403);
+    expect((await reader.post(remote).type('image/png').send(await photo())).status).toBe(403);
+    expect((await other.get(gallery + itemPath + '/image')).status).toBe(404);
+    expect((await other.delete(gallery + itemPath)).status).toBe(404);
+    await prisma.therapistLink.update({ where: { id: link.id }, data: { sharedAreas: [base] } });
+    expect((await reader.get(remote)).status).toBe(403);
+    expect((await reader.get(remote + itemPath + '/image')).status).toBe(403);
+    expect((await reader.get(remote + itemPath + '/caption')).status).toBe(403);
+  });
+});
+
+it('enfileira múltiplos GIFs do mesmo registro e libera a vaga se o envio falhar', async () => {
+  const { owner, url } = await scenario('thought');
+  const gallery = url + 's';
+  const data = await gif();
+  const first = await owner.post(gallery).type('image/gif').send(data);
+  expect(first.status).toBe(202);
+  storage.put.mockRejectedValueOnce(new Error('Falha fictícia'));
+  expect((await owner.post(gallery).type('image/gif').send(data)).status).toBe(503);
+  expect((await owner.get(gallery)).body).toHaveLength(1);
+  expect((await owner.post(gallery).type('image/gif').send(data)).status).toBe(202);
+  expect((await owner.get(gallery)).body).toHaveLength(2);
+  const worker = createActionVideoWorker(prisma, storage, vi.fn(async () => undefined));
+  while (await worker.runOnce()) { /* Drena os trabalhos e a limpeza dos órfãos. */ }
+  expect((await owner.get(gallery)).body.map((item: { state: string }) => item.state)).toEqual(['READY', 'READY']);
 });
