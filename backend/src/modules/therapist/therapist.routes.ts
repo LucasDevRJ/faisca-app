@@ -62,6 +62,7 @@ export function createTherapistRoutes(
   aiSynthesisEnabled = false,
   aiJourneyEnabled = false,
   recordAttachmentStorage?: ActionVideoProcessingStore,
+  activityAttachmentStorage?: ActionVideoProcessingStore,
 ) {
   const activities = createActivitiesService();
   const thoughtRecords = createThoughtRecordsService();
@@ -89,7 +90,7 @@ export function createTherapistRoutes(
   // router.use com o prefixo pega também caminhos que não existem: um POST em qualquer
   // lugar embaixo dele é 403, e não 404.
   router.use(PREFIX, onlyReads, requireAuth, requireTherapist, requireActiveLink);
-  if (recordAttachmentStorage) router.use(createRecordAttachmentRoutes(recordAttachmentStorage, true));
+  if (recordAttachmentStorage || activityAttachmentStorage) router.use(createRecordAttachmentRoutes(recordAttachmentStorage, true, activityAttachmentStorage));
 
   // Cada área pede, além do vínculo, que o paciente a tenha liberado para esta profissional (DEC-097).
   // O resumo e a foto não: são o nome, o e-mail e a foto, e a agenda do resumo some sem a área.
@@ -147,7 +148,25 @@ export function createTherapistRoutes(
     `${PREFIX}/activities/:activityId/photos/:photoId`,
     requireSharedArea('ACTIVITIES', 'ACTIVITY_PHOTOS'),
     requirePrivacy('activityPhotos'),
+    requirePatientPrivacy('activityPhotos'),
     createActivitiesController(activities).therapistPhoto,
+  );
+  router.get(
+    `${PREFIX}/activities/:activityId/photos`,
+    requireSharedArea('ACTIVITIES', 'ACTIVITY_PHOTOS'),
+    requirePrivacy('activityPhotos'),
+    requirePatientPrivacy('activityPhotos'),
+    requirePrivacy('activityAttachmentMetadata'),
+    createActivitiesController(activities).listTherapistPhotos,
+  );
+  router.get(
+    `${PREFIX}/activities/:activityId/photos/:photoId/caption`,
+    requireSharedArea('ACTIVITIES', 'ACTIVITY_PHOTOS'),
+    requirePrivacy('activityPhotos'),
+    requirePatientPrivacy('activityPhotos'),
+    requirePrivacy('activityAttachmentMetadata'),
+    requirePatientPrivacy('activityAttachmentMetadata'),
+    createActivitiesController(activities).therapistPhotoCaption,
   );
   if (activityVideos) {
     const video = createActionVideosController(activityVideos, 'activityId');
@@ -158,6 +177,9 @@ export function createTherapistRoutes(
     ];
     router.get(`${PREFIX}/activities/:activityId/video`, ...access, video.professionalStatus);
     router.get(`${PREFIX}/activities/:activityId/video/play`, ...access, video.professionalPlayback);
+    const onlyVideo = createActionVideosController(activityVideos, 'activityId', true);
+    router.get(`${PREFIX}/activities/:activityId/video-only`, ...access, onlyVideo.professionalStatus);
+    router.get(`${PREFIX}/activities/:activityId/video-only/play`, ...access, onlyVideo.professionalPlayback);
   }
   // "Sobre mim" do paciente (DEC-081): também pede o aceite da versão do aviso que o cita.
   router.get(`${PREFIX}/about-me`, requireSharedArea('ABOUT_ME'), requirePrivacy('aboutMe'), controller.aboutMe);

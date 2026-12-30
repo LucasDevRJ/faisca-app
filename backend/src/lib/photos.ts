@@ -46,12 +46,22 @@ type Client = Prisma.TransactionClient | typeof prisma;
 
 // Quantas fotos a conta guarda, somando a Ação e as atividades.
 export async function countAccountPhotos(client: Client, userId: string): Promise<number> {
-  const [actions, activities, attachments] = await Promise.all([
+  const [actions, activities, attachments, legacyGifs] = await Promise.all([
     client.actionPhoto.count({ where: { action: { userId } } }),
     client.activityPhoto.count({ where: { activity: { userId } } }),
-    client.recordAttachment.count({ where: { OR: [{ thoughtRecord: { userId } }, { tensionEpisode: { userId } }] } }),
+    client.recordAttachment.count({ where: { OR: [{ thoughtRecord: { userId } }, { tensionEpisode: { userId } }, { activity: { userId } }] } }),
+    client.actionVideo.count({ where: { activity: { userId }, isGif: true } }),
   ]);
-  return actions + activities + attachments;
+  return actions + activities + attachments + legacyGifs;
+}
+
+export async function countActivityAttachments(client: Client, activityId: string) {
+  const [photos, attachments, legacyGifs] = await Promise.all([
+    client.activityPhoto.count({ where: { activityId } }),
+    client.recordAttachment.count({ where: { activityId } }),
+    client.actionVideo.count({ where: { activityId, isGif: true } }),
+  ]);
+  return photos + attachments + legacyGifs;
 }
 
 export function accountPhotoLimit() {

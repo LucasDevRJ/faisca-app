@@ -63,7 +63,7 @@ type ThoughtRecordFormProps = {
   cancelTo: string;
   onSubmit: (
     input: ThoughtRecordInput,
-    attachment: AttachmentDraft | null,
+    attachment: AttachmentDraft[],
     syncLinks: (recordId: string) => Promise<SyncRecordLinksResult>,
   ) => void;
 };
@@ -84,7 +84,7 @@ export function ThoughtRecordForm({
 }: ThoughtRecordFormProps) {
   const { oneThingAtATime, directLanguage } = useAccessibility();
   const [step, setStep] = useState(0);
-  const [attachment, setAttachment] = useState<AttachmentDraft | null>(null);
+  const [attachment, setAttachment] = useState<AttachmentDraft[]>([]);
   const [date, setDate] = useState(initial?.situationDate ?? initialDate);
   const [texts, setTexts] = useState<Record<TextKey, string>>({
     situation: initial?.situation ?? '',
@@ -123,7 +123,7 @@ export function ThoughtRecordForm({
     alternative.text,
     alternative.feelNow,
     relatedLinks.changed,
-    attachment && [attachment.file.name, attachment.file.size, attachment.file.lastModified, attachment.caption],
+    attachment.map(({ file, caption, sensitive, sensitiveReason }) => [file.name, file.size, file.lastModified, caption, sensitive, sensitiveReason]),
   ]);
 
   function toggleEmotion(emotion: Emotion, on: boolean) {

@@ -4461,6 +4461,28 @@ ela. A frase é igual em toda cópia para avisar que esse limite existe sem reve
   terceiros que exigem tratamento específico continuam disponíveis por pedido à equipe, conforme
   o aviso de privacidade.
 
+## DEC-203 — Galeria de imagens e GIFs nos registros (#569) (28/12/2026)
+
+- **Decisão:** ampliar o limite de Pensamentos e Tensão (DEC-192) para dez anexos por registro e
+  reunir as fotos e GIFs das Atividades (DEC-103 e DEC-143) sob o mesmo limite de dez, com um vídeo
+  MP4 ou MOV à parte. O limite compartilhado por conta continua sendo 300, inclusive reservas.
+  O arquivo é enviado individualmente. Até dez GIFs de um mesmo registro podem aguardar conversão.
+  O aviso sensível (DEC-197) continua desligado por padrão e é específico de cada anexo; nas
+  Atividades também há legenda e motivo opcionais. A ampliação e revelação são escolhas locais,
+  sem autoplay. Os prazos e permissões por tipo continuam os das respectivas áreas.
+  O schema remove a unicidade das relações de Pensamentos/Tensão e permite GIFs associados à
+  Atividade. Fotos antigas continuam na tabela de fotos. GIFs legados conservam o ID e o arquivo
+  original convertido; ao liberar o espaço para um vídeo novo, o trabalho já terminado recebe
+  a associação à galeria dentro da transação. Se houver mais de dez arquivos legados, todos são
+  preservados e novas inclusões aguardam a liberação de uma vaga.
+  As rotas plurais usam identificadores de anexo; as singulares permanecem para clientes antigos.
+  O novo aceite de metadados de Atividade usa as variantes 2026-12.40 a 2026-12.55 e preserva as
+  áreas realmente aceitas nas versões anteriores. A cópia de dados (DEC-202) inclui todos os anexos.
+- **Motivo:** permitir que uma situação seja documentada com vários arquivos e que cada pessoa
+  escolha quais conteúdos prefere revelar, preservando os dados e as autorizações existentes.
+- **Limite conhecido:** GIFs legados podem aparecer sem miniatura; continuam disponíveis no
+  reprodutor manual. Os limites de formato, tamanho, duração e armazenamento continuam vigentes.
+
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
   do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, o dos registros de sessão, DEC-201,

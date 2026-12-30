@@ -142,25 +142,24 @@ Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatr
   destacadas" no cartão do topo e o "Marcar todos" das destacadas. Novidade só para o paciente
   (`2026-11-destacar-atividade`).
 
-### Fotos (DEC-103, #197)
-- Até **10 fotos** por atividade, todas opcionais, com o mesmo tratamento das fotos da Ação: sem os
+### Galeria de imagens e GIFs (DEC-103, DEC-203, #197, #331, #569)
+- Até **10 imagens e GIFs juntos** por atividade, todos opcionais, com o mesmo tratamento das fotos da Ação: sem os
   metadados da câmera (como a localização), a grande cabendo em 2560 px e uma miniatura quadrada.
 - **Quando:** com a atividade aberta (planejada ou pendente), a qualquer hora; na **concluída**, até a
   **próxima consulta** depois da conclusão (sem consulta marcada, sem prazo), como na Ação. A
   **não realizada** não recebe fotos, mas as que já tinha saem a qualquer hora. Pôr ou tirar foto não muda nenhum campo da atividade:
   a concluída continua imutável (409 ao editar ou excluir).
-- O teto de **300 fotos por conta** soma as fotos da Ação e das atividades (DEC-074).
+- O teto de **300 fotos e anexos por conta** soma as fotos da Ação, as mídias das atividades e os anexos
+  de Pensamentos e Tensão (DEC-074, DEC-203).
 - A profissional vê as fotos só com **Atividades** e **fotos das atividades** liberadas e com o aceite
   da versão do aviso que as cita; o paciente também precisa desse aceite para usá-las.
-- **Na tela (DEC-104):** no cartão da atividade, como na Ação: miniaturas, a foto grande numa janela
-  ("Foto 1 de 3", Anterior e Próxima), "Adicionar fotos" (várias de uma vez, uma por vez no envio) e
-  "Remover foto" com confirmação. O cartão diz o prazo da concluída, quantas cabem e que as fotos
-  aparecem só para quem o paciente liberar. Na não realizada com fotos, um aviso de que ela não recebe
-  fotos novas e que dá para tirar as que estão lá. A profissional vê sem botões de mudança. Sem o
-  aceite, "Adicionar fotos" (ou "Ver as fotos") abre o pedido de aceite numa janela.
+- No cartão, seleção de vários arquivos de uma vez, enviados individualmente, miniaturas ampliáveis
+  e remoção com confirmação por anexo. Legenda e aviso de conteúdo sensível com motivo são opcionais.
+  Sem o novo aceite, a exibição e os controles legados de fotos e vídeos continuam disponíveis.
+  As permissões de fotos e GIFs continuam separadas. A profissional só lê os anexos liberados.
 
-### Vídeo ou GIF (DEC-143, #331)
-- Um anexo opcional por atividade. Aceita MP4, MOV ou GIF de até 60 segundos e 100 MB. O vídeo
+### Vídeo e GIF (DEC-143, DEC-203, #331)
+- Um vídeo opcional por atividade, separado da galeria. Aceita MP4, MOV ou GIF de até 60 segundos e 100 MB (GIFs na galeria). O vídeo
   mantém o áudio por padrão e permite desligá-lo. O GIF vira um MP4 sem som, com reprodução
   manual. A versão final deixa de incluir metadados do arquivo de origem.
 - O envio e a remoção seguem as regras das fotos da atividade. A não realizada permite remover o
@@ -289,18 +288,19 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   de vocalizar ao longo da semana, com os dias de consulta marcados.
 - Usar os episódios exige ter aceitado uma versão do aviso de privacidade que os cite.
 
-## Imagens e GIFs de Pensamentos e Tensão (#513, DEC-192, DEC-197)
+## Imagens e GIFs de Pensamentos e Tensão (#513, #569, DEC-192, DEC-197, DEC-203)
 
-- Um anexo opcional por registro, independente dos links: JPEG, PNG, WebP ou GIF, até 20 MB,
+- Até 10 anexos opcionais por registro, independentes dos links: JPEG, PNG, WebP ou GIF, até 20 MB por arquivo,
   com legenda opcional de até 120 caracteres. O GIF tem até 60 segundos, sem som.
-- Seleção no formulário junto da situação; ao salvar, primeiro cria ou atualiza o registro. Se o
-  anexo falhar, conserva o registro e permite nova tentativa no cartão enquanto estiver no prazo.
+- Seleção múltipla no formulário junto da situação; ao salvar, primeiro cria ou atualiza o registro,
+  depois envia os arquivos um por vez. Se um anexo falhar, conserva o registro e os anexos recebidos
+  e permite nova tentativa no cartão enquanto estiver no prazo.
   Não copia anexos ao repetir um registro.
 - A imagem é regravada em WebP sem metadados e com até 2560 px; o GIF ganha primeira imagem
   estática e MP4 privado, convertido pela fila existente. Por padrão, a imagem (ou a primeira imagem
   estática do GIF) aparece diretamente no cartão (`loading="lazy"`); a reprodução do GIF continua
   manual (botão **Abrir reprodutor do GIF**) e imagem estática com movimentos desligados.
-- **Aviso de conteúdo sensível** (DEC-197, mesmo desenho da DEC-181): opcional e desligado por
+- **Aviso de conteúdo sensível** (DEC-197, mesmo desenho da DEC-181): individual, opcional e desligado por
   padrão. Ao anexar, a pessoa pode marcar **Pôr aviso de conteúdo sensível** e informar um **motivo**
   opcional de até 100 caracteres (com as mesmas sugestões tocáveis dos links). Com o aviso ligado,
   a imagem/GIF e a legenda ficam escondidos (sem carregar `/image` nem `/play`) atrás do cartão de
@@ -309,7 +309,8 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   da profissional. Motivo sem aviso ou acima de 100 caracteres retorna **400**.
 - Inclusão e remoção apenas pelo dono no dia da criação (São Paulo), rechecado na transação.
   Uma reserva de GIF que falhou pode ser descartada mesmo depois do prazo. Limite compartilhado de
-  300 fotos e anexos por conta; uma reserva de GIF ou vídeo em andamento.
+  300 fotos e anexos por conta. Até dez GIFs do mesmo registro podem aguardar na fila; um vídeo
+  ou um lote de outro registro em andamento impede uma nova reserva de GIF.
 - A profissional só lê com vínculo ativo, área base e caixa específica liberadas e ambos os
   aceites válidos. Anexos inacessíveis não aparecem nos resultados, contagens ou respostas da IA.
   As permissões novas começam desligadas. A API usa rotas próprias de status, imagem e reprodução
@@ -417,7 +418,7 @@ Ações que a pessoa escolhe fazer no ciclo, de três tipos, independentes das a
   mostrada de forma neutra, sem placar.
 - Usar a Ação exige ter aceitado uma versão do aviso de privacidade que a cite.
 - **Fotos** (DEC-064): na ação avaliada, até 10 fotos opcionais, que aparecem para a psicóloga.
-  Cada conta guarda até 300 fotos no total, somando todas as ações (DEC-074).
+  Cada conta guarda até 300 fotos e anexos no total, somando Ação, Atividades, Pensamentos e Tensão (DEC-074, DEC-203).
   Dá para adicionar e remover até a hora da próxima consulta depois da avaliação (sem consulta
   marcada, sem prazo). As fotos pedem o aceite da versão do aviso que as cita. No cartão, as fotos
   aparecem como miniaturas e abrem maiores ao tocar, com anterior e próxima (DEC-065); a terapeuta

@@ -45,6 +45,7 @@ test('aceite por área, registro da paciente e leitura só pela terapeuta vincul
     aboutMe: false,
     plans: false,
     activityPhotos: false,
+    activityAttachmentMetadata: false,
     tasks: false,
     sleepMood: false,
     medication: false,

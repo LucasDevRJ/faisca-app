@@ -6,9 +6,9 @@ export const MAX_ACTION_VIDEO_BYTES = 100 * 1024 * 1024;
 
 export type ActionVideoStatus = { state: 'UPLOADING' | 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED'; keepAudio?: boolean };
 
-export function actionVideoPath(actionId: string, patientId?: string, activity = false) {
+export function actionVideoPath(actionId: string, patientId?: string, activity = false, videoOnly = false) {
   const prefix = patientId ? `/therapist/patients/${patientId}` : '';
-  return `${prefix}/${activity ? 'activities' : 'actions'}/${actionId}/video`;
+  return `${prefix}/${activity ? 'activities' : 'actions'}/${actionId}/${videoOnly ? 'video-only' : 'video'}`;
 }
 
 export async function fetchActionVideo(path: string, signal?: AbortSignal) {
