@@ -124,7 +124,7 @@ export async function renderNotesPdf(document: NotesPdf, generatedAt = new Date(
   if (forPatient) {
     ensureSpace(140);
     line();
-    text('Esta cópia traz os registros finalizados do prontuário. Registros documentais de uso restrito da psicóloga, rascunhos e registros anulados não fazem parte dela.', 'Body', 9, MUTED);
+    text('Esta cópia traz os registros finalizados do prontuário no período indicado. Os corrigidos aparecem com o texto atual. Registros documentais de uso restrito da psicóloga, rascunhos e registros anulados não fazem parte dela.', 'Body', 9, MUTED);
   }
   pdf.noteUnsupported();
   if (forPatient) {

@@ -48,11 +48,11 @@ const notesSections: NoticeSection[] = [
   },
   {
     heading: 'PDF dos registros',
-    text: 'Você pode baixar os registros de uma ficha em PDF, completos ou na cópia para o paciente. O Faísca pede a senha de novo, não guarda o arquivo e avisa você por e-mail, sem o nome do paciente. Depois de baixado, o arquivo fica sob a sua responsabilidade.',
+    text: 'Você pode baixar os registros de uma ficha em PDF, completos ou na cópia para o paciente. O Faísca pede a senha de novo, não guarda o arquivo e avisa você por e-mail, até 5 vezes em 24 horas, sem o nome do paciente. Depois de baixado, o arquivo fica sob a sua responsabilidade.',
   },
   {
     heading: 'Se a área fechar para a sua conta',
-    text: 'Você continua podendo ler e baixar os registros de sessão que escreveu, com a mesma senha e a verificação em duas etapas. Só não dá para criar nem corrigir registros.',
+    text: 'Você continua podendo ler e baixar os registros de sessão que escreveu, com a mesma senha e a verificação em duas etapas. Só não dá para escrever nem mudar registros. Se o convite para o Consultório terminar, as fichas, a agenda e o financeiro também fecham.',
   },
 ];
 

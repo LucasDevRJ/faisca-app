@@ -4483,6 +4483,26 @@ ela. A frase é igual em toda cópia para avisar que esse limite existe sem reve
 - **Limite conhecido:** GIFs legados podem aparecer sem miniatura; continuam disponíveis no
   reprodutor manual. Os limites de formato, tamanho, duração e armazenamento continuam vigentes.
 
+## DEC-204 — Ajustes no PDF dos registros de sessão (#435) (28/12/2026)
+
+**Decisão.** Três ajustes na DEC-201, antes de a área abrir. O resto dela continua valendo.
+- **No máximo 5 e-mails por conta em 24 horas** avisando de um PDF baixado. Do sexto em diante, o PDF sai sem o
+  aviso. É o mesmo teto do aviso de login (DEC-091), com um contador próprio: um não gasta o do outro.
+- **Frase da cópia para o paciente:** passa a dizer que ela é do período indicado e que os registros corrigidos
+  aparecem com o texto atual. Continua igual em toda cópia.
+- **Aviso do Consultório:** a seção "Se a área fechar para a sua conta" passa a dizer que, sem o convite, as
+  fichas, a agenda e o financeiro também fecham. A seção "PDF dos registros" cita o limite de e-mails. A versão continua `2026-12.21`, pelo mesmo motivo da DEC-196.
+
+**Motivo.** Cada PDF gastava um e-mail da cota de envio, que também atende a confirmação de conta e o "esqueci
+minha senha". A frase antiga não dizia que a cópia pode ser só de um período nem que não traz as versões
+anteriores. O aviso não dizia o que fecha junto com o convite.
+
+**Limite conhecido.**
+- Quem baixa mais de 5 PDFs em 24 horas não é avisada dos seguintes, nem se outra pessoa os baixar. Os 5
+  primeiros já avisam.
+- O contador fica na memória da API (DEC-025): recomeça quando ela reinicia. Um envio que falha também conta.
+- A frase da cópia continua na lista da revisão jurídica (DEC-170).
+
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
   do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, o dos registros de sessão, DEC-201,
