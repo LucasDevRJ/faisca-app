@@ -52,7 +52,7 @@ type TensionEpisodeFormProps = {
   cancelTo: string;
   onSubmit: (
     input: TensionEpisodeInput,
-    attachment: AttachmentDraft | null,
+    attachment: AttachmentDraft[],
     syncLinks: (recordId: string) => Promise<SyncRecordLinksResult>,
   ) => void;
 };
@@ -73,7 +73,7 @@ export function TensionEpisodeForm({
 }: TensionEpisodeFormProps) {
   const { oneThingAtATime } = useAccessibility();
   const [step, setStep] = useState(0);
-  const [attachment, setAttachment] = useState<AttachmentDraft | null>(null);
+  const [attachment, setAttachment] = useState<AttachmentDraft[]>([]);
   const [date, setDate] = useState(initial?.episodeDate ?? initialDate);
   const relatedLinks = useRecordLinkDraft({ type: 'TENSION_EPISODE', id: sourceId, date });
   const [time, setTime] = useState(initial?.episodeTime ?? '');
@@ -97,7 +97,7 @@ export function TensionEpisodeForm({
     vocalizeUrge: initial?.vocalizeUrge ?? null,
   });
   const [errors, setErrors] = useState<Errors>({});
-  useUnsavedChanges([date, time, texts, filledLinkDrafts(linkDrafts), scores.tensionLevel, scores.vocalizeUrge, relatedLinks.changed, attachment && [attachment.file.name, attachment.file.size, attachment.file.lastModified, attachment.caption]]);
+  useUnsavedChanges([date, time, texts, filledLinkDrafts(linkDrafts), scores.tensionLevel, scores.vocalizeUrge, relatedLinks.changed, attachment.map(({ file, caption, sensitive, sensitiveReason }) => [file.name, file.size, file.lastModified, caption, sensitive, sensitiveReason])]);
 
   function validate(): Errors {
     const next: Errors = {};

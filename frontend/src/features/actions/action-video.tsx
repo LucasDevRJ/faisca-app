@@ -12,13 +12,13 @@ import {
 } from './action-video-api';
 
 export function ActionVideo({
-  actionId, patientId, canChange, canRemove = canChange, activity = false,
-}: { actionId: string; patientId?: string; canChange: boolean; canRemove?: boolean; activity?: boolean }) {
+  actionId, patientId, canChange, canRemove = canChange, activity = false, videoOnly = false,
+}: { actionId: string; patientId?: string; canChange: boolean; canRemove?: boolean; activity?: boolean; videoOnly?: boolean }) {
   const { data: user } = useSession();
   const area = activity ? 'activityVideos' : 'actionVideos';
   const allowed = user?.privacyAreas[area] === true;
-  const path = actionVideoPath(actionId, patientId, activity);
-  const attachment = activity ? 'vídeo ou GIF' : 'vídeo';
+  const path = actionVideoPath(actionId, patientId, activity, videoOnly);
+  const attachment = activity && !videoOnly ? 'vídeo ou GIF' : 'vídeo';
   const record = activity ? 'atividade' : 'Ação';
   const queryClient = useQueryClient();
   const queryKey = ['actionVideo', user?.id, path] as const;
@@ -46,7 +46,7 @@ export function ActionVideo({
     <div className="flex min-w-0 flex-col gap-2">
       {video?.state === 'READY' && (
         <>
-          <video controls preload="none" playsInline aria-label={activity ? 'Vídeo ou GIF da atividade' : 'Vídeo da Ação'}
+          <video controls preload="none" playsInline aria-label={activity ? videoOnly ? 'Vídeo da atividade' : 'Vídeo ou GIF da atividade' : 'Vídeo da Ação'}
             onError={() => setPlaybackError(true)} onPlaying={() => setPlaybackError(false)}
             className="aspect-video w-full rounded-md bg-bg object-contain" src={`/api${path}/play`} />
           {playbackError && <Alert tone="attention">Não foi possível reproduzir o vídeo. Atualize a tela para tentar de novo.</Alert>}
@@ -68,7 +68,7 @@ export function ActionVideo({
       {dialog === 'upload' && (
         <Dialog title={`Adicionar ${attachment} à ${record}`} onClose={() => setDialog(null)}>
           {allowed
-            ? <UploadVideoForm path={path} activity={activity} onClose={() => setDialog(null)} onUploaded={() => { void invalidate(); setDialog(null); }} />
+            ? <UploadVideoForm path={path} activity={activity && !videoOnly} onClose={() => setDialog(null)} onUploaded={() => { void invalidate(); setDialog(null); }} />
             : <PrivacyConsentGate area={area} onCancel={() => setDialog(null)} />}
         </Dialog>
       )}

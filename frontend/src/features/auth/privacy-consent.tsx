@@ -34,6 +34,7 @@ const AREA_NAME: Record<PrivacyArea, string> = {
   aiJourney: 'a Minha jornada com IA',
   aiJourneyShare: 'o compartilhamento da Minha jornada com IA',
   recordAttachments: 'as imagens e GIFs de Pensamentos e Tensão',
+  activityAttachmentMetadata: 'as legendas e avisos dos anexos das atividades',
 };
 
 // O mesmo aceite (DEC-039, DEC-042), com o texto de quem o faz e da área bloqueada: o paciente
@@ -180,6 +181,16 @@ const CONSENT_TEXT: Record<PrivacyArea, { patient: ConsentCopy; therapist: Conse
     therapist: {
       intro: 'Para ver as imagens e GIFs que seus pacientes liberarem, leia o que mudou e confirme.',
       scope: 'inclusive com o acesso aos anexos e legendas que meus pacientes liberarem.',
+    },
+  },
+  activityAttachmentMetadata: {
+    patient: {
+      intro: 'Para usar as opções individuais dos anexos das atividades, leia o que mudou e confirme.',
+      scope: 'inclusive com o armazenamento das legendas e avisos opcionais dos anexos das minhas atividades como dados de saúde.',
+    },
+    therapist: {
+      intro: 'Para ver as legendas e avisos dos anexos liberados pelos seus pacientes, leia o que mudou e confirme.',
+      scope: 'inclusive com o acesso às legendas e avisos dos anexos de atividades que meus pacientes liberarem.',
     },
   },
   activityVideos: {

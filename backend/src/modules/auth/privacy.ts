@@ -175,18 +175,13 @@ type GalleryBase = keyof typeof GALLERY_VERSIONS;
 function galleryBase(version: string | null): GalleryBase | undefined {
   return (Object.keys(GALLERY_VERSIONS) as GalleryBase[]).find((base) => GALLERY_VERSIONS[base] === version);
 }
-// DEC-056: a API conhece e aceita o aviso novo antes de as telas entrarem no ar.
-// Enquanto a interface antiga estiver publicada, o aviso vigente continua sendo o dela.
-export const GALLERY_PRIVACY_VERSION: PrivacyVersion = GALLERY_VERSIONS[ATTACHMENT_PRIVACY_VERSION as GalleryBase];
-export const PRIVACY_VERSION: PrivacyVersion = ATTACHMENT_PRIVACY_VERSION;
+export const PRIVACY_VERSION: PrivacyVersion = GALLERY_VERSIONS[ATTACHMENT_PRIVACY_VERSION as GalleryBase];
 
 // Em dia = posição igual ou depois da atual e todas as áreas da atual cobertas. A segunda parte vale
 // para as variações da síntese (DEC-158): a 2026-12.1 vem depois da 12.4 na lista, mas não cobre os
 // vídeos; com a síntese desligada e os vídeos ligados, a faixa precisa pedir o aceite da 12.4.
 export function privacyUpToDate(acceptedVersion: string | null): boolean {
-  if (PRIVACY_VERSIONS.indexOf(acceptedVersion as PrivacyVersion) < PRIVACY_VERSIONS.indexOf(PRIVACY_VERSION)) {
-    return false;
-  }
+  if (!galleryBase(acceptedVersion)) return false;
   return (Object.keys(PRIVACY_AREAS) as PrivacyArea[]).every(
     (area) => !coversArea(PRIVACY_VERSION, area) || coversArea(acceptedVersion, area),
   );
@@ -211,7 +206,6 @@ export function versionToRecord(shownVersion: string | undefined, current: strin
     shown === '2026-11.12' ||
     shown === '2026-11.13' ||
     shown === PRIVACY_VERSION ||
-    shown === GALLERY_PRIVACY_VERSION ||
     shown === ATTACHMENT_PRIVACY_VERSION ||
     shown === PREVIOUS_PRIVACY_VERSION ||
     shown === BASE_PRIVACY_VERSION ||
@@ -367,7 +361,7 @@ export function coversArea(acceptedVersion: string | null, area: PrivacyArea): b
 export function privacyAreas(
   acceptedVersion: string | null,
 ): Record<
-  Exclude<PrivacyArea, 'actionVideos' | 'activityVideos' | 'aiSynthesis' | 'aiJourney' | 'aiJourneyShare' | 'recordAttachments' | 'activityAttachmentMetadata'>,
+  Exclude<PrivacyArea, 'actionVideos' | 'activityVideos' | 'aiSynthesis' | 'aiJourney' | 'aiJourneyShare' | 'recordAttachments'>,
   boolean
 > & {
   actionVideos?: boolean;
@@ -376,7 +370,6 @@ export function privacyAreas(
   aiJourney?: boolean;
   aiJourneyShare?: boolean;
   recordAttachments?: boolean;
-  activityAttachmentMetadata?: boolean;
 } {
   return {
     thoughtRecords: coversArea(acceptedVersion, 'thoughtRecords'),
@@ -388,8 +381,7 @@ export function privacyAreas(
     aboutMe: coversArea(acceptedVersion, 'aboutMe'),
     plans: coversArea(acceptedVersion, 'plans'),
     activityPhotos: coversArea(acceptedVersion, 'activityPhotos'),
-    // A interface anterior não conhece a área. Só a inclua se a pessoa já aceitou o texto novo.
-    ...(coversArea(acceptedVersion, 'activityAttachmentMetadata') && { activityAttachmentMetadata: true }),
+    activityAttachmentMetadata: coversArea(acceptedVersion, 'activityAttachmentMetadata'),
     ...(env.ACTIVITY_VIDEOS_ENABLED === 'true' && { activityVideos: coversArea(acceptedVersion, 'activityVideos') }),
     tasks: coversArea(acceptedVersion, 'tasks'),
     sleepMood: coversArea(acceptedVersion, 'sleepMood'),
