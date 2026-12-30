@@ -79,7 +79,7 @@ Na prática clínica tradicional:
   - Planejar atividades para os dias da semana/ciclo (`PLANEJADA`), registrar quanta **vontade antes** tem de fazer de 0 a 10 (`PENDENTE`) e, a partir do dia da atividade, contar como foi (`CONCLUIDA`) dando notas de 0 a 10 para **prazer** e **sensação de realização**, além de uma observação opcional (até 5.000 caracteres).
   - Se não conseguiu fazer, marca **"Não aconteceu"** (`NAO_REALIZADA`) com o diálogo acolhedor *"Tudo bem, quer contar o que aconteceu?"* e observação opcional.
   - Também permite criar registro retroativo de algo já feito.
-  - **Fotos das atividades:** o paciente pode adicionar **até 10 fotos** a uma atividade, como lembrança do que fez: enquanto ela está planejada ou pendente e, depois de concluída, até a próxima consulta. Numa atividade que não aconteceu, dá para tirar as fotos que já estavam lá. Elas aparecem só para a profissional a quem o paciente liberar.
+  - **Galeria de anexos das atividades (#331, #569):** o paciente pode adicionar **até 10 imagens e GIFs juntos** a uma atividade, como lembrança do que fez, e um vídeo curto MP4 ou MOV em separado. Os GIFs e vídeos têm até 60 segundos e 100 MB. Enquanto a atividade está planejada ou pendente, pode incluir arquivos a qualquer hora e, depois de concluída, até a próxima consulta. Numa atividade que não aconteceu, dá para tirar os anexos que já estavam lá. A galeria permite ampliar as imagens, incluir legendas e marcar individualmente um **aviso de conteúdo sensível** opcional, com motivo opcional. GIFs e vídeos tocam sob demanda. A profissional só vê os anexos liberados pelo paciente, conforme as permissões separadas de fotos e de vídeos/GIFs, o vínculo ativo e os aceites aplicáveis.
   - **Destacar para a profissional:** quando uma atividade tem algo importante, o paciente a destaca no cartão, em qualquer estado. A profissional já vê todas as atividades liberadas; a destacada também entra na lista do que ela tem para ler, com a etiqueta *"Ana destacou para você"* e o "Lido". O destaque não muda a atividade e pode ser tirado a qualquer momento.
   - **Retorno calmo ao salvar (#93, #300):** ao concluir uma atividade, avaliar uma Ação, guardar Pensamentos e Tensão, registrar "Não aconteceu" ou "Não deu desta vez", ou registrar diretamente em "Já fiz", o cartão assenta e um ✓ se desenha uma vez num círculo verde-sálvia. O leitor de tela ouve *"Registro guardado."*. O retorno reconhece o salvamento com serenidade, inclusive em dias difíceis, e só aparece após a gravação completa. Com **Menos movimento** ligado, o ✓ aparece pronto, sem animação.
   - **Pergunta antes de sair sem salvar:** nos registros, nos planos e nas janelas de Atividade, Sono e humor, Remédios, Tarefas e Consultas, e também no Consultório e no mural da profissional, tocar em Cancelar ou voltar com algo preenchido abre *"Sair sem salvar?"*, com *"Continuar preenchendo"* em destaque. Sem nada preenchido, sai direto.
@@ -93,13 +93,13 @@ Na prática clínica tradicional:
     - A pessoa pode escrever uma **explicação alternativa** (outro jeito de olhar para a situação) e reavaliar a intensidade de cada emoção (**"Como me sinto agora"**), vendo no cartão o antes e o depois (`8 → 4`) e a alternativa destacada num bloco suave cor pêssego.
     - Como na vida real muitas vezes só conseguimos pensar numa alternativa quando a emoção baixa, o Faísca permite **adicionar a explicação alternativa depois do dia do registro, uma única vez, até o horário da próxima consulta agendada**.
   - **Links do que aconteceu:** até **3 links** por registro (vídeo, post, notícia, música ou outro site), na ordem que a pessoa escolher, cada um com o tipo e um **aviso de conteúdo sensível** opcional, com motivo. Nada carrega sozinho: o vídeo só aparece com um toque, e outros sites abrem fora do app depois de uma confirmação. Com o aviso, o link fica escondido até alguém tocar em *"Ver mesmo assim"*, também na visão da profissional.
-  - **Imagens e GIFs (#513):** uma imagem JPEG, PNG, WebP ou GIF de até 20 MB por registro, com legenda opcional de até 120 caracteres. O paciente pode adicionar ou remover o arquivo no dia em que cria o registro. O GIF tem até 60 segundos, sem som, e só se move ao iniciar a reprodução. A imagem aparece no cartão por padrão, com opção de **aviso de conteúdo sensível** (e motivo opcional) para mantê-la escondida até o toque em **Ver mesmo assim**. O compartilhamento exige vínculo ativo, a área Pensamentos e sua permissão específica de imagens e GIFs liberadas, além dos aceites de privacidade das duas contas.
+  - **Imagens e GIFs (#513, #569):** até dez imagens JPEG, PNG, WebP ou GIF de até 20 MB cada por registro, com legenda opcional de até 120 caracteres por anexo. O paciente pode adicionar ou remover arquivos individualmente no dia em que cria o registro. O GIF tem até 60 segundos, sem som, e só se move ao iniciar a reprodução. As imagens podem ser ampliadas no cartão. O **aviso de conteúdo sensível** (com motivo opcional) começa desligado e pode ser ativado em cada anexo para mantê-lo escondido até o toque em **Ver mesmo assim**. O compartilhamento exige vínculo ativo, a área Pensamentos e sua permissão específica de imagens e GIFs liberadas, além dos aceites de privacidade das duas contas.
 
 - **Episódios de tensão:**
   - Para registrar momentos de tensão física/emocional ou tiques vocais/de ansiedade.
   - Campos: **dia**, **hora** (opcional, para quem não lembra a hora exata), **situação**, **tensão no corpo** (0 a 10), **vontade de vocalizar** (0 a 10 — falar, gritar ou se movimentar para expressar a ansiedade), **o que fez** e **o que aconteceu depois**.
   - Aceita os mesmos **links do que aconteceu** do Registro de Pensamentos (até 3, com tipo e aviso de conteúdo sensível).
-  - Aceita também **uma imagem ou GIF** com as mesmas condições de Pensamentos, com permissão específica de compartilhamento para Tensão.
+  - Aceita também **até dez imagens e GIFs** com as mesmas condições de Pensamentos, com permissão específica de compartilhamento para Tensão.
   - No fim da tela, um **gráfico de linha** mostra a evolução da tensão e da vontade de vocalizar ao longo do período, marcando os dias em que houve consulta.
 - **Ação (Prazer, Conexão e Realização):**
   - Ações intencionais que a pessoa escolhe fazer no ciclo, divididas em três categorias claras:
@@ -279,14 +279,6 @@ Na prática clínica tradicional:
 ---
 
 ## 5. Em breve — Roadmap (NUNCA divulgar como já existente)
-
-**Em desenvolvimento — Vídeos e GIFs nas Atividades (#331):** um anexo opcional por atividade,
-com acesso controlado pelas permissões de Atividades e de vídeo e GIF. O GIF toca sob demanda.
-
-**Em desenvolvimento — Galeria de anexos (#569, DEC-203):** até dez imagens e GIFs por Pensamento,
-Episódio de tensão ou Atividade. Nas Atividades, o vídeo tem espaço próprio. O paciente pode
-acrescentar legendas e avisos de conteúdo sensível individuais, ampliar cada imagem e remover
-anexos conforme o prazo da área. As permissões de compartilhamento seguem independentes.
 
 **Busca nos registros (#152):** paciente e profissional podem localizar registros por texto, período e
 filtros, expandir o conteúdo na busca ou ir ao registro original. Para a profissional, os resultados
