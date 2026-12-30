@@ -4478,6 +4478,8 @@ ela. A frase é igual em toda cópia para avisar que esse limite existe sem reve
   As rotas plurais usam identificadores de anexo; as singulares permanecem para clientes antigos.
   O novo aceite de metadados de Atividade usa as variantes 2026-12.40 a 2026-12.55 e preserva as
   áreas realmente aceitas nas versões anteriores. A cópia de dados (DEC-202) inclui todos os anexos.
+  A entrega segue a DEC-056: a API conhece as variantes novas e mantém o aviso vigente anterior
+  até a etapa das telas. O aceite novo já é reconhecido durante a troca da interface.
 - **Motivo:** permitir que uma situação seja documentada com vários arquivos e que cada pessoa
   escolha quais conteúdos prefere revelar, preservando os dados e as autorizações existentes.
 - **Limite conhecido:** GIFs legados podem aparecer sem miniatura; continuam disponíveis no
