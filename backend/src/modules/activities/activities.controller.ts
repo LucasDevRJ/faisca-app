@@ -1,6 +1,9 @@
 import type { Request, RequestHandler } from 'express';
 import { assertPhotoBody, sendPhoto } from '../../lib/photos.js';
 import { getAuthUser } from '../../middlewares/require-auth.js';
+import { parseAttachmentMetadata, parseAttachmentUploadId } from '../record-attachments/attachment-metadata.js';
+import { coversArea } from '../auth/privacy.js';
+import { AppError } from '../../errors/app-error.js';
 import {
   activityIdSchema,
   activityPhotoParamsSchema,
@@ -79,7 +82,27 @@ export function createActivitiesController(service: ActivitiesService) {
   const addPhoto: RequestHandler = async (req, res) => {
     const { userId, id } = owner(req);
     assertPhotoBody(req.body);
-    res.status(201).json(await service.addPhoto(userId, id, req.body));
+    const metadata = parseAttachmentMetadata(req);
+    if ((metadata.caption || metadata.sensitive) && !coversArea(getAuthUser(req).privacyVersion, 'activityAttachmentMetadata')) {
+      throw new AppError(403, 'PRIVACY_CONSENT_REQUIRED', 'Leia e aceite o aviso de privacidade para usar legendas e avisos nas fotos.');
+    }
+    res.status(201).json(await service.addPhoto(userId, id, req.body, metadata, parseAttachmentUploadId(req)));
+  };
+  const listPhotos: RequestHandler = async (req, res) => {
+    const { userId, id } = owner(req);
+    res.json(await service.listPhotos(userId, id));
+  };
+  const listTherapistPhotos: RequestHandler = async (req, res) => {
+    const { patientId, activityId } = therapistActivityPhotoParamsSchema.pick({ patientId: true, activityId: true }).parse(req.params);
+    res.json(await service.listPhotos(patientId, activityId, true));
+  };
+  const photoCaption: RequestHandler = async (req, res) => {
+    const { id, photoId } = activityPhotoParamsSchema.parse(req.params);
+    res.json(await service.photoCaption(getAuthUser(req).id, id, photoId));
+  };
+  const therapistPhotoCaption: RequestHandler = async (req, res) => {
+    const { patientId, activityId, photoId } = therapistActivityPhotoParamsSchema.parse(req.params);
+    res.json(await service.photoCaption(patientId, activityId, photoId));
   };
 
   const removePhoto: RequestHandler = async (req, res) => {
@@ -98,8 +121,9 @@ export function createActivitiesController(service: ActivitiesService) {
   const therapistPhoto: RequestHandler = async (req, res) => {
     const { patientId, activityId, photoId } = therapistActivityPhotoParamsSchema.parse(req.params);
     const { size } = photoSizeSchema.parse(req.query);
-    sendPhoto(res, await service.photoImage(patientId, activityId, photoId, size));
+    sendPhoto(res, await service.photoImage(patientId, activityId, photoId, size,
+      coversArea(getAuthUser(req).privacyVersion, 'activityAttachmentMetadata')));
   };
 
-  return { list, create, update, start, complete, notDone, readRequest, remove, addPhoto, removePhoto, photo, therapistPhoto };
+  return { list, create, update, start, complete, notDone, readRequest, remove, addPhoto, listPhotos, listTherapistPhotos, photoCaption, therapistPhotoCaption, removePhoto, photo, therapistPhoto };
 }

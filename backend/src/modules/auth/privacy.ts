@@ -85,6 +85,11 @@ export const PRIVACY_VERSIONS = [
   '2026-12.18',
   '2026-12.19',
   '2026-12.20', // União com o aceite anterior à partilha da jornada.
+  // Galeria das atividades e metadados opcionais sobre cada foto/GIF.
+  '2026-12.40', '2026-12.41', '2026-12.42', '2026-12.43',
+  '2026-12.44', '2026-12.45', '2026-12.46', '2026-12.47',
+  '2026-12.48', '2026-12.49', '2026-12.50', '2026-12.51',
+  '2026-12.52', '2026-12.53', '2026-12.54', '2026-12.55',
 ] as const;
 
 export type PrivacyVersion = (typeof PRIVACY_VERSIONS)[number];
@@ -155,9 +160,25 @@ type AttachmentBase = keyof typeof ATTACHMENT_VERSIONS;
 function attachmentBase(version: string | null): AttachmentBase | undefined {
   return (Object.keys(ATTACHMENT_VERSIONS) as AttachmentBase[]).find((base) => ATTACHMENT_VERSIONS[base] === version);
 }
-export const PRIVACY_VERSION: PrivacyVersion = env.RECORD_ATTACHMENTS_ENABLED === 'true'
+const ATTACHMENT_PRIVACY_VERSION: PrivacyVersion = env.RECORD_ATTACHMENTS_ENABLED === 'true'
   ? ATTACHMENT_VERSIONS[PREVIOUS_PRIVACY_VERSION as AttachmentBase]
   : PREVIOUS_PRIVACY_VERSION;
+const GALLERY_VERSIONS = {
+  '2026-12.2': '2026-12.40', '2026-12.3': '2026-12.41', '2026-12.4': '2026-12.42',
+  '2026-12.1': '2026-12.43', '2026-12.5': '2026-12.44', '2026-12.6': '2026-12.45',
+  '2026-12.9': '2026-12.46', '2026-12.10': '2026-12.47',
+  '2026-12.13': '2026-12.48', '2026-12.14': '2026-12.49', '2026-12.15': '2026-12.50',
+  '2026-12.16': '2026-12.51', '2026-12.17': '2026-12.52', '2026-12.18': '2026-12.53',
+  '2026-12.20': '2026-12.54', '2026-12.19': '2026-12.55',
+} as const satisfies Partial<Record<PrivacyVersion, PrivacyVersion>>;
+type GalleryBase = keyof typeof GALLERY_VERSIONS;
+function galleryBase(version: string | null): GalleryBase | undefined {
+  return (Object.keys(GALLERY_VERSIONS) as GalleryBase[]).find((base) => GALLERY_VERSIONS[base] === version);
+}
+// DEC-056: a API conhece e aceita o aviso novo antes de as telas entrarem no ar.
+// Enquanto a interface antiga estiver publicada, o aviso vigente continua sendo o dela.
+export const GALLERY_PRIVACY_VERSION: PrivacyVersion = GALLERY_VERSIONS[ATTACHMENT_PRIVACY_VERSION as GalleryBase];
+export const PRIVACY_VERSION: PrivacyVersion = ATTACHMENT_PRIVACY_VERSION;
 
 // Em dia = posição igual ou depois da atual e todas as áreas da atual cobertas. A segunda parte vale
 // para as variações da síntese (DEC-158): a 2026-12.1 vem depois da 12.4 na lista, mas não cobre os
@@ -190,6 +211,8 @@ export function versionToRecord(shownVersion: string | undefined, current: strin
     shown === '2026-11.12' ||
     shown === '2026-11.13' ||
     shown === PRIVACY_VERSION ||
+    shown === GALLERY_PRIVACY_VERSION ||
+    shown === ATTACHMENT_PRIVACY_VERSION ||
     shown === PREVIOUS_PRIVACY_VERSION ||
     shown === BASE_PRIVACY_VERSION ||
     (shown === AI_JOURNEY_PRIVACY_VERSION && env.AI_JOURNEY_ENABLED === 'true') ||
@@ -201,6 +224,14 @@ export function versionToRecord(shownVersion: string | undefined, current: strin
         env.ACTIVITY_VIDEOS_ENABLED === 'true' ||
         env.HELP_ASSISTANT_ENABLED === 'true'))
   ) {
+    // Preserve as áreas efetivamente lidas em todas as variantes; não conceda uma flag ausente.
+    if (galleryBase(current) || galleryBase(shown)) {
+      const union = Object.values(GALLERY_VERSIONS).find((candidate) =>
+        (Object.keys(PRIVACY_AREAS) as PrivacyArea[]).every((area) =>
+          coversArea(candidate, area) === (coversArea(current, area) || coversArea(shown, area))));
+      if (union) return union;
+      throw new AppError(409, 'PRIVACY_VERSION_OUTDATED', 'O aviso de privacidade mudou. Atualize o app para ler a versão nova antes de aceitar.');
+    }
     // Combina a cobertura de aceites anteriores com a variante que inclui anexos.
     const currentBase = attachmentBase(current);
     const shownBase = attachmentBase(shown);
@@ -270,6 +301,7 @@ export const PRIVACY_AREAS = {
   // Compartilhamento opcional de "Minha jornada com IA" com a psicóloga vinculada (DEC-174).
   aiJourneyShare: AI_JOURNEY_SHARE_PRIVACY_VERSION,
   recordAttachments: '2026-12.13',
+  activityAttachmentMetadata: '2026-12.40',
 } as const satisfies Record<string, PrivacyVersion>;
 
 export type PrivacyArea = keyof typeof PRIVACY_AREAS;
@@ -309,6 +341,9 @@ function joinWithSynthesisVariant(current: string | null, shown: string): Privac
 }
 
 export function coversArea(acceptedVersion: string | null, area: PrivacyArea): boolean {
+  const gallery = galleryBase(acceptedVersion);
+  if (area === 'activityAttachmentMetadata') return gallery !== undefined;
+  if (gallery) return coversArea(gallery, area);
   const base = attachmentBase(acceptedVersion);
   if (area === 'recordAttachments') return base !== undefined;
   if (base) return coversArea(base, area);
@@ -332,7 +367,7 @@ export function coversArea(acceptedVersion: string | null, area: PrivacyArea): b
 export function privacyAreas(
   acceptedVersion: string | null,
 ): Record<
-  Exclude<PrivacyArea, 'actionVideos' | 'activityVideos' | 'aiSynthesis' | 'aiJourney' | 'aiJourneyShare' | 'recordAttachments'>,
+  Exclude<PrivacyArea, 'actionVideos' | 'activityVideos' | 'aiSynthesis' | 'aiJourney' | 'aiJourneyShare' | 'recordAttachments' | 'activityAttachmentMetadata'>,
   boolean
 > & {
   actionVideos?: boolean;
@@ -341,6 +376,7 @@ export function privacyAreas(
   aiJourney?: boolean;
   aiJourneyShare?: boolean;
   recordAttachments?: boolean;
+  activityAttachmentMetadata?: boolean;
 } {
   return {
     thoughtRecords: coversArea(acceptedVersion, 'thoughtRecords'),
@@ -352,6 +388,8 @@ export function privacyAreas(
     aboutMe: coversArea(acceptedVersion, 'aboutMe'),
     plans: coversArea(acceptedVersion, 'plans'),
     activityPhotos: coversArea(acceptedVersion, 'activityPhotos'),
+    // A interface anterior não conhece a área. Só a inclua se a pessoa já aceitou o texto novo.
+    ...(coversArea(acceptedVersion, 'activityAttachmentMetadata') && { activityAttachmentMetadata: true }),
     ...(env.ACTIVITY_VIDEOS_ENABLED === 'true' && { activityVideos: coversArea(acceptedVersion, 'activityVideos') }),
     tasks: coversArea(acceptedVersion, 'tasks'),
     sleepMood: coversArea(acceptedVersion, 'sleepMood'),

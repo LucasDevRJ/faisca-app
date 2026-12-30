@@ -283,6 +283,11 @@ Na prática clínica tradicional:
 **Em desenvolvimento — Vídeos e GIFs nas Atividades (#331):** um anexo opcional por atividade,
 com acesso controlado pelas permissões de Atividades e de vídeo e GIF. O GIF toca sob demanda.
 
+**Em desenvolvimento — Galeria de anexos (#569, DEC-203):** até dez imagens e GIFs por Pensamento,
+Episódio de tensão ou Atividade. Nas Atividades, o vídeo tem espaço próprio. O paciente pode
+acrescentar legendas e avisos de conteúdo sensível individuais, ampliar cada imagem e remover
+anexos conforme o prazo da área. As permissões de compartilhamento seguem independentes.
+
 **Busca nos registros (#152):** paciente e profissional podem localizar registros por texto, período e
 filtros, expandir o conteúdo na busca ou ir ao registro original. Para a profissional, os resultados
 respeitam vínculo, áreas compartilhadas e aceites de privacidade. O termo não é guardado no histórico

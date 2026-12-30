@@ -92,9 +92,15 @@ describe('cópia de dados da conta (#88), autorização (regra 1)', () => {
   it('exporta os registros completos, preserva o texto e só inclui os anexos da própria conta', async () => {
     const own = await prisma.activity.create({ data: { userId: patientId, activityDate: new Date(), name: 'Registro de teste <script>alert(1)</script>', status: 'PLANEJADA' } });
     const other = await prisma.activity.create({ data: { userId: otherId, activityDate: new Date(), name: 'Registro privado de outra conta', status: 'PLANEJADA' } });
-    const photo = await prisma.activityPhoto.create({ data: { activityId: own.id, image: Buffer.from('foto-ficticia'), thumbnail: Buffer.from('miniatura') } });
+    const photo = await prisma.activityPhoto.create({ data: { activityId: own.id, image: Buffer.from('foto-ficticia'), thumbnail: Buffer.from('miniatura'),
+      sensitive: true, sensitiveReason: 'Aviso fictício', caption: 'Legenda da foto fictícia' } });
     const otherPhoto = await prisma.activityPhoto.create({ data: { activityId: other.id, image: Buffer.from('foto-de-outra-pessoa'), thumbnail: Buffer.from('miniatura') } });
     const video = await prisma.actionVideo.create({ data: { activityId: own.id, state: 'READY', outputVersion: randomUUID() } });
+    const gif = await prisma.recordAttachment.create({ data: { activityId: own.id, isGif: true, image: Buffer.from('poster-ficticio'), caption: 'Legenda do GIF fictício',
+      video: { create: { isGif: true, keepAudio: false, state: 'READY', outputVersion: randomUUID() } } }, include: { video: true } });
+    const legacyGif = await prisma.recordAttachment.create({ data: { activityId: own.id, isGif: true, posterAvailable: false,
+      video: { create: { isGif: true, keepAudio: false, state: 'READY', outputVersion: randomUUID() } } }, include: { video: true } });
+    const otherGif = await prisma.recordAttachment.create({ data: { activityId: other.id, isGif: true, image: Buffer.from('poster-privado') } });
     await prisma.userAvatar.create({ data: { userId: patientId, image: Buffer.from('avatar-ficticio') } });
     const agent = await login();
     expect((await authorize(agent)).status).toBe(204);
@@ -112,9 +118,17 @@ describe('cópia de dados da conta (#88), autorização (regra 1)', () => {
     expect(strFromU8(files[`anexos/atividades/${photo.id}.webp`]!)).toBe('foto-ficticia');
     expect(files[`anexos/atividades/${otherPhoto.id}.webp`]).toBeUndefined();
     expect(strFromU8(files[`anexos/videos/${video.id}.mp4`]!)).toBe('video-ficticio');
+    expect(json).toContain('Legenda da foto fictícia');
+    expect(json).toContain('Aviso fictício');
+    expect(json).toContain('Legenda do GIF fictício');
+    expect(strFromU8(files[`anexos/atividades/${gif.id}.webp`]!)).toBe('poster-ficticio');
+    expect(strFromU8(files[`anexos/videos/${gif.video!.id}.mp4`]!)).toBe('video-ficticio');
+    expect(strFromU8(files[`anexos/videos/${legacyGif.video!.id}.mp4`]!)).toBe('video-ficticio');
+    expect(files[`anexos/atividades/${legacyGif.id}.webp`]).toBeUndefined();
+    expect(files[`anexos/atividades/${otherGif.id}.webp`]).toBeUndefined();
     expect(strFromU8(files['anexos/avatar.webp']!)).toBe('avatar-ficticio');
     expect(Object.keys(files)).toContain('manifesto.json');
-    expect(storage.get).toHaveBeenCalledTimes(1);
+    expect(storage.get).toHaveBeenCalledTimes(3);
   });
 
   it('uma profissional exporta a própria conta e a conversa acessível, sem dados clínicos de pacientes', async () => {

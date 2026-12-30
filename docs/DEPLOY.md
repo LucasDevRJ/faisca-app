@@ -470,6 +470,17 @@ Depois, num Postgres novo do Railway:
 - Para interromper a funcionalidade, desligue as opções e mantenha worker e cópia compatíveis
   com a nova relação, inclusive enquanto existirem anexos ou limpezas pendentes.
 
+### Galeria de anexos (#569, DEC-203)
+
+- A migração permite vários anexos por registro e acrescenta os metadados opcionais das fotos das
+  Atividades. As imagens e os trabalhos de mídia existentes são preservados.
+- Publique primeiro o backend com a migração, confirme o worker e a cópia privada compatíveis
+  com `attachmentId` e somente então publique o frontend. As flags existentes continuam iguais.
+  Os GIFs legados das Atividades permanecem na fila original até liberar o espaço para um novo vídeo.
+- Com contas e arquivos fictícios, confira uma galeria mista, aviso individual, remoção de um anexo,
+  permissões de fotos e GIFs independentes, upload repetido do mesmo arquivo e a cópia da conta.
+  A versão do aviso com a galeria depende das flags, conforme a DEC-203.
+
 ## Cópia e restauração dos vídeos da Ação e das Atividades e dos GIFs de Pensamentos e Tensão (#143, #331, #513)
 
 O serviço de cópia do Postgres guarda as referências dos vídeos. Para guardar os arquivos MP4

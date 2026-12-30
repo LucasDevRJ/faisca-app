@@ -13,13 +13,14 @@ const uploadOptions = z.strictObject({ audio: z.enum(['keep', 'remove']).default
 export function createActionVideosController(
   service: ReturnType<typeof createActionVideosService>,
   recordParam: 'actionId' | 'activityId' = 'actionId',
+  videoOnly = false,
 ) {
   const status: RequestHandler = async (req, res) => {
-    res.json(await service.status(getAuthUser(req).id, actionParams.parse(req.params).id));
+    res.json(await service.status(getAuthUser(req).id, actionParams.parse(req.params).id, videoOnly));
   };
   const professionalStatus: RequestHandler = async (req, res) => {
     const params = professionalParams.parse(req.params);
-    const video = await service.status(params.patientId, recordId.parse(req.params[recordParam]));
+    const video = await service.status(params.patientId, recordId.parse(req.params[recordParam]), videoOnly);
     res.json(video?.state === 'READY' ? { state: 'READY' } : null);
   };
   const upload: RequestHandler = async (req, res) => {
@@ -36,18 +37,18 @@ export function createActionVideosController(
       body: req,
       contentType: req.header('Content-Type')?.split(';')[0]?.trim().toLowerCase() ?? '',
       contentLength: Number(length),
-    }, audio === 'keep');
+    }, audio === 'keep', videoOnly);
     res.status(202).json(result);
   };
   const remove: RequestHandler = async (req, res) => {
-    await service.remove(getAuthUser(req).id, actionParams.parse(req.params).id);
+    await service.remove(getAuthUser(req).id, actionParams.parse(req.params).id, videoOnly);
     res.sendStatus(204);
   };
 
   async function sendVideo(res: Response, ownerId: string, id: string, range?: string) {
     let file: Awaited<ReturnType<typeof service.openReady>>;
     try {
-      file = await service.openReady(ownerId, id, range);
+      file = await service.openReady(ownerId, id, range, videoOnly);
     } catch (error) {
       if (error instanceof AppError) throw error;
       const status = (error as { $metadata?: { httpStatusCode?: number } } | null)?.$metadata?.httpStatusCode;

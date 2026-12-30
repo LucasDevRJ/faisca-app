@@ -30,7 +30,7 @@ export async function collectFiles(tx: Prisma.TransactionClient, userId: string,
     metadata.push({ type: 'AVATAR', updatedAt: avatar.updatedAt, path });
     files.push({ path, open: async () => asStream((await prisma.userAvatar.findFirst({ where: { userId, updatedAt: avatar.updatedAt }, select: { image: true } }))?.image) });
   }
-  const activities = await tx.activityPhoto.findMany({ where: { activity: { userId } }, select: { id: true, activityId: true, createdAt: true }, orderBy: { id: 'asc' } });
+  const activities = await tx.activityPhoto.findMany({ where: { activity: { userId } }, select: { id: true, activityId: true, createdAt: true, caption: true, sensitive: true, sensitiveReason: true }, orderBy: { id: 'asc' } });
   for (const photo of activities) {
     const path = `anexos/atividades/${photo.id}.webp`;
     metadata.push({ type: 'ACTIVITY_PHOTO', ...photo, path });
@@ -42,21 +42,23 @@ export async function collectFiles(tx: Prisma.TransactionClient, userId: string,
     metadata.push({ type: 'ACTION_PHOTO', ...photo, path });
     files.push({ path, open: async () => asStream((await prisma.actionPhoto.findFirst({ where: { id: photo.id, actionId: photo.actionId, action: { userId } }, select: { image: true } }))?.image) });
   }
-  const ownedAttachment = { OR: [{ thoughtRecord: { userId } }, { tensionEpisode: { userId } }] };
+  const ownedAttachment = { OR: [{ thoughtRecord: { userId } }, { tensionEpisode: { userId } }, { activity: { userId } }] };
   const attachments = await tx.recordAttachment.findMany({ where: ownedAttachment, orderBy: { id: 'asc' }, select: {
-    id: true, thoughtRecordId: true, tensionEpisodeId: true, caption: true, sensitive: true, sensitiveReason: true, isGif: true, createdAt: true,
+    id: true, thoughtRecordId: true, tensionEpisodeId: true, activityId: true, caption: true, sensitive: true, sensitiveReason: true, isGif: true, createdAt: true, posterAvailable: true,
   } });
   for (const attachment of attachments) {
-    const path = `anexos/${attachment.thoughtRecordId ? 'pensamentos' : 'tensao'}/${attachment.id}.webp`;
+    const folder = attachment.activityId ? 'atividades' : attachment.thoughtRecordId ? 'pensamentos' : 'tensao';
+    const path = attachment.posterAvailable ? `anexos/${folder}/${attachment.id}.webp` : null;
     metadata.push({ type: attachment.isGif ? 'GIF_POSTER' : 'RECORD_IMAGE', ...attachment, path });
-    files.push({ path, open: async () => asStream((await prisma.recordAttachment.findFirst({ where: { id: attachment.id, ...ownedAttachment }, select: { image: true } }))?.image) });
+    if (path) files.push({ path, open: async () => asStream((await prisma.recordAttachment.findFirst({ where: { id: attachment.id, ...ownedAttachment }, select: { image: true } }))?.image) });
   }
   const ownedVideo = { OR: [{ activity: { userId } }, { action: { userId } }, { attachment: ownedAttachment }] };
   const videos = await tx.actionVideo.findMany({ where: ownedVideo, orderBy: { id: 'asc' }, select: {
     id: true, actionId: true, activityId: true, attachmentId: true, state: true, keepAudio: true, isGif: true, createdAt: true, outputVersion: true,
+    attachment: { select: { activityId: true } },
   } });
-  for (const { outputVersion, ...video } of videos) {
-    const type = video.activityId ? 'activity' : video.actionId ? 'action' : 'attachment';
+  for (const { outputVersion, attachment, ...video } of videos) {
+    const type = video.activityId || attachment?.activityId ? 'activity' : video.actionId ? 'action' : 'attachment';
     const path = video.state === 'READY' ? `anexos/videos/${video.id}.mp4` : null;
     metadata.push({ type: video.isGif ? 'GIF_CONVERTIDO' : 'VIDEO', ...video, path });
     // O formato final disponível no app é MP4, inclusive para GIF. Original temporário não é publicado.
