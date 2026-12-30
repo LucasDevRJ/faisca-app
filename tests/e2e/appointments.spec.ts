@@ -10,8 +10,8 @@ const tomorrow = new Date(new Date(`${today}T00:00:00Z`).getTime() + 86_400_000)
 
 test('aceitar o aviso, configurar a agenda, desmarcar com motivo e desfazer', async ({ page }) => {
   await page.goto('/entrar');
-  await page.getByLabel('E-mail').fill(users.records.email);
-  await page.getByLabel('Senha', { exact: true }).fill(users.records.password);
+  await page.getByLabel('E-mail').fill(users.agendaScreenPatient.email);
+  await page.getByLabel('Senha', { exact: true }).fill(users.agendaScreenPatient.password);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/registros$/);
 
