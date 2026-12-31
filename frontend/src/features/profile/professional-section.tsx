@@ -19,7 +19,7 @@ export function ProfessionalSection() {
 
   return (
     <section aria-labelledby="professional-title" className="flex flex-col gap-4">
-      <h2 id="professional-title" className="text-2xl font-semibold">
+      <h2 id="professional-title" tabIndex={-1} className="text-2xl font-semibold focus:outline-none">
         Meu perfil profissional
       </h2>
       <p className="text-muted">

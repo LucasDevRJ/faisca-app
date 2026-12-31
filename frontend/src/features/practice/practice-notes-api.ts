@@ -1,4 +1,5 @@
 import { api } from '../../lib/api';
+import { readPdfError } from '../../lib/pdf-download';
 import { formatFullDate, nowTimeInAppZone, todayInAppZone } from '../activities/week';
 
 // Registros de sessão (DEC-193): só da psicóloga; o paciente não vê nada disso.
@@ -34,6 +35,18 @@ export type NoteValues = { kind: PracticeNoteKind; consultationId: string; occur
 
 // O tempo vem em segundos porque o relógio do aparelho pode estar errado (DEC-196).
 export type PracticeNotesAccess = { unlocked: boolean; expiresInSeconds: number };
+
+// Uma ficha com registros, para quem perdeu o acesso ao Consultório (DEC-201).
+export type NotePatient = { id: string; name: string; archivedAt: string | null; notes: number };
+
+// O completo é o arquivo dela; a cópia é o que ela entrega ao paciente (DEC-201).
+export type NotesPdfType = 'COMPLETE' | 'PATIENT_COPY';
+export const notesPdfTitle: Record<NotesPdfType, string> = {
+  COMPLETE: 'Baixar tudo em PDF',
+  PATIENT_COPY: 'Cópia para o paciente',
+};
+export type NotesPeriod = { from?: string; to?: string };
+export type NotesSummary = { finalized: number; reserved: number; drafts: number; voided: number };
 
 // Os mesmos limites da API.
 export const PRACTICE_NOTE_MAX_LENGTH = 20_000;
@@ -114,4 +127,25 @@ export async function correctPracticeNote(id: string, input: PracticeNoteInput &
 
 export async function voidPracticeNote(id: string, version: number) {
   await api.put(`${notePath(id)}/void`, { version });
+}
+
+export async function fetchNotePatients(signal?: AbortSignal) {
+  const { data } = await api.get<{ patients: NotePatient[] }>('/practice/notes/patients', { signal });
+  return data.patients;
+}
+
+export async function fetchNotesSummary(patientId: string, period: NotesPeriod, signal?: AbortSignal) {
+  const { data } = await api.get<NotesSummary>(`${listPath(patientId)}/summary`, { params: period, signal });
+  return data;
+}
+
+export async function fetchNotesPdf(patientId: string, input: NotesPeriod & { type: NotesPdfType; password: string }, signal: AbortSignal) {
+  try {
+    // Uma ficha com anos de registros leva mais que o tempo normal de uma resposta.
+    const { data } = await api.post<Blob>(`${listPath(patientId)}/pdf`, input, { responseType: 'blob', signal, timeout: 120_000 });
+    if (data.type !== 'application/pdf') throw new Error('Resposta do PDF inválida');
+    return data;
+  } catch (error) {
+    throw await readPdfError(error);
+  }
 }

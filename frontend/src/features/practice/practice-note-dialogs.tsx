@@ -29,7 +29,7 @@ const editorTitle = { new: 'Novo registro', draft: 'Continuar registro', correct
 // O registro mudou por fora: salvar de novo não resolve, e o texto digitado não pode se perder.
 const STALE_CODES = [
   'PRACTICE_NOTE_CHANGED', 'PRACTICE_NOTE_FINALIZED', 'PRACTICE_NOTE_VOIDED', 'PRACTICE_NOTE_NOT_FINAL',
-  'PRACTICE_NOTE_UNREADABLE', 'PRACTICE_NOTE_TOO_MANY_VERSIONS',
+  'PRACTICE_NOTE_UNREADABLE', 'PRACTICE_NOTE_TOO_MANY_VERSIONS', 'PRACTICE_PATIENT_ARCHIVED',
 ];
 
 function valuesErrors({ consultationId, occurredOn, text }: NoteValues) {

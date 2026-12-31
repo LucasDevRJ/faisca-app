@@ -16,7 +16,7 @@ export function ProfileSection({ appearance = false }: { appearance?: boolean })
 
   return (
     <section aria-labelledby="profile-title" className="flex flex-col gap-3">
-      <h2 id="profile-title" className="text-2xl font-semibold">
+      <h2 id="profile-title" tabIndex={-1} className="text-2xl font-semibold focus:outline-none">
         {appearance ? 'Paleta de cores' : 'Seu perfil'}
       </h2>
       {profile.isPending && <p className="text-muted">{appearance ? 'Carregando a paleta…' : 'Carregando seu perfil…'}</p>}

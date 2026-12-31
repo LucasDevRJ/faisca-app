@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { skipToken, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { getApiError } from '../auth/auth-api';
 import { accessKey, lockingKey, lockingOf, NOT_LOCKING, notesTextKey, setLocking } from './notes-locking';
@@ -215,4 +215,31 @@ export function useNotesAccess(userId: string) {
       }
     }, [cover, recheck]),
   };
+}
+
+export type NotesAccess = ReturnType<typeof useNotesAccess>;
+
+// O título, que recebe o foco, e o recado de uma área de registros que abre e fecha.
+export function useNotesArea(access: NotesAccess) {
+  const { open, locking, lockFailed, error } = access;
+  const [feedback, setFeedback] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    setFeedback(open ? '' : locking ? 'Registros trancados.' : 'Os registros fecharam. Digite a senha para abrir de novo.');
+  }
+
+  // O que tinha o foco sumiu ao abrir ou fechar: ele vai para o título, e não para o começo da página.
+  const focusedFor = useRef(open);
+  useEffect(() => {
+    if (focusedFor.current === open) return;
+    focusedFor.current = open;
+    if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  // "Registros trancados." só depois de a API confirmar.
+  const status = locking ? (lockFailed ? '' : 'Trancando…') : error ? '' : feedback;
+  return { heading, setFeedback, status };
 }

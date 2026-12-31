@@ -10,14 +10,16 @@ import { todayInAppZone } from '../activities/week';
 import { getApiError } from '../auth/auth-api';
 import { useConfirmLeave, useNavigateWithoutAsking } from '../unsaved-changes/unsaved-changes-context';
 import {
-  archivePracticePatient, fetchPracticeLinks, practiceKey, practicePatientHref, setPracticePatientLink, type PracticePatient,
+  archivePracticePatient, fetchPracticeLinks, practiceKey, practicePatientHref, reactivatePracticePatient, setPracticePatientLink,
+  type PracticePatient,
 } from './practice-api';
 import { fetchPracticeFinance, formatCents, practiceFinanceHref } from './practice-finance-api';
+import { NoteTag } from './practice-note-ui';
 import { PracticeNotes } from './practice-notes';
 import { NOTES_HASH } from './practice-notes-link';
 import { PracticeLinkedRecords } from './practice-linked-records';
 import { PracticePatientForm } from './practice-patient-form';
-import { LINK_STATUS_LABEL, linkBadgeClasses, patientInitials } from './practice-patient-ui';
+import { archivedLabel, LINK_STATUS_LABEL, linkBadgeClasses, patientInitials } from './practice-patient-ui';
 
 function PracticeLinkForm({ userId, onSave, onCancel, pending }: {
   userId: string;
@@ -91,12 +93,16 @@ function PracticePatientPayments({ patientId, userId }: { patientId: string; use
   );
 }
 
-export function PracticePatientDetails({ patient, userId, focusHeading, onArchived }: {
+export function PracticePatientDetails({ patient, userId, focusHeading, onArchived, onReactivated }: {
   patient: PracticePatient;
   userId: string;
   focusHeading: boolean;
   onArchived: () => void;
+  onReactivated: () => void;
 }) {
+  // Arquivada, a ficha só se lê: a API recusa qualquer mudança nela e nos registros (DEC-201).
+  const archived = !!patient.archivedAt;
+  const showNotes = !!patient.sessionNotes || !!patient.sessionNotesReadOnly;
   const [editing, setEditing] = useState(false);
   const [showLinks, setShowLinks] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -110,7 +116,7 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
     return () => { mounted.current = false; };
   }, []);
   const { hash, pathname } = useLocation();
-  const toNotes = hash === NOTES_HASH && !!patient.sessionNotes;
+  const toNotes = hash === NOTES_HASH && showNotes;
   useEffect(() => {
     if (focusHeading && !toNotes) headingRef.current?.focus();
   }, [focusHeading, toNotes]);
@@ -146,6 +152,18 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
       }
     },
   });
+  const reactivate = useMutation({
+    mutationFn: () => reactivatePracticePatient(patient.id),
+    onSettled: invalidate,
+    onSuccess: () => {
+      if (!mounted.current) return;
+      setFeedback('Ficha reativada.');
+      // A ficha continua aberta quando a lista voltar para as ativas, e o botão que tinha o foco some.
+      keepPatientOpen();
+      onReactivated();
+      headingRef.current?.focus();
+    },
+  });
 
   if (editing) return (
     <PracticePatientForm patient={patient} userId={userId}
@@ -163,11 +181,28 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
             </span>
             <div className="flex min-w-0 flex-col items-start gap-1">
               <h2 ref={headingRef} tabIndex={-1} className="min-w-0 text-2xl font-bold [overflow-wrap:anywhere]">{patient.name}</h2>
-              <span className={linkBadgeClasses(patient.linkStatus)}>{LINK_STATUS_LABEL[patient.linkStatus]}</span>
+              <div className="flex flex-wrap gap-2">
+                <span className={linkBadgeClasses(patient.linkStatus)}>{LINK_STATUS_LABEL[patient.linkStatus]}</span>
+                {patient.archivedAt && <NoteTag>{archivedLabel(patient.archivedAt)}</NoteTag>}
+              </div>
             </div>
           </div>
-          <Button ref={editRef} variant="secondary" onClick={() => confirmLeave(() => { keepPatientOpen(); setEditing(true); })}>Editar ficha</Button>
+          {!archived && (
+            <Button ref={editRef} variant="secondary" onClick={() => confirmLeave(() => { keepPatientOpen(); setEditing(true); })}>Editar ficha</Button>
+          )}
         </div>
+        {archived && (
+          <div className="flex flex-col items-start gap-3">
+            <Alert announce={false}>
+              {showNotes ? 'Ficha arquivada: dá para ler e baixar. Para escrever de novo, reative a ficha.'
+                : 'Ficha arquivada: só para leitura. Para mudar os dados, reative a ficha.'}
+            </Alert>
+            {reactivate.isError && <Alert tone="attention">{getApiError(reactivate.error).message}</Alert>}
+            <Button variant="secondary" disabled={reactivate.isPending} onClick={() => reactivate.mutate()}>
+              {reactivate.isPending ? 'Reativando…' : 'Reativar ficha'}
+            </Button>
+          </div>
+        )}
         <div className="flex min-w-0 flex-col gap-3 border-t border-border pt-4">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Dados da ficha</h3>
           <dl className="grid gap-4 [overflow-wrap:anywhere] sm:grid-cols-2">
@@ -191,7 +226,10 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
         </div>
       </section>
 
-      {patient.sessionNotes && <PracticeNotes patientId={patient.id} patientName={patient.name} userId={userId} onWrite={keepPatientOpen} />}
+      {showNotes && (
+        <PracticeNotes patientId={patient.id} patientName={patient.name} userId={userId} readOnly={!patient.sessionNotes}
+          archived={archived} onWrite={keepPatientOpen} />
+      )}
       <PracticePatientPayments patientId={patient.id} userId={userId} />
       <section className="flex min-w-0 flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-soft sm:p-5">
         <div className="flex min-w-0 flex-col gap-3">
@@ -207,7 +245,7 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
             </p>
           )}
         </div>
-        {patient.linkStatus === 'ACTIVE' && patient.linkedPatientId ? (
+        {archived ? null : patient.linkStatus === 'ACTIVE' && patient.linkedPatientId ? (
           <Button variant="ghost" className="self-start whitespace-normal px-2 text-left text-sm underline underline-offset-4" disabled={link.isPending}
             onClick={() => link.mutate(null)}>Remover vínculo da ficha</Button>
         ) : showLinks ? (
@@ -218,16 +256,18 @@ export function PracticePatientDetails({ patient, userId, focusHeading, onArchiv
         )}
       </section>
 
-      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-        <Button variant="ghost" className="px-3 text-sm underline underline-offset-4" disabled={archive.isPending}
-          onClick={() => confirmLeave(() => { archive.reset(); setConfirmArchive(true); })}>Arquivar ficha</Button>
-        {!confirmArchive && archive.isError && <Alert tone="attention">{getApiError(archive.error).message}</Alert>}
-      </div>
+      {!archived && (
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <Button variant="ghost" className="px-3 text-sm underline underline-offset-4" disabled={archive.isPending}
+            onClick={() => confirmLeave(() => { archive.reset(); setConfirmArchive(true); })}>Arquivar ficha</Button>
+          {!confirmArchive && archive.isError && <Alert tone="attention">{getApiError(archive.error).message}</Alert>}
+        </div>
+      )}
       <p role="status" className="text-sm text-primary-text empty:sr-only">{feedback}</p>
       {confirmArchive && (
         <Dialog title="Arquivar ficha" description="A ficha sai da lista de pacientes ativos."
           onClose={() => setConfirmArchive(false)}>
-          {patient.sessionNotes && <p>Os registros da sessão continuam guardados, mas ainda não dá para abri-los com a ficha arquivada.</p>}
+          {showNotes && <p>Os registros da sessão continuam guardados. Para ler, baixar ou reativar a ficha, use o filtro Arquivadas.</p>}
           {archive.isError && <Alert tone="attention">{getApiError(archive.error).message}</Alert>}
           <DialogFooter>
             <Button variant="secondary" disabled={archive.isPending} onClick={() => setConfirmArchive(false)}>Cancelar</Button>

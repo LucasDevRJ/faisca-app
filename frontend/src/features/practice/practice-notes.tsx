@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { useInfiniteQuery, useMutation, useQueries, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
+import { buttonClasses } from '../../components/ui/button-styles';
 import { ListLoading } from '../../components/ui/list-loading';
 import { LongText } from '../../components/ui/long-text';
 import { PasswordField } from '../../components/ui/text-field';
@@ -16,12 +17,15 @@ import {
   NoteConfirmationDialog, NoteEditorDialog, NoteVersionsDialog, type NoteConfirmation, type NoteTarget,
 } from './practice-note-dialogs';
 import { NoteTag, NoteTextMissing } from './practice-note-ui';
+import { NotesPdfDialog } from './practice-notes-pdf-dialog';
 import {
-  correctPracticeNote, createPracticeNote, deletePracticeNoteDraft, fetchPracticeNotes, noteKindLabel, noteTitle,
-  savePracticeNoteDraft, toNoteInput, voidPracticeNote, type NoteValues, type PracticeNote, type PracticeNoteConsultation,
+  correctPracticeNote, createPracticeNote, deletePracticeNoteDraft, fetchPracticeNotes, noteKindLabel, notesPdfTitle, noteTitle,
+  savePracticeNoteDraft, toNoteInput, voidPracticeNote, type NotesPdfType, type NoteValues, type PracticeNote,
+  type PracticeNoteConsultation,
 } from './practice-notes-api';
 import { NOTES_HASH } from './practice-notes-link';
-import { LOCK_BUTTON, useNotesAccess, useUnlockNotes } from './use-notes-access';
+import { LOCK_BUTTON, useNotesAccess, useNotesArea, useUnlockNotes, type NotesAccess } from './use-notes-access';
+import { needsPracticeTwoFactor } from './use-practice';
 
 // `saved` é o que a API já tem, para saber se algo mudou. Fica null depois de trancar, quando esse texto sai da
 // memória e sobra só o que ela ainda não salvou.
@@ -34,11 +38,13 @@ const newEditor = (consultation: PracticeNoteConsultation | null): Editor => {
 const sameValues = (a: NoteValues, b: NoteValues) => JSON.stringify(toNoteInput(a)) === JSON.stringify(toNoteInput(b));
 
 // As consultas que já começaram e não foram desmarcadas vêm do Financeiro, a rota que filtra por ficha.
-function useRecentConsultations(userId: string, patientId: string) {
+// Só para escrever: quem só lê pode não ter mais essa rota (DEC-201).
+function useRecentConsultations(userId: string, patientId: string, enabled: boolean) {
   const month = todayInAppZone().slice(0, 7);
   const months = [month, addDays(`${month}-01`, -1).slice(0, 7)];
   return useQueries({
-    queries: months.map((value) => ({
+    // Nenhuma busca, em vez de uma desligada: a chave é a mesma de Pagamentos, que ficaria sem saber como buscar.
+    queries: (enabled ? months : []).map((value) => ({
       queryKey: [...practiceKey(userId), 'finance', value, patientId],
       queryFn: ({ signal }: { signal: AbortSignal }) => fetchPracticeFinance(value, patientId, signal),
       retry: false,
@@ -114,14 +120,15 @@ function CardAction({ onClick, describedBy, children }: { onClick: () => void; d
   );
 }
 
-function NoteCard({ note, onEdit, onVersions, onConfirm }: {
+function NoteCard({ note, readOnly, onEdit, onVersions, onConfirm }: {
   note: PracticeNote;
+  readOnly: boolean;
   onEdit: () => void;
   onVersions: () => void;
   onConfirm: (kind: NoteConfirmation['kind']) => void;
 }) {
   const day = (value: string) => formatDayMonth(todayInAppZone(new Date(value)));
-  const readable = note.text !== null;
+  const editable = !readOnly && note.text !== null;
   const titleId = useId();
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-bg p-3.5">
@@ -135,39 +142,49 @@ function NoteCard({ note, onEdit, onVersions, onConfirm }: {
       {note.text === null ? <NoteTextMissing /> : <LongText text={note.text} />}
       {(note.kind === 'RESERVADO' || note.status === 'VOID') && <p className="text-sm text-muted">Fica fora da cópia para o paciente.</p>}
       <div className="flex flex-wrap gap-x-5">
-        {readable && note.status === 'DRAFT' && (
+        {editable && note.status === 'DRAFT' && (
           <>
             <CardAction describedBy={titleId} onClick={onEdit}>Continuar escrevendo</CardAction>
             <CardAction describedBy={titleId} onClick={() => onConfirm('delete')}>Apagar rascunho</CardAction>
           </>
         )}
-        {readable && note.status === 'FINAL' && <CardAction describedBy={titleId} onClick={onEdit}>Corrigir</CardAction>}
+        {editable && note.status === 'FINAL' && <CardAction describedBy={titleId} onClick={onEdit}>Corrigir</CardAction>}
         {note.version > 1 && <CardAction describedBy={titleId} onClick={onVersions}>Ver versões anteriores</CardAction>}
-        {readable && note.status === 'FINAL' && <CardAction describedBy={titleId} onClick={() => onConfirm('void')}>Anular</CardAction>}
+        {editable && note.status === 'FINAL' && <CardAction describedBy={titleId} onClick={() => onConfirm('void')}>Anular</CardAction>}
       </div>
     </li>
   );
 }
 
-// O que só existe com os registros abertos. Ao fechar, sai da tela inteiro, e o texto sai da memória junto.
-function OpenNotes({ patientId, patientName, userId, heading, unsaved, editor, onEditor, fromAgenda, onArrived, save, refresh, onFeedback, onLock, guarded }: {
-  patientId: string;
-  patientName: string;
-  userId: string;
-  heading: RefObject<HTMLHeadingElement | null>;
+// O que a ficha guarda enquanto ela escreve. Quem só lê os registros não tem nada disso.
+type Writing = {
   unsaved: boolean;
   editor: Editor | null;
   onEditor: (editor: Editor | null) => void;
   fromAgenda: PracticeNoteConsultation | null;
   onArrived: (editor: Editor | null) => void;
   save: UseMutationResult<void, Error, boolean>;
-  refresh: () => Promise<void>;
+};
+
+// O que só existe com os registros abertos. Ao fechar, sai da tela inteiro, e o texto sai da memória junto.
+// Só para ler, na ficha arquivada ou com a área fechada (DEC-201), sobram as versões anteriores e os PDFs.
+export function OpenNotes({ patientId, patientName, userId, heading, readOnly = false, writing, onFeedback, onLock, guarded }: {
+  patientId: string;
+  patientName: string;
+  userId: string;
+  heading: RefObject<HTMLHeadingElement | null>;
+  readOnly?: boolean;
+  writing?: Writing;
   onFeedback: (text: string) => void;
   onLock: () => void;
   guarded: <T>(request: Promise<T>) => Promise<T>;
 }) {
   const [confirming, setConfirming] = useState<NoteConfirmation | null>(null);
   const [versionsOf, setVersionsOf] = useState<string | null>(null);
+  const [pdf, setPdf] = useState<NotesPdfType | null>(null);
+  const { editor = null, fromAgenda = null, onArrived } = writing ?? {};
+  const client = useQueryClient();
+  const refresh = () => client.invalidateQueries({ queryKey: notesTextKey(userId) });
   const list = useRef<HTMLUListElement>(null);
   // Para onde o foco vai quando a janela fechar: o botão que a abriu ou, depois de salvar, o título do cartão.
   const opener = useRef<HTMLElement | null>(null);
@@ -186,9 +203,9 @@ function OpenNotes({ patientId, patientName, userId, heading, unsaved, editor, o
     refetchOnReconnect: false,
   });
   const items = notes.data?.pages.flatMap((page) => page.notes) ?? [];
-  const consultations = useRecentConsultations(userId, patientId);
+  const consultations = useRecentConsultations(userId, patientId, !readOnly);
   const withNote = new Set(items.flatMap(({ status, consultation }) => (status !== 'VOID' && consultation ? [consultation.id] : [])));
-  const ready = !!notes.data && !consultations.isPending;
+  const ready = !readOnly && !!notes.data && !consultations.isPending;
 
   const confirm = useMutation({
     networkMode: 'always',
@@ -212,8 +229,8 @@ function OpenNotes({ patientId, patientName, userId, heading, unsaved, editor, o
 
   function openEditor(next: Editor) {
     opening();
-    save.reset();
-    onEditor(next);
+    writing?.save.reset();
+    writing?.onEditor(next);
   }
 
   function edit({ id, status, revision, version, kind, occurredOn, consultation, text }: PracticeNote) {
@@ -226,10 +243,10 @@ function OpenNotes({ patientId, patientName, userId, heading, unsaved, editor, o
 
   const alreadyWritten = !!fromAgenda && withNote.has(fromAgenda.id);
   useEffect(() => {
-    if (ready && fromAgenda) onArrived(alreadyWritten ? null : newEditor(fromAgenda));
+    if (ready && fromAgenda) onArrived?.(alreadyWritten ? null : newEditor(fromAgenda));
   }, [ready, fromAgenda, alreadyWritten, onArrived]);
 
-  const dialogOpen = !!(editor || confirming || versionsOf);
+  const dialogOpen = !!(editor || confirming || versionsOf || pdf);
   const hadDialog = useRef(dialogOpen);
   useEffect(() => {
     const closed = hadDialog.current && !dialogOpen;
@@ -254,7 +271,9 @@ function OpenNotes({ patientId, patientName, userId, heading, unsaved, editor, o
     <>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" {...LOCK_BUTTON} onClick={onLock}>Trancar</Button>
-        <Button disabled={!ready} onClick={() => openEditor(newEditor(consultations.items.find(({ id }) => !withNote.has(id)) ?? null))}>Novo registro</Button>
+        {!readOnly && (
+          <Button disabled={!ready} onClick={() => openEditor(newEditor(consultations.items.find(({ id }) => !withNote.has(id)) ?? null))}>Novo registro</Button>
+        )}
       </div>
       {notes.isPending && <ListLoading />}
       {notes.isError && !notes.isFetchNextPageError && (
@@ -267,7 +286,7 @@ function OpenNotes({ patientId, patientName, userId, heading, unsaved, editor, o
       {items.length > 0 && (
         <ul ref={list} className="flex min-w-0 flex-col gap-3">
           {items.map((note) => (
-            <NoteCard key={note.id} note={note} onEdit={() => edit(note)}
+            <NoteCard key={note.id} note={note} readOnly={readOnly} onEdit={() => edit(note)}
               onVersions={() => { opening(); setVersionsOf(note.id); }}
               onConfirm={(kind) => {
                 opening();
@@ -288,42 +307,71 @@ function OpenNotes({ patientId, patientName, userId, heading, unsaved, editor, o
           {notes.isFetchingNextPage ? 'Carregando…' : 'Ver registros anteriores'}
         </Button>
       )}
-      {editor && (
-        <NoteEditorDialog target={editor.target} values={editor.values} patientName={patientName} unsaved={unsaved}
+      {items.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <div className="grid gap-2 sm:flex sm:flex-wrap">
+            {(['COMPLETE', 'PATIENT_COPY'] as const).map((type) => (
+              <Button key={type} variant="secondary" onClick={() => { opening(); setPdf(type); }}>{notesPdfTitle[type]}</Button>
+            ))}
+          </div>
+          <p className="text-sm text-muted">A cópia para o paciente não leva reservados, rascunhos nem anulados.</p>
+        </div>
+      )}
+      {writing && editor && (
+        <NoteEditorDialog target={editor.target} values={editor.values} patientName={patientName} unsaved={writing.unsaved}
           consultations={options.map((item) => ({ ...item, hasNote: withNote.has(item.id) && item.id !== editor.consultation?.id }))}
-          pending={save.isPending} error={save.error}
-          onChange={(values) => onEditor({ ...editor, values })}
-          onSave={(finalize) => { afterClose.current = 'card'; save.mutate(finalize); }}
+          pending={writing.save.isPending} error={writing.save.error}
+          onChange={(values) => writing.onEditor({ ...editor, values })}
+          onSave={(finalize) => { afterClose.current = 'card'; writing.save.mutate(finalize); }}
           // O erro de um salvamento guarda o texto enviado: sai da memória junto com a janela.
-          onClose={() => { afterClose.current = 'opener'; save.reset(); onEditor(null); }} onLock={onLock} />
+          onClose={() => { afterClose.current = 'opener'; writing.save.reset(); writing.onEditor(null); }} onLock={onLock} />
       )}
       {confirming && (
         <NoteConfirmationDialog request={confirming} pending={confirm.isPending} error={confirm.error}
           onConfirm={() => confirm.mutate(confirming)} onClose={() => setConfirming(null)} />
       )}
       {versionsOf && <NoteVersionsDialog noteId={versionsOf} userId={userId} guarded={guarded} onClose={() => setVersionsOf(null)} />}
+      {pdf && (
+        <NotesPdfDialog type={pdf} patientId={patientId} patientName={patientName} userId={userId} guarded={guarded}
+          onDownloaded={() => { setPdf(null); onFeedback('PDF disponível nos downloads.'); }} onClose={() => setPdf(null)} />
+      )}
     </>
+  );
+}
+
+export function ClosedNotes({ userId, access }: { userId: string; access: NotesAccess }) {
+  if (access.checking) return <ListLoading />;
+  if (!access.error) return <UnlockForm userId={userId} unconfirmed={access.lockFailed} />;
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <Alert tone="attention">{getApiError(access.error).message}</Alert>
+      {needsPracticeTwoFactor(access.error)
+        ? <Link to="/conta#two-factor-title" className={buttonClasses('secondary')}>Abrir segurança da conta</Link>
+        : <Button variant="secondary" onClick={access.retry}>Tentar de novo</Button>}
+    </div>
   );
 }
 
 // Registros de sessão na ficha (DEC-193, DEC-196, DEC-200). Aqui fica só o que atravessa a tranca: o que ela
 // ainda não salvou e o salvamento em andamento.
-export function PracticeNotes({ patientId, patientName, userId, onWrite }: {
+export function PracticeNotes({ patientId, patientName, userId, readOnly, archived, onWrite }: {
   patientId: string;
   patientName: string;
   userId: string;
+  // Na ficha arquivada, quem explica é o aviso da própria ficha.
+  readOnly: boolean;
+  archived: boolean;
   // Antes de abrir a janela de escrever, para a ficha não trocar enquanto há texto por salvar.
   onWrite: () => void;
 }) {
   const client = useQueryClient();
   const access = useNotesAccess(userId);
   const { open, guarded } = access;
+  const { heading, setFeedback, status } = useNotesArea(access);
   const { hash, state } = useLocation();
   // Veio da Agenda, em "Escrever registro": abre a janela já com a consulta, assim que a lista carregar.
   const [fromAgenda, setFromAgenda] = useState(() => (state as { noteFor?: PracticeNoteConsultation } | null)?.noteFor ?? null);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [feedback, setFeedback] = useState('');
-  const heading = useRef<HTMLHeadingElement>(null);
 
   const unsaved = !!editor && !(editor.saved && sameValues(editor.values, editor.saved));
   useReportUnsaved(unsaved);
@@ -361,12 +409,6 @@ export function PracticeNotes({ patientId, patientName, userId, onWrite }: {
   // Ao fechar, só o que ainda não foi salvo continua na memória.
   if (!open && editor?.saved) setEditor(unsaved ? { ...editor, saved: null } : null);
 
-  const [wasOpen, setWasOpen] = useState(open);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    setFeedback(open ? '' : access.locking ? 'Registros trancados.' : 'Os registros fecharam. Digite a senha para abrir de novo.');
-  }
-
   function changeEditor(next: Editor | null) {
     if (next && !editor) onWrite();
     setEditor(next);
@@ -377,40 +419,9 @@ export function PracticeNotes({ patientId, patientName, userId, onWrite }: {
     setEditor((current) => current ?? next);
   }, [onWrite]);
 
-  // O que tinha o foco sumiu ao abrir ou fechar: ele vai para o título, e não para o começo da página.
-  const focusedFor = useRef(open);
-  useEffect(() => {
-    if (focusedFor.current === open) return;
-    focusedFor.current = open;
-    if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
-  }, [open]);
   useEffect(() => {
     if (hash === NOTES_HASH) heading.current?.focus();
-  }, [hash]);
-
-  let content: ReactNode;
-  if (access.checking) content = <ListLoading />;
-  else if (open) {
-    content = (
-      <OpenNotes patientId={patientId} patientName={patientName} userId={userId} heading={heading} unsaved={unsaved}
-        editor={editor} onEditor={changeEditor} fromAgenda={fromAgenda} onArrived={arrived}
-        save={save} refresh={refresh} onFeedback={setFeedback} onLock={access.lock} guarded={guarded} />
-    );
-  } else {
-    content = (
-      <>
-        {unsaved && <UnsavedNotice />}
-        {access.error ? (
-          <div className="flex flex-col items-start gap-3">
-            <Alert tone="attention">{getApiError(access.error).message}</Alert>
-            <Button variant="secondary" onClick={access.retry}>Tentar de novo</Button>
-          </div>
-        ) : <UnlockForm userId={userId} unconfirmed={access.lockFailed} />}
-      </>
-    );
-  }
-  // "Registros trancados." só depois de a API confirmar.
-  const status = access.locking ? (access.lockFailed ? '' : 'Trancando…') : access.error ? '' : feedback;
+  }, [hash, heading]);
 
   return (
     <section id={NOTES_HASH.slice(1)} aria-labelledby="practice-notes-title"
@@ -421,7 +432,15 @@ export function PracticeNotes({ patientId, patientName, userId, onWrite }: {
         </h3>
         <p className="text-sm text-muted">Só você lê no Faísca. O texto fica criptografado no banco.</p>
       </div>
-      {content}
+      {readOnly && !archived && (
+        <Alert announce={false}>A escrita de registros está fechada para a sua conta. Você ainda pode ler e baixar os que escreveu.</Alert>
+      )}
+      {!open && !access.checking && unsaved && <UnsavedNotice />}
+      {open ? (
+        <OpenNotes patientId={patientId} patientName={patientName} userId={userId} heading={heading} readOnly={readOnly}
+          writing={{ unsaved, editor, onEditor: changeEditor, fromAgenda, onArrived: arrived, save }}
+          onFeedback={setFeedback} onLock={access.lock} guarded={guarded} />
+      ) : <ClosedNotes userId={userId} access={access} />}
       <p role="status" className="text-sm text-primary-text empty:sr-only">{status}</p>
     </section>
   );

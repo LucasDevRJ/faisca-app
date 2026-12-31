@@ -4481,6 +4481,34 @@ anteriores. O aviso não dizia o que fecha junto com o convite.
 - O contador fica na memória da API (DEC-025): recomeça quando ela reinicia. Um envio que falha também conta.
 - A frase da cópia continua na lista da revisão jurídica (DEC-170).
 
+## DEC-205 — Telas do PDF, da ficha arquivada e de quem perdeu o convite (#435) (30/12/2026)
+
+**Decisão.** As telas da DEC-201, com a área ainda fechada.
+- **Dois botões na ficha,** abaixo dos registros, e uma janela para cada PDF, com o nome da ficha no topo. Antes da
+  senha, ela conta o que vai e o que fica fora do período escolhido. Se a contagem falhar, ainda dá para baixar: quem
+  decide é a API. Sem nenhum registro para aquele PDF, o botão fica desligado.
+- **Período:** "Tudo" ou "Escolher datas", com ao menos uma delas. Deixar as duas em branco não vira "Tudo" em
+  silêncio, porque a cópia sairia com mais do que ela pensou.
+- **Nome completo e CRP:** se faltarem no perfil, a janela diz como o PDF vai sair e leva à Conta, sem impedir.
+- **Senha:** fica só no campo, fora da memória compartilhada do app, e sai dele a cada tentativa que não deu certo.
+- **Cancelar vale até o fim:** fechar a janela, ou os registros, enquanto o PDF é gerado descarta o arquivo. O e-mail
+  de aviso pode sair mesmo assim.
+- **Arquivadas:** um filtro em Pacientes, buscado só quando ela pede. A ficha mostra os dados, os registros e os
+  pagamentos, que continuam aceitando lançamento (DEC-177). Editar e vincular somem até ela reativar a ficha.
+- **Área fechada com o convite valendo:** os registros continuam na ficha, só para ler e baixar, com o aviso.
+- **Sem o convite:** a página do Consultório vira a lista das fichas com registros, depois da senha. O nome delas sai
+  da memória quando os registros fecham. Se o convite acaba com o app aberto, a tela troca sozinha.
+- **Excluir a conta:** a janela diz em quantas fichas há registros e pede para marcar que ela já os guardou.
+
+**Motivo.** O PDF sai do controle do Faísca. Quem baixa precisa saber, antes da senha, o que está levando e para quem
+aquele arquivo serve.
+
+**Limite conhecido.**
+- A contagem é de quando a janela abriu. Um registro finalizado em outro aparelho nesse meio-tempo entra no PDF.
+- Na Agenda, a consulta de uma ficha arquivada continua sem atalho para os registros (DEC-200): o caminho é o filtro.
+- Se algo estava sendo escrito quando o convite acabou, o texto que ainda não foi salvo se perde.
+- Baixar no iPhone, com o app instalado, só se confirma num aparelho de verdade.
+
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
   do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, o dos registros de sessão, DEC-201,

@@ -32,7 +32,8 @@ export function RequireAuth() {
   const queryClient = useQueryClient();
 
   if (isPending) return <SessionLoading />;
-  if (isError) return <SessionError />;
+  // Uma conferência que falhou não fecha o app de quem já está com a conta aberta: a API barra o que for preciso.
+  if (isError && !user) return <SessionError />;
   if (!user) {
     // Saiu porque pediu (DEC-198): quem entrar depois começa do início, e não desta tela.
     if (queryClient.getQueryData(SESSION_LEFT_KEY)) return <Navigate to="/entrar" replace />;

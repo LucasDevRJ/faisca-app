@@ -1032,7 +1032,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
   **Alterar pagamento**, que abre a mesma janela do Financeiro. Os dados vêm das rotas do Financeiro
   (`GET /practice/finance` do mês da consulta e `PUT /practice/finance/consultations/:id`), com as
   mesmas verificações; a consulta futura não busca nada e continua com Remarcar e Desmarcar.
-- **Registros de sessão (DEC-193):** API e telas prontas, com a área fechada até as telas do PDF (DEC-201).
+- **Registros de sessão (DEC-193):** API e telas prontas, com a área fechada até alguém a abrir (roteiro no DEPLOY).
   Só a psicóloga com o e-mail também em `PRACTICE_NOTES_EMAILS` escreve, sempre nas próprias fichas ativas.
   Ler vale também na ficha arquivada e para quem perdeu o acesso e já escreveu algum registro; qualquer outra
   conta recebe 403. Sem a `PRACTICE_NOTES_KEYS`, ou se já há registros e nenhum deles usa uma chave da lista,
@@ -1100,10 +1100,17 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
     qualquer tela do app aberto, até a API confirmar. Na Agenda, a consulta que já começou mostra "Sem registro de sessão" ou "Registro em
     rascunho", e o detalhe leva à ficha. Uma falha passageira nas conferências automáticas do Consultório não
     fecha a tela aberta.
+  - **Telas do PDF (DEC-205):** abaixo da lista, **Baixar tudo em PDF** e **Cópia para o paciente** abrem uma
+    janela com o período, o que vai e o que fica fora, e a senha. Ela avisa, sem impedir, quando faltam o nome
+    completo ou o CRP no perfil. Sem nada para o PDF no período, o botão de baixar fica desligado. O filtro
+    **Arquivadas**, em Pacientes, abre a ficha só para leitura, com **Reativar ficha**. Quem perdeu o convite
+    chega por **Meus pacientes → Consultório · Registros de sessão** e vê, depois da senha, só as fichas com
+    registros.
   - O paciente não vê os registros no app, nenhuma IA os lê e o Faísca não os apaga por conta própria.
     Excluir a conta da profissional apaga tudo. Se há registros, `POST /auth/delete-account` só aceita com
     `practiceNotesKept: true`, a confirmação de que ela guardou os que precisa manter. Sem ela, responde 409
-    antes de conferir a senha, e nada é apagado (DEC-201).
+    antes de conferir a senha, e nada é apagado (DEC-201). A janela de excluir diz em quantas fichas há registros
+    e traz a caixa da confirmação.
 - Em **Consultório → Agenda**, a semana abre em colunas no computador. O celular abre no dia
   e mostra a semana em lista. Em **Meus registros**, um aviso neutro leva o paciente a **Consultas**,
   onde ele pode responder ao convite. Os horários aceitos seguem o resumo da agenda pessoal.

@@ -68,6 +68,8 @@ export type SessionUser = {
   // Conta autorizada com 2FA ativo para a revisão da plataforma (DEC-113).
   isCommunityModerator?: boolean;
   isPracticeInvited?: boolean;
+  // Em quantas fichas do Consultório ela tem registros de sessão, mesmo sem o convite (DEC-201).
+  practiceNotePatients?: number;
 };
 
 export type SignupInput = {
@@ -158,8 +160,9 @@ export async function logout({
 }
 
 // Pede a senha de novo (DEC-035). A conta apagada é sempre a da sessão.
-export async function deleteAccount(password: string): Promise<void> {
-  await api.post('/auth/delete-account', { password });
+// practiceNotesKept confirma que ela guardou os registros de sessão do Consultório (DEC-201).
+export async function deleteAccount(input: { password: string; practiceNotesKept?: true }): Promise<void> {
+  await api.post('/auth/delete-account', input);
 }
 
 // "Sair de todos os aparelhos" e "Trocar senha" (DEC-085).

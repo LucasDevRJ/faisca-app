@@ -1,10 +1,11 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { API_URL } from '../fixtures/urls.js';
 import { users } from '../fixtures/users.js';
 
 // Registros de sessão contra a API real (DEC-193, DEC-196, DEC-200): a senha, o cookie próprio, a cifra e as
-// versões, como a psicóloga usaria. Conta só deste arquivo.
-test('a psicóloga abre os registros com a senha, escreve, finaliza, corrige e tranca', async ({ page }) => {
+// versões, como a psicóloga usaria, com o PDF e a ficha arquivada (DEC-201, DEC-205). Conta só deste arquivo.
+test('a psicóloga abre os registros com a senha, escreve, finaliza, corrige, baixa, arquiva e tranca', async ({ page }) => {
   const account = users.practiceNotes;
   expect((await page.request.post('/api/auth/login', { data: account })).status()).toBe(200);
   expect((await page.request.post('/api/auth/2fa/setup', { data: { password: account.password, method: 'EMAIL' } })).status()).toBe(200);
@@ -48,6 +49,33 @@ test('a psicóloga abre os registros com a senha, escreve, finaliza, corrige e t
   await section.getByRole('button', { name: 'Ver versões anteriores' }).click();
   await expect(dialog.getByText('Primeira anotação fictícia.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Fechar' }).click();
+
+  // A cópia para o paciente, com a senha de novo. A janela conta o que vai nela.
+  await section.getByRole('button', { name: 'Cópia para o paciente' }).click();
+  dialog = page.getByRole('dialog', { name: 'Cópia para o paciente' });
+  await expect(dialog.getByText(/^1 registro finalizado\./)).toBeVisible();
+  await dialog.getByLabel('Sua senha').fill('senha-que-nao-confere');
+  await dialog.getByRole('button', { name: 'Baixar PDF' }).click();
+  await expect(dialog.getByText('A senha não confere.')).toBeVisible();
+  await dialog.getByLabel('Sua senha').fill(account.password);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    dialog.getByRole('button', { name: 'Baixar PDF' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^faisca-copia-paciente-\d{4}-\d{2}-\d{2}\.pdf$/);
+  expect((await readFile(await download.path())).subarray(0, 5).toString()).toBe('%PDF-');
+  await expect(section.getByText('PDF disponível nos downloads.')).toBeVisible();
+
+  // Arquivada, a ficha sai da lista e só se lê, até ser reativada.
+  await page.getByRole('button', { name: 'Arquivar ficha' }).click();
+  await page.getByRole('button', { name: 'Confirmar arquivamento' }).click();
+  await expect(page.getByText('Nenhuma ficha ativa.')).toBeVisible();
+  await page.getByRole('button', { name: 'Arquivadas' }).click();
+  await page.getByRole('link', { name: /Ana Fictícia/ }).click();
+  await expect(section.getByText('Anotação fictícia corrigida.')).toBeVisible();
+  await expect(section.getByRole('button', { name: 'Corrigir' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reativar ficha' }).click();
+  await expect(section.getByRole('button', { name: 'Corrigir' })).toBeVisible();
 
   // Aberto neste aparelho, recarregar a página não pede a senha de novo.
   await page.reload();

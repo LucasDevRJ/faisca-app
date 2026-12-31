@@ -1,12 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogFooter, DialogForm } from '../../components/ui/dialog';
+import { FieldError } from '../../components/ui/field-error';
+import { choiceCardClasses } from '../../components/ui/field-styles';
 import { PasswordField } from '../../components/ui/text-field';
 import { accountDeletedState } from './account-deleted';
 import { getApiError } from './auth-api';
 import { useLinkStatus } from '../links/use-links';
-import { useDeleteAccount } from './use-session';
+import { PRACTICE_PATIENTS_PATH } from '../practice/practice-api';
+import { useDeleteAccount, useSession } from './use-session';
 
 // SPEC ("Privacidade"), DEC-035: excluir a conta apaga tudo (as cópias de segurança expiram em até 5 semanas,
 // DEC-078). Fica no fim de "Conta", discreto,
@@ -41,6 +44,15 @@ function DeleteAccountDialog({ isPatient, onClose }: { isPatient: boolean; onClo
   const deleteAccount = useDeleteAccount();
   const [password, setPassword] = useState('');
   const [fieldError, setFieldError] = useState<string>();
+  const { data: user } = useSession();
+  // Os registros de sessão são prontuário: guardar continua com ela, e a API não apaga sem esta confirmação (DEC-201).
+  const notePatients = user?.practiceNotePatients ?? 0;
+  // Vale para o número de fichas que ela viu: se ele mudar com a janela aberta, a confirmação é pedida de novo.
+  const [keptFor, setKeptFor] = useState<number | null>(null);
+  const notesKept = keptFor === notePatients;
+  const [notesUnconfirmed, setNotesUnconfirmed] = useState(false);
+  const keptRef = useRef<HTMLInputElement>(null);
+  const keptErrorId = useId();
 
   const apiError = deleteAccount.error ? getApiError(deleteAccount.error) : null;
   // Senha errada aparece no campo; outros erros (conexão, muitas tentativas), no topo.
@@ -48,12 +60,13 @@ function DeleteAccountDialog({ isPatient, onClose }: { isPatient: boolean; onClo
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!password) {
-      setFieldError('Digite sua senha para confirmar.');
-      return;
-    }
-    setFieldError(undefined);
-    deleteAccount.mutate(password, {
+    const missingKept = notePatients > 0 && !notesKept;
+    setNotesUnconfirmed(missingKept);
+    setFieldError(password ? undefined : 'Digite sua senha para confirmar.');
+    // Depois de o erro entrar na tela, para o leitor de tela ler os dois juntos.
+    if (missingKept) requestAnimationFrame(() => keptRef.current?.focus());
+    if (missingKept || !password) return;
+    deleteAccount.mutate({ password, ...(notePatients > 0 && { practiceNotesKept: true }) }, {
       onSuccess: () => navigate('/entrar', { replace: true, state: accountDeletedState }),
     });
   }
@@ -70,6 +83,7 @@ function DeleteAccountDialog({ isPatient, onClose }: { isPatient: boolean; onClo
             {isPatient && <li>seus Episódios de tensão;</li>}
             {isPatient && <li>suas ações;</li>}
             {isPatient && <li>sua agenda de consultas, com as pausas e os motivos;</li>}
+            {(user?.isPracticeInvited || notePatients > 0) && <li>as fichas, a agenda, o financeiro e os registros do seu Consultório;</li>}
             <li>seus vínculos: quem acompanha você, ou quem você acompanha, perde o acesso na hora.</li>
           </ul>
           <p>
@@ -82,6 +96,28 @@ function DeleteAccountDialog({ isPatient, onClose }: { isPatient: boolean; onClo
       onClose={onClose}
     >
       <DialogForm onSubmit={handleSubmit} error={apiError && !wrongPassword ? apiError.message : null}>
+        {notePatients > 0 && (
+          <section aria-labelledby={`${keptErrorId}-title`} className="flex flex-col gap-3 rounded-lg border border-border bg-bg p-4">
+            <h3 id={`${keptErrorId}-title`} className="font-semibold">
+              Você tem registros de sessão em {notePatients} {notePatients === 1 ? 'ficha' : 'fichas'}
+            </h3>
+            <p>
+              Guardar esses registros continua com você: o CFP pede no mínimo 5 anos, e a lei pode pedir mais. Baixe os
+              PDFs antes de excluir.
+            </p>
+            <Link to={PRACTICE_PATIENTS_PATH}
+              className="inline-flex min-h-11 items-center self-start font-medium text-primary-text underline underline-offset-4">
+              Abrir o Consultório
+            </Link>
+            <label className={`flex min-h-11 items-center gap-3 px-3 py-2 ${choiceCardClasses}`}>
+              <input ref={keptRef} type="checkbox" checked={notesKept} className="size-5 shrink-0 scroll-mb-44"
+                aria-invalid={notesUnconfirmed ? true : undefined} aria-describedby={notesUnconfirmed ? keptErrorId : undefined}
+                onChange={(event) => { setKeptFor(event.target.checked ? notePatients : null); setNotesUnconfirmed(false); }} />
+              <span>Já guardei os registros que preciso manter</span>
+            </label>
+            {notesUnconfirmed && <FieldError id={keptErrorId}>Marque a caixa para confirmar que já guardou os registros.</FieldError>}
+          </section>
+        )}
         <PasswordField
           label="Sua senha"
           autoComplete="current-password"

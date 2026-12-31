@@ -1,3 +1,4 @@
+import { formatFullDate, todayInAppZone } from '../activities/week';
 import type { PracticePatient } from './practice-api';
 
 type LinkStatus = PracticePatient['linkStatus'];
@@ -7,6 +8,8 @@ export const LINK_STATUS_LABEL: Record<LinkStatus, string> = {
   UNLINKED: 'Sem vínculo',
   ENDED: 'Vínculo encerrado',
 };
+
+export const archivedLabel = (archivedAt: string) => `Arquivada em ${formatFullDate(todayInAppZone(new Date(archivedAt)))}`;
 
 export function patientInitials(name: string) {
   const [firstPart, secondPart] = name.trim().split(/\s+/).filter(Boolean);
