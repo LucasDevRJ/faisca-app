@@ -12,7 +12,7 @@ export const HELP_REFERENCE_GUIDE = [
   { id: 'conta', title: 'Criar sua conta', text: 'Para começar, escolha o perfil de paciente, profissional ou ambos e confirme seu e-mail. Depois de entrar, você pode ajustar Personalização, Acessibilidade e Notificações em Conta.' },
   { id: 'som-ao-salvar', title: 'Som e vibração ao salvar', text: 'Ao salvar um pensamento, episódio de tensão, atividade ou Ação finalizada, o cartão guardado ganha um ✓ discreto. Isso vale também para Não aconteceu, Não deu desta vez e Já fiz. Em Conta → Acessibilidade → Sons e vibração, escolha o som, o volume e se quer vibração, se o aparelho oferecer. Som e vibração começam desligados e valem só neste aparelho. Com Menos movimento, o ✓ aparece pronto, sem animação. O som tem sua própria preferência.' },
   { id: 'vinculo', title: 'Vínculo e privacidade', text: 'Abra Conta e procure Quem me acompanha. Escolha o que cada profissional pode ver e salve as permissões. O acesso continua enquanto o vínculo estiver ativo e os aceites correspondentes estiverem em dia. Você pode desfazer o vínculo por ali e ter uma psicóloga e uma psiquiatra vinculadas.' },
-  { id: 'atividades', title: 'Atividades', text: 'Você pode registrar algo que planejou ou uma atividade que já fez. Anote a vontade antes e, ao contar como foi, indique o prazer e a realização. Depois de finalizar, a atividade fica guardada com o conteúdo original. Se quiser anexar fotos, confira o prazo no cartão. Se uma atividade tiver algo importante, toque em Destacar para a profissional no cartão: ela passa a aparecer na lista do que a profissional tem para ler.' },
+  { id: 'atividades', title: 'Atividades', text: 'Você pode registrar algo que planejou ou uma atividade que já fez. Anote a vontade antes e, ao contar como foi, indique o prazer e a realização. Depois de finalizar, a atividade fica guardada com o conteúdo original. No cartão, pode anexar até 10 fotos, com legenda e aviso de conteúdo sensível opcionais em cada uma; confira o prazo. A profissional só vê as fotos que você liberar em Conta. Se uma atividade tiver algo importante, toque em Destacar para a profissional no cartão: ela passa a aparecer na lista do que a profissional tem para ler.' },
   { id: 'pensamentos', title: 'Pensamentos', text: 'Comece pela situação e pelo pensamento que apareceu. Você pode registrar o quanto acreditou nele, as emoções, o comportamento e a consequência. Também dá para escrever uma explicação alternativa e reavaliar as emoções. Se o pensamento voltar, toque em Tive esse pensamento de novo para ligar a repetição ao registro anterior. Na dúvida sobre o exercício, converse com sua profissional.' },
   { id: 'tensao', title: 'Tensão', text: 'Na aba Tensão, você pode anotar como foi o episódio, a intensidade e o que aconteceu. Em Pensamentos e em Tensão, também dá para guardar até 3 links do que aconteceu (vídeo, post, notícia, música ou outro site), na ordem que você escolher, e eles só abrem quando você toca. Se um link pode ser pesado para rever, marque o aviso de conteúdo sensível nele: cada link tem o seu, e o link fica escondido até alguém tocar em Ver mesmo assim. Sua profissional vê essa área quando você libera o acesso. Se tiver dúvida sobre o exercício, converse com ela.' },
   { id: 'acao', title: 'Ação', text: 'Na aba Ação, você pode planejar algo de Prazer, Conexão ou Realização. Depois, toque em “Conta como foi?” para avaliar. Se não aconteceu, escolha “Não deu desta vez”. Com Linguagem direta, os botões aparecem como “Avaliar ação” e “Não realizada”. Você pode corrigir a avaliação no mesmo dia.' },
@@ -54,18 +54,25 @@ export type HelpGuideSection = { readonly id: string; readonly title: string; re
 const ATTACHMENT_GUIDE_SECTION: HelpGuideSection = {
   id: 'imagens-gifs',
   title: 'Imagens e GIFs de Pensamentos e Tensão',
-  text: 'Em Pensamentos e Tensão, você pode anexar uma imagem ou GIF de até 20 MB, com legenda opcional. Selecione o arquivo no formulário ou no cartão no dia em que criou o registro. A imagem aparece no cartão por padrão; se preferir, marque o aviso de conteúdo sensível (com motivo opcional) para deixá-la escondida até alguém tocar em Ver mesmo assim. Para compartilhar com sua profissional, libere a caixa de imagens e GIFs junto da área correspondente em Conta. O GIF só se move quando você abre o reprodutor e inicia a reprodução.',
+  text: 'Em Pensamentos e Tensão, você pode anexar até 10 imagens e GIFs de até 20 MB cada, com legenda opcional. Selecione vários arquivos no formulário ou no cartão no dia em que criou o registro. As imagens aparecem na galeria por padrão. Se preferir, marque o aviso de conteúdo sensível (com motivo opcional) em cada anexo para escondê-lo até alguém tocar em Ver mesmo assim. Para compartilhar com sua profissional, libere a caixa de imagens e GIFs junto da área correspondente em Conta. O GIF só se move quando você abre o reprodutor e inicia a reprodução.',
+};
+const ACTIVITY_MEDIA_GUIDE_SECTION: HelpGuideSection = {
+  id: 'midias-atividades',
+  title: 'Imagens, GIFs e vídeo da atividade',
+  text: 'No cartão da atividade, adicione até dez imagens e GIFs juntos e um vídeo MP4 ou MOV separado. As imagens têm até 20 MB e os GIFs e vídeos têm até 60 segundos e 100 MB. Legenda e aviso de conteúdo sensível são opcionais por imagem ou GIF. O prazo de inclusão e remoção aparece no cartão. A profissional só vê GIFs e vídeos se você liberar Atividades e Vídeos e GIFs das atividades, com os aceites dos dois em dia. As fotos têm a própria permissão.',
 };
 
 // A seção da síntese com IA só entra no guia ativo quando AI_SYNTHESIS_ENABLED está ligada (DEC-166).
 export function activeReferenceGuide(aiSynthesisEnabled = env.AI_SYNTHESIS_ENABLED === 'true'): readonly HelpGuideSection[] {
   return [...HELP_REFERENCE_GUIDE, ...(aiSynthesisEnabled ? [HELP_AI_SYNTHESIS_SECTION] : []),
-    ...(env.RECORD_ATTACHMENTS_ENABLED === 'true' ? [ATTACHMENT_GUIDE_SECTION] : [])];
+    ...(env.RECORD_ATTACHMENTS_ENABLED === 'true' ? [ATTACHMENT_GUIDE_SECTION] : []),
+    ...(env.ACTIVITY_VIDEOS_ENABLED === 'true' ? [ACTIVITY_MEDIA_GUIDE_SECTION] : [])];
 }
 
 export function activeHelpGuide(aiSynthesisEnabled = env.AI_SYNTHESIS_ENABLED === 'true'): readonly HelpGuideSection[] {
   return [...HELP_GUIDE, ...(aiSynthesisEnabled ? [HELP_AI_SYNTHESIS_SECTION] : []),
-    ...(env.RECORD_ATTACHMENTS_ENABLED === 'true' ? [ATTACHMENT_GUIDE_SECTION] : [])];
+    ...(env.RECORD_ATTACHMENTS_ENABLED === 'true' ? [ATTACHMENT_GUIDE_SECTION] : []),
+    ...(env.ACTIVITY_VIDEOS_ENABLED === 'true' ? [ACTIVITY_MEDIA_GUIDE_SECTION] : [])];
 }
 
 // Frases fixas da Faísquinha em volta dos trechos (DEC-150): tom acolhedor e breve, sem
@@ -100,4 +107,4 @@ export const HELP_OFF_TOPIC = {
 // A conferência do guia deve acompanhar mudanças na página pública. A seção da síntese com IA só
 // entra no guia ativo quando AI_SYNTHESIS_ENABLED está ligada (DEC-158, DEC-166); o texto da revisão
 // leve entra no PR que ligar a funcionalidade (DEC-160).
-export const HELP_PAGE_FINGERPRINT = 'd48ec0b8d2cf551a14ed3e1eeb25887afed77015454a9a591a32c25cdc88e955';
+export const HELP_PAGE_FINGERPRINT = '24f24ed847cb1d4aa2529d526111dd8d119b7e1781e56131f2efc593fa6a713a';

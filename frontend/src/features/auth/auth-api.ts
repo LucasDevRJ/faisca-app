@@ -32,6 +32,7 @@ export type SessionUser = {
     activityPhotos: boolean;
     activityVideos?: boolean;
     recordAttachments?: boolean;
+    activityAttachmentMetadata?: boolean;
     // Tarefas (DEC-106).
     tasks: boolean;
     // Sono e humor e o Remédio do dia (DEC-107, DEC-108).

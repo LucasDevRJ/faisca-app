@@ -300,6 +300,7 @@ model Activity {
   user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   photos            ActivityPhoto[]
   video             ActionVideo?
+  attachments       RecordAttachment[]
   // "Pedir para ler" (DEC-147): fica fora da atividade, para a concluída continuar imutável.
   readRequest       ActivityReadRequest?
   readMarks         ReadMark[]
@@ -328,6 +329,9 @@ model ActivityPhoto {
   image      Bytes
   thumbnail  Bytes
   createdAt  DateTime @default(now())
+  caption          String   @default("") @db.VarChar(120)
+  sensitive        Boolean  @default(false)
+  sensitiveReason  String?  @db.VarChar(100)
 
   activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
 
@@ -490,7 +494,7 @@ model ThoughtRecord {
   readMarks         ReadMark[]
   sessionPriorities SessionPriority[]
 
-  attachment RecordAttachment?
+  attachments RecordAttachment[]
 
   @@index([userId, situationDate])
 }
@@ -549,7 +553,7 @@ model TensionEpisode {
   readMarks         ReadMark[]
   sessionPriorities SessionPriority[]
 
-  attachment RecordAttachment?
+  attachments RecordAttachment[]
 
   @@index([userId, episodeDate])
 }
@@ -996,19 +1000,26 @@ model ActionPhoto {
 // Imagem estática ou primeira imagem do GIF, sempre regravada sem metadados.
 model RecordAttachment {
   id               String   @id @default(uuid()) @db.Uuid
-  thoughtRecordId  String?  @unique @db.Uuid
-  tensionEpisodeId String?  @unique @db.Uuid
+  thoughtRecordId  String?  @db.Uuid
+  tensionEpisodeId String?  @db.Uuid
+  activityId       String?  @db.Uuid
   caption          String   @default("") @db.VarChar(120)
   // Aviso de conteúdo sensível opcional do anexo (DEC-197, mesmo desenho da DEC-181).
   sensitive        Boolean  @default(false)
   sensitiveReason  String?  @db.VarChar(100)
-  image            Bytes
+  image            Bytes?
+  posterAvailable  Boolean  @default(true)
   isGif            Boolean  @default(false)
   createdAt        DateTime @default(now())
 
   thoughtRecord  ThoughtRecord?  @relation(fields: [thoughtRecordId], references: [id], onDelete: Cascade)
   tensionEpisode TensionEpisode? @relation(fields: [tensionEpisodeId], references: [id], onDelete: Cascade)
+  activity       Activity?       @relation(fields: [activityId], references: [id], onDelete: Cascade)
   video          ActionVideo?
+
+  @@index([thoughtRecordId, createdAt])
+  @@index([tensionEpisodeId, createdAt])
+  @@index([activityId, createdAt])
 }
 
 enum ActionVideoState {

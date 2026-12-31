@@ -4,6 +4,7 @@ import { dateOnlyToDate, dateToDateOnly, todayInAppZone } from '../../lib/dates.
 import {
   accountPhotoLimit,
   countAccountPhotos,
+  countActivityAttachments,
   isPastDeadline,
   MAX_PHOTOS,
   MAX_PHOTOS_PER_ACCOUNT,
@@ -11,6 +12,7 @@ import {
   processPhoto,
 } from '../../lib/photos.js';
 import { prisma } from '../../lib/prisma.js';
+import { coversArea } from '../auth/privacy.js';
 import { lockRecordLinksForPatient, removeRecordLinks } from '../record-links/record-links.cleanup.js';
 import { saveRecordMentions } from '../record-links/record-mentions.service.js';
 import type { RecordMentionInput } from '../record-links/record-mentions.schema.js';
@@ -104,13 +106,13 @@ export type PublicActivity = {
   updatedAt: string;
 };
 
-type PhotoRef = { id: string; createdAt: Date };
+type PhotoRef = { id: string; createdAt: Date; sensitive?: boolean };
 export type ActivityWithPhotos = Activity & { photos: PhotoRef[]; readRequest?: { requestedAt: Date } | null };
 
 // Para as consultas trazerem as fotos (só id e data, sem as imagens) na ordem certa, e o pedido de
 // leitura (DEC-147).
 const withPhotos = {
-  photos: { select: { id: true, createdAt: true }, orderBy: { createdAt: 'asc' as const } },
+  photos: { select: { id: true, createdAt: true, sensitive: true }, orderBy: { createdAt: 'asc' as const } },
   readRequest: { select: { requestedAt: true } },
 };
 
@@ -151,7 +153,7 @@ export function toPublicActivity(
     pleasure: activity.pleasure,
     achievement: activity.achievement,
     observation: activity.observation,
-    photos: activity.photos.map((photo) => ({ id: photo.id, createdAt: photo.createdAt.toISOString() })),
+    photos: activity.photos.filter((photo) => !photo.sensitive).map((photo) => ({ id: photo.id, createdAt: photo.createdAt.toISOString() })),
     photosDeadline: photosDeadlineFor(activity, sessions),
     photosOpen: arePhotosOpen(activity, sessions, now),
     readRequestedAt: activity.readRequest?.requestedAt.toISOString() ?? null,
@@ -212,7 +214,7 @@ function photosClosed() {
 }
 
 function photoLimit() {
-  return new AppError(409, 'PHOTO_LIMIT', `Cada atividade tem espaço para até ${MAX_PHOTOS} fotos.`);
+  return new AppError(409, 'PHOTO_LIMIT', `Cada atividade tem espaço para até ${MAX_PHOTOS} imagens e GIFs.`);
 }
 
 function notFound() {
@@ -440,11 +442,37 @@ export function createActivitiesService() {
 
   // ——— Fotos (DEC-103) ———
 
-  async function addPhoto(userId: string, id: string, upload: Uint8Array) {
+  async function listPhotos(userId: string, id: string, professional = false) {
+    await findOwnedActivity(userId, id);
+    const patientConsent = !professional || coversArea(
+      (await prisma.user.findUnique({ where: { id: userId }, select: { privacyVersion: true } }))?.privacyVersion ?? null, 'activityAttachmentMetadata');
+    const photos = await prisma.activityPhoto.findMany({
+      where: { activityId: id, activity: { userId } },
+      select: { id: true, caption: true, sensitive: true, sensitiveReason: true, createdAt: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    return photos.filter((photo) => patientConsent || (!photo.sensitive && !photo.caption))
+      .map((photo) => ({ ...photo, caption: photo.sensitive ? '' : photo.caption }));
+  }
+
+  async function photoCaption(userId: string, id: string, photoId: string) {
+    await findOwnedActivity(userId, id);
+    const photo = await prisma.activityPhoto.findFirst({
+      where: { id: photoId, activityId: id, activity: { userId } }, select: { caption: true },
+    });
+    if (!photo) throw photoNotFound();
+    return photo;
+  }
+
+  async function addPhoto(userId: string, id: string, upload: Uint8Array, metadata = { caption: '', sensitive: false, sensitiveReason: null as string | null }, uploadId?: string) {
     const activity = await findOwnedActivity(userId, id);
     await assertActivityMediaOpen(userId, activity);
+    if (uploadId) {
+      const previous = await prisma.activityPhoto.findFirst({ where: { id: uploadId, activityId: id }, select: { id: true, createdAt: true } });
+      if (previous) return { photo: { id: previous.id, createdAt: previous.createdAt.toISOString() }, activity: await getPublic(userId, id) };
+    }
     // Confere os limites antes de tratar a imagem, que é a parte cara; a transação confere de novo.
-    if ((await prisma.activityPhoto.count({ where: { activityId: id } })) >= MAX_PHOTOS) throw photoLimit();
+    if (await countActivityAttachments(prisma, id) >= MAX_PHOTOS) throw photoLimit();
     if ((await countAccountPhotos(prisma, userId)) >= MAX_PHOTOS_PER_ACCOUNT) throw accountPhotoLimit();
     // Trata a imagem fora da transação: é a parte demorada.
     const { image, thumbnail } = await processPhoto(upload);
@@ -460,10 +488,15 @@ export function createActivitiesService() {
       // revisor-seguranca): o prazo já foi congelado no assertPhotosOpen, se havia consulta.
       if (locked[0]!.status === 'NAO_REALIZADA') throw photosNotAllowed();
       if (locked[0]!.status === 'CONCLUIDA' && isPastDeadline(locked[0]!.photosDeadlineAt)) throw photosClosed();
-      if ((await tx.activityPhoto.count({ where: { activityId: id } })) >= MAX_PHOTOS) throw photoLimit();
+      if (uploadId) {
+        const previous = await tx.activityPhoto.findUnique({ where: { id: uploadId }, select: { id: true, createdAt: true, activityId: true } });
+        if (previous?.activityId === id) return previous;
+        if (previous) throw new AppError(409, 'ATTACHMENT_UPLOAD_CONFLICT', 'Este envio já foi usado. Escolha o arquivo novamente.');
+      }
+      if (await countActivityAttachments(tx, id) >= MAX_PHOTOS) throw photoLimit();
       if ((await countAccountPhotos(tx, userId)) >= MAX_PHOTOS_PER_ACCOUNT) throw accountPhotoLimit();
       return tx.activityPhoto.create({
-        data: { activityId: id, image, thumbnail },
+        data: { activityId: id, image, thumbnail, ...metadata, ...(uploadId && { id: uploadId }) },
         select: { id: true, createdAt: true },
       });
     });
@@ -481,8 +514,10 @@ export function createActivitiesService() {
 
   // A imagem de uma foto, de uma atividade de `ownerId`: o paciente pede as próprias; a terapeuta,
   // as do paciente com vínculo ativo (conferido antes, na cadeia do prefixo).
-  async function photoImage(ownerId: string, activityId: string, photoId: string, size: 'thumb' | 'full') {
-    const where = { id: photoId, activityId, activity: { userId: ownerId } };
+  async function photoImage(ownerId: string, activityId: string, photoId: string, size: 'thumb' | 'full', professionalMetadataAllowed?: boolean) {
+    const patientConsent = professionalMetadataAllowed === undefined || (professionalMetadataAllowed &&
+      coversArea((await prisma.user.findUnique({ where: { id: ownerId }, select: { privacyVersion: true } }))?.privacyVersion ?? null, 'activityAttachmentMetadata'));
+    const where = { id: photoId, activityId, activity: { userId: ownerId }, ...(!patientConsent && { sensitive: false }) };
     const photo =
       size === 'thumb'
         ? await prisma.activityPhoto.findFirst({ where, select: { thumbnail: true } }).then((p) => p?.thumbnail)
@@ -508,6 +543,8 @@ export function createActivitiesService() {
     notDone,
     remove,
     addPhoto,
+    listPhotos,
+    photoCaption,
     removePhoto,
     photoImage,
     ownPhotoImage,

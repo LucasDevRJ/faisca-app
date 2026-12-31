@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { MentionedLongText } from '../record-links/mentioned-long-text';
 import { formatDateTime } from '../links/link-format';
@@ -7,11 +7,16 @@ import { isFinal, type Activity } from './activities-api';
 import { ActivityPhotos } from './activity-photos';
 import { ActionVideo } from '../actions/action-video';
 import { ACTIVITY_VIDEOS_ENABLED } from '../actions/action-video-api';
+import { RecordAttachment } from '../record-attachments/record-attachments';
+import { useSession } from '../auth/use-session';
+import { PrivacyConsentGate } from '../auth/privacy-consent';
+import { Dialog } from '../../components/ui/dialog';
 import { SCORE_TEXT, STATUS_LABEL } from './activity-labels';
 import { RecordLinksPanel } from '../record-links/record-links-panel';
 import { SessionPriorityToggle } from '../session-priorities/session-priorities';
 import { recordAnchorId } from '../record-links/record-links-format';
 import { ReadControl } from '../therapist/read-control';
+import { formatAlternativeDeadline } from '../thought-records/thought-record-labels';
 import { ActivityHighlight, StarIcon } from './activity-highlight';
 
 // Botão de meia largura na grade do celular: texto menor e sem quebra, para caber em 360px.
@@ -43,7 +48,10 @@ type ActivityCardProps =
 // e o backend responderia 409. Esconder os botões é conforto, não segurança.
 export function ActivityCard(props: ActivityCardProps) {
   const { activity } = props;
-  const { directLanguage } = useAccessibility();
+  const { directLanguage, noTimePressure } = useAccessibility();
+  const { data: user } = useSession();
+  const [galleryConsentOpen, setGalleryConsentOpen] = useState(false);
+  const galleryAccepted = user?.privacyAreas.activityAttachmentMetadata === true;
   const titleId = useId();
   const final = isFinal(activity.status);
   // Concluir ou marcar "não aconteceu" só a partir do dia da atividade (DEC-028).
@@ -149,12 +157,25 @@ export function ActivityCard(props: ActivityCardProps) {
 
       {/* Fotos (DEC-104): o paciente põe e tira conforme o estado; a profissional só vê.
           Depois dos botões, para a ação do dia ficar no alto do cartão no celular (revisor-telas). */}
-      <ActivityPhotos
+      {galleryAccepted ? <RecordAttachment target="activity" id={activity.id}
+        patientId={props.readOnly ? props.patientId : undefined} readOnly={props.readOnly}
+        canChange={!props.readOnly && activity.photosOpen && activity.status !== 'NAO_REALIZADA'}
+        canRemove={!props.readOnly && (activity.photosOpen || activity.status === 'NAO_REALIZADA')} />
+      : <ActivityPhotos
         activity={activity}
         viewer={props.readOnly ? { kind: 'therapist', patientId: props.patientId } : { kind: 'patient' }}
-      />
+      />}
+      {galleryAccepted && !props.readOnly && !noTimePressure && activity.photosOpen && activity.photosDeadline && <p className="text-sm text-muted">
+        Dá para adicionar ou remover anexos {formatAlternativeDeadline(activity.photosDeadline)}.
+      </p>}
+      {!galleryAccepted && ((!props.readOnly && activity.photosOpen) || activity.photos.length > 0 || (props.readOnly && props.showVideo)) && <Button variant="secondary" onClick={() => setGalleryConsentOpen(true)} className="self-start">
+        Liberar opções dos anexos
+      </Button>}
+      {galleryConsentOpen && <Dialog title="Imagens e GIFs da atividade" onClose={() => setGalleryConsentOpen(false)}>
+        <PrivacyConsentGate area="activityAttachmentMetadata" audience={props.readOnly ? 'therapist' : 'patient'} onCancel={() => setGalleryConsentOpen(false)} onAccepted={() => setGalleryConsentOpen(false)} />
+      </Dialog>}
       {ACTIVITY_VIDEOS_ENABLED && (!props.readOnly || props.showVideo) && (
-        <ActionVideo actionId={activity.id} activity patientId={props.readOnly ? props.patientId : undefined}
+        <ActionVideo actionId={activity.id} activity videoOnly={galleryAccepted} patientId={props.readOnly ? props.patientId : undefined}
           canChange={!props.readOnly && activity.photosOpen && activity.status !== 'NAO_REALIZADA'}
           canRemove={!props.readOnly && (activity.photosOpen || activity.status === 'NAO_REALIZADA')} />
       )}

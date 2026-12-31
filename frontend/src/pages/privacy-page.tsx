@@ -127,7 +127,7 @@ export function PrivacyPage() {
               diminuímos o tamanho. Se aparecerem outras pessoas, confira se elas estão de acordo.
             </li>
             {RECORD_ATTACHMENTS_ENABLED && <li>
-              Nos Pensamentos e Episódios de tensão: uma imagem ou GIF opcional por registro, com legenda opcional.
+              Nos Pensamentos e Episódios de tensão: até dez imagens ou GIFs opcionais por registro, com legenda e aviso de conteúdo sensível opcionais em cada anexo.
               As imagens e a primeira imagem do GIF são regravadas sem metadados de origem. O GIF original é guardado
               temporariamente no armazenamento privado para conversão em vídeo sem som e depois removido. A versão
               final fica no armazenamento privado e só é aberta quando você pedir. A imagem e a legenda fazem parte dos
@@ -143,13 +143,16 @@ export function PrivacyPage() {
               aparece ou tem a voz gravada está de acordo.
             </li>}
             <li>
-              Nas fotos das atividades: as fotos que você escolher adicionar a uma atividade, até 10 por
-              atividade, enquanto ela está planejada ou pendente e, depois de concluída, até a próxima consulta.
+              Nas fotos das atividades: as fotos que você escolher adicionar a uma atividade, até 10 imagens
+              e GIFs juntos por atividade, enquanto ela está planejada ou pendente e, depois de concluída, até a próxima consulta.
+              Cada anexo pode ter legenda, aviso de conteúdo sensível e motivo opcionais. Esses dados fazem parte
+              dos dados de saúde. A IA não recebe os anexos, as legendas ou os motivos desses avisos.
               Antes de guardar, tiramos os dados escondidos da foto, como o lugar onde ela foi tirada, e
               diminuímos o tamanho. Se aparecerem outras pessoas, confira se elas estão de acordo.
             </li>
             {SHOW_ACTIVITY_VIDEOS_NOTICE && <li>
-              Nas atividades: um vídeo ou GIF opcional por atividade. Você escolhe se mantém o áudio
+              Nas atividades: um vídeo MP4 ou MOV opcional e GIFs dentro do limite compartilhado com as fotos.
+              Você escolhe se mantém o áudio
               do vídeo. Convertemos o arquivo e retiramos os metadados de origem, como a localização.
               O GIF fica sem som e só se move quando você inicia a reprodução. Confira se as pessoas
               que aparecem ou têm a voz gravada estão de acordo.

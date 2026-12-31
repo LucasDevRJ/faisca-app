@@ -248,10 +248,15 @@ export function HowItWorksPage() {
             passa a aparecer na lista do que a profissional tem para ler; as outras atividades continuam como estão. Você
             tira o destaque quando quiser.
           </p>
-          {ACTIVITY_VIDEOS_ENABLED && <p>
-            No cartão da atividade, você pode anexar um vídeo MP4 ou MOV ou um GIF de até 60 segundos e 100 MB.
-            O envio e a remoção seguem o prazo das fotos. A profissional só vê o anexo se você liberar
-            Atividades e Vídeos e GIFs das atividades e as duas contas aceitarem o aviso de privacidade.
+          <p>
+            No cartão da atividade, adicione até 10 fotos. Cada uma pode ter legenda e aviso de conteúdo sensível
+            opcionais. Confira o prazo de inclusão e remoção. A profissional só vê as fotos que você liberar em Conta.
+          </p>
+          {ACTIVITY_VIDEOS_ENABLED && <p id="midias-atividades">
+            Você também pode incluir GIFs na galeria, dentro do limite de 10 imagens e GIFs juntos, e um vídeo MP4 ou MOV separado.
+            GIFs e vídeos têm até 60 segundos e 100 MB. Cada GIF pode ter legenda e aviso de conteúdo sensível opcionais.
+            O envio e a remoção seguem o prazo das fotos. Para a profissional ver GIFs ou vídeos, libere
+            Atividades e Vídeos e GIFs das atividades, com os aceites de privacidade em dia.
           </p>}
         </RecordGuide>
         <RecordGuide id="pensamentos" title="Pensamentos — Registro de Pensamentos (RPD)" clinical>
@@ -274,7 +279,7 @@ export function HowItWorksPage() {
           <p>Anote episódios de tensão, o que estava acontecendo, a intensidade, o que você fez e o que veio depois.</p>
           <p><strong>Quem vê:</strong> você e as profissionais a quem liberar Tensão. A tela também organiza os episódios por semana.</p>
           <p>Também dá para guardar o link do que aconteceu, como em Pensamentos.</p>
-          {RECORD_ATTACHMENTS_ENABLED && <p id="imagens-gifs">Em Pensamentos e Tensão, você pode anexar uma imagem ou GIF com legenda opcional no formulário ou no cartão, no dia em que criou o registro. A imagem aparece no cartão por padrão; se preferir, marque o aviso de conteúdo sensível (com motivo opcional) para deixá-la escondida até alguém tocar em Ver mesmo assim. Se quiser compartilhar com sua profissional, libere a caixa de imagens e GIFs junto da área correspondente em Conta. O GIF só se move se você abrir o reprodutor e iniciar a reprodução.</p>}
+          {RECORD_ATTACHMENTS_ENABLED && <p id="imagens-gifs">Em Pensamentos e Tensão, você pode anexar até 10 imagens e GIFs com legenda opcional no formulário ou no cartão, no dia em que criou o registro. As imagens aparecem na galeria por padrão. Se preferir, marque o aviso de conteúdo sensível (com motivo opcional) em cada anexo para deixá-lo escondido até alguém tocar em Ver mesmo assim. Se quiser compartilhar com sua profissional, libere a caixa de imagens e GIFs junto da área correspondente em Conta. O GIF só se move se você abrir o reprodutor e iniciar a reprodução.</p>}
         </RecordGuide>
         <RecordGuide id="acao" title="Ação" clinical>
           <p>Planeje uma ação de prazer, conexão ou realização e, depois, compare o que esperava com o que sentiu.</p>

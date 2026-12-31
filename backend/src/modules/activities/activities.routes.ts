@@ -37,6 +37,8 @@ export function createActivitiesRoutes(activityVideos?: ReturnType<typeof create
   const photoLimit = createPhotoUploadLimit();
   const imageBody = express.raw({ type: PHOTO_CONTENT_TYPES, limit: PHOTO_MAX_BYTES });
   router.post('/activities/:id/photos', ...photos, photoLimit, imageBody, controller.addPhoto);
+  router.get('/activities/:id/photos', ...photos, requirePrivacy('activityAttachmentMetadata'), controller.listPhotos);
+  router.get('/activities/:id/photos/:photoId/caption', ...photos, requirePrivacy('activityAttachmentMetadata'), controller.photoCaption);
   router.get('/activities/:id/photos/:photoId', ...photos, controller.photo);
   router.delete('/activities/:id/photos/:photoId', ...photos, controller.removePhoto);
 
@@ -48,6 +50,11 @@ export function createActivitiesRoutes(activityVideos?: ReturnType<typeof create
     router.post('/activities/:id/video', ...videos, uploadLimit, video.upload);
     router.get('/activities/:id/video/play', ...videos, video.playback);
     router.delete('/activities/:id/video', ...videos, writeLimit, video.remove);
+    const onlyVideo = createActionVideosController(activityVideos, 'activityId', true);
+    router.get('/activities/:id/video-only', ...videos, onlyVideo.status);
+    router.post('/activities/:id/video-only', ...videos, uploadLimit, onlyVideo.upload);
+    router.get('/activities/:id/video-only/play', ...videos, onlyVideo.playback);
+    router.delete('/activities/:id/video-only', ...videos, writeLimit, onlyVideo.remove);
   }
 
   return router;

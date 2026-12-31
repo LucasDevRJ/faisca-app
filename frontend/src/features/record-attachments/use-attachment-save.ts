@@ -10,9 +10,9 @@ export function useAttachmentSave<T extends { id: string }>(target: AttachmentTa
     active.current = true;
     return () => { active.current = false; };
   }, []);
-  async function finish(record: T, draft: AttachmentDraft | null, notice: string, recordComplete = true) {
+  async function finish(record: T, draft: AttachmentDraft[], notice: string, recordComplete = true) {
     if (!active.current) return;
-    if (!draft) {
+    if (!draft.length) {
       done(record, notice, recordComplete);
       return;
     }
