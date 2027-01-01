@@ -41,3 +41,28 @@ const GALLERY_VERSIONS = {
   '2026-12.18': '2026-12.53', '2026-12.19': '2026-12.55',
 } as const;
 export const SHOWN_PRIVACY_VERSION = GALLERY_VERSIONS[ATTACHMENT_PRIVACY_VERSION];
+
+// O que mudou em cada versão que este app pode mostrar (#351, DEC-207): a data aparece em /privacidade
+// e, com o resumo, na faixa de quem ainda não aceitou. O resumo diz só o que o texto daquela versão diz.
+// Versão nova sem uma entrada aqui não passa no typecheck: foi assim que a faixa ficou com um texto antigo.
+type PrivacyChange = { date: string; summary: string };
+const ACTIVITY_GALLERY: PrivacyChange = {
+  date: '30 de dezembro de 2026',
+  summary: 'fotos e GIFs das atividades podem ter legenda e aviso de conteúdo sensível.',
+};
+const RECORDS_GALLERY: PrivacyChange = {
+  date: '30 de dezembro de 2026',
+  summary:
+    'fotos e GIFs das atividades podem ter legenda e aviso de conteúdo sensível, e Pensamentos e Tensão aceitam até dez imagens ou GIFs por registro.',
+};
+const PRIVACY_CHANGES: Record<typeof SHOWN_PRIVACY_VERSION, PrivacyChange> = {
+  // Sem imagens e GIFs em Pensamentos e Tensão.
+  '2026-12.40': ACTIVITY_GALLERY, '2026-12.41': ACTIVITY_GALLERY, '2026-12.42': ACTIVITY_GALLERY,
+  '2026-12.43': ACTIVITY_GALLERY, '2026-12.44': ACTIVITY_GALLERY, '2026-12.45': ACTIVITY_GALLERY,
+  '2026-12.47': ACTIVITY_GALLERY,
+  // Com imagens e GIFs em Pensamentos e Tensão.
+  '2026-12.48': RECORDS_GALLERY, '2026-12.49': RECORDS_GALLERY, '2026-12.50': RECORDS_GALLERY,
+  '2026-12.51': RECORDS_GALLERY, '2026-12.52': RECORDS_GALLERY, '2026-12.53': RECORDS_GALLERY,
+  '2026-12.55': RECORDS_GALLERY,
+};
+export const PRIVACY_CHANGE: PrivacyChange = PRIVACY_CHANGES[SHOWN_PRIVACY_VERSION];
