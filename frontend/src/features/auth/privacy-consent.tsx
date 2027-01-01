@@ -4,6 +4,7 @@ import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { DialogFooter } from '../../components/ui/dialog';
 import { getApiError, type SessionUser } from './auth-api';
+import { PRIVACY_CHANGE } from './privacy-version';
 import { useAcceptPrivacy, useSession } from './use-session';
 
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
@@ -425,7 +426,7 @@ export function PrivacyUpdateBanner({ gatedArea }: { gatedArea?: PrivacyArea }) 
       </Alert>
     );
   }
-  // Versão nova sem área nova (2026-10.7, DEC-078): nada a liberar, então o aceite fica na faixa.
+  // Versão nova sem área nova (DEC-078): nada a liberar, então o aceite fica na faixa.
   if (missing.length === 0) return <PrivacyVersionConsent />;
 
   return (
@@ -439,8 +440,8 @@ export function PrivacyUpdateBanner({ gatedArea }: { gatedArea?: PrivacyArea }) 
   );
 }
 
-// Aceite de uma versão do aviso que não traz área nova (DEC-078): as cópias de segurança mudam onde
-// e por quanto tempo os dados ficam, mas não liberam nem bloqueiam nada. Mesmo consentimento do
+// Aceite de uma versão do aviso que não traz área nova (DEC-078): não libera nem bloqueia
+// nada. A data e o que mudou vêm da versão que este app mostra (DEC-207). Mesmo consentimento do
 // cadastro: caixa desmarcada e explícita (DEC-036). A faixa some depois do aceite.
 function PrivacyVersionConsent() {
   const [checked, setChecked] = useState(false);
@@ -506,12 +507,13 @@ function PrivacyVersionConsent() {
         O aviso de privacidade mudou
       </p>
       <p>
-        Agora você pode compartilhar com até duas profissionais (uma psicóloga e uma psiquiatra) e escolher o
-        que cada uma vê. Quem já acompanha você continua vendo o que via, e uma profissional nova começa sem ver
-        nada.{' '}
+        Mudança mais recente, de {PRIVACY_CHANGE.date}: {PRIVACY_CHANGE.summary}
+      </p>
+      <p>
+        Pode haver outras mudanças desde o seu último aceite.{' '}
         {/* Outra aba: a pessoa lê o aviso sem perder a caixa marcada. */}
         <Link to="/privacidade" target="_blank" rel="noopener" className={linkClass}>
-          Ver o que mudou
+          Ler o aviso completo
         </Link>
       </p>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">

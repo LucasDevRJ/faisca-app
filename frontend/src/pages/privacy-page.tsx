@@ -2,13 +2,14 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { AI_TEXT_REVIEW_ENABLED } from '../features/ai-text-review/ai-text-review-api';
-import { AI_JOURNEY_SHOWN, AI_SYNTHESIS_SHOWN, RECORD_ATTACHMENTS_ENABLED } from '../features/auth/privacy-version';
+import { AI_JOURNEY_SHOWN, AI_SYNTHESIS_SHOWN, PRIVACY_CHANGE, RECORD_ATTACHMENTS_ENABLED } from '../features/auth/privacy-version';
 
 // Aviso de privacidade (SPEC, "Privacidade"; DEC-036). Pública: abre com ou sem sessão, pelo
 // link do cadastro, da tela de entrar, do rodapé do app e de Conta.
 // Mudou o texto? Acrescente também uma versão em PRIVACY_VERSIONS no backend
 // (src/modules/auth/privacy.ts): é a versão que fica gravada no aceite de cada cadastro. E troque o
-// SHOWN_PRIVACY_VERSION (features/auth/privacy-version.ts), que o app manda no aceite (DEC-105).
+// SHOWN_PRIVACY_VERSION (features/auth/privacy-version.ts), que o app manda no aceite (DEC-105), com a
+// data e o resumo do que mudou no mesmo arquivo (DEC-207).
 // Versão 2026-10.2 (DEC-039): entra o Registro de Pensamentos, com novo aceite para usá-lo.
 // Versão 2026-10.3 (DEC-042): entram os Episódios de tensão, com novo aceite para usá-los.
 // Versão 2026-10.4 (DEC-045): entra a agenda (hora, motivos e pausas), com novo aceite para usá-la.
@@ -50,12 +51,6 @@ import { AI_JOURNEY_SHOWN, AI_SYNTHESIS_SHOWN, RECORD_ATTACHMENTS_ENABLED } from
 const SHOW_HELP_NOTICE = import.meta.env.VITE_HELP_ASSISTANT_ENABLED === 'true';
 const SHOW_ACTIVITY_VIDEOS_NOTICE = import.meta.env.VITE_ACTIVITY_VIDEOS_ENABLED === 'true' || SHOW_HELP_NOTICE;
 const SHOW_ACTION_VIDEOS_NOTICE = import.meta.env.VITE_ACTION_VIDEOS_ENABLED === 'true' || SHOW_ACTIVITY_VIDEOS_NOTICE;
-// Lidos na hora de mostrar (e não numa constante do módulo), para os testes poderem trocar a flag.
-function versionLabel(): string {
-  if (RECORD_ATTACHMENTS_ENABLED) return 'versão de 25 de dezembro de 2026';
-  if (AI_JOURNEY_SHOWN) return 'versão de 14 de dezembro de 2026';
-  return AI_SYNTHESIS_SHOWN ? 'versão de 4 de dezembro de 2026' : 'versão de 3 de dezembro de 2026';
-}
 const CONTACT = 'suporte@minhafaisca.com.br';
 
 const linkClass = 'font-medium text-primary-text underline underline-offset-4';
@@ -97,7 +92,7 @@ export function PrivacyPage() {
       <article className="flex flex-col gap-6 leading-relaxed">
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-bold sm:text-4xl">Aviso de privacidade</h1>
-          <p className="text-muted">{versionLabel()}</p>
+          <p className="text-muted">versão de {PRIVACY_CHANGE.date}</p>
         </div>
 
         <Section title="Quem cuida dos seus dados">

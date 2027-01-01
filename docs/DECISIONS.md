@@ -4533,6 +4533,24 @@ aquele arquivo serve.
 - Se algo estava sendo escrito quando o convite acabou, o texto que ainda não foi salvo se perde.
 - Baixar no iPhone, com o app instalado, só se confirma num aparelho de verdade.
 
+## DEC-207 — A faixa do aviso de privacidade diz o que mudou na versão atual (#351) (01/01/2027)
+
+**Decisão.** Cada versão do aviso que o app pode mostrar tem uma data e um resumo curto do que mudou, ao lado do número
+dela (`features/auth/privacy-version.ts`).
+- A faixa de quem só precisa aceitar a versão nova, sem área nova (DEC-078), mostra essa data e esse resumo, e lembra
+  que pode haver outras mudanças desde o último aceite. O link leva ao aviso completo.
+- A página do aviso usa a mesma data. Antes, a data era escrita à parte e continuou em 25/12 quando o texto mudou.
+- Versão nova sem data e resumo não passa no typecheck.
+- O resumo diz só o que o texto daquela versão diz. A área nova continua citada pelo nome, na outra faixa (DEC-043).
+
+**Motivo.** O texto da faixa era fixo e falava das várias profissionais (DEC-098) a quem ia aceitar outra coisa. Quem
+aceita precisa saber o que mudou de fato.
+
+**Limite conhecido.**
+- A faixa conta só a mudança mais recente. Quem pulou versões vê as outras lendo o aviso completo, que não tem uma lista
+  de mudanças.
+- O resumo é o da versão que o app mostra. Se a API já estiver numa versão mais nova, a faixa diz isso depois do aceite.
+
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
   do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, o dos registros de sessão, DEC-201,

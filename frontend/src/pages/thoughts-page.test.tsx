@@ -188,7 +188,7 @@ describe('novo aceite do aviso de privacidade (DEC-039)', () => {
     expect(screen.getByRole('link', { name: 'aviso de privacidade' })).toHaveAttribute('target', '_blank');
     expect(calls).toEqual([]);
     // Em /pensamentos o próprio pedido explica: sem a faixa repetida.
-    expect(screen.queryByText(/Ver o que mudou/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ver o que mudou|Ler o aviso completo/)).not.toBeInTheDocument();
   });
 
   it('sem marcar a caixa, não envia; marcando, aceita e libera a lista', async () => {

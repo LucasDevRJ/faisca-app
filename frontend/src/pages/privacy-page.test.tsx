@@ -22,7 +22,7 @@ describe('/privacidade', () => {
     // Fatos do deploy (DEC-038): e-mails saem de São Paulo. Cópias de segurança no R2, que expiram
     // em até 5 semanas (DEC-075, DEC-078).
     expect(screen.getByText(/servidores em São Paulo/)).toBeInTheDocument();
-    expect(screen.getByText('versão de 3 de dezembro de 2026')).toBeInTheDocument();
+    expect(screen.getByText('versão de 30 de dezembro de 2026')).toBeInTheDocument();
     expect(screen.getByText(/Na conversa com a equipe do Faísca/)).toBeInTheDocument();
     expect(screen.getByText(/Na Comunidade, se decidir participar/)).toBeInTheDocument();
     expect(screen.getByText(/cópias de segurança ficam no Cloudflare R2/)).toBeInTheDocument();

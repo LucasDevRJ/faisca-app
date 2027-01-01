@@ -185,7 +185,7 @@ describe('aviso de privacidade por área (DEC-042)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Antes de começar' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /uso dos meus episódios de tensão/ })).not.toBeChecked();
-    expect(screen.queryByText(/Ver o que mudou/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ver o que mudou|Ler o aviso completo/)).not.toBeInTheDocument();
     expect(calls).toEqual([]);
   });
 

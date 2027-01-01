@@ -1,13 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { SHOWN_PRIVACY_VERSION } from '../features/auth/privacy-version';
+import { PRIVACY_CHANGE, SHOWN_PRIVACY_VERSION } from '../features/auth/privacy-version';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { renderRoute } from '../test/render';
 import { fakeUser, server } from '../test/server';
 
-// Versão do aviso sem área nova (2026-10.7, DEC-078; agora a 2026-11.3, DEC-096): o aceite fica numa
-// faixa, sem bloquear nada.
+// Versão do aviso sem área nova (DEC-078): o aceite fica numa faixa, sem bloquear nada. O texto é o da
+// versão que este app mostra, com a data, e não um texto fixo (#351, DEC-207).
 // Dados fictícios (regra 5).
 const outdatedVersion = { ...fakeUser, privacyUpToDate: false };
 
@@ -49,8 +49,10 @@ describe('faixa do aviso de privacidade sem área nova', () => {
     renderRoute('/registros');
 
     const banner = await screen.findByRole('region', { name: 'O aviso de privacidade mudou' });
-    expect(banner).toHaveTextContent('até duas profissionais (uma psicóloga e uma psiquiatra)');
-    expect(within(banner).getByRole('link', { name: 'Ver o que mudou' })).toHaveAttribute('href', '/privacidade');
+    expect(banner).toHaveTextContent(`Mudança mais recente, de ${PRIVACY_CHANGE.date}: ${PRIVACY_CHANGE.summary}`);
+    expect(banner).toHaveTextContent('Pode haver outras mudanças desde o seu último aceite.');
+    expect(banner).not.toHaveTextContent('até duas profissionais');
+    expect(within(banner).getByRole('link', { name: 'Ler o aviso completo' })).toHaveAttribute('href', '/privacidade');
     // Nada bloqueado: a tela de registros continua lá.
     expect(screen.getByRole('link', { name: 'Pensamentos' })).toBeInTheDocument();
 
