@@ -626,8 +626,8 @@ Essa chave não vai para o `.env` do computador, que tem a dele, nem para conver
 Com a `PRACTICE_NOTES_EMAILS` vazia, ninguém escreve registros de sessão, e só lê quem já escreveu algum. Antes
 de incluir uma psicóloga que atende pacientes de verdade:
 
-- [ ] as telas (DEC-200), o PDF, a leitura das fichas arquivadas e o aviso na exclusão da conta (DEC-201) estão
-      no ar (#435);
+- [ ] as telas (DEC-200), o PDF, a leitura das fichas arquivadas e o aviso na exclusão da conta (DEC-201,
+      DEC-205) estão no ar (#435);
 - [ ] num iPhone e num Android de verdade, com o app instalado: a senha abre os registros, recarregar não a
       pede de novo, Trancar fecha, e os dois PDFs baixam e abrem;
 - [ ] o aviso geral (`/privacidade`) não diz mais que o aparelho guarda só o cookie de sessão (DEC-196);

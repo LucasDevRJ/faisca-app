@@ -5,7 +5,7 @@ import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { buttonClasses } from '../../components/ui/button-styles';
 import { getApiError } from '../auth/auth-api';
-import { useSession } from '../auth/use-session';
+import { SESSION_QUERY_KEY, useSession } from '../auth/use-session';
 import { acceptPracticeNotice, practiceKey, PRACTICE_PATIENTS_PATH, type PracticeNotice } from './practice-api';
 import { PRACTICE_FINANCE_PATH } from './practice-finance-api';
 import { isPassingFailure, needsPracticeTwoFactor, usePracticeNotice } from './use-practice';
@@ -42,6 +42,13 @@ export function PracticeAccess({ title, children }: { title: string; children: (
   const notice = usePracticeNotice();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, [title]);
+  // O convite acabou com o app aberto: a conta em memória ainda diz que ele vale. Conferir de novo tira os atalhos
+  // do Consultório e, para quem escreveu registros de sessão, abre a leitura deles (DEC-201).
+  const client = useQueryClient();
+  const uninvited = !!user?.isPracticeInvited && notice.isError && getApiError(notice.error).code === 'FORBIDDEN';
+  useEffect(() => {
+    if (uninvited) void client.invalidateQueries({ queryKey: SESSION_QUERY_KEY, exact: true });
+  }, [uninvited, client]);
   // O aviso é conferido a cada 30 segundos. Uma falha passageira não fecha a tela, que pode ter algo por
   // salvar; uma recusa da API fecha.
   const failed = notice.isError && !(notice.data && isPassingFailure(notice.error));

@@ -88,9 +88,18 @@ export function useDeleteAccount() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteAccount,
+    // A senha sai da memória do app com a janela, mesmo que a API recuse.
+    gcTime: 0,
     onSuccess: () => {
       queryClient.clear();
       queryClient.setQueryData(SESSION_QUERY_KEY, null);
+    },
+    // O primeiro registro de sessão foi escrito depois de a conta carregar: com ela em dia, a janela pede a
+    // confirmação que faltou.
+    onError: (error) => {
+      if (getApiError(error).code === 'PRACTICE_NOTES_NOT_CONFIRMED') {
+        void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY, exact: true });
+      }
     },
   });
 }
@@ -104,6 +113,7 @@ export function useLogoutAll() {
   }
   return useMutation({
     mutationFn: logoutAll,
+    gcTime: 0,
     onSuccess: forget,
     // Sem resposta (a rede caiu), a API pode ter derrubado as sessões mesmo assim: confere de novo
     // e, sem sessão, limpa o aparelho. Senha errada e outros erros com resposta não mexem em nada.
@@ -134,7 +144,7 @@ export function useSetAnnouncementEmails() {
 
 // Este aparelho continua conectado (a API manda o cookie novo); a sessão em memória não muda.
 export function useChangePassword() {
-  return useMutation({ mutationFn: changePassword });
+  return useMutation({ mutationFn: changePassword, gcTime: 0 });
 }
 
 // A resposta já traz a conta com os perfis novos: atualiza a sessão sem outra ida à API.

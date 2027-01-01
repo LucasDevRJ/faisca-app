@@ -10,6 +10,8 @@ export type PracticeNotice = {
 export type PracticePatientItem = {
   id: string;
   name: string;
+  // Preenchido na ficha arquivada, que só se lê até ser reativada (DEC-201).
+  archivedAt?: string | null;
   linkStatus: 'UNLINKED' | 'ACTIVE' | 'ENDED';
 };
 
@@ -19,8 +21,9 @@ export type PracticePatient = PracticePatientItem & {
   // Valor padrão da sessão, em centavos (DEC-177). Opcional.
   sessionFeeCents: number | null;
   linkedPatientId: string | null;
-  // A conta tem os registros de sessão (DEC-193). Opcional enquanto a API anterior ainda estiver no ar.
+  // Registros de sessão: para escrever (DEC-193) ou, na ficha arquivada e com a área fechada, só para ler (DEC-201).
   sessionNotes?: boolean;
+  sessionNotesReadOnly?: boolean;
 };
 
 export type PracticePatientInput = Pick<PracticePatient, 'name' | 'contact' | 'observation' | 'sessionFeeCents'>;
@@ -42,8 +45,8 @@ export async function acceptPracticeNotice(version: string) {
   await api.put('/practice/privacy', { version, accepted: true });
 }
 
-export async function fetchPracticePatients(signal?: AbortSignal) {
-  const { data } = await api.get<{ patients: PracticePatientItem[] }>(patientsPath, { signal });
+export async function fetchPracticePatients(signal?: AbortSignal, archived = false) {
+  const { data } = await api.get<{ patients: PracticePatientItem[] }>(patientsPath, { params: archived ? { archived: true } : {}, signal });
   return data.patients;
 }
 
@@ -63,6 +66,10 @@ export async function savePracticePatient(input: PracticePatientInput, id?: stri
 
 export async function archivePracticePatient(id: string) {
   await api.put(`${patientPath(id)}/archive`);
+}
+
+export async function reactivatePracticePatient(id: string) {
+  await api.delete(`${patientPath(id)}/archive`);
 }
 
 export async function fetchPracticeLinks(signal?: AbortSignal) {

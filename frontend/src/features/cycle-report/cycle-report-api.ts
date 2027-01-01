@@ -1,5 +1,5 @@
-import { isAxiosError } from 'axios';
 import { api } from '../../lib/api';
+import { readPdfError, savePdf } from '../../lib/pdf-download';
 import { getApiError } from '../auth/auth-api';
 import type { SharedArea } from '../links/links-api';
 
@@ -27,22 +27,9 @@ export async function fetchCycleReport(patientId: string | undefined, revision: 
 }
 
 export async function cycleReportError(error: unknown) {
-  // O Axios recebe também os erros JSON como Blob quando a resposta esperada é um PDF.
-  if (isAxiosError(error) && error.response?.data instanceof Blob) {
-    try { error.response.data = JSON.parse(await error.response.data.text()); } catch { /* usa a mensagem genérica */ }
-  }
-  return getApiError(error);
+  return getApiError(await readPdfError(error));
 }
 
 export function saveCycleReport(pdf: Blob) {
-  const url = URL.createObjectURL(pdf);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'faisca-registros-ciclo.pdf';
-  document.body.append(link);
-  try { link.click(); } finally {
-    link.remove();
-    // Deixa o navegador iniciar o download antes de soltar a cópia temporária em memória.
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+  savePdf(pdf, 'faisca-registros-ciclo.pdf');
 }

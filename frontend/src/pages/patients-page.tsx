@@ -104,6 +104,12 @@ export function PatientsPage() {
           Consultório · Pacientes
         </Link>
       )}
+      {/* Sem o convite, resta ler e baixar os registros de sessão que ela escreveu (DEC-201). */}
+      {session && !session.isPracticeInvited && !!session.practiceNotePatients && (
+        <Link to={PRACTICE_PATIENTS_PATH} className="rounded-lg border border-border bg-surface p-4 font-semibold text-primary-text shadow-soft">
+          Consultório · Registros de sessão
+        </Link>
+      )}
       <TeamNoticesCard />
       <TeamConversationUnreadCard />
       {patients.data && <ToReadTotal patients={patients.data} />}

@@ -582,7 +582,7 @@ describe('na Agenda', () => {
     expect(within(dialog).getByRole('combobox', { name: 'Consulta' })).toHaveValue('consulta-1');
   });
 
-  it('não leva a uma ficha arquivada, que ainda não abre', async () => {
+  it('não leva a uma ficha arquivada, que não recebe registro', async () => {
     agenda('DRAFT');
     server.use(http.get(base + '/patients', () => HttpResponse.json({ patients: [] })));
     const user = userEvent.setup();

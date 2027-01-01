@@ -7,21 +7,24 @@ import { EmptyState } from '../components/ui/empty-state';
 import { fieldClasses } from '../components/ui/field-styles';
 import { ListLoading } from '../components/ui/list-loading';
 import { getApiError } from '../features/auth/auth-api';
+import { useSession } from '../features/auth/use-session';
 import {
   fetchPracticePatient, fetchPracticePatients, PRACTICE_PATIENTS_PATH, practiceKey, practicePatientHref,
 } from '../features/practice/practice-api';
 import { forgetWhenRefused, isPassingFailure } from '../features/practice/use-practice';
 import { PracticeAccess } from '../features/practice/practice-access';
+import { PracticeNotesOnly } from '../features/practice/practice-notes-only';
 import { PracticePatientForm } from '../features/practice/practice-patient-form';
 import { PracticePatientDetails } from '../features/practice/practice-patient-details';
 import { LINK_STATUS_LABEL, linkBadgeClasses, patientInitials } from '../features/practice/practice-patient-ui';
 import { useConfirmLeave, useNavigateWithoutAsking } from '../features/unsaved-changes/unsaved-changes-context';
 
-type Filter = 'ALL' | 'ACTIVE' | 'UNLINKED';
+type Filter = 'ALL' | 'ACTIVE' | 'UNLINKED' | 'ARCHIVED';
 const filters: { value: Filter; label: string }[] = [
   { value: 'ALL', label: 'Todas' },
   { value: 'ACTIVE', label: 'Com vínculo' },
   { value: 'UNLINKED', label: 'Sem vínculo' },
+  { value: 'ARCHIVED', label: 'Arquivadas' },
 ];
 const linkClass = 'inline-flex min-h-11 items-center self-start text-primary-text underline underline-offset-4';
 
@@ -69,8 +72,18 @@ function PracticeWorkspace({ userId }: { userId: string }) {
   const activeCount = allPatients.filter((p) => p.linkStatus === 'ACTIVE').length;
   const unlinkedCount = allPatients.length - activeCount;
   const query = search.trim().toLocaleLowerCase('pt-BR');
-  const visiblePatients = allPatients.filter((patient) => {
-    const matchesFilter = filter === 'ALL'
+  // As arquivadas (DEC-201) vêm só quando ela pede.
+  const showArchived = filter === 'ARCHIVED';
+  const archivedKey = [...patientsKey, 'archived'];
+  const archivedPatients = useQuery({
+    queryKey: archivedKey,
+    queryFn: showArchived ? ({ signal }) => forgetWhenRefused(client, archivedKey, fetchPracticePatients(signal, true)) : skipToken,
+    retry: false,
+    gcTime: 0,
+  });
+  const listed = showArchived ? archivedPatients.data ?? [] : allPatients;
+  const visiblePatients = listed.filter((patient) => {
+    const matchesFilter = filter === 'ALL' || showArchived
       || (filter === 'ACTIVE' && patient.linkStatus === 'ACTIVE')
       || (filter === 'UNLINKED' && patient.linkStatus !== 'ACTIVE');
     const matchesSearch = !query || patient.name.toLocaleLowerCase('pt-BR').includes(query);
@@ -139,36 +152,39 @@ function PracticeWorkspace({ userId }: { userId: string }) {
             <SummaryCard title="Com vínculo no Faísca" value={activeCount} highlight={activeCount > 0} />
             <SummaryCard title="Só no Consultório" value={unlinkedCount} className="col-span-2 sm:col-span-1" />
           </dl>
-          {allPatients.length > 0 && (
-            <div className={`flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center ${listHiddenOnMobile}`}>
-              <label htmlFor="practice-patient-search" className="sr-only">Buscar ficha por nome ou apelido</label>
-              <input
-                id="practice-patient-search"
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar por nome ou apelido"
-                className={`min-h-11 sm:min-w-48 sm:flex-1 ${fieldClasses}`}
-              />
-              <div role="group" aria-label="Filtrar fichas" className="flex flex-wrap gap-2">
-                {filters.map(({ value, label }) => (
-                  <Button
-                    key={value}
-                    variant={filter === value ? 'primary' : 'secondary'}
-                    aria-pressed={filter === value}
-                    className="px-3 text-sm"
-                    onClick={() => setFilter(value)}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
+          <div className={`flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center ${listHiddenOnMobile}`}>
+            <label htmlFor="practice-patient-search" className="sr-only">Buscar ficha por nome ou apelido</label>
+            <input
+              id="practice-patient-search"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por nome ou apelido"
+              className={`min-h-11 sm:min-w-48 sm:flex-1 ${fieldClasses}`}
+            />
+            <div role="group" aria-label="Filtrar fichas" className="flex flex-wrap gap-2">
+              {filters.map(({ value, label }) => (
+                <Button
+                  key={value}
+                  variant={filter === value ? 'primary' : 'secondary'}
+                  aria-pressed={filter === value}
+                  className="px-3 text-sm"
+                  onClick={() => setFilter(value)}
+                >
+                  {label}
+                </Button>
+              ))}
             </div>
-          )}
+          </div>
           <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(12rem,1fr)_minmax(0,2.4fr)]">
-            <nav aria-label="Fichas ativas" className={`flex flex-col gap-2 rounded-lg border border-border bg-surface p-2.5 shadow-soft ${listHiddenOnMobile}`}>
-              {allPatients.length === 0 ? (
-                <EmptyState>Nenhuma ficha ativa.</EmptyState>
+            <nav aria-label={showArchived ? 'Fichas arquivadas' : 'Fichas ativas'} className={`flex flex-col gap-2 rounded-lg border border-border bg-surface p-2.5 shadow-soft ${listHiddenOnMobile}`}>
+              {showArchived && archivedPatients.isPending ? <ListLoading /> : showArchived && !archivedPatients.data ? (
+                <div className="flex flex-col items-start gap-2">
+                  <Alert tone="attention">{getApiError(archivedPatients.error).message}</Alert>
+                  <Button variant="secondary" onClick={() => { void archivedPatients.refetch(); }}>Tentar de novo</Button>
+                </div>
+              ) : listed.length === 0 ? (
+                <EmptyState>{showArchived ? 'Nenhuma ficha arquivada.' : 'Nenhuma ficha ativa.'}</EmptyState>
               ) : visiblePatients.length === 0 ? (
                 <EmptyState>Nenhuma ficha encontrada com esse filtro.</EmptyState>
               ) : (
@@ -209,7 +225,8 @@ function PracticeWorkspace({ userId }: { userId: string }) {
                   : patientFailed ? <Alert tone="attention">{getApiError(selected.error).message}</Alert>
                     : selected.isFetchedAfterMount && selected.data
                       && <PracticePatientDetails key={selected.data.id} patient={selected.data} userId={userId}
-                        focusHeading={Boolean(id)} onArchived={archived} />)}
+                        focusHeading={Boolean(id)} onArchived={archived}
+                        onReactivated={() => { setFeedback(''); setSearch(''); setFilter('ALL'); }} />)}
             </div>
           </div>
         </>
@@ -220,5 +237,7 @@ function PracticeWorkspace({ userId }: { userId: string }) {
 }
 
 export function PracticePatientsPage() {
+  const { data: user } = useSession();
+  if (user && !user.isPracticeInvited && user.practiceNotePatients) return <PracticeNotesOnly key={user.id} userId={user.id} />;
   return <PracticeAccess title="Pacientes">{(userId) => <PracticeWorkspace key={userId} userId={userId} />}</PracticeAccess>;
 }
