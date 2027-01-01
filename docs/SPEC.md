@@ -347,20 +347,23 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   evolução mostra crença e intensidades das emoções no RPD e intensidade da tensão em cada episódio.
   A nova ocorrência continua aparecendo como não lida para a profissional. Ao apagar a raiz, a
   ocorrência sobrevivente mais antiga vira a nova raiz; apagar uma filha remove só sua ligação.
-- O seletor (DEC-126) mostra uma janela de 4 ciclos da consulta, ou 4 semanas sem agenda, que
-  começa no ciclo do registro aberto, com setas para os 4 anteriores ou seguintes (até o ciclo de
-  hoje) e "Ir para uma data". Os registros aparecem em cartões agrupados por ciclo, com tipo, data
-  (DD/MM/AAAA) e até 2 linhas do texto; os já ligados ficam de fora. Filtros por tipo e busca no
-  texto, que usa a busca da #152 nos últimos 12 meses (termo enviado no corpo, fora dos logs),
-  mostra o título e o trecho de um campo e realça a palavra encontrada (#305). A prévia é local e determinística, sem serviço de IA. Na ligação com uma Atividade, o campo opcional “Quer anotar
-  algo?” também aparece quando preenchido, no cartão da Atividade ligada. No cartão da própria
-  Atividade, a anotação dela não se repete em cada ligação. Cada registro ligado é um cartão com o
-  tipo numa etiqueta com ícone (uma cor só, a do tema), a data curta, até 2 linhas do título, as
-  notas em etiquetas e o "Desligar" no canto. Um contador acompanha o título da seção ("Registros
-  relacionados · 3"). O título do registro ligado é um link interno que abre a
-  área e o período correspondentes e leva ao próprio registro. Na visão da profissional, essa
-  navegação mantém as abas e períodos sujeitos às permissões e áreas já compartilhadas. Ligações
-  funcionam com registros finais. Apagar qualquer registro também apaga suas ligações.
+- O seletor (DEC-126, DEC-208) mostra **1 ciclo da consulta por vez**, ou **1 semana** sem agenda,
+  começando no ciclo do registro aberto, com setas para o anterior ou seguinte (até o ciclo de
+  hoje) e "Ir para uma data". Os registros aparecem em cartões com tipo, data (DD/MM/AAAA) e até 2
+  linhas do texto; os já ligados ficam de fora. Para evitar listas longas na tela, o seletor exibe
+  inicialmente **5 registros** e expande de 10 em 10 com o botão **Ver mais** (o limite volta para
+  5 ao trocar filtro, ciclo, data ou busca). Filtros por tipo e busca no texto, que usa a busca da
+  #152 nos últimos 12 meses (termo enviado no corpo, fora dos logs), mostram o título e o trecho de
+  um campo e realçam a palavra encontrada (#305), também começando com 5 resultados e **Ver mais**.
+  A prévia é local e determinística, sem serviço de IA. Na ligação com uma Atividade, o campo
+  opcional “Quer anotar algo?” também aparece quando preenchido, no cartão da Atividade ligada. No
+  cartão da própria Atividade, a anotação dela não se repete em cada ligação. Cada registro ligado é
+  um cartão com o tipo numa etiqueta com ícone (uma cor só, a do tema), a data curta, até 2 linhas
+  do título, as notas em etiquetas e o "Desligar" no canto. Um contador acompanha o título da seção
+  ("Registros relacionados · 3"). O título do registro ligado é um link interno que abre a área e o
+  período correspondentes e leva ao próprio registro. Na visão da profissional, essa navegação
+  mantém as abas e períodos sujeitos às permissões e áreas já compartilhadas. Ligações funcionam com
+  registros finais. Apagar qualquer registro também apaga suas ligações.
 
 ## Cor de destaque (DEC-132)
 - Em **Conta → Personalização → Cor de destaque**, a pessoa pode experimentar e salvar uma cor para botões e links

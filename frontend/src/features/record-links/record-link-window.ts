@@ -1,9 +1,9 @@
 import { addDays, formatDayMonth, startOfWeek } from '../activities/week';
 import type { CycleResponse } from '../cycle/cycle-api';
 
-// Janela do seletor de ligações (#260): 4 ciclos da consulta por vez (DEC-049/050) ou, sem agenda,
-// 4 semanas de segunda a domingo. Os períodos vêm do mais recente para o mais antigo.
-export const WINDOW_SIZE = 4;
+// Janela do seletor de ligações (#260, DEC-208): 1 ciclo da consulta por vez (DEC-049/050) ou,
+// sem agenda, 1 semana de segunda a domingo.
+export const WINDOW_SIZE = 1;
 
 export type WindowPeriod = { from: string; to: string };
 export type LinkWindow = {
@@ -28,7 +28,7 @@ function weekWindow(anchor: string, today: string): LinkWindow {
   return { mode: 'week', periods, older: addDays(monday, -7 * WINDOW_SIZE), hasNewer: monday < startOfWeek(today), newerStart: null };
 }
 
-// A janela termina no ciclo (ou na semana) do dia âncora e volta 3 períodos.
+// A janela abre no ciclo (ou na semana) do dia âncora.
 export async function loadWindow(anchor: string, today: string, fetchCycle: FetchCycle): Promise<LinkWindow> {
   const first = await fetchCycle(anchor);
   if (!first.cycle) return weekWindow(anchor, today);
@@ -48,7 +48,7 @@ export async function loadWindow(anchor: string, today: string, fetchCycle: Fetc
   };
 }
 
-// Âncora da janela seguinte (mais nova): anda até 4 períodos para frente, sem passar de hoje.
+// Âncora da janela seguinte (mais nova): avança 1 período, sem passar de hoje.
 export async function newerAnchor(window: LinkWindow, today: string, fetchCycle: FetchCycle): Promise<string> {
   if (window.mode === 'week') {
     const ahead = addDays(window.periods[0]!.from, 7 * WINDOW_SIZE);
@@ -81,6 +81,9 @@ function shortDate(date: string, today: string): string {
 export function windowLabel(window: LinkWindow, today: string): string {
   const newest = window.periods[0]!;
   const oldest = window.periods[window.periods.length - 1]!;
+  if (window.periods.length === 1) {
+    return periodLabel(window.mode, newest, today);
+  }
   const noun = window.mode === 'cycle' ? 'Ciclos' : 'Semanas';
   return `${noun} de ${shortDate(oldest.from, today)} a ${shortDate(newest.to, today)}`;
 }

@@ -4551,6 +4551,27 @@ aceita precisa saber o que mudou de fato.
   de mudanças.
 - O resumo é o da versão que o app mostra. Se a API já estiver numa versão mais nova, a faixa diz isso depois do aceite.
 
+## DEC-208 — Seletor de registros relacionados mais enxuto: 1 ciclo por vez e 5 itens iniciais (01/01/2027)
+
+**Decisão.** No seletor compartilhado de registros (`RecordLinkPicker`, usado no cartão salvo, nos
+formulários e em Mensagens), mantendo intactos os filtros de tipo, busca no texto e "Ir para uma
+data" (DEC-126):
+- A janela de navegação passa de **4 ciclos/semanas** para **1 ciclo da consulta por vez** (ou **1
+  semana** sem agenda), com setas de anterior/seguinte e sem subtítulo duplicado abaixo do rótulo do
+  período.
+- A lista exibe inicialmente **5 registros** (tanto na navegação por ciclo quanto na busca no texto)
+  e mostra um botão **Ver mais** (com a contagem restante quando conhecida) que expande **+10 itens**
+  por clique, sem barra de rolagem interna.
+- Trocar filtro de tipo, ciclo, data ou termo de busca zera a seleção e volta o limite para 5.
+
+**Motivo.** Quem tem muitos registros via uma lista muito longa (até um mês inteiro aberto de uma
+vez), empurrando os botões de confirmação lá para baixo na página. Mostrar 1 período por vez com 5
+itens iniciais mantém os registros mais recentes e os filtros sempre acessíveis sem esticar a tela.
+
+**Limite conhecido.**
+- Quem quer navegar sem buscar nem informar data precisa clicar mais vezes nas setas para voltar
+  vários ciclos antigos; para isso continuam disponíveis "Buscar no texto" e "Ir para uma data".
+
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
   do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, o dos registros de sessão, DEC-201,
