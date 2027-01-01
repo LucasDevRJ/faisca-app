@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LinkStatus } from '../features/links/links-api';
 import { renderRoute } from '../test/render';
 import { apiError, fakeUser, loggedIn, server } from '../test/server';
@@ -17,7 +17,14 @@ function linkStatus(status: LinkStatus) {
 }
 
 beforeEach(() => {
+  // "Hoje" fixo: as datas de 2026 aparecem sem o ano só enquanto 2026 é o ano atual (DEC-120).
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-09-24T18:00:00Z'));
   server.use(loggedIn);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('/conta: preferências', () => {

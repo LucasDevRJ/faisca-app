@@ -91,10 +91,14 @@ function mockBrowserPush(
 }
 
 beforeEach(() => {
+  // "Hoje" fixo: as datas de 2026 aparecem sem o ano só enquanto 2026 é o ano atual (DEC-120).
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-09-24T18:00:00Z'));
   server.use(loggedIn);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
