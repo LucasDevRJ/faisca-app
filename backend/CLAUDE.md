@@ -104,6 +104,8 @@
   outra versão, ou por anulação, que o mantém no histórico.
 - Na Ação, apenas o paciente dono pode corrigir uma AVALIADA no mesmo dia de `evaluatedAt`,
   pelo endpoint próprio (DEC-129). A exclusão e as mudanças em NAO_REALIZADA seguem bloqueadas.
+- Rota que pede a senha de novo com a conta aberta usa `...passwordCheck.limits` e `passwordCheck.confirm(passwordAttempt(req, senha))`
+  (DEC-209), e nunca `verifyPassword` direto: são eles que somam os erros do aparelho, barram e avisam.
 
 ## Prisma e banco
 - Mudança de schema = migration nova via `prisma migrate dev` com `MIGRATION_DATABASE_URL`.

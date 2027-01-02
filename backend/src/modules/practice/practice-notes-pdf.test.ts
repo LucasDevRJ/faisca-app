@@ -214,6 +214,17 @@ describe('PDF dos registros de sessão: senha, e-mail e entrega (DEC-201)', () =
     for (let attempt = 0; attempt < 5; attempt += 1) await unlock(owner, WRONG_PASSWORD).expect(400);
     await unlock(owner).expect(429);
     expect(render).not.toHaveBeenCalled();
+    await emailsDone();
+    // Só o aviso das dez senhas erradas (DEC-209): nenhum PDF saiu.
+    expect(mailer.sent.map(({ subject }) => subject)).toEqual(['Várias senhas erradas na sua conta do Faísca']);
+  });
+
+  it('com o aparelho barrado depois de 20 erros, nem a senha certa baixa o PDF (DEC-209)', async () => {
+    const render = vi.spyOn(renderer, 'renderNotesPdf');
+    const { sessionId } = await prisma.practiceNotesAccess.findFirstOrThrow();
+    await prisma.passwordFailure.create({ data: { userId: owner.id, sessionId, failures: 20, lastFailedAt: new Date() } });
+    expect((await download(owner, id).expect(429)).body.error.code).toBe('PASSWORD_LOCKED');
+    expect(render).not.toHaveBeenCalled();
     await noEmail();
   });
 

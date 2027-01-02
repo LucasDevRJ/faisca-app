@@ -4,6 +4,7 @@ import { prisma } from '../../lib/prisma.js';
 import { clearMfaCookie, MFA_COOKIE, readMfaToken, setSessionCookie } from '../../lib/session.js';
 import { getAuthUser } from '../../middlewares/require-auth.js';
 import { toPublicUser } from '../auth/auth.service.js';
+import { passwordAttempt, type PasswordCheck } from '../auth/password-check.js';
 import {
   confirmSetupSchema,
   disableSchema,
@@ -17,6 +18,7 @@ import type { TwoFactorService } from './two-factor.service.js';
 // a senha e o código (MFA_COOKIE), que ainda não é a sessão.
 export function createTwoFactorController(
   service: TwoFactorService,
+  passwordCheck: PasswordCheck,
   queueLoginAlert: (userId: string, userAgent: string | undefined) => Promise<void>,
 ) {
   async function currentUser(req: Parameters<RequestHandler>[0]) {
@@ -38,8 +40,7 @@ export function createTwoFactorController(
 
   const startSetup: RequestHandler = async (req, res) => {
     const { password, method, via, otp } = startSetupSchema.parse(req.body);
-    const user = await currentUser(req);
-    await service.checkPassword(user, password);
+    const user = await passwordCheck.confirm(passwordAttempt(req, password));
     res.status(200).json(await service.startSetup(user, method, via && otp ? { via, otp } : null));
   };
 
@@ -54,8 +55,7 @@ export function createTwoFactorController(
 
   const regenerateCodes: RequestHandler = async (req, res) => {
     const { password, via, otp } = regenerateCodesSchema.parse(req.body);
-    const user = await currentUser(req);
-    await service.checkPassword(user, password);
+    const user = await passwordCheck.confirm(passwordAttempt(req, password));
     res.status(200).json({ recoveryCodes: await service.regenerateRecoveryCodes(user, via, otp) });
   };
 
@@ -65,8 +65,7 @@ export function createTwoFactorController(
 
   const disable: RequestHandler = async (req, res) => {
     const { password, via, otp } = disableSchema.parse(req.body);
-    const user = await currentUser(req);
-    await service.checkPassword(user, password);
+    const user = await passwordCheck.confirm(passwordAttempt(req, password));
     await service.disable(user, via, otp);
     res.status(204).end();
   };

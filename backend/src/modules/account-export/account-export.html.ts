@@ -55,6 +55,7 @@ const labels: Record<string, string> = {
   authorKind: 'Tipo de autoria', authorDisplayName: 'Apelido da autoria', moderationMessage: 'Mensagem de moderação', reviewedAt: 'Revisado em', postId: 'Identificador da publicação',
   commentId: 'Identificador do comentário', details: 'Detalhes', startsAt: 'Início da consulta', attachmentId: 'Identificador do anexo', keepAudio: 'Áudio mantido', isGif: 'GIF',
   periodFrom: 'Início do período', periodTo: 'Fim do período', generatedAt: 'Gerado em', base: 'Base do resumo', content: 'Conteúdo', monthlyMetrics: 'Indicadores mensais',
+  failures: 'Vezes seguidas', lastFailedAt: 'Última vez em',
 };
 
 const dateFields = new Set(['activityDate', 'actionDate', 'situationDate', 'episodeDate', 'appointmentDate', 'checkInDate', 'entryDate', 'startDate', 'endDate', 'originalDate', 'newDate', 'returnDate', 'changeDate', 'startedOn', 'endedOn', 'checkedOn', 'referenceDate', 'day', 'periodFrom', 'periodTo']);

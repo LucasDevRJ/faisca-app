@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express';
+import { Router } from 'express';
 import type { RunAfterResponse } from '../../lib/background.js';
 import type { Mailer } from '../../lib/mailer.js';
 import type { PushSender } from '../../lib/web-push.js';
@@ -7,6 +7,7 @@ import { requireAuth } from '../../middlewares/require-auth.js';
 import { createLinksService } from '../links/links.service.js';
 import { createAuthController } from './auth.controller.js';
 import { createAuthService } from './auth.service.js';
+import type { PasswordCheck } from './password-check.js';
 import { createTwoFactorController } from '../two-factor/two-factor.controller.js';
 import { createTwoFactorService } from '../two-factor/two-factor.service.js';
 import { markLoginAttempt } from '../../lib/security-alerts.js';
@@ -15,17 +16,17 @@ import { markLoginAttempt } from '../../lib/security-alerts.js';
 export function createAuthRoutes(
   mailer: Mailer,
   runAfterResponse: RunAfterResponse,
-  // Um só conjunto de contadores no app, dividido com o Consultório (createPasswordCheckLimits).
-  passwordCheckLimits: RequestHandler[],
+  // Uma só no app, dividida com a cópia dos dados e o Consultório: trocar de rota não dá tentativas novas.
+  passwordCheck: PasswordCheck,
   pushSender?: PushSender,
   twoFactorService = createTwoFactorService(mailer),
 ) {
   const controller = createAuthController(
-    createAuthService(mailer, createLinksService(mailer), pushSender),
+    createAuthService(mailer, createLinksService(mailer), passwordCheck, pushSender),
     runAfterResponse,
     twoFactorService,
   );
-  const twoFactor = createTwoFactorController(twoFactorService, controller.queueLoginAlert);
+  const twoFactor = createTwoFactorController(twoFactorService, passwordCheck, controller.queueLoginAlert);
   const router = Router();
 
   // Limites da DEC-025. Os de e-mail valem por endereço e por IP ao mesmo tempo.
@@ -68,20 +69,20 @@ export function createAuthRoutes(
   router.post('/auth/profiles', requireAuth, controller.addProfile);
   router.post('/auth/accept-privacy', requireAuth, controller.acceptPrivacy);
   router.post('/auth/announcement-seen', requireAuth, controller.announcementSeen);
-  router.post('/auth/delete-account', requireAuth, ...passwordCheckLimits, controller.deleteAccount);
-  router.post('/auth/logout-all', requireAuth, ...passwordCheckLimits, controller.logoutAll);
-  router.post('/auth/change-password', requireAuth, ...passwordCheckLimits, controller.changePassword);
+  router.post('/auth/delete-account', requireAuth, ...passwordCheck.limits, controller.deleteAccount);
+  router.post('/auth/logout-all', requireAuth, ...passwordCheck.limits, controller.logoutAll);
+  router.post('/auth/change-password', requireAuth, ...passwordCheck.limits, controller.changePassword);
   router.put('/auth/login-alert', requireAuth, controller.loginAlert);
   router.put('/auth/announcement-emails', requireAuth, controller.announcementEmails);
 
   // Verificação em duas etapas (DEC-092). Ativar, gerar códigos e desligar pedem a senha e entram
   // nos mesmos limites de erro de senha; confirmar um código também.
   router.get('/auth/2fa', requireAuth, twoFactor.status);
-  router.post('/auth/2fa/setup', requireAuth, ...passwordCheckLimits, codeEmailLimit, twoFactor.startSetup);
-  router.post('/auth/2fa/setup/confirm', requireAuth, ...passwordCheckLimits, twoFactor.confirmSetup);
-  router.post('/auth/2fa/recovery-codes', requireAuth, ...passwordCheckLimits, twoFactor.regenerateCodes);
+  router.post('/auth/2fa/setup', requireAuth, ...passwordCheck.limits, codeEmailLimit, twoFactor.startSetup);
+  router.post('/auth/2fa/setup/confirm', requireAuth, ...passwordCheck.limits, twoFactor.confirmSetup);
+  router.post('/auth/2fa/recovery-codes', requireAuth, ...passwordCheck.limits, twoFactor.regenerateCodes);
   router.post('/auth/2fa/email-code', requireAuth, codeEmailLimit, twoFactor.sendActionEmailCode);
-  router.post('/auth/2fa/disable', requireAuth, ...passwordCheckLimits, twoFactor.disable);
+  router.post('/auth/2fa/disable', requireAuth, ...passwordCheck.limits, twoFactor.disable);
   // O passo do login: o desafio já limita 5 tentativas e 3 envios; o limite por IP pega quem abre
   // desafio atrás de desafio.
   router.post('/auth/2fa/login/email', twoFactorLoginLimit, loginCodeEmailLimit, twoFactor.sendLoginEmailCode);

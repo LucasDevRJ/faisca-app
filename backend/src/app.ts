@@ -21,10 +21,10 @@ import { createWebPushSender, type PushSender } from './lib/web-push.js';
 import { createSecurityAlerts, securityAlertsMiddleware, type SecurityAlerts } from './lib/security-alerts.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFound } from './middlewares/not-found.js';
-import { createPasswordCheckLimits } from './middlewares/rate-limit.js';
 import { createActivitiesRoutes } from './modules/activities/activities.routes.js';
 import { createAppointmentsRoutes } from './modules/appointments/appointments.routes.js';
 import { createAuthRoutes } from './modules/auth/auth.routes.js';
+import { createPasswordCheck } from './modules/auth/password-check.js';
 import { createLinksRoutes } from './modules/links/links.routes.js';
 import { createProfileRoutes } from './modules/profile/profile.routes.js';
 import { createRemindersRoutes } from './modules/reminders/reminders.routes.js';
@@ -147,10 +147,10 @@ export function createApp({
   app.use(createHelpAssistantRoutes(helpProvider));
   // Revisão leve opcional com IA nos textos do paciente (DEC-160), começa desligada.
   app.use(createAiTextReviewRoutes(textReviewProvider, textReviewLimits));
-  const passwordCheckLimits = createPasswordCheckLimits();
+  const passwordCheck = createPasswordCheck({ mailer, pushSender, runAfterResponse });
   const twoFactorService = createTwoFactorService(mailer);
-  app.use(createAuthRoutes(mailer, runAfterResponse, passwordCheckLimits, pushSender, twoFactorService));
-  app.use(createAccountExportRoutes(twoFactorService, passwordCheckLimits, {
+  app.use(createAuthRoutes(mailer, runAfterResponse, passwordCheck, pushSender, twoFactorService));
+  app.use(createAccountExportRoutes(twoFactorService, passwordCheck, {
     action: actionVideoStorage ?? activityVideoStorage ?? recordAttachmentStorage,
     activity: activityVideoStorage ?? actionVideoStorage ?? recordAttachmentStorage,
     attachment: recordAttachmentStorage ?? activityVideoStorage ?? actionVideoStorage,
@@ -202,7 +202,7 @@ export function createApp({
   // Conversa dentro do app entre profissional e equipe do Faísca (DEC-156): exige aceite da área na
   // profissional e TEAM_SUPPORT_EMAILS + 2FA na equipe, sem acesso a registros clínicos.
   app.use(createTeamConversationsRoutes(mailer, pushSender, runAfterResponse));
-  app.use('/practice', createPracticeRoutes({ mailer, runAfterResponse, passwordCheckLimits }));
+  app.use('/practice', createPracticeRoutes({ mailer, runAfterResponse, passwordCheck }));
 
   app.use(notFound);
   app.use(errorHandler);

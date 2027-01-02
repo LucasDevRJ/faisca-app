@@ -1,7 +1,8 @@
-import { Router, type ErrorRequestHandler, type RequestHandler } from 'express';
+import { Router, type ErrorRequestHandler } from 'express';
 import { AppError } from '../../errors/app-error.js';
 import { requireAuth } from '../../middlewares/require-auth.js';
 import { createRateLimit } from '../../middlewares/rate-limit.js';
+import type { PasswordCheck } from '../auth/password-check.js';
 import type { TwoFactorService } from '../two-factor/two-factor.service.js';
 import { createAccountExportController } from './account-export.controller.js';
 import { exportCsrfToken, requireExportCsrf } from './account-export.csrf.js';
@@ -9,11 +10,11 @@ import type { ExportStores } from './account-export.files.js';
 import { renderExportErrorPage } from './account-export.html.js';
 
 // Tanto paciente quanto profissional pedem apenas a cópia da própria conta, sempre pela sessão.
-export function createAccountExportRoutes(twoFactor: TwoFactorService, passwordLimits: RequestHandler[], stores: ExportStores) {
+export function createAccountExportRoutes(twoFactor: TwoFactorService, passwordCheck: PasswordCheck, stores: ExportStores) {
   const router = Router();
-  const controller = createAccountExportController(twoFactor, stores);
+  const controller = createAccountExportController(twoFactor, passwordCheck, stores);
   router.get('/account/export/csrf', requireAuth, exportCsrfToken);
-  router.post('/account/export/authorize', requireAuth, requireExportCsrf, ...passwordLimits,
+  router.post('/account/export/authorize', requireAuth, requireExportCsrf, ...passwordCheck.limits,
     createRateLimit({ windowMinutes: 60, limit: 20, key: 'user' }), controller.authorize);
   router.get('/account/export/download', requireAuth,
     createRateLimit({ windowMinutes: 60, limit: 10, key: 'user' }), controller.download);

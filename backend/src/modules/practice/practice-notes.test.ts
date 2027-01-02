@@ -270,6 +270,38 @@ describe('registros de sessão: a senha de novo antes de abrir (DEC-196)', () =>
     await unlock(other).expect(200);
   });
 
+  it('no 10º erro seguido, em qualquer rota que pede a senha, os registros fecham só naquele aparelho (DEC-209)', async () => {
+    const owner = await professional();
+    const { sessionId } = await prisma.practiceNotesAccess.findFirstOrThrow();
+    const other = await newDevice(owner.id, owner.email);
+    await unlock(other).expect(200);
+    const path = `/practice/patients/${await ficha(owner)}/notes`;
+    const failedBefore = (failures: number) => prisma.passwordFailure.upsert({
+      where: { userId_sessionId: { userId: owner.id, sessionId } },
+      create: { userId: owner.id, sessionId, failures, lastFailedAt: new Date() },
+      update: { failures, lastFailedAt: new Date() },
+    });
+    const wrongElsewhere = () => owner.agent.post('/auth/logout-all').send({ password: WRONG_PASSWORD });
+
+    await failedBefore(8);
+    await wrongElsewhere().expect(400);
+    await owner.agent.get(path).expect(200);
+    await wrongElsewhere().expect(400);
+    await expectLocked(owner.agent.get(path));
+    expect(await state(owner)).toEqual(LOCKED);
+    await unlock(owner).expect(429);
+    await other.agent.get(path).expect(200);
+
+    // Depois da espera, ela abre de novo. No 20º erro, fecham outra vez, e nem abrir nem baixar o PDF aceitam a senha.
+    await prisma.passwordFailure.updateMany({ data: { lastFailedAt: minutesAgo(15) } });
+    await unlock(owner).expect(200);
+    await failedBefore(19);
+    await wrongElsewhere().expect(429);
+    expect(await state(owner)).toEqual(LOCKED);
+    expect((await unlock(owner).expect(429)).body.error.code).toBe('PASSWORD_LOCKED');
+    await other.agent.get(path).expect(200);
+  });
+
   it('fecha depois de 30 minutos sem uso, e só o aviso da tela conta como uso', async () => {
     const owner = await professional();
     const path = `/practice/patients/${await ficha(owner)}/notes`;

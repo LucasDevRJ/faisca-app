@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app.js';
+import { runInline } from '../../lib/background.js';
 import { describeDevice } from '../../lib/device.js';
 import { prisma } from '../../lib/prisma.js';
 import { createConfirmedUser, resetDatabase } from '../../test/db.js';
@@ -9,6 +10,7 @@ import { FakePushSender } from '../../test/fake-push-sender.js';
 import { generateVapidKeys } from '../../lib/web-push.js';
 import { createLinksService } from '../links/links.service.js';
 import { createAuthService } from './auth.service.js';
+import { createPasswordCheck } from './password-check.js';
 
 // Aviso de login novo por e-mail e push (DEC-091). Dados fictícios (regra 5).
 const PASSWORD = 'senha-ficticia-123';
@@ -165,7 +167,8 @@ describe('PUT /auth/login-alert', () => {
 
 describe('um aviso pendente por conta', () => {
   it('a segunda reserva da mesma conta vira "extra"; outra conta não é afetada; a reserva vence em 2 min', () => {
-    const service = createAuthService(new FakeMailer(), createLinksService(new FakeMailer()));
+    const mailer = new FakeMailer();
+    const service = createAuthService(mailer, createLinksService(mailer), createPasswordCheck({ mailer, runAfterResponse: runInline }));
     const now = Date.now();
     expect(service.claimLoginAlert('conta-a', 'navegador-1', now)).toBe(true);
     expect(service.claimLoginAlert('conta-a', 'navegador-2', now + 1000)).toBe(false);
