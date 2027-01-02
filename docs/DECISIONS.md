@@ -4572,7 +4572,7 @@ itens iniciais mantém os registros mais recentes e os filtros sempre acessívei
 - Quem quer navegar sem buscar nem informar data precisa clicar mais vezes nas setas para voltar
   vários ciclos antigos; para isso continuam disponíveis "Buscar no texto" e "Ir para uma data".
 
-## DEC-209 — Leitura completa de um registro dentro do seletor de ligações (01/01/2027)
+## DEC-210 — Leitura completa de um registro dentro do seletor de ligações (01/01/2027)
 
 **Decisão.** Cada cartão do seletor compartilhado de registros (`RecordLinkPicker`) ganha um botão
 **Ler completo** / **Ocultar detalhes**, separado do rádio de seleção, que expande os campos

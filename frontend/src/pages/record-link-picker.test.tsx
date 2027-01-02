@@ -271,7 +271,7 @@ describe('seletor de ligações', () => {
     expect(within(card).getByRole('button', { name: 'Cancelar' })).toBeEnabled();
   });
 
-  it('ler completo na navegação busca sob demanda sem marcar o rádio e permite recolher (DEC-209)', async () => {
+  it('ler completo na navegação busca sob demanda sem marcar o rádio e permite recolher (DEC-210)', async () => {
     setup([fakeActivity({ name: 'Caminhada', activityDate: '2026-09-24' })]);
     const previewCalls: { type: string | null; id: string | null }[] = [];
     server.use(http.get('*/api/record-links/preview', ({ request }) => {

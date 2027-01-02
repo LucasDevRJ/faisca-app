@@ -307,7 +307,7 @@ describe('ligações entre registros', () => {
     expect((await professional.get(`/record-links/candidates?from=${today}&to=${today}`)).status).toBe(403);
   });
 
-  it('prévia completa do registro no seletor (DEC-209): só do próprio paciente e com aceite da área', async () => {
+  it('prévia completa do registro no seletor (DEC-210): só do próprio paciente e com aceite da área', async () => {
     const patient = await login('ligacoes@faisca.test');
     const professional = await login('profissional-ligacoes@faisca.test');
 

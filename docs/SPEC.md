@@ -355,7 +355,7 @@ Registro de episódios de tensão, independente das atividades e do RPD. O pacie
   5 ao trocar filtro, ciclo, data ou busca). Filtros por tipo e busca no texto, que usa a busca da
   #152 nos últimos 12 meses (termo enviado no corpo, fora dos logs), mostram o título e o trecho de
   um campo e realçam a palavra encontrada (#305), também começando com 5 resultados e **Ver mais**.
-  Em cada cartão do seletor, o botão **Ler completo** / **Ocultar detalhes** (DEC-209) expande os
+  Em cada cartão do seletor, o botão **Ler completo** / **Ocultar detalhes** (DEC-210) expande os
   campos preenchidos do registro no próprio cartão — sem marcar o rádio nem sair da tela — usando
   o conteúdo já carregado na busca por texto ou buscando sob demanda em `GET /record-links/preview`
   (somente registros da própria conta com aceite da área). A prévia é local e determinística, sem

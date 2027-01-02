@@ -76,7 +76,7 @@ export function summary(type: LinkedRecordType, row: Record<string, unknown>): R
   return { ...recordLocation(type, row), title, ...(measure && { measure }), ...(observation && { observation }) };
 }
 
-// Campos completos de leitura de um registro para o seletor (DEC-209), no mesmo formato da busca.
+// Campos completos de leitura de um registro para o seletor (DEC-210), no mesmo formato da busca.
 export function previewContent(type: LinkedRecordType, row: Record<string, unknown>): Record<string, unknown> {
   switch (type) {
     case 'ACTIVITY':

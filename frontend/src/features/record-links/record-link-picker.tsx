@@ -33,7 +33,7 @@ const VISIBLE_STEP = 10;
 
 type Highlight = { start: number; length: number };
 // Na busca, o título e o trecho vêm separados (#305): o trecho é de um campo só e não repete o título.
-// Quando veio da busca, content já está disponível para leitura completa imediata (DEC-209).
+// Quando veio da busca, content já está disponível para leitura completa imediata (DEC-210).
 type Choice = {
   key: string;
   summary: RecordSummary;
