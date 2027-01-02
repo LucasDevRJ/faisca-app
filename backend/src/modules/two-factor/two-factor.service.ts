@@ -3,7 +3,6 @@ import { AppError } from '../../errors/app-error.js';
 import type { TwoFactorChallenge, User } from '../../generated/prisma/client.js';
 import { logger } from '../../lib/logger.js';
 import type { EmailMessage, Mailer } from '../../lib/mailer.js';
-import { verifyPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
 import { generateTotpSecret, totpUri, verifyTotp } from '../../lib/totp.js';
 import {
@@ -291,20 +290,12 @@ export function createTwoFactorService(mailer: Mailer) {
   }
 
   return {
-    async checkPassword(user: User, password: string) {
-      if (!(await verifyPassword(password, user.passwordHash))) {
-        throw new AppError(400, 'INVALID_PASSWORD', 'A senha não confere.');
-      }
-    },
-
-    // A cópia da conta exige a mesma prova e os mesmos contadores das outras ações sensíveis.
-    async confirmSensitiveAction(user: User, password: string, proof?: { via: CodeVia; otp: string }) {
-      await this.checkPassword(user, password);
-      if (hasTwoFactor(user)) {
-        requireConfigured();
-        if (!proof) throw new AppError(400, 'CODE_REQUIRED', 'Confirme com um código de um jeito que já está ligado.');
-        await verifyActionCode(user, proof.via, proof.otp, new Date());
-      }
+    // Depois da senha, a cópia da conta pede também um código, se a verificação em duas etapas estiver ligada.
+    async confirmSecondStep(user: User, proof?: { via: CodeVia; otp: string }) {
+      if (!hasTwoFactor(user)) return;
+      requireConfigured();
+      if (!proof) throw new AppError(400, 'CODE_REQUIRED', 'Confirme com um código de um jeito que já está ligado.');
+      await verifyActionCode(user, proof.via, proof.otp, new Date());
     },
 
     async status(userId: string) {

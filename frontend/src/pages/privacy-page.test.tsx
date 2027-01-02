@@ -18,6 +18,8 @@ describe('/privacidade', () => {
     expect(screen.getAllByText(/Estados Unidos/).length).toBeGreaterThan(0);
     // Versão 10 (DEC-096): os dados do 2FA e as mensagens ao suporte, que ficam no Zoho Mail.
     expect(screen.getByText(/a chave do app autenticador, guardada criptografada/)).toBeInTheDocument();
+    // Os erros de senha com a conta aberta (DEC-209).
+    expect(screen.getByText(/quantas vezes seguidas e quando foi a última, em\s+cada aparelho/)).toBeInTheDocument();
     expect(screen.getByText(/As mensagens enviadas\s+ao suporte ficam no Zoho Mail/)).toBeInTheDocument();
     // Fatos do deploy (DEC-038): e-mails saem de São Paulo. Cópias de segurança no R2, que expiram
     // em até 5 semanas (DEC-075, DEC-078).

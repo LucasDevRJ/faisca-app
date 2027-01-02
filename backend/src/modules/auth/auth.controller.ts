@@ -24,6 +24,7 @@ import {
   confirmEmailSchema,
 } from './auth.schema.js';
 import { toPublicUser, type AuthService } from './auth.service.js';
+import { passwordAttempt } from './password-check.js';
 import { hasTwoFactor, type TwoFactorService } from '../two-factor/two-factor.service.js';
 
 // Cadastro, "esqueci a senha" e reenvio validam o pedido e respondem; buscar a conta e mandar o
@@ -120,25 +121,26 @@ export function createAuthController(
 
   const deleteAccount: RequestHandler = async (req, res) => {
     const { password, practiceNotesKept } = deleteAccountSchema.parse(req.body);
-    await service.deleteAccount(getAuthUser(req).id, password, practiceNotesKept);
+    await service.deleteAccount(passwordAttempt(req, password), practiceNotesKept);
     clearSessionCookie(res);
     res.status(204).end();
   };
 
   const logoutAll: RequestHandler = async (req, res) => {
     const { password } = logoutAllSchema.parse(req.body);
-    await service.logoutAll(getAuthUser(req).id, password);
+    await service.logoutAll(passwordAttempt(req, password));
     clearSessionCookie(res);
     res.status(204).end();
   };
 
   // Os outros aparelhos caem (sessionVersion novo); este continua, com um cookie novo da mesma sessão.
   const changePassword: RequestHandler = async (req, res) => {
-    const input = changePasswordSchema.parse(req.body);
-    const user = getAuthUser(req);
-    const sessionVersion = await service.changePassword(user.id, input, req.sessionId);
-    twoFactor.clearFailures(user.id);
-    await setSessionCookie(res, user.id, sessionVersion, req.sessionId);
+    const { currentPassword, newPassword } = changePasswordSchema.parse(req.body);
+    const attempt = passwordAttempt(req, currentPassword);
+    const { userId, sessionId } = attempt.session;
+    const sessionVersion = await service.changePassword(attempt, newPassword);
+    twoFactor.clearFailures(userId);
+    await setSessionCookie(res, userId, sessionVersion, sessionId);
     res.status(204).end();
   };
 

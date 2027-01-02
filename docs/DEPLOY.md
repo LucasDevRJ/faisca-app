@@ -698,7 +698,9 @@ Ao receber um alerta:
 1. No Railway, abra os logs da API e procure `Alerta de segurança` (campo `securityAlert`). No 403,
    o campo `userId` mostra a conta (cada conta que passou do limite tem a sua linha). Nunca copie dado de ninguém para issue ou conversa.
 2. **Logins errados ou 429:** em geral, o rate limit já está segurando. Veja se o número continua
-   subindo depois de uma hora (um novo e-mail chega).
+   subindo depois de uma hora (um novo e-mail chega). A linha `Senha errada várias vezes com a conta aberta`
+   (campos `userId` e `failures`) é outra coisa: alguém com a conta aberta errou a senha 10 ou 20 vezes
+   seguidas. Aquele aparelho já foi barrado, e a pessoa recebe um e-mail, até 5 em 24 horas (DEC-209).
 3. **403 de uma conta:** veja se é alguém tentando abrir dado de outra pessoa (rotas de outro
    paciente) ou só um defeito do front. Se for tentativa, encerre as sessões da conta e, se preciso,
    siga "Trocar os segredos".

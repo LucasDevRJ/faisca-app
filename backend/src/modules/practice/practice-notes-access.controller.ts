@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import { clearNotesCookie, NOTES_COOKIE, setNotesCookie } from '../../lib/session.js';
 import { getAuthSession } from '../../middlewares/require-auth.js';
+import { passwordAttempt, type PasswordCheck } from '../auth/password-check.js';
 import {
   assertNotesUnlocked, lockNotes, NOTES_ACCESS_MS, notesAccessState, renewNotesAccess, unlockNotes,
 } from './practice-notes-access.service.js';
@@ -27,12 +28,15 @@ export const renewNotes: RequestHandler = async (req, _res, next) => {
   next();
 };
 
-export const unlockNotesAccess: RequestHandler = async (req, res) => {
-  const session = getAuthSession(req);
-  const token = await unlockNotes(session, practiceNotesPassword.parse(req.body).password);
-  setNotesCookie(res, token, NOTES_ACCESS_MS);
-  res.json(await notesAccessState(session, token));
-};
+export function unlockNotesAccess(passwordCheck: PasswordCheck): RequestHandler {
+  return async (req, res) => {
+    const session = getAuthSession(req);
+    await passwordCheck.confirm(passwordAttempt(req, practiceNotesPassword.parse(req.body).password));
+    const token = await unlockNotes(session);
+    setNotesCookie(res, token, NOTES_ACCESS_MS);
+    res.json(await notesAccessState(session, token));
+  };
+}
 
 // Trancar tira o cookie antes de qualquer consulta: com o banco fora do ar, este aparelho fecha do mesmo jeito.
 export const dropNotesCookie: RequestHandler = (_req, res, next) => {

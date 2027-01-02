@@ -6,6 +6,7 @@ import { createEmailCap } from '../../lib/email-cap.js';
 import type { EmailMessage, Mailer } from '../../lib/mailer.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
+import { pushToDevices } from '../../lib/push-devices.js';
 import { generateToken, hashToken } from '../../lib/secure-token.js';
 import type { PushSender } from '../../lib/web-push.js';
 import { newPatientReminderSettings } from '../reminders/reminders.service.js';
@@ -25,8 +26,9 @@ import {
   passwordChangedEmail,
   passwordResetEmail,
 } from './auth.emails.js';
-import type { AddProfileInput, ChangePasswordInput, LoginInput, ResetPasswordInput, SignupInput } from './auth.schema.js';
+import type { AddProfileInput, LoginInput, ResetPasswordInput, SignupInput } from './auth.schema.js';
 import { currentAnnouncement, pendingAnnouncement, type Announcement } from './announcements.js';
+import type { PasswordAttempt, PasswordCheck } from './password-check.js';
 import { PRIVACY_VERSION, privacyAreas, privacyUpToDate, versionToRecord, type PrivacyVersion } from './privacy.js';
 
 // A versão atual do aviso e as áreas que dependem dele ficam em ./privacy.ts (DEC-042).
@@ -141,7 +143,12 @@ type PendingSignup = { passwordHash: string; name: string; patient: boolean; the
 // tenha descartado a tarefa.
 const LOGIN_ALERT_CLAIM_MS = 2 * 60 * 1000;
 
-export function createAuthService(mailer: Mailer, links: LinksService, pushSender?: PushSender) {
+export function createAuthService(
+  mailer: Mailer,
+  links: LinksService,
+  passwordCheck: PasswordCheck,
+  pushSender?: PushSender,
+) {
   // Em memória, como os limites de tentativa (uma instância só no Railway, DEC-025).
   // Reserva do aviso pendente; `extra` guarda o navegador de um login que chegou enquanto o aviso
   // anterior ainda estava na fila, para ele também ser avisado depois.
@@ -426,17 +433,8 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
         await sendSafely('login-alert', loginAlertEmail(user.email, user.name, now, describeDevice(userAgent)));
       }
 
-      if (!pushSender?.configured) return;
       // Todas as inscrições da conta são de outros aparelhos: a sessão nova ainda não tem a dela.
-      const subscriptions = await prisma.pushSubscription.findMany({ where: { userId: user.id } });
-      const message = loginAlertPushMessage();
-      const results = await Promise.all(
-        subscriptions.map(async (sub) => ({ id: sub.id, result: await pushSender.send(sub, message) })),
-      );
-      const expired = results.filter(({ result }) => result === 'expired').map(({ id }) => id);
-      if (expired.length > 0) {
-        await prisma.pushSubscription.deleteMany({ where: { id: { in: expired }, userId: user.id } });
-      }
+      await pushToDevices(pushSender, user.id, loginAlertPushMessage());
     },
 
     // Um aviso pendente por conta: logins em série numa conta não enchem a fila e não tiram a vez
@@ -540,17 +538,15 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
     // vínculos, convites, códigos, tokens e o Registro de Pensamentos. As sessões abertas caem porque o requireAuth não
     // acha mais o usuário. O id fica na lista de contas excluídas (DEC-077), para a conta não voltar
     // se uma cópia de segurança for restaurada.
-    async deleteAccount(userId: string, password: string, practiceNotesKept = false): Promise<void> {
+    async deleteAccount(attempt: PasswordAttempt, practiceNotesKept = false): Promise<void> {
+      const { userId } = attempt.session;
       const assertNotesKept = async (db?: Prisma.TransactionClient) => {
         if (!practiceNotesKept && await countPatientsWithNotes(userId, db) > 0) {
           throw new AppError(409, 'PRACTICE_NOTES_NOT_CONFIRMED', 'Excluir a conta apaga os registros de sessão do Consultório, e guardar esses registros continua com você. Antes, baixe o PDF completo de cada ficha e confirme que guardou o que precisa manter. Se a confirmação não aparecer, atualize o app.');
         }
       };
       await assertNotesKept();
-      const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-      if (!(await verifyPassword(password, user.passwordHash))) {
-        throw new AppError(400, 'INVALID_PASSWORD', 'A senha não confere.');
-      }
+      const user = await passwordCheck.confirm(attempt);
       await prisma.$transaction(async (tx) => {
         // De novo: o primeiro registro pode ter sido salvo em outra aba enquanto a senha era conferida.
         await lockPracticeNotes(tx, userId);
@@ -567,11 +563,8 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
 
     // "Sair de todos os aparelhos" (DEC-085, DEC-089): confere a senha, sobe o sessionVersion (derruba
     // todas as sessões abertas, inclusive a de quem pediu) e apaga todas as inscrições de push.
-    async logoutAll(userId: string, password: string): Promise<void> {
-      const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-      if (!(await verifyPassword(password, user.passwordHash))) {
-        throw new AppError(400, 'INVALID_PASSWORD', 'A senha não confere.');
-      }
+    async logoutAll(attempt: PasswordAttempt): Promise<void> {
+      const { id: userId } = await passwordCheck.confirm(attempt);
       // Também fecha os passos de login abertos do 2FA (DEC-092): quem estava no passo do código sai.
       await prisma.$transaction([
         prisma.pushSubscription.deleteMany({ where: { userId } }),
@@ -586,15 +579,13 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
 
     // "Trocar senha" (DEC-085, DEC-089): confere a atual, grava a nova, sobe o sessionVersion (derruba
     // os outros aparelhos) e apaga as inscrições de push dos outros aparelhos, mantendo a deste.
-    async changePassword(userId: string, input: ChangePasswordInput, currentSessionId?: string): Promise<number> {
-      const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-      if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
-        throw new AppError(400, 'INVALID_PASSWORD', 'A senha atual não confere.');
-      }
-      if (await verifyPassword(input.newPassword, user.passwordHash)) {
+    async changePassword(attempt: PasswordAttempt, newPassword: string): Promise<number> {
+      const { userId, sessionId } = attempt.session;
+      const user = await passwordCheck.confirm(attempt, 'A senha atual não confere.');
+      if (await verifyPassword(newPassword, user.passwordHash)) {
         throw new AppError(400, 'SAME_PASSWORD', 'Escolha uma senha diferente da atual.');
       }
-      const passwordHash = await hashPassword(input.newPassword);
+      const passwordHash = await hashPassword(newPassword);
       // Links de "Esqueci a senha" ainda abertos deixam de valer: quem tinha um não troca a senha
       // de novo depois desta troca.
       const [, , , { sessionVersion }] = await prisma.$transaction([
@@ -602,9 +593,7 @@ export function createAuthService(mailer: Mailer, links: LinksService, pushSende
         // Senha trocada: os passos de login abertos do 2FA (DEC-092) deixam de valer.
         prisma.twoFactorChallenge.deleteMany({ where: { userId, purpose: 'LOGIN' } }),
         prisma.pushSubscription.deleteMany({
-          where: currentSessionId
-            ? { userId, OR: [{ sessionId: null }, { sessionId: { not: currentSessionId } }] }
-            : { userId },
+          where: { userId, OR: [{ sessionId: null }, { sessionId: { not: sessionId } }] },
         }),
         prisma.user.update({
           where: { id: userId },

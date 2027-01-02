@@ -79,7 +79,6 @@ export const changePasswordSchema = z.strictObject({
   currentPassword: z.string().min(1).max(200),
   newPassword: newPasswordSchema,
 });
-export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
 // Novo aceite do aviso de privacidade (DEC-039): o mesmo consentimento explícito do cadastro.
 export const acceptPrivacySchema = z.strictObject({

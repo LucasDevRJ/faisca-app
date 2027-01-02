@@ -24,7 +24,7 @@ import {
   type PracticeNoteConsultation,
 } from './practice-notes-api';
 import { NOTES_HASH } from './practice-notes-link';
-import { LOCK_BUTTON, useNotesAccess, useNotesArea, useUnlockNotes, type NotesAccess } from './use-notes-access';
+import { LOCK_BUTTON, useNotesAccess, useNotesArea, useUnlockNotes, type NotesAccess, type PasswordProblem } from './use-notes-access';
 import { needsPracticeTwoFactor } from './use-practice';
 
 // `saved` é o que a API já tem, para saber se algo mudou. Fica null depois de trancar, quando esse texto sai da
@@ -59,13 +59,19 @@ function useRecentConsultations(userId: string, patientId: string, enabled: bool
   });
 }
 
+// Diz os dois destinos do texto porque, com o aparelho barrado (DEC-209), só dá para abrir de novo saindo da conta.
 function UnsavedNotice() {
-  return <Alert>O que você estava escrevendo ainda não foi salvo. Continua nesta tela e volta quando você abrir os registros.</Alert>;
+  return (
+    <Alert>
+      O que você estava escrevendo ainda não foi salvo. Fica só nesta tela: volta quando você abrir os registros e se
+      perde se você sair da conta.
+    </Alert>
+  );
 }
 
-function UnlockForm({ userId, unconfirmed }: { userId: string; unconfirmed: boolean }) {
+function UnlockForm({ userId, unconfirmed, refusal }: { userId: string; unconfirmed: boolean; refusal: PasswordProblem | null }) {
   const [password, setPassword] = useState('');
-  const [problem, setProblem] = useState<{ field: boolean; message: string } | null>(null);
+  const [problem, setProblem] = useState(refusal);
   const form = useRef<HTMLFormElement>(null);
   const unlock = useUnlockNotes(userId);
   const focusField = () => form.current?.querySelector('input')?.focus();
@@ -78,11 +84,12 @@ function UnlockForm({ userId, unconfirmed }: { userId: string; unconfirmed: bool
     unlock.mutate(password, {
       // A senha que não abriu sai do campo e da memória: ela pode se afastar do aparelho antes de tentar de novo.
       onError: (error) => {
-        const { code, message } = getApiError(error);
+        const { code, status, message } = getApiError(error);
         setProblem({ field: code === 'INVALID_PASSWORD', message });
         setPassword('');
         unlock.reset();
-        focusField();
+        // Com o aparelho barrado (DEC-209), digitar de novo não adianta: o foco fica onde estava, sem abrir o teclado.
+        if (status !== 429) focusField();
       },
     });
   }
@@ -106,7 +113,10 @@ function UnlockForm({ userId, unconfirmed }: { userId: string; unconfirmed: bool
       <PasswordField label="Sua senha" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)}
         hint="Se outras pessoas usam este aparelho, tire a senha do Faísca das senhas salvas do navegador."
         error={problem?.field ? problem.message : undefined} />
-      <Button type="submit" className="self-start" disabled={unlock.isPending}>{unlock.isPending ? 'Abrindo…' : 'Abrir registros'}</Button>
+      {/* Sem `disabled`: o botão perderia o foco enquanto a senha é conferida. */}
+      <Button type="submit" className="self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-disabled={unlock.isPending}>
+        {unlock.isPending ? 'Abrindo…' : 'Abrir registros'}
+      </Button>
     </form>
   );
 }
@@ -341,7 +351,7 @@ export function OpenNotes({ patientId, patientName, userId, heading, readOnly = 
 
 export function ClosedNotes({ userId, access }: { userId: string; access: NotesAccess }) {
   if (access.checking) return <ListLoading />;
-  if (!access.error) return <UnlockForm userId={userId} unconfirmed={access.lockFailed} />;
+  if (!access.error) return <UnlockForm userId={userId} unconfirmed={access.lockFailed} refusal={access.refusal} />;
   return (
     <div className="flex flex-col items-start gap-3">
       <Alert tone="attention">{getApiError(access.error).message}</Alert>

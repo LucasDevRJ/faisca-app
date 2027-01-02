@@ -87,10 +87,14 @@ Obrigado por ter usado o Faísca. Se quiser voltar um dia, é só criar uma cont
   };
 }
 
+function whenAndDevice(when: Date, device: string | null): string {
+  return `${formatWhen(when)} (horário de Brasília)${device ? `, pelo ${device}` : ''}`;
+}
+
 // Aviso de login novo (DEC-091): sem link, como o de senha trocada, para não servir de isca. Só o
 // navegador e o sistema, sem IP nem localização.
 export function loginAlertEmail(to: string, name: string, when: Date, device: string | null): EmailMessage {
-  const access = `Alguém entrou na sua conta do Faísca em ${formatWhen(when)} (horário de Brasília)${device ? `, pelo ${device}` : ''}.`;
+  const access = `Alguém entrou na sua conta do Faísca em ${whenAndDevice(when, device)}.`;
   const paragraphs = [
     'Se foi você, está tudo certo e não precisa fazer nada.',
     'Se não foi você, crie uma senha nova agora: abra o Faísca e toque em "Esqueci minha senha" na tela de entrada. A senha nova tira da sua conta todos os aparelhos conectados.',
@@ -124,6 +128,44 @@ export function loginAlertDisabledEmail(to: string, name: string): EmailMessage 
     subject: 'O aviso de novos acessos foi desligado',
     html: layout([`Olá, ${escapeHtml(name)}.`, ...paragraphs.map(escapeHtml)]),
     text: [`Olá, ${name}.`, ...paragraphs].join('\n\n'),
+  };
+}
+
+// Senha errada muitas vezes seguidas com a conta aberta (DEC-209): sem link, como o aviso de acesso, e sem opção de
+// desligar. Não diz em qual ação foi.
+function wrongPasswordEmail(to: string, name: string, subject: string, paragraphs: string[]): EmailMessage {
+  const all = [
+    `Olá, ${name}.`,
+    ...paragraphs,
+    'Se não foi você, crie uma senha nova agora: saia da conta, se ela estiver aberta, e toque em "Esqueci minha senha" na tela de entrada. A senha nova tira da sua conta todos os aparelhos conectados.',
+  ];
+  return { to, subject, html: layout(all.map(escapeHtml)), text: all.join('\n\n') };
+}
+
+// No 10º erro seguido: o aparelho espera 15 minutos.
+export function passwordPausedEmail(to: string, name: string, when: Date, device: string | null): EmailMessage {
+  return wrongPasswordEmail(to, name, 'Várias senhas erradas na sua conta do Faísca', [
+    `Algumas ações do Faísca pedem a senha de novo, mesmo com a conta aberta. Nelas, a senha foi digitada errada 10 vezes seguidas. A última foi em ${whenAndDevice(when, device)}.`,
+    'Por segurança, aquele aparelho precisa esperar 15 minutos para tentar de novo. A conta continua aberta nele.',
+    'Se foi você, está tudo certo. Se não lembra a senha, dá para criar uma nova em "Esqueci minha senha", na tela de entrada.',
+  ]);
+}
+
+// No 20º: o aparelho só volta a aceitar a senha depois de sair da conta e entrar de novo.
+export function passwordLockedEmail(to: string, name: string, when: Date, device: string | null): EmailMessage {
+  return wrongPasswordEmail(to, name, 'Um aparelho parou de aceitar a senha da sua conta do Faísca', [
+    `A senha da sua conta continuou sendo digitada errada no mesmo aparelho: já foram 20 vezes seguidas. A última foi em ${whenAndDevice(when, device)}.`,
+    'Por segurança, aquele aparelho só volta a aceitar a senha depois de sair da conta e entrar de novo. A conta continua aberta nele.',
+    'Se foi você, saia da conta e entre de novo. Se não lembra a senha, dá para criar uma nova em "Esqueci minha senha", na tela de entrada.',
+  ]);
+}
+
+// Nos dois casos, o aviso nos outros aparelhos com notificação, que continuam aceitando a senha. Neutro (regra 3).
+export function wrongPasswordPushMessage(): PushMessage {
+  return {
+    title: 'Faísca',
+    body: 'A senha da sua conta foi digitada errada várias vezes. Se não foi você, troque a senha em Conta.',
+    url: '/conta#seguranca',
   };
 }
 

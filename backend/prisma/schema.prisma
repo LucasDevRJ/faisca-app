@@ -164,6 +164,7 @@ model User {
   pushSubscriptions           PushSubscription[]
   recoveryCodes               RecoveryCode[]
   twoFactorChallenges         TwoFactorChallenge[]
+  passwordFailures            PasswordFailure[]
   notificationLogs            NotificationLog[]
   announcementEmailDeliveries AnnouncementEmailDelivery[]
 
@@ -1669,6 +1670,19 @@ model TwoFactorChallenge {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Senha errada com a conta aberta (DEC-209): quantas vezes seguidas, em cada aparelho. Fica no banco para esperar
+// ou um deploy não zerarem a conta. Some com a senha certa naquele aparelho ou 30 dias depois do último erro.
+model PasswordFailure {
+  userId       String   @db.Uuid
+  sessionId    String
+  failures     Int
+  lastFailedAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, sessionId])
 }
 
 // Tarefa única combinada na consulta, criada e respondida pelo paciente (DEC-103).
