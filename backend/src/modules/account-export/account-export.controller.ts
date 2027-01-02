@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { AppError } from '../../errors/app-error.js';
 import { prisma } from '../../lib/prisma.js';
 import { getAuthSession, type AuthSession } from '../../middlewares/require-auth.js';
+import { passwordAttempt, type PasswordCheck } from '../auth/password-check.js';
 import type { TwoFactorService } from '../two-factor/two-factor.service.js';
 import type { ExportStores } from './account-export.files.js';
 import { assertExportSession } from './account-export.data.js';
@@ -24,7 +25,7 @@ function confirmationRequired() {
   return new AppError(403, 'EXPORT_CONFIRMATION_REQUIRED', 'Confirme sua identidade de novo para baixar a cópia.');
 }
 
-export function createAccountExportController(twoFactor: TwoFactorService, stores: ExportStores) {
+export function createAccountExportController(twoFactor: TwoFactorService, passwordCheck: PasswordCheck, stores: ExportStores) {
   // Uma instância da API, como os limites de autenticação. Nenhum conteúdo da cópia é armazenado
   // neste mapa, e um reinício simplesmente exige nova confirmação.
   const grants = new Map<string, Grant>();
@@ -36,7 +37,8 @@ export function createAccountExportController(twoFactor: TwoFactorService, store
     const session = getAuthSession(req);
     const user = await prisma.user.findUnique({ where: { id: session.userId } });
     if (!user || user.sessionVersion !== session.sessionVersion) throw confirmationRequired();
-    await twoFactor.confirmSensitiveAction(user, input.password, input.via && input.otp ? { via: input.via, otp: input.otp } : undefined);
+    await passwordCheck.confirm(passwordAttempt(req, input.password));
+    await twoFactor.confirmSecondStep(user, input.via && input.otp ? { via: input.via, otp: input.otp } : undefined);
     const current = await assertExportSession(session);
     if (!sameSecurityState(current, user)) throw confirmationRequired();
     const now = Date.now();

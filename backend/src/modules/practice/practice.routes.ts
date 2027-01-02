@@ -4,6 +4,7 @@ import type { RunAfterResponse } from '../../lib/background.js';
 import type { Mailer } from '../../lib/mailer.js';
 import { createRateLimit, createRecordWriteLimit } from '../../middlewares/rate-limit.js';
 import { getAuthUser, requireAuth } from '../../middlewares/require-auth.js';
+import type { PasswordCheck } from '../auth/password-check.js';
 import { recordPracticePrivacyAcceptance, showPracticePrivacy } from './practice.controller.js';
 import {
   archivePatient, createPatient, getPatient, linkPatient, listLinks, listNotePatients, listPatients, reactivatePatient,
@@ -49,10 +50,10 @@ const requireNotesArea: RequestHandler = async (req, _res, next) => {
   next();
 };
 
-type PracticeDependencies = { mailer: Mailer; runAfterResponse: RunAfterResponse; passwordCheckLimits: RequestHandler[] };
+type PracticeDependencies = { mailer: Mailer; runAfterResponse: RunAfterResponse; passwordCheck: PasswordCheck };
 
 // DEC-170: política do próprio Consultório, aplicada antes de qualquer recurso da profissional.
-export function createPracticeRoutes({ mailer, runAfterResponse, passwordCheckLimits }: PracticeDependencies) {
+export function createPracticeRoutes({ mailer, runAfterResponse, passwordCheck }: PracticeDependencies) {
   const router = Router();
   const writeLimit = createRecordWriteLimit();
   // Trancar os registros de sessão pede só a sessão: funciona sem a chave, sem a área e sem o convite.
@@ -63,7 +64,7 @@ export function createPracticeRoutes({ mailer, runAfterResponse, passwordCheckLi
   // Ler e baixar registros de sessão: as únicas rotas que também atendem quem perdeu o convite (DEC-201). A
   // senha vem de novo em cada aparelho (DEC-196), e outra vez a cada PDF.
   router.get('/notes-access', requireNotesReader, showNotesAccess);
-  router.post('/notes-access', requireNotesReader, writeLimit, ...passwordCheckLimits, unlockNotesAccess);
+  router.post('/notes-access', requireNotesReader, writeLimit, ...passwordCheck.limits, unlockNotesAccess(passwordCheck));
   router.put('/notes-access', requireNotesReader, writeLimit, renewNotes, showNotesAccess);
   const readsNotes = [requireNotesReader, requireUnlockedNotes];
   router.get('/notes/patients', readsNotes, listNotePatients);
@@ -71,8 +72,8 @@ export function createPracticeRoutes({ mailer, runAfterResponse, passwordCheckLi
   router.get('/patients/:id/notes', readsNotes, listNotes);
   router.get('/patients/:id/notes/summary', readsNotes, showNotesSummary);
   router.post(
-    '/patients/:id/notes/pdf', readsNotes, createRateLimit({ windowMinutes: 1, limit: 5, key: 'user' }), ...passwordCheckLimits,
-    downloadNotesPdf(mailer, runAfterResponse),
+    '/patients/:id/notes/pdf', readsNotes, createRateLimit({ windowMinutes: 1, limit: 5, key: 'user' }), ...passwordCheck.limits,
+    downloadNotesPdf(mailer, runAfterResponse, passwordCheck),
   );
 
   router.use(requirePracticeInvitation);

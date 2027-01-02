@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { AppError } from '../errors/app-error.js';
 import { logger } from '../lib/logger.js';
 
 // Contagem em memória: basta enquanto a API roda em uma instância só no Railway.
@@ -14,6 +15,14 @@ type LimitOptions = {
   // Conta só as tentativas que falharam (usado no login).
   onlyFailures?: boolean;
 };
+
+export function tooManyRequests() {
+  return new AppError(
+    429,
+    'TOO_MANY_REQUESTS',
+    'Muitas tentativas seguidas. Respire um pouco e tente de novo daqui a alguns minutos.',
+  );
+}
 
 function clientIp(req: Request): string {
   // ipKeyGenerator agrupa IPv6 por sub-rede, para não burlar o limite trocando de endereço.
@@ -44,12 +53,8 @@ export function createRateLimit({ windowMinutes, limit, key, onlyFailures = fals
       return `${clientIp(req)}|${bodyEmail(req)}`;
     },
     handler: (_req, res) => {
-      res.status(429).json({
-        error: {
-          code: 'TOO_MANY_REQUESTS',
-          message: 'Muitas tentativas seguidas. Respire um pouco e tente de novo daqui a alguns minutos.',
-        },
-      });
+      const { statusCode, code, message } = tooManyRequests();
+      res.status(statusCode).json({ error: { code, message } });
     },
     // Avisos de configuração (ex.: trust proxy errado) vão para o pino, não para o console.
     logger: {
@@ -59,11 +64,10 @@ export function createRateLimit({ windowMinutes, limit, key, onlyFailures = fals
   });
 }
 
-// Rotas que conferem a senha com a sessão aberta (DEC-085): excluir a conta, "Sair de todos os aparelhos",
-// "Trocar senha", verificação em duas etapas e, no Consultório, abrir os registros de sessão (DEC-196) e baixar
-// um PDF deles (DEC-201). Os contadores valem para todas juntas: trocar de rota não dá tentativas novas. Por
-// sessão, o mesmo limite do login; por conta, um teto mais folgado, para quem roubou uma sessão não travar o
-// "Sair de todos" da dona da conta.
+// Rotas que conferem a senha com a sessão aberta (DEC-085), sempre junto da conta de erros seguidos que fica no
+// banco (modules/auth/password-check.ts, DEC-209). Os contadores valem para todas juntas: trocar de rota não dá
+// tentativas novas. Por sessão, o mesmo limite do login; por conta, um teto mais folgado, para quem roubou uma
+// sessão não travar o "Sair de todos" da dona da conta.
 export function createPasswordCheckLimits() {
   return [
     createRateLimit({ windowMinutes: 15, limit: 10, key: 'session', onlyFailures: true }),

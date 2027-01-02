@@ -1,5 +1,4 @@
 import { AppError } from '../../errors/app-error.js';
-import { verifyPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
 import { generateToken, hashToken } from '../../lib/secure-token.js';
 import type { AuthSession } from '../../middlewares/require-auth.js';
@@ -20,17 +19,8 @@ function openHere({ userId, sessionId, sessionVersion }: AuthSession, token: str
   };
 }
 
-// Para abrir os registros e, de novo, a cada PDF (DEC-201).
-export async function assertAccountPassword(userId: string, password: string): Promise<void> {
-  const { passwordHash } = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } });
-  if (!(await verifyPassword(password, passwordHash))) {
-    throw new AppError(400, 'INVALID_PASSWORD', 'A senha não confere.');
-  }
-}
-
-// Confere a senha e devolve o token do cookie. O banco fica só com o hash dele.
-export async function unlockNotes({ userId, sessionId, sessionVersion }: AuthSession, password: string): Promise<string> {
-  await assertAccountPassword(userId, password);
+// Só depois de a senha conferir. Devolve o token do cookie, e o banco fica só com o hash dele.
+export async function unlockNotes({ userId, sessionId, sessionVersion }: AuthSession): Promise<string> {
   const now = new Date();
   const token = generateToken();
   const access = { tokenHash: hashToken(token), sessionVersion, confirmedAt: now, lastUsedAt: now };

@@ -274,6 +274,7 @@ Na prática clínica tradicional:
   - **Sair de todos os aparelhos:** confirmado com a senha, invalida todas as sessões abertas.
   - **Verificação em duas etapas (opcional):** além da senha, um código por e-mail ou por app autenticador, com 10 códigos de recuperação. Mesmo que a senha vaze, ninguém entra sem o código.
   - **Aviso de novos acessos:** a cada login, um e-mail neutro (e um push, se ligado) com data, hora e aparelho.
+  - **Aviso de senha errada:** se a senha for digitada errada muitas vezes com a conta já aberta, aquele aparelho para de aceitar tentativas e a pessoa recebe um e-mail neutro (e um push nos outros aparelhos, se ligado).
   - **Novidades do Faísca (`/novidades`):** card no topo quando uma melhoria entra no ar e página com o histórico completo de atualizações.
 
 ---

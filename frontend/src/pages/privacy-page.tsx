@@ -176,6 +176,11 @@ export function PrivacyPage() {
               guardados de um jeito que nem nós conseguimos ler.
             </li>
             <li>
+              Se a senha for digitada errada com a conta aberta: quantas vezes seguidas e quando foi a última, em
+              cada aparelho. Serve só para barrar novas tentativas e avisar você, e some com a senha certa ou depois
+              de 30 dias.
+            </li>
+            <li>
               Mensagens para o suporte, se você escrever para nós: a mensagem e o seu e-mail, para podermos responder.
               Não é preciso contar dados de saúde para pedir ajuda.
             </li>

@@ -16,6 +16,8 @@ const CHECK_EVERY_MS = 5_000;
 const RETRY_LOCK_MS = 30_000;
 const ACTIVITY = ['pointerdown', 'keydown', 'input', 'wheel', 'touchmove'] as const;
 const CHANNEL = 'faisca:notes-locked';
+// Uma senha recusada: o erro é do campo quando ela não confere, e um aviso à parte no resto.
+export type PasswordProblem = { field: boolean; message: string };
 // Tocar em Trancar não é usar os registros: não pode renovar o tempo deles.
 export const LOCK_BUTTON = { 'data-locks-notes': true } as const;
 
@@ -146,7 +148,7 @@ export function useNotesAccess(userId: string) {
     closings.current += 1;
     return setAccess(client, userId, CLOSED);
   }, [client, userId]);
-  const recheck = useCallback(() => { void client.invalidateQueries({ queryKey: accessKey(userId) }); }, [client, userId]);
+  const recheck = useCallback(() => client.invalidateQueries({ queryKey: accessKey(userId) }), [client, userId]);
 
   const { mutate: renew } = useMutation({
     ...accessMutation(userId, 'renew'),
@@ -155,8 +157,16 @@ export function useNotesAccess(userId: string) {
     onSuccess: (state, _input, { round, closing }) => {
       if (lockingOf(client, userId).round === round && closings.current === closing) return setAccess(client, userId, state);
     },
-    onError: (error) => { if (!isPassingFailure(error)) recheck(); },
+    onError: (error) => { if (!isPassingFailure(error)) void recheck(); },
   });
+
+  // A senha recusada no PDF que fechou os registros neste aparelho (DEC-209). Some quando eles abrem de novo.
+  const [refusal, setRefusal] = useState<PasswordProblem | null>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) setRefusal(null);
+  }
 
   // O texto sai da memória assim que os registros fecham.
   useEffect(() => {
@@ -202,18 +212,26 @@ export function useNotesAccess(userId: string) {
     lock: () => requestLock(client, userId),
     locking: locking.pending,
     lockFailed: locking.pending && locking.failed,
+    refusal,
     // Para toda chamada que lê ou grava registro: se a API disser que fechou, a tela cobre. Outra recusa pode
-    // ser a área que fechou para a conta, e a conferência diz.
+    // ser a área que fechou para a conta, e a conferência diz. Quando a senha do PDF é recusada, o erro espera a
+    // conferência: se foi ela que fechou os registros, a janela some com eles, e o motivo vai para o formulário.
     guarded: useCallback(async <T,>(request: Promise<T>): Promise<T> => {
       try {
         return await request;
       } catch (error) {
-        const { code, status } = getApiError(error);
+        const { code, status, message } = getApiError(error);
+        const wrongPassword = code === 'INVALID_PASSWORD';
         if (code === 'PRACTICE_NOTES_LOCKED') void cover();
-        else if (status === 403) recheck();
+        else if (status === 403) void recheck();
+        else if (wrongPassword || status === 429) {
+          setRefusal({ field: wrongPassword, message });
+          await recheck();
+          if (client.getQueryData<PracticeNotesAccess>(accessKey(userId))?.unlocked) setRefusal(null);
+        }
         throw error;
       }
-    }, [cover, recheck]),
+    }, [cover, recheck, client, userId]),
   };
 }
 
@@ -228,7 +246,8 @@ export function useNotesArea(access: NotesAccess) {
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
-    setFeedback(open ? '' : locking ? 'Registros trancados.' : 'Os registros fecharam. Digite a senha para abrir de novo.');
+    // Sem mandar digitar a senha: com o aparelho barrado (DEC-209), ela também é recusada.
+    setFeedback(open ? '' : locking ? 'Registros trancados.' : 'Os registros fecharam.');
   }
 
   // O que tinha o foco sumiu ao abrir ou fechar: ele vai para o título, e não para o começo da página.

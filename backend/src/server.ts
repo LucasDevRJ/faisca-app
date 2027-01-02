@@ -8,6 +8,7 @@ import { prisma } from './lib/prisma.js';
 import { createWebPushSender } from './lib/web-push.js';
 import { pruneDeletedAccounts } from './modules/auth/deleted-accounts.js';
 import { createAnnouncementEmailsService, scheduleAnnouncementEmailsJob } from './modules/auth/announcement-emails.service.js';
+import { prunePasswordFailures } from './modules/auth/password-check.js';
 import { createRemindersService, scheduleRemindersJob } from './modules/reminders/reminders.service.js';
 import { configuredAiSynthesisJob, scheduleAiSynthesisJob } from './modules/ai-synthesis/ai-synthesis.job.js';
 import { pruneNotesAccess } from './modules/practice/practice-notes-access.service.js';
@@ -24,6 +25,8 @@ const server = createApp({ mailer, pushSender }).listen(env.PORT, () => {
 const stopPrune = scheduleDailyCleanup('Lista de contas excluídas', pruneDeletedAccounts);
 // Os horários de quem abriu os registros de sessão somem depois que eles fecham (DEC-196).
 const stopNotesPrune = scheduleDailyCleanup('Horários de abertura dos registros de sessão', pruneNotesAccess);
+// Os erros de senha com a conta aberta somem 30 dias depois do último (DEC-209).
+const stopPasswordPrune = scheduleDailyCleanup('Erros de senha com a conta aberta', prunePasswordFailures);
 // Agendador dos lembretes a cada 5 minutos (DEC-006, DEC-089).
 const stopReminders = scheduleRemindersJob(createRemindersService(mailer, pushSender));
 // IDs de campanhas só são habilitados depois de a novidade estar disponível no front.
@@ -44,6 +47,7 @@ function shutdown(signal: string) {
   logger.info({ signal }, 'Encerrando a API');
   stopPrune();
   stopNotesPrune();
+  stopPasswordPrune();
   stopReminders();
   stopAnnouncementEmails();
   stopAiSynthesis();

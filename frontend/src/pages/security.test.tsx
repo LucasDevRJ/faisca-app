@@ -110,13 +110,13 @@ describe('/conta: trocar senha', () => {
     );
   });
 
-  it('muitas tentativas: o aviso aparece no topo do formulário', async () => {
+  // O segundo é o aparelho que parou de aceitar a senha (DEC-209): a saída é sair da conta e entrar de novo.
+  it.each([
+    ['TOO_MANY_REQUESTS', 'Muitas tentativas seguidas. Respire um pouco e tente de novo daqui a alguns minutos.'],
+    ['PASSWORD_LOCKED', 'Foram muitas senhas erradas neste aparelho. Para tentar de novo, saia da conta e entre outra vez. Se não lembra a senha, toque em "Esqueci minha senha" na tela de entrada.'],
+  ])('muitas tentativas (%s): o aviso aparece no topo do formulário', async (code, message) => {
     const user = userEvent.setup();
-    server.use(
-      http.post('*/api/auth/change-password', () =>
-        apiError(429, 'TOO_MANY_REQUESTS', 'Muitas tentativas seguidas. Respire um pouco e tente de novo daqui a alguns minutos.'),
-      ),
-    );
+    server.use(http.post('*/api/auth/change-password', () => apiError(429, code, message)));
     renderRoute('/conta');
 
     const form = within(await securitySection()).getByRole('form', { name: 'Trocar senha' });
@@ -124,7 +124,8 @@ describe('/conta: trocar senha', () => {
     await user.type(within(form).getByLabelText('Senha nova'), NEW);
     await user.click(within(form).getByRole('button', { name: 'Trocar senha' }));
 
-    expect(await within(form).findByText(/Muitas tentativas seguidas/)).toBeInTheDocument();
+    expect(await within(form).findByText(message)).toBeInTheDocument();
+    expect(within(form).getByLabelText('Senha atual')).not.toBeInvalid();
   });
 });
 

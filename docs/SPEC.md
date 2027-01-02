@@ -57,6 +57,15 @@ Cadastro aberto, para vários pacientes e profissionais (psicólogas e psiquiatr
   as notificações. Não avisa o primeiro login de todos; no máximo 5 e-mails de aviso por dia, e o
   push sai sempre. Ligado por padrão, com opção de desligar em Conta → Segurança; desligar manda
   um e-mail avisando (DEC-091).
+- **Senha errada com a conta aberta** (DEC-209): as ações que pedem a senha de novo somam os erros seguidos de
+  cada aparelho. São elas: excluir a conta, sair de todos os aparelhos, trocar a senha, mexer na verificação em
+  duas etapas, baixar os próprios dados e, no Consultório, abrir os registros de sessão e baixar o PDF deles.
+  No 10º erro, aquele aparelho espera 15 minutos. No 20º, só volta a aceitar a senha depois de sair da conta e
+  entrar de novo (429 `PASSWORD_LOCKED`). Nos dois, os registros de sessão abertos ali fecham, e a pessoa recebe
+  um e-mail neutro e sem link, com o horário e o aparelho. Os outros aparelhos com notificação recebem um push
+  que abre **Segurança**, em Conta. São no máximo 5 desses e-mails por conta em 24 horas, e não dá para
+  desligá-los. A senha certa ou 30 dias sem erro novo zeram a contagem; sair da conta, não. A conta continua
+  aberta, e os outros aparelhos não mudam.
 - **Verificação em duas etapas** (opcional, em Conta → Segurança; DEC-092): código por e-mail e/ou
   app autenticador, com 10 códigos de recuperação de uso único. Ligar pede a senha e um código, e
   os outros aparelhos saem da conta. No login, depois da senha, a tela pede o código (com "Usar
@@ -1045,14 +1054,15 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
     naquele aparelho. Até lá, as rotas que entregam ou gravam registro respondem 403
     `PRACTICE_NOTES_LOCKED`. Em `/practice/notes-access`, `POST` confere a senha e abre, `GET` diz se está
     aberto e quantos segundos faltam, `PUT` avisa que ela está usando os registros (responde como o `GET`,
-    sem reabrir o que fechou) e `DELETE` tranca. Senha errada é 400 e conta no mesmo limite das outras rotas
-    que a conferem (DEC-085). O `DELETE` pede só a sessão, para trancar até sem a chave, a área ou o convite;
-    os outros três são de quem pode ler os registros e pedem também a chave.
+    sem reabrir o que fechou) e `DELETE` tranca. Senha errada é 400 (429 no 20º erro seguido) e conta no
+    mesmo limite das outras rotas que a conferem (DEC-085, DEC-209). O `DELETE` pede só a sessão, para trancar
+    até sem a chave, a área ou o convite; os outros três são de quem pode ler os registros e pedem também a chave.
   - Os registros fecham depois de 30 minutos sem uso, 12 horas depois da senha (mesmo em uso) ou quando
-    ela tranca, sai da conta, troca a senha ou sai de todos os aparelhos. Só o `PUT` conta como uso: a tela
-    o manda quando ela toca, rola ou escreve, no máximo uma vez por minuto, porque ele divide o limite de
-    gravações com os rascunhos. As buscas não contam. A tela pergunta pelo `GET` antes de pedir registros,
-    porque o 403 dos trancados conta no alerta de acessos negados (DEC-141).
+    ela tranca, sai da conta, troca a senha ou sai de todos os aparelhos. Fecham também no 10º e no 20º erro
+    seguido de senha naquele aparelho (DEC-209). Só o `PUT` conta como uso: a tela o manda quando ela toca, rola
+    ou escreve, no máximo uma vez por minuto, porque ele divide o limite de gravações com os rascunhos. As buscas
+    não contam. A tela pergunta pelo `GET` antes de pedir registros, porque o 403 dos trancados conta no alerta de
+    acessos negados (DEC-141).
   - Cada registro tem **tipo** (demanda e objetivos, evolução, encerramento ou reservado), **texto** de
     até 20.000 caracteres e **dia**: o da consulta ligada (da mesma ficha, já começada e não
     desmarcada) ou uma data informada, de 1950 até hoje. Mandar os dois, ou nenhum, é 400.
@@ -1083,9 +1093,9 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
       quando houve. Reservados, rascunhos, anulados e versões anteriores nunca entram. Uma frase igual em toda
       cópia diz que ela é do período indicado, que os corrigidos aparecem com o texto atual e que os três
       primeiros não fazem parte dela (DEC-204). Se um texto não abre, a cópia não é gerada (409).
-  - A senha é pedida a cada PDF. Errada, ela conta no limite da DEC-085; com a senha certa, um pedido recusado por
-    outro motivo não conta. Período sem registro retorna 409. Mais de 300 páginas, ou texto demais para montar,
-    retorna 413: nada é cortado. São até 5 pedidos por minuto por conta. A API monta dois PDFs por vez, um por
+  - A senha é pedida a cada PDF. Errada, ela conta no limite da DEC-085 e da DEC-209; com a senha certa, um pedido
+    recusado por outro motivo não conta. Período sem registro retorna 409. Mais de 300 páginas, ou texto demais para
+    montar, retorna 413: nada é cortado. São até 5 pedidos por minuto por conta. A API monta dois PDFs por vez, um por
     conta, somando os do ciclo (429). O PDF não fica guardado, e a API confere o acesso de novo antes de entregar.
     O nome do arquivo é `faisca-registros-AAAA-MM-DD.pdf` ou `faisca-copia-paciente-AAAA-MM-DD.pdf`.
   - Cada PDF manda um **e-mail** para a dona da conta, com o horário e o aparelho, sem o paciente nem o tipo do
@@ -1162,7 +1172,7 @@ Ninguém se vincula a si mesmo. Existem duas formas de criar o vínculo:
 
 ## Privacidade (LGPD)
 - Tarefas exigem a versão `2026-11.6` (DEC-106), Sono e humor e Remédio exigem `2026-11.7` (DEC-107), e a Comunidade exige `2026-11.8` (DEC-113), apresentadas junto com o texto novo no app.
-- O sistema coleta nome, e-mail e senha (guardada só como hash), os registros e o que o aviso de privacidade descreve (preferências da conta, dados de segurança como os da verificação em duas etapas, vínculos e lembretes); nada além disso.
+- O sistema coleta nome, e-mail e senha (guardada só como hash), os registros e o que o aviso de privacidade descreve (preferências da conta, dados de segurança como os da verificação em duas etapas e os erros de senha com a conta aberta, vínculos e lembretes); nada além disso.
 - Um **aviso de privacidade** público (`/privacidade`) diz quem é o responsável, o que é coletado e para quê, quem vê, onde os dados ficam, por quanto tempo, os direitos da pessoa e o contato. Ele tem link no cadastro, na tela de entrar, no rodapé do app e em Conta.
 - Como os registros são dados de saúde (dado sensível na LGPD), o cadastro pede consentimento específico e destacado. A API grava a data e a versão do aviso aceito.
 - Quando o aviso muda para cobrir dados novos, quem aceitou a versão anterior aceita de novo antes de usar a parte nova. Cada área exige a versão que passou a citá-la: o RPD, a partir da `2026-10.2`; os Episódios de tensão, a partir da `2026-10.3`; a agenda (hora, motivos e pausas), a partir da `2026-10.4`; a Ação, a partir da `2026-10.5`; as fotos da Ação, a partir da `2026-10.6`; as fotos das atividades, a partir da `2026-11.5` (DEC-103). Sem ela, só aquela área fica bloqueada (para paciente e terapeuta), e o resto do app funciona. Uma versão nova não bloqueia de novo uma área já liberada, e um aceite só libera todas. O "Sobre mim" exige a `2026-11`, e o Meus Planos, a `2026-11.2`. Uma versão sem área nova (a `2026-10.7`, das cópias de segurança; a `2026-11.3`, com os dados do 2FA, as mensagens ao suporte e o contato; e a `2026-11.4`, com as várias profissionais e as áreas liberadas) pede o aceite numa faixa no topo de Meus registros e de Meus pacientes, sem bloquear nada (DEC-078, DEC-096, DEC-098). Essa faixa diz a data e o que mudou na versão mais recente, e lembra que pode haver outras mudanças desde o último aceite (DEC-207).

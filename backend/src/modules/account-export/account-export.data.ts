@@ -97,6 +97,8 @@ export async function collectAccount(tx: Prisma.TransactionClient, userId: strin
   // Apenas datas/tipos: hashes, credenciais, chaves push, desafios e segredos nunca entram na cópia.
   await out.pages('accountSecurity', 'Eventos de segurança da conta', (p) => tx.authToken.findMany({ where: { userId }, ...p, orderBy: { id: 'asc' },
     select: { type: true, createdAt: true, expiresAt: true, usedAt: true } }));
+  await out.pages('wrongPasswords', 'Senhas erradas com a conta aberta', (p) => tx.passwordFailure.findMany({ where: { userId }, ...p, orderBy: { sessionId: 'asc' },
+    select: { failures: true, lastFailedAt: true } }));
 }
 
 const externalLinks = { orderBy: { position: 'asc' }, select: { id: true, position: true, url: true, kind: true, sensitive: true, sensitiveReason: true, createdAt: true } } as const;

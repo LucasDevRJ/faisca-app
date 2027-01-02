@@ -148,6 +148,23 @@ describe('cópia de dados da conta (#88), autorização (regra 1)', () => {
     expect(contents((await download(agent)).body).json).not.toContain('Mensagem acessível fictícia');
   });
 
+  it('mostra os erros de senha de cada aparelho da própria conta, sem o identificador da sessão (DEC-209)', async () => {
+    const lastFailedAt = new Date();
+    await prisma.passwordFailure.createMany({ data: [
+      { userId: patientId, sessionId: 'sessao-ficticia', failures: 12, lastFailedAt },
+      { userId: otherId, sessionId: 'sessao-de-outra-conta', failures: 7, lastFailedAt },
+    ] });
+    const agent = await login();
+    expect((await authorize(agent, { password: 'errada' })).status).toBe(400);
+    expect(await prisma.passwordFailure.count()).toBe(3);
+    // A senha certa, que autoriza a cópia, apaga o erro deste aparelho.
+    expect((await authorize(agent, { scope: 'account' })).status).toBe(204);
+    const { data, json, html } = contents((await download(agent)).body);
+    expect(data.sections.find((section) => section.key === 'wrongPasswords')?.rows).toEqual([{ failures: 12, lastFailedAt: lastFailedAt.toISOString() }]);
+    for (const label of ['Senhas erradas com a conta aberta', 'Vezes seguidas', 'Última vez em']) expect(html).toContain(label);
+    expect(json).not.toContain('sessao-');
+  });
+
   it('a autorização vale só na sessão e fica inválida depois de sair de todos os aparelhos', async () => {
     const first = await login();
     const second = await login();
