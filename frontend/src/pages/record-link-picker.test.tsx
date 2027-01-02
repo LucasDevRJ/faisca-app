@@ -270,4 +270,110 @@ describe('seletor de ligações', () => {
     expect(await within(card).findByRole('alert')).toHaveTextContent('Não foi possível buscar outros registros.');
     expect(within(card).getByRole('button', { name: 'Cancelar' })).toBeEnabled();
   });
+
+  it('ler completo na navegação busca sob demanda sem marcar o rádio e permite recolher (DEC-210)', async () => {
+    setup([fakeActivity({ name: 'Caminhada', activityDate: '2026-09-24' })]);
+    const previewCalls: { type: string | null; id: string | null }[] = [];
+    server.use(http.get('*/api/record-links/preview', ({ request }) => {
+      const url = new URL(request.url);
+      previewCalls.push({ type: url.searchParams.get('recordType'), id: url.searchParams.get('recordId') });
+      return HttpResponse.json({
+        record: {
+          type: 'THOUGHT_RECORD',
+          id: THOUGHT,
+          date: '2026-09-22',
+          title: 'Achei que ia dar tudo errado na reunião',
+          content: {
+            situation: 'Apresentação de terça-feira com a equipe.',
+            automaticThought: 'Achei que ia dar tudo errado na reunião',
+            beliefLevel: 7,
+            emotions: [{ emotion: 'ANSIEDADE', label: null, intensity: 8, intensityAfter: 4 }],
+          },
+        },
+      });
+    }));
+
+    const { user, card } = await openPicker('Caminhada');
+    const thoughtRadio = await within(card).findByRole('radio', { name: /Achei que ia dar tudo errado/ });
+    const toggle = within(card).getByRole('button', { name: 'Ler completo: Pensamento de 22/09/2026' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(toggle);
+    expect(await within(card).findByText('Apresentação de terça-feira com a equipe.')).toBeInTheDocument();
+    expect(within(card).getByText('Ansiedade · intensidade 8 · depois 4')).toBeInTheDocument();
+    expect(previewCalls).toEqual([{ type: 'THOUGHT_RECORD', id: THOUGHT }]);
+    // Ler o registro não seleciona o rádio nem habilita "Ligar".
+    expect(thoughtRadio).not.toBeChecked();
+    expect(within(card).getByRole('button', { name: 'Ligar' })).toBeDisabled();
+
+    const hide = within(card).getByRole('button', { name: 'Ocultar detalhes de Pensamento de 22/09/2026' });
+    expect(hide).toHaveAttribute('aria-expanded', 'true');
+    await user.click(hide);
+    expect(within(card).queryByText('Apresentação de terça-feira com a equipe.')).not.toBeInTheDocument();
+  });
+
+  it('ler completo na busca usa o conteúdo já carregado sem chamar /record-links/preview', async () => {
+    setup([fakeActivity({ name: 'Caminhada', activityDate: '2026-09-24' })]);
+    let previewCalled = false;
+    server.use(
+      http.post('*/api/records/search', () => HttpResponse.json({
+        results: [{
+          id: ACTION,
+          type: 'ACTION',
+          date: '2026-03-02',
+          title: 'Caminhar',
+          titleMatch: null,
+          excerpt: 'Café com a Ana depois do trabalho',
+          excerptField: 'observation',
+          matchStart: 0,
+          matchLength: 4,
+          content: {
+            name: 'Caminhar',
+            status: 'AVALIADA',
+            observation: 'Café com a Ana depois do trabalho e conversa leve.',
+          },
+        }],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+        hasMore: false,
+      })),
+      http.get('*/api/record-links/preview', () => {
+        previewCalled = true;
+        return HttpResponse.json({ error: { code: 'X', message: 'x' } }, { status: 500 });
+      }),
+    );
+
+    const { user, card } = await openPicker('Caminhada');
+    await user.type(within(card).getByRole('searchbox', { name: 'Buscar no texto' }), 'café');
+    await user.click(within(card).getByRole('button', { name: 'Buscar' }));
+    await within(card).findByRole('radio', { name: /Café com a Ana/ });
+
+    await user.click(within(card).getByRole('button', { name: 'Ler completo: Ação de 02/03/2026' }));
+    expect(within(card).getByText('Café com a Ana depois do trabalho e conversa leve.')).toBeInTheDocument();
+    expect(within(card).getByText('Avaliada')).toBeInTheDocument();
+    expect(previewCalled).toBe(false);
+  });
+
+  it('ler completo com erro na API permite tentar novamente e trata registro sem detalhes', async () => {
+    setup([fakeActivity({ name: 'Caminhada', activityDate: '2026-09-24' })]);
+    let attempts = 0;
+    server.use(http.get('*/api/record-links/preview', () => {
+      attempts += 1;
+      if (attempts === 1) {
+        return HttpResponse.json({ error: { code: 'X', message: 'x' } }, { status: 500 });
+      }
+      return HttpResponse.json({
+        record: { type: 'ACTION', id: ACTION, date: '2026-09-08', title: 'Caminhar 20 minutos no parque', content: {} },
+      });
+    }));
+
+    const { user, card } = await openPicker('Caminhada');
+    await within(card).findByRole('radio', { name: /Caminhar 20 minutos/ });
+    await user.click(within(card).getByRole('button', { name: 'Ler completo: Ação de 08/09/2026' }));
+
+    expect(await within(card).findByRole('alert')).toHaveTextContent('Não foi possível carregar os detalhes deste registro.');
+    await user.click(within(card).getByRole('button', { name: 'Tentar novamente' }));
+    expect(await within(card).findByText('Sem outros detalhes preenchidos neste registro.')).toBeInTheDocument();
+  });
 });

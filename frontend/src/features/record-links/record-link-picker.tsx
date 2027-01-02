@@ -5,8 +5,9 @@ import { choiceCardClasses, fieldClasses } from '../../components/ui/field-style
 import { addDays, todayInAppZone } from '../activities/week';
 import { fetchCycle } from '../cycle/cycle-api';
 import { cropAround } from '../record-search/crop-around';
+import { previewContentEntries } from '../record-search/record-content-format';
 import { searchPatientRecords, type SearchResult, type SearchType } from '../record-search/record-search-api';
-import { fetchRecordLinkCandidates, type LinkedRecordType, type RecordSummary } from './record-links-api';
+import { fetchRecordLinkCandidates, fetchRecordLinkPreview, type LinkedRecordType, type RecordSummary } from './record-links-api';
 import { formatRecordDate, recordTitlePreview, TYPE_LABEL } from './record-links-format';
 import { loadWindow, newerAnchor, windowLabel } from './record-link-window';
 
@@ -32,7 +33,15 @@ const VISIBLE_STEP = 10;
 
 type Highlight = { start: number; length: number };
 // Na busca, o título e o trecho vêm separados (#305): o trecho é de um campo só e não repete o título.
-type Choice = { key: string; summary: RecordSummary; text: string; highlight?: Highlight | null; excerpt?: { text: string; highlight: Highlight } };
+// Quando veio da busca, content já está disponível para leitura completa imediata (DEC-210).
+type Choice = {
+  key: string;
+  summary: RecordSummary;
+  text: string;
+  highlight?: Highlight | null;
+  excerpt?: { text: string; highlight: Highlight };
+  content?: Record<string, unknown>;
+};
 
 function keyOf(item: { type: string; id: string }) {
   return `${item.type}:${item.id}`;
@@ -43,7 +52,51 @@ function fromSearch(result: SearchResult): Choice {
   const title = result.titleMatch ? cropAround(result.title, result.titleMatch, 100) : null;
   return { key: keyOf(summary), summary, text: title?.text ?? result.title,
     highlight: title && result.titleMatch ? { start: title.start, length: result.titleMatch.length } : null,
-    ...(result.excerpt && { excerpt: { text: result.excerpt, highlight: { start: result.matchStart, length: result.matchLength } } }) };
+    ...(result.excerpt && { excerpt: { text: result.excerpt, highlight: { start: result.matchStart, length: result.matchLength } } }),
+    content: result.content };
+}
+
+function RecordPreviewDetails({ type, id, initialContent, panelId }: {
+  type: LinkedRecordType;
+  id: string;
+  initialContent?: Record<string, unknown>;
+  panelId: string;
+}) {
+  const previewQuery = useQuery({
+    queryKey: ['record-links', 'preview', type, id],
+    queryFn: () => fetchRecordLinkPreview(type, id),
+    enabled: !initialContent,
+  });
+  const content = initialContent ?? previewQuery.data?.content;
+  const entries = content ? previewContentEntries(content) : [];
+
+  return (
+    <div id={panelId} className="rounded-b-md border-t border-border bg-bg px-3 py-3 text-sm">
+      {!initialContent && previewQuery.isPending && (
+        <p role="status" className="text-muted">Carregando detalhes…</p>
+      )}
+      {!initialContent && previewQuery.isError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-accent-text">
+          <span>Não foi possível carregar os detalhes deste registro.</span>
+          <Button variant="secondary" className="px-3 text-sm" onClick={() => void previewQuery.refetch()}>
+            Tentar novamente
+          </Button>
+        </div>
+      )}
+      {content && (entries.length > 0 ? (
+        <dl className="grid gap-2.5 sm:grid-cols-2">
+          {entries.map((entry) => (
+            <div key={entry.key} className="min-w-0 break-words">
+              <dt className="text-xs text-muted">{entry.label}</dt>
+              <dd className="mt-0.5 text-text">{entry.text}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-muted">Sem outros detalhes preenchidos neste registro.</p>
+      ))}
+    </div>
+  );
 }
 
 function Highlighted({ text, highlight }: { text: string; highlight?: Highlight | null }) {
@@ -83,6 +136,7 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
   const [term, setTerm] = useState('');
   const [searchPages, setSearchPages] = useState(1);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
   const [moving, setMoving] = useState(false);
 
   const permitted = allowedTypes ? new Set(allowedTypes) : null;
@@ -130,9 +184,20 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
   const canShowMore = remainingLocal > 0 || hasMoreServer;
   const chosen = visibleChoices.find((choice) => choice.key === selected);
 
-  function toggleFilter(label: string | null) {
+  function toggleExpanded(key: string) {
+    setExpandedKeys((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  }
+  function resetListState() {
     setSelected('');
     setVisibleCount(INITIAL_VISIBLE);
+    setExpandedKeys(new Set());
+  }
+  function toggleFilter(label: string | null) {
+    resetListState();
     setFilters((current) => {
       if (label === null) return new Set();
       const next = new Set(current);
@@ -142,38 +207,33 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
   }
   function submitSearch(event: FormEvent) {
     event.preventDefault();
-    setSelected('');
+    resetListState();
     setSearchPages(1);
-    setVisibleCount(INITIAL_VISIBLE);
     setTerm(draft.trim());
   }
   function clearSearch() {
     setDraft('');
     setTerm('');
-    setSelected('');
-    setVisibleCount(INITIAL_VISIBLE);
+    resetListState();
   }
   async function goNewer() {
     if (!linkWindow) return;
     setMoving(true);
     try {
       setAnchor(await newerAnchor(linkWindow, today, (day) => fetchCycle(day)));
-      setSelected('');
-      setVisibleCount(INITIAL_VISIBLE);
+      resetListState();
     } finally { setMoving(false); }
   }
   function goOlder() {
     if (!linkWindow?.older) return;
     setAnchor(linkWindow.older);
-    setSelected('');
-    setVisibleCount(INITIAL_VISIBLE);
+    resetListState();
   }
   function jump(event: FormEvent) {
     event.preventDefault();
     if (!jumpDate) return;
     setAnchor(jumpDate > today ? today : jumpDate);
-    setSelected('');
-    setVisibleCount(INITIAL_VISIBLE);
+    resetListState();
   }
   function showMore() {
     const nextCount = visibleCount + VISIBLE_STEP;
@@ -192,16 +252,43 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
     : 'Ver mais';
 
   function choiceCard(choice: Choice) {
-    return <label key={choice.key} className={`${choiceCardClasses} flex min-h-11 items-start gap-3 p-3`}>
-      <input type="radio" name={`${baseId}-registro`} className="mt-1" value={choice.key} checked={selected === choice.key} onChange={() => setSelected(choice.key)} />
-      <span className="min-w-0 break-words">
-        <span className="block text-sm text-muted">{TYPE_LABEL[choice.summary.type]} · {formatRecordDate(choice.summary.date)}</span>
-        <span className="line-clamp-2">
-          {choice.highlight ? <Highlighted text={choice.text} highlight={choice.highlight} /> : recordTitlePreview(choice.text, 140)}
-        </span>
-        {choice.excerpt && <span className="line-clamp-2 text-sm text-muted"><Highlighted text={choice.excerpt.text} highlight={choice.excerpt.highlight} /></span>}
-      </span>
-    </label>;
+    const expanded = expandedKeys.has(choice.key);
+    const panelId = `${baseId}-preview-${choice.summary.type}-${choice.summary.id}`;
+    const recordLabel = `${TYPE_LABEL[choice.summary.type]} de ${formatRecordDate(choice.summary.date)}`;
+    return (
+      <div key={choice.key} className={`${choiceCardClasses} flex flex-col`}>
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 p-3 pb-2">
+          <input type="radio" name={`${baseId}-registro`} className="mt-1" value={choice.key} checked={selected === choice.key} onChange={() => setSelected(choice.key)} />
+          <span className="min-w-0 break-words">
+            <span className="block text-sm text-muted">{TYPE_LABEL[choice.summary.type]} · {formatRecordDate(choice.summary.date)}</span>
+            <span className="line-clamp-2">
+              {choice.highlight ? <Highlighted text={choice.text} highlight={choice.highlight} /> : recordTitlePreview(choice.text, 140)}
+            </span>
+            {choice.excerpt && <span className="line-clamp-2 text-sm text-muted"><Highlighted text={choice.excerpt.text} highlight={choice.excerpt.highlight} /></span>}
+          </span>
+        </label>
+        <div className="flex justify-end px-2 pb-1.5">
+          <Button
+            variant="ghost"
+            className="px-2.5 text-sm text-primary-text"
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            aria-label={expanded ? `Ocultar detalhes de ${recordLabel}` : `Ler completo: ${recordLabel}`}
+            onClick={() => toggleExpanded(choice.key)}
+          >
+            {expanded ? 'Ocultar detalhes' : 'Ler completo'}
+          </Button>
+        </div>
+        {expanded && (
+          <RecordPreviewDetails
+            type={choice.summary.type}
+            id={choice.summary.id}
+            initialContent={choice.content}
+            panelId={panelId}
+          />
+        )}
+      </div>
+    );
   }
 
   const list: ReactNode = visibleChoices.length > 0

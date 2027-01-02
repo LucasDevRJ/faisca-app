@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import { getAuthUser } from '../../middlewares/require-auth.js';
 import { getPatientLink } from '../../middlewares/require-patient-access.js';
-import { candidatesSchema, createLinkSchema, listLinksSchema, recordLinkIdSchema } from './record-links.schema.js';
+import { candidatesSchema, createLinkSchema, listLinksSchema, previewRecordSchema, recordLinkIdSchema } from './record-links.schema.js';
 import type { RecordLinksService } from './record-links.service.js';
 
 export function createRecordLinksController(service: RecordLinksService) {
@@ -19,6 +19,10 @@ export function createRecordLinksController(service: RecordLinksService) {
     const query = candidatesSchema.parse(req.query);
     res.status(200).json({ records: await service.candidates(getAuthUser(req).id, query) });
   };
+  const preview: RequestHandler = async (req, res) => {
+    const query = previewRecordSchema.parse(req.query);
+    res.status(200).json({ record: await service.preview(getAuthUser(req).id, query) });
+  };
   const create: RequestHandler = async (req, res) => {
     const input = createLinkSchema.parse(req.body);
     res.status(201).json({ link: await service.create(getAuthUser(req).id, input) });
@@ -27,5 +31,5 @@ export function createRecordLinksController(service: RecordLinksService) {
     await service.remove(getAuthUser(req).id, recordLinkIdSchema.parse(req.params).id);
     res.status(204).end();
   };
-  return { list, therapistList, candidates, create, remove };
+  return { list, therapistList, candidates, preview, create, remove };
 }
