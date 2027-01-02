@@ -4572,6 +4572,65 @@ itens iniciais mantém os registros mais recentes e os filtros sempre acessívei
 - Quem quer navegar sem buscar nem informar data precisa clicar mais vezes nas setas para voltar
   vários ciclos antigos; para isso continuam disponíveis "Buscar no texto" e "Ir para uma data".
 
+## DEC-209 — Senha errada muitas vezes com a conta aberta: aviso e bloqueio do aparelho (#555) (01/01/2027)
+
+**Decisão.** Algumas ações pedem a senha de novo com a conta aberta: excluir a conta, sair de todos os
+aparelhos, trocar a senha, mexer na verificação em duas etapas, baixar os próprios dados e, no Consultório,
+abrir os registros de sessão e baixar o PDF deles. A API passa a somar os erros **seguidos** de cada aparelho
+em todas elas.
+- **No 10º erro,** aquele aparelho espera 15 minutos, contados desse erro, e a pessoa é avisada. Antes, a espera
+  acabava 15 minutos depois do primeiro erro (DEC-085).
+- **No 20º,** ele só volta a aceitar a senha depois de sair da conta e entrar de novo (429 `PASSWORD_LOCKED`).
+  Até lá, a senha certa também é recusada, e esperar 15 minutos não resolve mais. A pessoa é avisada outra vez.
+- **Os avisos** são um e-mail neutro, sem link, com o horário e o aparelho, e uma notificação nos outros
+  aparelhos que a ligaram. Não dizem em que ação foi e não dá para desligar. São no máximo 5 desses e-mails por
+  conta em 24 horas, com um contador próprio, como na DEC-204. A notificação leva a **Trocar senha**, em Conta:
+  os outros aparelhos continuam aceitando a senha.
+- **Registros de sessão abertos** naquele aparelho fecham nas duas vezes (DEC-196). Se a senha foi errada na
+  janela do PDF, a tela os cobre na hora e diz o motivo no formulário de abrir.
+- **A conta continua aberta** naquele aparelho, e os outros continuam como estavam.
+- **O que zera a contagem:** a senha certa naquele aparelho ou 30 dias sem erro novo. Sair da conta não zera:
+  quem tivesse copiado o cookie antes ganharia tentativas novas. Entrar de novo abre outra sessão, que começa
+  do zero.
+- **No banco,** a tabela `PasswordFailure` guarda a conta, a sessão, quantos erros seguidos e quando foi o
+  último. O que foi digitado não fica em lugar nenhum. A tentativa é contada antes de a senha ser conferida,
+  num comando só, para pedidos ao mesmo tempo não passarem do limite.
+- **Os tetos da DEC-085** (10 por sessão e 30 por conta em 15 minutos, na memória) continuam valendo. O aparelho
+  barrado é recusado antes deles, para não gastar as tentativas dos outros.
+- **Aviso de privacidade:** a lista do que o Faísca guarda ganha uma frase sobre isso, sem versão nova: não é
+  dado de saúde e só serve para proteger a conta. Baixar meus dados (DEC-202) mostra os números de cada aparelho,
+  sem o identificador da sessão.
+
+**Motivo.** Resolve em parte um limite conhecido da DEC-196: com a conta aberta, dava para tentar 10 senhas a cada
+15 minutos, sem fim, e a dona da conta não ficava sabendo. O código errado da verificação em duas etapas já
+avisava (DEC-092).
+
+Duas diferenças em relação à issue, aprovadas no desenho:
+- **Erros seguidos,** e não erros em 15 minutos. Contando por período, bastaria errar devagar para nunca chegar
+  ao limite.
+- **O e-mail indica só "Esqueci minha senha".** "Trocar senha" e "Sair de todos os aparelhos" pedem a senha, e o
+  aparelho barrado não a aceita. Criar uma senha nova funciona em qualquer caso e já tira todos os aparelhos da
+  conta.
+
+**Limite conhecido.**
+- A tela de entrar confere a mesma senha, não soma nesta contagem e não avisa sobre erros. Ela tem só os próprios
+  limites, a cada 15 minutos (DEC-025, DEC-038).
+- A senha certa zera a contagem sem dizer nada: até 9 erros entre um uso e outro da dona da conta não geram aviso.
+- Sem a senha certa no meio, são cerca de 20 tentativas por mês em cada sessão, porque 30 dias sem erro também zeram.
+- Sair da conta ainda não encerra a sessão no servidor (#558). Um cookie copiado antes continua valendo, com a
+  contagem que já tinha.
+- Um cookie copiado conta como o aparelho de onde saiu. A notificação não vai para esse aparelho, e os registros
+  abertos nele fecham: ali, só o e-mail avisa.
+- Uma notificação ligada antes da DEC-089, ou numa sessão anterior que venceu sem a pessoa sair, pode chegar ao
+  próprio aparelho barrado.
+- O teto de e-mails fica na memória da API e recomeça quando ela reinicia. Um envio que falha também conta e não
+  é repetido.
+- Outra janela do mesmo aparelho que já mostrava os registros só os cobre quando volta para a frente ou no próximo
+  pedido. A API já não os entrega.
+- No 20º erro, a psicóloga perde o que estava escrevendo num registro e ainda não salvou: para abrir os registros
+  de novo, precisa sair da conta. O aviso na tela diz isso, e o app pergunta antes de sair.
+- Continuam os limites da DEC-196 sobre a senha salva no navegador e o e-mail da conta aberto no mesmo aparelho.
+
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
   do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, o dos registros de sessão, DEC-201,
