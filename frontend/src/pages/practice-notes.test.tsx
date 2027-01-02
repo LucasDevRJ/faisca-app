@@ -131,6 +131,27 @@ describe('abrir e trancar', () => {
     expect(api.calls).toEqual([]);
   });
 
+  it('com o aparelho barrado, diz como sair disso sem acusar o campo nem abrir o teclado (DEC-209)', async () => {
+    const message = 'Foram muitas senhas erradas neste aparelho. Para tentar de novo, saia da conta e entre outra vez.';
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    server.use(http.post(base + '/notes-access', async () => { await held; return error(429, 'PASSWORD_LOCKED', message); }));
+    const user = userEvent.setup();
+    renderRoute(path);
+    const area = within(await section());
+    const field = await area.findByLabelText('Sua senha');
+    await user.type(field, password);
+    await user.click(area.getByRole('button', { name: 'Abrir registros' }));
+    // Desabilitado, o botão perderia o foco no navegador.
+    const button = area.getByRole('button', { name: 'Abrindo…' });
+    expect(button).toBeEnabled();
+    answer();
+    expect(await area.findByText(message)).toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(field).not.toBeInvalid();
+    expect(field).toHaveValue('');
+  });
+
   it('pede a senha antes de buscar registros, avisa quando ela não confere e abre com a certa', async () => {
     api.notes = [note()];
     const user = userEvent.setup();
@@ -318,7 +339,7 @@ describe('abrir e trancar', () => {
     fireEvent.pointerDown(document.body);
     expect(await screen.findByLabelText('Sua senha')).toBeInTheDocument();
     expect(screen.queryByText('Texto fictício do rascunho.')).not.toBeInTheDocument();
-    expect(screen.getByText('Os registros fecharam. Digite a senha para abrir de novo.')).toBeInTheDocument();
+    expect(screen.getByText('Os registros fecharam.')).toBeInTheDocument();
   });
 
   it('avisa que ela está usando no máximo uma vez por minuto, e nunca sem ela mexer', async () => {
@@ -410,7 +431,7 @@ describe('escrever', () => {
     const field = await screen.findByLabelText('Sua senha');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain('Ainda sem salvar.');
-    expect(screen.getByText(/ainda não foi salvo/)).toBeInTheDocument();
+    expect(screen.getByText(/ainda não foi salvo.*volta quando você abrir os registros e se perde se você sair da conta\.$/)).toBeInTheDocument();
     // Editar a ficha levaria o texto junto: pergunta antes.
     await user.click(screen.getByRole('button', { name: 'Editar ficha' }));
     await user.click(within(await screen.findByRole('dialog', { name: 'Sair sem salvar?' })).getByRole('button', { name: 'Continuar preenchendo' }));

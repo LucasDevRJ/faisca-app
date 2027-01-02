@@ -236,6 +236,41 @@ describe('a janela do PDF', () => {
     expect(screen.queryByText('Texto fictício finalizado.')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['o 10º erro seguido', 400, 'INVALID_PASSWORD', 'A senha não confere.'],
+    ['o 20º erro seguido', 429, 'PASSWORD_LOCKED', 'Foram muitas senhas erradas neste aparelho.'],
+  ])('se %s da senha fechar os registros na API, a tela os fecha na hora e continua dizendo o motivo (DEC-209)', async (_when, status, code, message) => {
+    api.pdfAnswer = () => { api.unlocked = false; return error(status, code, message); };
+    const { user, area } = await openPdf('Baixar tudo em PDF');
+    await user.type(area.getByLabelText('Sua senha'), 'outra-senha');
+    await user.click(area.getByRole('button', { name: 'Baixar PDF' }));
+    expect(await screen.findByText('Os registros fecharam.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Texto fictício finalizado.')).not.toBeInTheDocument();
+    expect(screen.getByText(message)).toBeInTheDocument();
+    const field = screen.getByLabelText('Sua senha');
+    (code === 'INVALID_PASSWORD' ? expect(field) : expect(field).not).toBeInvalid();
+
+    // Depois de abrir de novo, o motivo antigo não volta quando ela tranca.
+    await user.type(field, password);
+    await user.click(screen.getByRole('button', { name: 'Abrir registros' }));
+    await user.click(await screen.findByRole('button', { name: 'Trancar' }));
+    expect(await screen.findByText('Registros trancados.')).toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+
+  it('enquanto os registros continuam abertos, a senha errada não deixa motivo para depois', async () => {
+    api.pdfAnswer = () => error(400, 'INVALID_PASSWORD', 'A senha não confere.');
+    const { user, area } = await openPdf('Baixar tudo em PDF');
+    await user.type(area.getByLabelText('Sua senha'), 'outra-senha');
+    await user.click(area.getByRole('button', { name: 'Baixar PDF' }));
+    expect(await area.findByText('A senha não confere.')).toBeInTheDocument();
+    await user.click(area.getByRole('button', { name: 'Cancelar' }));
+    await user.click(screen.getByRole('button', { name: 'Trancar' }));
+    expect(await screen.findByText('Registros trancados.')).toBeInTheDocument();
+    expect(screen.queryByText('A senha não confere.')).not.toBeInTheDocument();
+  });
+
   it.each(['Cancelar', 'Trancar em outra janela'])('%s no meio descarta o PDF que ainda chegar', async (way) => {
     const save = vi.spyOn(pdfDownload, 'savePdf').mockImplementation(() => {});
     let answer = () => {};
