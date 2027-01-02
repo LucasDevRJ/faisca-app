@@ -8,7 +8,7 @@ import { cropAround } from '../record-search/crop-around';
 import { searchPatientRecords, type SearchResult, type SearchType } from '../record-search/record-search-api';
 import { fetchRecordLinkCandidates, type LinkedRecordType, type RecordSummary } from './record-links-api';
 import { formatRecordDate, recordTitlePreview, TYPE_LABEL } from './record-links-format';
-import { loadWindow, newerAnchor, periodIndexOf, periodLabel, windowLabel } from './record-link-window';
+import { loadWindow, newerAnchor, windowLabel } from './record-link-window';
 
 // Filtros por tipo (#260). "Plano" junta o plano e os registros dele.
 const FILTERS: { label: string; types: LinkedRecordType[] }[] = [
@@ -26,6 +26,9 @@ const FILTERS: { label: string; types: LinkedRecordType[] }[] = [
 // "Sobre mim" não é um registro que se liga; o plano sozinho não entra na busca, só os registros dele.
 const SEARCHABLE: SearchType[] = ['ACTIVITY', 'THOUGHT_RECORD', 'TENSION_EPISODE', 'ACTION', 'PLAN_ENTRY', 'TASK', 'SLEEP_MOOD', 'MEDICATION'];
 const SEARCH_PAGE_SIZE = 20;
+// Lista enxuta por padrão (DEC-208): mostra 5 itens e expande de 10 em 10 com "Ver mais".
+const INITIAL_VISIBLE = 5;
+const VISIBLE_STEP = 10;
 
 type Highlight = { start: number; length: number };
 // Na busca, o título e o trecho vêm separados (#305): o trecho é de um campo só e não repete o título.
@@ -79,6 +82,7 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
   const [draft, setDraft] = useState('');
   const [term, setTerm] = useState('');
   const [searchPages, setSearchPages] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [moving, setMoving] = useState(false);
 
   const permitted = allowedTypes ? new Set(allowedTypes) : null;
@@ -119,11 +123,16 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
   const browseChoices: Choice[] = (candidatesQuery.data ?? []).filter(visible)
     .map((summary) => ({ key: keyOf(summary), summary, text: summary.title }));
   const searchChoices: Choice[] = (searchQuery.data?.results ?? []).map(fromSearch).filter((choice) => visible(choice.summary));
-  const choices = term ? searchChoices : browseChoices;
-  const chosen = choices.find((choice) => choice.key === selected);
+  const allChoices = term ? searchChoices : browseChoices;
+  const visibleChoices = allChoices.slice(0, visibleCount);
+  const remainingLocal = Math.max(0, allChoices.length - visibleChoices.length);
+  const hasMoreServer = Boolean(term && searchQuery.data?.hasMore);
+  const canShowMore = remainingLocal > 0 || hasMoreServer;
+  const chosen = visibleChoices.find((choice) => choice.key === selected);
 
   function toggleFilter(label: string | null) {
     setSelected('');
+    setVisibleCount(INITIAL_VISIBLE);
     setFilters((current) => {
       if (label === null) return new Set();
       const next = new Set(current);
@@ -135,34 +144,52 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
     event.preventDefault();
     setSelected('');
     setSearchPages(1);
+    setVisibleCount(INITIAL_VISIBLE);
     setTerm(draft.trim());
   }
   function clearSearch() {
     setDraft('');
     setTerm('');
     setSelected('');
+    setVisibleCount(INITIAL_VISIBLE);
   }
   async function goNewer() {
     if (!linkWindow) return;
     setMoving(true);
-    try { setAnchor(await newerAnchor(linkWindow, today, (day) => fetchCycle(day))); setSelected(''); }
-    finally { setMoving(false); }
+    try {
+      setAnchor(await newerAnchor(linkWindow, today, (day) => fetchCycle(day)));
+      setSelected('');
+      setVisibleCount(INITIAL_VISIBLE);
+    } finally { setMoving(false); }
   }
   function goOlder() {
     if (!linkWindow?.older) return;
     setAnchor(linkWindow.older);
     setSelected('');
+    setVisibleCount(INITIAL_VISIBLE);
   }
   function jump(event: FormEvent) {
     event.preventDefault();
     if (!jumpDate) return;
     setAnchor(jumpDate > today ? today : jumpDate);
     setSelected('');
+    setVisibleCount(INITIAL_VISIBLE);
+  }
+  function showMore() {
+    const nextCount = visibleCount + VISIBLE_STEP;
+    setVisibleCount(nextCount);
+    if (hasMoreServer && nextCount > allChoices.length) {
+      setSearchPages((pages) => pages + 1);
+    }
   }
 
   const loading = term ? searchQuery.isPending && searchTypes.length > 0 : windowQuery.isPending || candidatesQuery.isPending;
   const failed = term ? searchQuery.isError : windowQuery.isError || candidatesQuery.isError;
-  const noun = linkWindow?.mode === 'week' ? 'Semanas' : 'Ciclos';
+  const previousLabel = linkWindow?.mode === 'week' ? 'Semana anterior' : 'Ciclo anterior';
+  const nextLabel = linkWindow?.mode === 'week' ? 'Semana seguinte' : 'Ciclo seguinte';
+  const showMoreLabel = !hasMoreServer && remainingLocal > 0
+    ? `Ver mais (${remainingLocal} ${remainingLocal === 1 ? 'restante' : 'restantes'})`
+    : 'Ver mais';
 
   function choiceCard(choice: Choice) {
     return <label key={choice.key} className={`${choiceCardClasses} flex min-h-11 items-start gap-3 p-3`}>
@@ -177,24 +204,9 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
     </label>;
   }
 
-  let list: ReactNode = null;
-  if (term) {
-    list = searchChoices.length > 0
-      ? <div className="flex flex-col gap-2">{searchChoices.map(choiceCard)}</div>
-      : null;
-  } else if (linkWindow) {
-    const groups = linkWindow.periods.map((period) => ({ period, items: [] as Choice[] }));
-    for (const choice of browseChoices) {
-      const index = periodIndexOf(choice.summary.date, linkWindow.periods);
-      if (index >= 0) groups[index]!.items.push(choice);
-    }
-    list = groups.filter((group) => group.items.length > 0).map((group) =>
-      <div key={group.period.from} className="flex flex-col gap-2">
-        <h6 className="text-sm font-semibold text-muted">{periodLabel(linkWindow.mode, group.period, today)}</h6>
-        {group.items.map(choiceCard)}
-      </div>);
-    if (!groups.some((group) => group.items.length > 0)) list = null;
-  }
+  const list: ReactNode = visibleChoices.length > 0
+    ? <div className="flex flex-col gap-2">{visibleChoices.map(choiceCard)}</div>
+    : null;
 
   return <div className="flex flex-col gap-3 rounded-md bg-bg p-3">
     <div role="group" aria-label="Tipo de registro" className="flex flex-wrap gap-2">
@@ -220,9 +232,9 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
         <Button type="submit" variant="secondary" disabled={!jumpDate}>Ir</Button>
       </form>
       <div className="flex items-center justify-center gap-1">
-        <Button variant="ghost" className="px-3 text-2xl" aria-label={`${noun} anteriores`} disabled={!linkWindow?.older || moving} onClick={goOlder}>‹</Button>
+        <Button variant="ghost" className="px-3 text-2xl" aria-label={previousLabel} disabled={!linkWindow?.older || moving} onClick={goOlder}>‹</Button>
         <p className="min-w-40 text-center font-medium" aria-live="polite">{linkWindow ? windowLabel(linkWindow, today) : ' '}</p>
-        <Button variant="ghost" className="px-3 text-2xl" aria-label={`${noun} seguintes`} disabled={!linkWindow?.hasNewer || moving} onClick={() => void goNewer()}>›</Button>
+        <Button variant="ghost" className="px-3 text-2xl" aria-label={nextLabel} disabled={!linkWindow?.hasNewer || moving} onClick={() => void goNewer()}>›</Button>
       </div>
     </>}
 
@@ -231,9 +243,22 @@ export function RecordLinkPicker({ type, id, date, linkedKeys, busy, onLink, onC
       {loading && <p role="status" className="text-sm text-muted">Carregando registros…</p>}
       {failed && <p role="alert" className="text-sm text-attention-text">Não foi possível buscar outros registros.</p>}
       {!loading && !failed && (list ?? <p className="text-sm text-muted">
-        {term ? 'Nada encontrado com essa palavra nos últimos 12 meses.' : `Nenhum registro ${linkWindow?.mode === 'week' ? 'nessas semanas' : 'nesses ciclos'}. Use as setas para ver outros.`}
+        {term
+          ? 'Nada encontrado com essa palavra nos últimos 12 meses.'
+          : linkWindow?.mode === 'week'
+            ? 'Nenhum registro nessa semana. Use as setas para ver outras.'
+            : 'Nenhum registro nesse ciclo. Use as setas para ver outros.'}
       </p>)}
-      {term && searchQuery.data?.hasMore && <Button variant="secondary" className="self-start" disabled={searchQuery.isFetching} onClick={() => setSearchPages((pages) => pages + 1)}>Ver mais</Button>}
+      {!loading && !failed && canShowMore && (
+        <Button
+          variant="secondary"
+          className="self-start"
+          disabled={Boolean(term && searchQuery.isFetching)}
+          onClick={showMore}
+        >
+          {showMoreLabel}
+        </Button>
+      )}
     </fieldset>
 
     <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">

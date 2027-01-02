@@ -21,38 +21,36 @@ function cycleOf(date: string): CycleResponse {
 const withAgenda = (date: string) => Promise.resolve(cycleOf(date));
 const withoutAgenda = () => Promise.resolve<CycleResponse>({ today: TODAY, cycle: null });
 
-describe('janela do seletor de ligações (#260)', () => {
-  it('começa no ciclo do registro e volta 3 ciclos', async () => {
+describe('janela do seletor de ligações (#260, DEC-208)', () => {
+  it('mostra 1 ciclo por vez, começando no ciclo do registro', async () => {
     const window = await loadWindow(TODAY, TODAY, withAgenda);
     expect(window.mode).toBe('cycle');
-    expect(window.periods.map((period) => period.from)).toEqual(['2026-11-23', '2026-11-16', '2026-11-09', '2026-11-02']);
+    expect(window.periods.map((period) => period.from)).toEqual(['2026-11-23']);
     expect(window.hasNewer).toBe(false);
-    expect(window.older).toBe('2026-11-01');
-    expect(windowLabel(window, TODAY)).toBe('Ciclos de 02/11 a 30/11');
+    expect(window.older).toBe('2026-11-22');
+    expect(windowLabel(window, TODAY)).toBe('Ciclo de 23/11 a 30/11');
   });
 
-  it('num registro antigo, a seta da direita leva até o ciclo de hoje, sem passar', async () => {
-    const old = await loadWindow('2026-09-10', TODAY, withAgenda);
-    expect(old.periods[0]!.from).toBe('2026-09-07');
+  it('num registro antigo, a seta da direita avança 1 ciclo por vez até o ciclo de hoje, sem passar', async () => {
+    const old = await loadWindow('2026-11-10', TODAY, withAgenda);
+    expect(old.periods[0]!.from).toBe('2026-11-09');
     expect(old.hasNewer).toBe(true);
-    const anchor = await newerAnchor(old, TODAY, withAgenda);
-    const newer = await loadWindow(anchor, TODAY, withAgenda);
-    expect(newer.periods[0]!.from).toBe('2026-10-05');
-    const latest = await loadWindow(await newerAnchor(newer, TODAY, withAgenda), TODAY, withAgenda);
-    expect(latest.periods[0]!.from).toBe('2026-11-02');
-    const current = await loadWindow(await newerAnchor(latest, TODAY, withAgenda), TODAY, withAgenda);
+    const next = await loadWindow(await newerAnchor(old, TODAY, withAgenda), TODAY, withAgenda);
+    expect(next.periods[0]!.from).toBe('2026-11-16');
+    expect(next.hasNewer).toBe(true);
+    const current = await loadWindow(await newerAnchor(next, TODAY, withAgenda), TODAY, withAgenda);
     expect(current.periods[0]!.from).toBe('2026-11-23');
     expect(current.hasNewer).toBe(false);
   });
 
-  it('sem agenda, usa 4 semanas de segunda a domingo', async () => {
+  it('sem agenda, usa 1 semana de segunda a domingo', async () => {
     const window = await loadWindow('2026-11-20', TODAY, withoutAgenda);
     expect(window.mode).toBe('week');
-    expect(window.periods[0]).toEqual({ from: '2026-11-16', to: '2026-11-22' });
-    expect(window.periods[3]).toEqual({ from: '2026-10-26', to: '2026-11-01' });
+    expect(window.periods).toEqual([{ from: '2026-11-16', to: '2026-11-22' }]);
+    expect(window.older).toBe('2026-11-09');
     expect(window.hasNewer).toBe(true);
     expect(await newerAnchor(window, TODAY, withoutAgenda)).toBe('2026-11-23');
-    expect(windowLabel(window, TODAY)).toBe('Semanas de 26/10 a 22/11');
+    expect(windowLabel(window, TODAY)).toBe('Semana de 16/11 a 22/11');
   });
 
   it('o dia da consulta fica só no ciclo mais novo', () => {
