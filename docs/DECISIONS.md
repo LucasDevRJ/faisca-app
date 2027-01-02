@@ -4572,6 +4572,26 @@ itens iniciais mantém os registros mais recentes e os filtros sempre acessívei
 - Quem quer navegar sem buscar nem informar data precisa clicar mais vezes nas setas para voltar
   vários ciclos antigos; para isso continuam disponíveis "Buscar no texto" e "Ir para uma data".
 
+## DEC-209 — Leitura completa de um registro dentro do seletor de ligações (01/01/2027)
+
+**Decisão.** Cada cartão do seletor compartilhado de registros (`RecordLinkPicker`) ganha um botão
+**Ler completo** / **Ocultar detalhes**, separado do rádio de seleção, que expande os campos
+preenchidos daquele registro no próprio cartão (no mesmo formato da busca em `/buscar`), sem sair
+da tela nem abrir modal sobre modal.
+- **Na busca por texto:** usa imediatamente o `content` já retornado por `POST /records/search`.
+- **Na navegação por ciclo/semana:** consulta sob demanda a nova rota `GET /record-links/preview`
+  (`recordType` + `recordId`), exclusiva do paciente (`requireAuth`, `requirePatient`), conferindo
+  dono da conta (`userId`), conteúdo da caixa (`hasBoxContent` para Sono e humor / Remédio do dia)
+  e aceite de privacidade da área (regra 1). Registros de outra conta retornam 404; profissional ou
+  falta de aceite retornam 403.
+
+**Motivo.** O resumo de duas linhas nem sempre basta para saber do que um registro se trata antes
+de fazer a ligação, e sair da tela para ler o original fazia perder a busca ou o formulário aberto.
+
+**Limite conhecido.**
+- A prévia mostra os campos textuais e numéricos do registro; anexos de imagem/GIF continuam
+  apenas na tela original do registro.
+
 ## Adiado
 - **Exportação geral CSV/PDF:** os dados são consultados direto no app (exceções: a planilha do financeiro
   do Consultório, DEC-177, o PDF do ciclo da consulta, DEC-199, o dos registros de sessão, DEC-201,

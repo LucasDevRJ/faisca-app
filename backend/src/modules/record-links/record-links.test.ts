@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
-import { dateOnlyToDate, todayInAppZone } from '../../lib/dates.js';
+import { dateOnlyToDate, timeOnlyToDate, todayInAppZone } from '../../lib/dates.js';
 import { prisma } from '../../lib/prisma.js';
 import { createConfirmedUser, createTestLink, resetDatabase } from '../../test/db.js';
 import { FakeMailer } from '../../test/fake-mailer.js';
@@ -305,5 +305,74 @@ describe('ligações entre registros', () => {
     // Conta só de terapeuta: a lista é do próprio paciente (regra 1).
     const professional = await login('profissional-ligacoes@faisca.test');
     expect((await professional.get(`/record-links/candidates?from=${today}&to=${today}`)).status).toBe(403);
+  });
+
+  it('prévia completa do registro no seletor (DEC-209): só do próprio paciente e com aceite da área', async () => {
+    const patient = await login('ligacoes@faisca.test');
+    const professional = await login('profissional-ligacoes@faisca.test');
+
+    // Sem sessão -> 401; profissional -> 403; parâmetros inválidos -> 400.
+    expect((await request(app).get(`/record-links/preview?recordType=ACTIVITY&recordId=${records[0]!.id}`)).status).toBe(401);
+    expect((await professional.get(`/record-links/preview?recordType=ACTIVITY&recordId=${records[0]!.id}`)).status).toBe(403);
+    expect((await patient.get('/record-links/preview?recordType=ACTIVITY')).status).toBe(400);
+
+    // Registro próprio (Atividade) -> 200 com conteúdo completo.
+    const actRes = await patient.get(`/record-links/preview?recordType=ACTIVITY&recordId=${records[0]!.id}`);
+    expect(actRes.status).toBe(200);
+    expect(actRes.body.record).toMatchObject({
+      type: 'ACTIVITY',
+      id: records[0]!.id,
+      title: 'Atividade fictícia 0',
+      content: {
+        name: 'Atividade fictícia 0',
+        status: 'CONCLUIDA',
+        observation: 'Anotação opcional fictícia.',
+        wantBefore: 5,
+        pleasure: 6,
+        achievement: 7,
+      },
+    });
+
+    // Registro de outro paciente -> 404 (nunca vaza dados de outra conta).
+    expect((await patient.get(`/record-links/preview?recordType=ACTIVITY&recordId=${records[2]!.id}`)).status).toBe(404);
+
+    // Pensamento com emoções e Sono e humor / Remédio do dia (caixa vazia -> 404).
+    const thought = await patient.post('/thought-records').send(thoughtBody);
+    expect(thought.status).toBe(201);
+    const thoughtPreview = await patient.get(`/record-links/preview?recordType=THOUGHT_RECORD&recordId=${thought.body.thoughtRecord.id}`);
+    expect(thoughtPreview.status).toBe(200);
+    expect(thoughtPreview.body.record.content).toMatchObject({
+      situation: 'Situação fictícia',
+      automaticThought: 'Pensamento fictício',
+      beliefLevel: 6,
+      emotions: [{ emotion: 'ANSIEDADE', label: null, intensity: 7, intensityAfter: null }],
+    });
+
+    const checkIn = await prisma.dailyCheckIn.create({
+      data: {
+        userId: patientId,
+        checkInDate: dateOnlyToDate(todayInAppZone()),
+        bedTime: timeOnlyToDate('23:00'),
+        wakeTime: timeOnlyToDate('07:00'),
+        sleepQuality: 8,
+        mood: 7,
+        moodWord: 'calmo',
+      },
+    });
+    const sleepPreview = await patient.get(`/record-links/preview?recordType=SLEEP_MOOD&recordId=${checkIn.id}`);
+    expect(sleepPreview.status).toBe(200);
+    expect(sleepPreview.body.record.content).toEqual({
+      bedTime: '23:00',
+      wakeTime: '07:00',
+      sleepQuality: 8,
+      mood: 7,
+      moodWord: 'calmo',
+    });
+    // Mesma linha sem remédio preenchido não existe como registro de MEDICATION.
+    expect((await patient.get(`/record-links/preview?recordType=MEDICATION&recordId=${checkIn.id}`)).status).toBe(404);
+
+    // Sem aceite de privacidade da área -> 403.
+    await prisma.user.update({ where: { id: patientId }, data: { privacyVersion: '1.0' } });
+    expect((await patient.get(`/record-links/preview?recordType=THOUGHT_RECORD&recordId=${thought.body.thoughtRecord.id}`)).status).toBe(403);
   });
 });

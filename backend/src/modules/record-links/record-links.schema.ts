@@ -9,6 +9,11 @@ export const listLinksSchema = z.object({
   from: z.string().date().optional(),
   to: z.string().date().optional(),
 });
+export const previewRecordSchema = z.object({
+  recordType: linkedRecordTypeSchema,
+  recordId: z.string().uuid(),
+});
+export type PreviewRecordQuery = z.infer<typeof previewRecordSchema>;
 // Candidatos (DEC-126): com o registro de origem, como nas ligações; sem ele (escolher um registro
 // para uma mensagem, DEC-128), o período é obrigatório.
 export const candidatesSchema = z.object({

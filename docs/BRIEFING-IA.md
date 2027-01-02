@@ -140,7 +140,7 @@ Na prática clínica tradicional:
 - **Ligar registros entre si:**
   - Ao criar ou editar um registro, o paciente tem um único bloco opcional **"Registros relacionados"** no formulário para ligar aquele registro a outros registros próprios, sem repetir botões em cada campo de texto.
   - O paciente liga dois registros próprios de qualquer área (por exemplo, a atividade "Café com a Ana" ao pensamento que veio depois). A ligação não altera nenhum dos dois e pode ser desfeita.
-  - Para escolher, uma lista enxuta em cartões mostra **1 ciclo da consulta por vez** (ou 1 semana, sem agenda), começando pelos **5 registros mais recentes** com botão **Ver mais**, mantendo setas para voltar ou avançar, filtros por tipo, "Ir para uma data" e **busca no texto** nos últimos 12 meses, com a palavra encontrada em destaque.
+  - Para escolher, uma lista enxuta em cartões mostra **1 ciclo da consulta por vez** (ou 1 semana, sem agenda), começando pelos **5 registros mais recentes** com botão **Ver mais**, mantendo setas para voltar ou avançar, filtros por tipo, "Ir para uma data", **busca no texto** nos últimos 12 meses com a palavra encontrada em destaque e botão **Ler completo** em cada cartão para conferir os detalhes do registro antes de ligar.
   - "Tive esse pensamento de novo" e "Isso aconteceu de novo" criam uma nova ocorrência sem mexer na anterior e mostram a evolução da crença, das emoções e da tensão.
   - A psicóloga só vê a ligação quando as duas áreas estão liberadas para ela.
 

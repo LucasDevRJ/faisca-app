@@ -7,9 +7,8 @@ import { getApiError } from '../features/auth/auth-api';
 import { SEARCH_TYPES, searchPatientRecords, searchTherapistPatientRecords, type RecordSearchInput, type SearchResult, type SearchType } from '../features/record-search/record-search-api';
 import { todayInAppZone } from '../features/activities/week';
 import { cropAround } from '../features/record-search/crop-around';
+import { contentValue, fieldLabel } from '../features/record-search/record-content-format';
 import { recordLinkHref, recordTitlePreview } from '../features/record-links/record-links-format';
-import { EMOTION_LABEL } from '../features/thought-records/thought-record-labels';
-import type { Emotion } from '../features/thought-records/thought-records-api';
 
 const TITLES: Record<SearchType, string> = {
   ACTIVITY: 'Atividades', THOUGHT_RECORD: 'Pensamentos', TENSION_EPISODE: 'Tensão', ACTION: 'Ação',
@@ -26,44 +25,6 @@ function addDays(date: string, amount: number) {
   const value = new Date(`${date}T00:00:00.000Z`);
   value.setUTCDate(value.getUTCDate() + amount);
   return value.toISOString().slice(0, 10);
-}
-
-function contentValue(value: unknown): string {
-  if (Array.isArray(value)) {
-    return value.map((item) => {
-      if (item && typeof item === 'object') {
-        const emotion = item as Record<string, unknown>;
-        // O nome da emoção em texto ("Tristeza"), nunca o código; "Outra" com o nome que a pessoa escreveu.
-        const name = typeof emotion.label === 'string' && emotion.label
-          ? emotion.label
-          : EMOTION_LABEL[emotion.emotion as Emotion] ?? String(emotion.emotion);
-        return `${name} · intensidade ${String(emotion.intensity)}${emotion.intensityAfter === null || emotion.intensityAfter === undefined ? '' : ` · depois ${String(emotion.intensityAfter)}`}`;
-      }
-      return String(item);
-    }).join('; ');
-  }
-  if (value === null || value === undefined || value === '') return '';
-  const labels: Record<string, string> = {
-    PLANEJADA: 'Planejada', PENDENTE: 'Pendente', CONCLUIDA: 'Concluída', NAO_REALIZADA: 'Não realizada',
-    AVALIADA: 'Avaliada', PRAZER: 'Prazer', CONEXAO: 'Conexão', REALIZACAO: 'Realização',
-    TOMOU: 'Tomou como combinado', ESQUECEU_ALGUM: 'Esqueceu algum', NAO_TOMOU: 'Hoje não tomou',
-    RESPONDIDA: 'Respondida', NAO_CONSEGUI: 'Não consegui fazer', NAO_FAZ_SENTIDO: 'Não faz sentido para mim agora',
-  };
-  return labels[String(value)] ?? String(value);
-}
-
-function fieldLabel(key: string) {
-  const labels: Record<string, string> = {
-    name: 'Registro', status: 'Situação', observation: 'Observação', wantBefore: 'Vontade antes', pleasure: 'Prazer',
-    achievement: 'Realização', situation: 'Situação', automaticThought: 'Pensamento automático', beliefLevel: 'Crença',
-    emotions: 'Emoções', behavior: 'O que fiz', consequence: 'O que aconteceu depois', alternativeExplanation: 'Explicação alternativa',
-    tensionLevel: 'Tensão', vocalizeUrge: 'Vontade de vocalizar', category: 'Tipo', expectation: 'Expectativa antes',
-    aboutMe: 'Sobre mim', goals: 'O que gostaria de trabalhar', habits: 'Hábitos', planId: 'Plano', questions: 'Perguntas',
-    answers: 'Respostas', entryTime: 'Horário', title: 'Título', description: 'Tarefa combinada', responseText: 'Resposta',
-    responseStatus: 'Como foi', moodWord: 'Palavra para o dia', sleepQuality: 'Sono', mood: 'Humor', bedTime: 'Hora em que deitou',
-    wakeTime: 'Hora em que acordou', medication: 'Remédio',
-  };
-  return labels[key] ?? key;
 }
 
 // No trecho aparece um item só, então alguns rótulos vão para o singular.

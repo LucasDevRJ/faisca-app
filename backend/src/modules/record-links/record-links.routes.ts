@@ -11,6 +11,7 @@ export function createRecordLinksRoutes() {
   const patient = [requireAuth, requirePatient];
   router.get('/record-links', ...patient, controller.list);
   router.get('/record-links/candidates', ...patient, controller.candidates);
+  router.get('/record-links/preview', ...patient, controller.preview);
   router.post('/record-links', ...patient, controller.create);
   router.delete('/record-links/:id', ...patient, controller.remove);
   return router;

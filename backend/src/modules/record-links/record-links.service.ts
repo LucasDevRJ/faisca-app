@@ -1,10 +1,10 @@
 import { AppError } from '../../errors/app-error.js';
 import { prisma } from '../../lib/prisma.js';
-import { ACCESS, delegate, hasBoxContent, MODEL, summary, type RecordSummary } from './record-access.js';
+import { ACCESS, delegate, hasBoxContent, MODEL, previewContent, summary, type RecordSummary } from './record-access.js';
 import { coversArea } from '../auth/privacy.js';
 import { lockRecordLinksForPatient } from './record-links.cleanup.js';
 import type { SharedArea } from '../../generated/prisma/client.js';
-import type { CandidatesQuery, CreateLinkInput, LinkedRecordType, ListLinksQuery } from './record-links.schema.js';
+import type { CandidatesQuery, CreateLinkInput, LinkedRecordType, ListLinksQuery, PreviewRecordQuery } from './record-links.schema.js';
 import { recordMentionVersion, visibleMentions } from './record-mentions.service.js';
 
 export function createRecordLinksService() {
@@ -26,8 +26,13 @@ export function createRecordLinksService() {
     return { id: row.id, sourceType: row.sourceType, sourceId: row.sourceId, targetType: row.targetType, targetId: row.targetId, kind: row.kind, createdAt: row.createdAt, source, target, ...(mentions.length > 0 && { mentions, mentionVersion }) };
   }
   async function ownedRow(userId: string, type: LinkedRecordType, id: string) {
-    const row = await delegate(type).findFirst({ where: { id, userId }, ...(type === 'THOUGHT_RECORD' && { include: { emotions: true } }) });
-    if (!row) throw new AppError(404, 'RECORD_NOT_FOUND', 'Registro não encontrado.');
+    const include = type === 'THOUGHT_RECORD'
+      ? { emotions: true }
+      : type === 'PLAN_ENTRY'
+        ? { plan: { select: { title: true } } }
+        : undefined;
+    const row = await delegate(type).findFirst({ where: { id, userId }, ...(include && { include }) });
+    if (!row || !hasBoxContent(type, row)) throw new AppError(404, 'RECORD_NOT_FOUND', 'Registro não encontrado.');
     return row;
   }
   async function owned(userId: string, type: LinkedRecordType, id: string) {
@@ -128,6 +133,12 @@ export function createRecordLinksService() {
         return rows.filter((row) => !(type === query.recordType && row.id === query.recordId) && hasBoxContent(type, row)).map((row) => summary(type, row));
       }));
       return groups.flat().sort((a, b) => b.date.localeCompare(a.date));
+    },
+    async preview(userId: string, query: PreviewRecordQuery) {
+      const version = await privacyVersion(userId);
+      requireAccess(version, query.recordType);
+      const row = await ownedRow(userId, query.recordType, query.recordId);
+      return { ...summary(query.recordType, row), content: previewContent(query.recordType, row) };
     },
     async create(userId: string, input: CreateLinkInput) {
       const version = await privacyVersion(userId);
